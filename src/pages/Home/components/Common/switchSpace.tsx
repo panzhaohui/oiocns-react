@@ -116,9 +116,11 @@ const SwitchSpace: React.FC<IProps> = (props) => {
   const showCheck = () => {
     switch (workBench.length) {
       case 0:
-        return props.typeName == '动态' ? defaultAllTxt(): (<div className={cls['selectspan']}>请选择</div>);
-      case content.length - 1:
-        return defaultAllTxt();
+        return props.typeName == '动态' ? (
+          defaultAllTxt()
+        ) : (
+          <div className={cls['selectspan']}>请选择</div>
+        );
       case 1:
         return (
           <div className={cls['selectspan']}>

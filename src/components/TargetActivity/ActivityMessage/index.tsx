@@ -71,7 +71,7 @@ export const ActivityMessage: React.FC<ActivityItemProps> = ({
     };
     const renderOperate = () => {
       return (
-        <Space split={<Divider type="vertical" />} wrap size={0}>
+        <Space split={<Divider type="vertical" />} wrap size={2}>
           <Button
             type="text"
             onClick={() => {

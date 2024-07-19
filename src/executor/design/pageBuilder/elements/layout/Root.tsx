@@ -15,6 +15,7 @@ export default defineElement({
     });
     return (
       <div
+        style={{ height: '100%' }}
         className={['element-root', isDesign ? 'is-design' : '', `is-${layoutType}`].join(
           ' ',
         )}>

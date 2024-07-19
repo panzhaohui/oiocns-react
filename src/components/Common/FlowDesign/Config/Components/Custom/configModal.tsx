@@ -1,6 +1,6 @@
+import { model } from '@/ts/base';
 import React, { FC, useEffect, useState } from 'react';
 import { Modal, Button, Form, Select } from 'antd';
-import { model } from '@/ts/base';
 import { WorkNodeDisplayModel, executorNames } from '@/utils/work';
 
 interface IProps {

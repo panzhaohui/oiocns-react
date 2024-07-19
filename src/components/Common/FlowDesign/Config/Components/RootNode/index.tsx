@@ -200,17 +200,15 @@ const RootNode: React.FC<IProps> = (props) => {
                 departData={primaryForms}
                 onClick={formViewer}
                 deleteFuc={(id: string) => {
-                  props.current.primaryForms = primaryForms?.filter(
-                    (a: any) => a.id != id,
-                  );
-                  props.current.forms = props.current.forms.filter((a: any) => {
+                  props.current.primaryForms = primaryForms?.filter((a) => a.id != id);
+                  props.current.forms = props.current.forms.filter((a) => {
                     return !(a.typeName == '主表' && a.id == id);
                   });
                   setPrimaryForms(props.current.primaryForms);
                 }}
                 tags={(id) => {
                   const info = props.current.forms.find(
-                    (a: any) => a.typeName == '主表' && a.id == id,
+                    (a) => a.typeName == '主表' && a.id == id,
                   );
                   if (info) {
                     return <FormOption operateRule={info} typeName="主表" />;
@@ -244,15 +242,15 @@ const RootNode: React.FC<IProps> = (props) => {
                 departData={detailForms}
                 onClick={formViewer}
                 deleteFuc={(id: string) => {
-                  props.current.detailForms = detailForms?.filter((a: any) => a.id != id);
-                  props.current.forms = props.current.forms.filter((a: any) => {
+                  props.current.detailForms = detailForms?.filter((a) => a.id != id);
+                  props.current.forms = props.current.forms.filter((a) => {
                     return !(a.typeName == '子表' && a.id == id);
                   });
                   setDetailForms(props.current.detailForms);
                 }}
                 tags={(id) => {
                   const info = props.current.forms.find(
-                    (a: any) => a.typeName == '子表' && a.id == id,
+                    (a) => a.typeName == '子表' && a.id == id,
                   );
                   if (info) {
                     return (
@@ -383,7 +381,7 @@ const RootNode: React.FC<IProps> = (props) => {
             accepts={['表单', '报表']}
             fileContents={forms}
             excludeIds={(formModel === '子表' ? detailForms : primaryForms).map(
-              (i: any) => i.id,
+              (i) => i.id,
             )}
             leftShow={false}
             rightShow={false}

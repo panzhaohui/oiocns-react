@@ -11,7 +11,6 @@ import {
   PageData,
 } from 'typings/globelType';
 import { pinyin } from 'pinyin-pro';
-import { useLocation } from 'react-use';
 import { TargetType } from '@/ts/core/public/enums';
 import { cloneDeep } from 'lodash';
 import type { IForm } from '@/ts/core';
@@ -331,16 +330,6 @@ const shareOpenLink = (link: string | undefined, download: boolean = false) => {
   return `/orginone/kernel/load/${link}${download ? '?download=1' : ''}`;
 };
 
-/** 获取查询参数 */
-const getQueryByKey = (key: string, encode: boolean = false): string | null => {
-  const queryParams = new URLSearchParams(useLocation().search);
-  const tokenId = queryParams.get(key);
-  if (encode && tokenId && tokenId.length > 0) {
-    return encodeURIComponent(tokenId);
-  }
-  return tokenId;
-};
-
 /** 获取html文本中的字符串 */
 const parseHtmlToText = (html: string) => {
   var text = html.replace(/\s*/g, ''); //去掉空格
@@ -579,7 +568,6 @@ export {
   formatZhDate,
   generateCodeByInitials,
   getNewKeyWithString,
-  getQueryByKey,
   getUuid,
   handleFormatDate,
   isURL,

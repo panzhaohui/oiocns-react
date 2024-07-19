@@ -5,7 +5,7 @@ import { IRouteConfig } from 'typings/globelType';
 import { ErrorBoundary } from '@ant-design/pro-components';
 import orgCtrl from '@/ts/controller';
 import styles from './index.module.less';
-import Navbar from './header';
+import Navbar from './navbar';
 import Executor from '@/executor';
 import { kernel } from '@/ts/base';
 

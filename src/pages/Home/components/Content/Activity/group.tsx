@@ -185,14 +185,14 @@ const GroupActivityItem: React.FC<{ activity: IActivity }> = ({ activity }) => {
             selectType={2}
             onChange={(res: ICompany[]) => FileOpen(res)}></SwitchSpace>
         </div>
-        {/* {bannerImg.length > 0 && (
+        {bannerImg.length > 0 && (
           <div style={{ width: '100%', marginLeft: 20 }}>
             <BannerImg
               bannerImg={bannerImg}
               bannerkey="activity"
               target={target as IBelong}></BannerImg>
           </div>
-        )} */}
+        )}
         <div className="groupCtx">
           {loadMenus(checkData)}
           {loadContext()}

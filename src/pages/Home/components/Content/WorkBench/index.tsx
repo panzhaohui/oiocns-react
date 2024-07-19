@@ -3,7 +3,7 @@ import { Spin } from 'antd';
 import RenderOperate from './components/RenderOperate';
 import DataInfo from './components/DataInfo';
 import ToggleSpace from './components/ToggleSpace';
-// import Banner from './components/Banner';
+import Banner from './components/Banner';
 import cls from './index.module.less';
 import ContentCard from '../components/card';
 import { useFlagCmdEmitter } from '@/hooks/useCtrlUpdate';
@@ -19,7 +19,7 @@ const WorkBenchView: React.FC = () => {
       <div key={key} className="workbench-content">
         {loaded && <>
           <ToggleSpace onChange={() => {refresh()}} />
-          {/* <Banner space={orgCtrl.home.current}></Banner> */}
+          <Banner space={orgCtrl.home.current}></Banner>
           <RenderOperate />
           {!orgCtrl.home.isUser && <MatterInfo company={orgCtrl.home.current as ICompany} />}
           <ContentCard space={orgCtrl.home.current}/>

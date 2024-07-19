@@ -22,11 +22,6 @@ const Routers: IRouteConfig[] = [
     title: '下载移动端',
   },
   {
-    path: '/FOALogin.in',
-    component: React.lazy(() => import('@/pages/Auth/foaLogin')),
-    title: '预算管理一体化跳转',
-  },
-  {
     path: '/privacy/policy',
     component: React.lazy(() => import('@/pages/Auth/privacy')),
     title: '奥集能隐私政策',

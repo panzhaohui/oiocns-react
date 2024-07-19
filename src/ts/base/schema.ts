@@ -1163,8 +1163,6 @@ export interface XClosingOption extends XEntity {
 export interface XClosing extends XClosingOption {
   // 期数主键
   periodId: string;
-  // 会计科目值
-  accountingValue: string;
   // 期初资产账
   assetStartAmount: number;
   // 增加资产账

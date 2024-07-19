@@ -38,7 +38,7 @@ export default ({ command, mode }: ConfigEnv): UserConfig => {
       // 是否主动唤醒浏览器
       open: false,
       // 占用端口 开发环境启动的端口
-      port: 8082,
+      port: 8080,
       // 是否使用https请求
       //  https: true,
       // 扩展访问端口

@@ -3,24 +3,24 @@ import { Empty, Space, Spin, Tag, message } from 'antd';
 import orgCtrl from '@/ts/controller';
 import { IApplication, TargetType, IFile } from '@/ts/core';
 import RenderCard from './renderCard';
-// import BannerImg from '../../Common/BannerImg';
+import BannerImg from '../../Common/BannerImg';
 import { RightOutlined } from '@ant-design/icons';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
 import SelectFile from '../../NavigationBar/selectFile';
-// import { LoadBanner } from '../../Common/bannerDefaultConfig';
+import { LoadBanner } from '../../Common/bannerDefaultConfig';
 
 const AssetModule: React.FC<{
   onChange: (checkApp: IFile) => void;
   reLoad: boolean;
 }> = ({ onChange, reLoad }) => {
   const [loaded, setLoaded] = useState(false);
-  // const [source, setSource] = useState<IApplication[]>([]);
+  const [source, setSource] = useState<IApplication[]>([]);
   const [currentApp, setCurrentApp] = useState<IApplication>();
   const [flag, setFlag] = useState<boolean>(false);
-  // const [bannerImg, setBannerImg] = useState<any[]>([]);
+  const [bannerImg, setBannerImg] = useState<any[]>([]);
   const [showSelect, setShowSelect] = useState<boolean>(false);
   const [pages, setPages] = useState<any[]>([]);
-  // const defaultImgs = LoadBanner('assetModule');
+  const defaultImgs = LoadBanner('assetModule');
   const getPages = async () => {
     return (await orgCtrl.user.cacheObj.get('portalTemplate')) ?? [];
   };
@@ -39,7 +39,7 @@ const AssetModule: React.FC<{
     });
     if (!checkCompany) {
       setCurrentApp(undefined);
-      // setSource([]);
+      setSource([]);
       setLoaded(true);
       return;
     }
@@ -62,21 +62,35 @@ const AssetModule: React.FC<{
   };
   useEffect(() => {
     Info();
-    // setBannerImg(defaultImgs ?? []);
+    setBannerImg(defaultImgs ?? []);
+    // setBannerImg([
+    //   {
+    //     key: '1',
+    //     name: '首页图片',
+    //     url: ' /img/home/head.png',
+    //   },
+    // ]);
   }, []);
   useEffect(() => {
     Info();
-    // setBannerImg(defaultImgs ?? []);
+    setBannerImg(defaultImgs ?? []);
   }, [reLoad]);
-  // useEffect(() => {
-  //   if (currentApp) {
-  //     if (currentApp.metadata.banners) {
-  //       setBannerImg([JSON.parse(currentApp.metadata.banners)]);
-  //     } else {
-  //       setBannerImg(defaultImgs ?? []);
-  //     }
-  //   }
-  // }, [currentApp]);
+  useEffect(() => {
+    if (currentApp) {
+      if (currentApp.metadata.banners) {
+        setBannerImg([JSON.parse(currentApp.metadata.banners)]);
+      } else {
+        setBannerImg(defaultImgs ?? []);
+        // setBannerImg([
+        //   {
+        //     key: '1',
+        //     name: '首页图片',
+        //     url: ' /img/home/head.png',
+        //   },
+        // ]);
+      }
+    }
+  }, [currentApp]);
   /** 渲染模块 */
   const renderModule = () => {
     if (currentApp) {
@@ -154,9 +168,9 @@ const AssetModule: React.FC<{
             />
           </div>
         </div>
-        {/* <div style={{ width: '100%' }}>
+        <div style={{ width: '100%' }}>
           {currentApp && <BannerImg bannerkey='app' target={currentApp.target.space} bannerImg={bannerImg}></BannerImg>}
-        </div> */}
+        </div>
         {renderModule()}
         {showSelect && (
           <SelectFile

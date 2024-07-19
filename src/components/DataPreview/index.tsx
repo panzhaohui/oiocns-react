@@ -22,10 +22,6 @@ import TaskStart from '@/executor/tools/task/start';
 import PreviewLayout from './layout';
 import FullScreenModal from '../Common/fullScreen';
 import { IDevCompany } from '@/ts/core/target/developers/company';
-import WorkBench from './WorkBench';
-import CohortActivity from './activity/cohort';
-import FriendActivity from './activity/friends';
-import AssetModule from '@/pages/Home/components/Content/AssetModule/index';
 import ReceptionTask from './task';
 import { IReception } from '@/ts/core/work/assign/reception';
 import { IWorkDarft } from '@/ts/core/work/draft';
@@ -91,22 +87,7 @@ const DataPreview: React.FC<{
   const renderEntityBody = (entity: any, children?: React.ReactNode) => {
     return <PreviewLayout entity={entity}>{children && children}</PreviewLayout>;
   };
-  if (typeof entity === 'string') {
-    switch (entity) {
-      case 'home':
-        return <WorkBench />;
-      case 'cohort':
-        return <CohortActivity />;
-      case 'friend':
-        return <FriendActivity />;
-      case 'assetmodule':
-        return <AssetModule />;
-    }
-  }
   if (entity && typeof entity != 'string') {
-    if ('component' in entity) {
-      return (entity as any).component;
-    }
     if ('filedata' in entity) {
       return renderEntityBody(entity, <FilePreview key={entity.key} file={entity} />);
     }

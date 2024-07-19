@@ -248,14 +248,14 @@ const CustomNode: React.FC<IProps> = (props) => {
                 onClick={formViewer}
                 deleteFuc={(id: string) => {
                   props.current.primaryForms = primaryForms?.filter((a) => a.id != id);
-                  props.current.forms = props.current.forms.filter((a: any) => {
+                  props.current.forms = props.current.forms.filter((a) => {
                     return !(a.typeName == '主表' && a.id == id);
                   });
                   setPrimaryForms(props.current.primaryForms);
                 }}
                 tags={(id) => {
                   const info = props.current.forms.find(
-                    (a: any) => a.typeName == '主表' && a.id == id,
+                    (a) => a.typeName == '主表' && a.id == id,
                   );
                   if (info) {
                     return <FormOption operateRule={info} typeName="主表" />;

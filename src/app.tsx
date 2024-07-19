@@ -8,7 +8,6 @@ import routes from './routes';
 import 'devextreme/dist/css/dx.common.css';
 import 'devextreme/dist/css/dx.light.css';
 import './global.less';
-import './config/css/global_yth.less';
 import zhCN from 'antd/es/locale/zh_CN';
 import moment from 'moment';
 import 'moment/dist/locale/zh-cn';

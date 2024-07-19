@@ -102,10 +102,12 @@ const FormConfig: React.FC<IAttributeProps> = ({ notifyEmitter, current }) => {
     if (!current.metadata.options) {
       current.metadata.options = { itemWidth: 300 };
     }
+
     const filterDisplay = tryParseJson(current.metadata.options.dataRange?.filterDisplay);
     if (filterDisplay) {
       setConditionText(JSON.stringify(filterDisplay));
     }
+
     const classifyDisplay = tryParseJson(
       current.metadata.options.dataRange?.classifyDisplay,
     );

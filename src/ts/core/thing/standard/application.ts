@@ -94,7 +94,6 @@ export class Application extends Container<schema.XApplication> implements IAppl
   sequences: ISequence[] = [];
   children: IApplication[] = [];
   parent: IApplication | undefined;
-  dataResult: any;
   resource: DataResource;
   private _worksLoaded: boolean = false;
   private _sequencesLoaded: boolean = false;

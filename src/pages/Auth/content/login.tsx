@@ -5,7 +5,6 @@ import {
   AiOutlineQq,
   AiOutlineUser,
 } from 'react-icons/ai';
-import * as axios from 'axios';
 import { Button, Checkbox, Form, Input, message, Space, Tabs } from 'antd';
 import React from 'react';
 import QrCode from 'qrcode.react';
@@ -13,34 +12,15 @@ import { useHistory } from 'react-router-dom';
 import orgCtrl from '@/ts/controller';
 import { kernel, model } from '@/ts/base';
 import { getResouces } from '@/config/location';
-import { getQueryByKey } from '@/utils/tools';
 
 const PassportLogin: React.FC<{ to: (flag: string) => void }> = ({ to }) => {
   const history = useHistory();
   const resources = getResouces();
   const [loading, setLoading] = React.useState(false);
-  const tokenId = getQueryByKey('tokenid', true);
   const flexStyle = {
     display: 'flex',
     justifyContent: 'space-between',
     alignItems: 'end',
-  };
-  const FOALoginBind = () => {
-    const accessToken = sessionStorage.getItem('accessToken');
-    if (tokenId && accessToken && tokenId.length > 0 && accessToken.length > 0) {
-      axios.default.post(
-        '/FOALogin.bind',
-        {
-          decryptData: tokenId,
-          accessToken: accessToken,
-        },
-        {
-          headers: {
-            'Content-Type': 'application/json',
-          },
-        },
-      );
-    }
   };
   const AccountLogin: React.FC = () => {
     return (
@@ -54,7 +34,6 @@ const PassportLogin: React.FC<{ to: (flag: string) => void }> = ({ to }) => {
             });
             setLoading(false);
             if (res.success) {
-              FOALoginBind();
               history.push('/home');
               if (!localStorage.getItem('userRandomBg') && !res.data.target.icon) {
                 const randomBg = ['blue', 'green', 'red', 'orange'][
@@ -95,7 +74,6 @@ const PassportLogin: React.FC<{ to: (flag: string) => void }> = ({ to }) => {
           </div>
         </Form.Item>
         <Form.Item>
-          {tokenId && tokenId.length > 0 && <div>请注意，登录后将绑定一体化账号！</div>}
           <Button block loading={loading} type="primary" size="large" htmlType="submit">
             登录
           </Button>
@@ -132,7 +110,6 @@ const PassportLogin: React.FC<{ to: (flag: string) => void }> = ({ to }) => {
       }
       const res = await orgCtrl.auth.login(formData);
       if (res.success && res.data) {
-        FOALoginBind();
         history.push('/home');
       }
     }, [formData]);
@@ -177,12 +154,9 @@ const PassportLogin: React.FC<{ to: (flag: string) => void }> = ({ to }) => {
             </Button>
           </Space>
         </Space>
-        <div>
-          {tokenId && tokenId.length > 0 && <div>请注意，登录后将绑定一体化账号！</div>}
-          <Button block loading={loading} type="primary" size="large" onClick={login}>
-            登录
-          </Button>
-        </div>
+        <Button block loading={loading} type="primary" size="large" onClick={login}>
+          登录
+        </Button>
         <div style={flexStyle}>
           <Button type="link" onClick={() => to('register')}>
             注册用户

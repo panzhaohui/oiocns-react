@@ -11,13 +11,13 @@ import { IFile } from '@/ts/core';
 import { IPageTemplate } from '@/ts/core/thing/standard/page';
 import './index.less';
 import { PortalTemplates, IPortalTemplates } from '../NavigationBar/pageTabManage';
+import { NavigationItem } from '../types';
 import { IMallTemplate } from '@/ts/core/thing/standard/page/mallTemplate';
 import { MallTemplate } from '@/executor/open/mallTemplate/pages';
-import Board from '../Content/BoardDemo';
 
 const resource = getResouces();
 
-const allPages: any[] = [
+const allPages: NavigationItem[] = [
   {
     key: 'workbench',
     label: '工作台',
@@ -68,7 +68,7 @@ const HomeNavTemplate: React.FC = () => {
     setLoading(true);
   };
   const mapping = (item: any) => {
-    const navigation: any = {
+    const navigation: NavigationItem = {
       id: item.id,
       belongId: item.belongId,
       key: generateUuid(),
@@ -123,10 +123,10 @@ const HomeNavTemplate: React.FC = () => {
           it.type == '5' || it.type == '6'
             ? it.component
             : React.createElement(it.component, {
-              onChange: () => {
-                initPage();
-              },
-            }),
+                onChange: () => {
+                  initPage();
+                },
+              }),
       };
     });
   };
@@ -134,67 +134,62 @@ const HomeNavTemplate: React.FC = () => {
     return items.find((item) => item.key === key);
   };
   return (
-    <>
-      <div className="yth-homePage">
-        {loading && (
-          <>
-            <Tabs
-              items={headData}
-              tabPosition={'left'}
-              onChange={async (key) => {
-                const index = getTabItems().findIndex((item: any) => item.key === key);
-                sessionStorage.setItem('homePage', index);
-                let res = getItem(getTabItems(), key);
-                let pages: IPageTemplate | IMallTemplate | null = await getTemplatePages(
-                  res,
-                  res.belongId,
+    loading && (
+      <>
+        <Tabs
+          items={headData}
+          onChange={async (key) => {
+            const index = getTabItems().findIndex((item: any) => item.key === key);
+            sessionStorage.setItem('homePage', index);
+            let res = getItem(getTabItems(), key);
+            let pages: IPageTemplate | IMallTemplate | null = await getTemplatePages(
+              res,
+              res.belongId,
+            );
+            if (pages != null) {
+              if (pages.typeName === '商城模板') {
+                res.children = <MallTemplate current={pages as IMallTemplate} />;
+              } else {
+                res.children = (
+                  <ViewerHost
+                    ctx={{
+                      view: new ViewerManager(pages as IPageTemplate),
+                    }}
+                  />
                 );
-                if (pages != null) {
-                  if (pages.typeName === '商城模板') {
-                    res.children = <MallTemplate current={pages as IMallTemplate} />;
-                  } else {
-                    res.children = (
-                      <ViewerHost
-                        ctx={{
-                          view: new ViewerManager(pages as IPageTemplate),
-                        }}
-                      />
-                    );
-                    if (res.name === '资产看板') {
-                      res.children = <Board pages={pages as IPageTemplate} />;
-                    }
-                  }
-                  const index = headData.findIndex((item: any) => item.key === res.key);
-                  if (index !== -1) {
-                    const updatedItems = [...headData];
-                    updatedItems[index] = res;
-                    setHeadData(updatedItems);
-                  }
+                if (res.name === '资产看板') {
+                  res.children = <Board pages={pages as IPageTemplate} />;
                 }
-              }}
-              tabBarExtraContent={
-                <Button
-                  type="text"
-                  icon={<AppstoreAddOutlined />}
-                  onClick={() => {
-                    setIsShowNav(true);
-                    portalManage.startEdit();
-                  }}>
-                  管理页面
-                </Button>
-              }></Tabs>
-            <NavigationBar
-              ref={navRef}
-              list={allPages}
-              portalManage={portalManage}
-              onChange={() => {
-                initPage();
-              }}
-            />
-          </>
-        )}
-      </div>
-    </>
+              }
+              const index = headData.findIndex((item: any) => item.key === res.key);
+              if (index !== -1) {
+                const updatedItems = [...headData];
+                updatedItems[index] = res;
+                setHeadData(updatedItems);
+              }
+            }
+          }}
+          tabBarExtraContent={
+            <Button
+              type="text"
+              icon={<AppstoreAddOutlined />}
+              onClick={() => {
+                setIsShowNav(true);
+                portalManage.startEdit();
+              }}>
+              管理页面
+            </Button>
+          }></Tabs>
+        <NavigationBar
+          ref={navRef}
+          list={allPages}
+          portalManage={portalManage}
+          onChange={() => {
+            initPage();
+          }}
+        />
+      </>
+    )
   );
 };
 

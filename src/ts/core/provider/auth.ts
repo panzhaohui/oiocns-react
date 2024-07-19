@@ -6,13 +6,6 @@ export class AuthProvider {
   private onAuthed: (user: schema.XTarget) => Promise<void>;
   constructor(authed: (user: schema.XTarget) => Promise<void>) {
     this.onAuthed = authed;
-    this.tokenAuth();
-  }
-  /**
-   * 获取动态密码
-   * @param {RegisterType} params 参数
-   */
-  public async tokenAuth(): Promise<void> {
     kernel.tokenAuth().then(async (success) => {
       if (success) {
         await this.onAuthed(kernel.user!);

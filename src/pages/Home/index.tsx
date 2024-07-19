@@ -1,44 +1,12 @@
-import React, { useEffect, useState } from 'react';
-import MainLayout from './layout';
-import useMenuUpdate from '@/hooks/useMenuUpdate';
-import { MenuItemType } from 'typings/globelType';
-import { command } from '@/ts/base';
-/** 首页 */
-const FileBrowser: React.FC = () => {
-  const [menus, setMenus] = useState<MenuItemType>();
-  useEffect(() => {
-    const id = command.subscribeByFlag('home', () => {
-      setMenus({} as MenuItemType);
-    });
-    return () => {
-      command.unsubscribe(id);
-    };
-  }, []);
-  if (menus) {
-    return <Budget menus={menus} />;
-  }
-  return <></>;
-};
+import React from 'react';
+import HomeNavTemplate from './components/HomeNavTemplate/index';
+import cls from './index.module.less';
 
-const Budget: React.FC<{ menus: MenuItemType }> = ({ menus }) => {
-  const [, rootMenu, selectMenu, setSelectMenu] = useMenuUpdate(() => {
-    return menus;
-  });
-  if (!selectMenu || !rootMenu) return <></>;
+const Home: React.FC = () => {
   return (
-    <MainLayout
-      previewFlag={'budget'}
-      rootMenu={rootMenu}
-      selectMenu={selectMenu}
-      onSelect={async (data) => {
-        if (data.item) {
-          command.emitter('preview', 'budget', data.item);
-        }
-        setSelectMenu(data);
-      }}
-      siderMenuData={rootMenu}
-    />
+    <div className={cls.homepage}>
+      <HomeNavTemplate />
+    </div>
   );
 };
-
-export default FileBrowser;
+export default Home;
