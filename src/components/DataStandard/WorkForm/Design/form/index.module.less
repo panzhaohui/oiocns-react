@@ -1,0 +1,25 @@
+
+.dragList{
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    :global {
+        .dx-list-items {
+            gap: 2px;
+            display: flex;
+            flex-wrap: wrap;
+        }
+        .dx-list-item{
+            width: var(--primary-dragList);
+        }
+        .dx-list-item-content {
+            padding: 2px !important;
+        }
+        .dx-scrollview-content {
+            gap: 2px;
+            display: flex;
+            flex-wrap: wrap;
+        }
+    }
+}

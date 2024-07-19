@@ -1,0 +1,25 @@
+.homepage {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  // overflow-y: scroll;
+  background-color: @portal-background;
+  position: relative;
+    :global {
+      .ogo-tabs-nav {
+        margin: 0;
+      }
+      .ogo-tabs-nav-wrap {
+        padding: 0px 20px!important;
+      }
+      .ogo-tabs-content-holder{
+        width: 100%;
+        height: calc(100% - 46px);
+        overflow-y: scroll;
+      }
+      .ogo-tabs-tab-active {
+        color: #366EF4;
+      }
+    }
+}

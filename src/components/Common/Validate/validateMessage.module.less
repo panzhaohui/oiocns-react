@@ -1,0 +1,49 @@
+.relative-placeholder {
+  width: 0;
+  position: relative;
+  height: 100%;
+}
+
+
+.validate-message-wrapper {
+  position: absolute;
+  background-color: white;
+  z-index: 500;
+  height: 100%;
+  overflow: hidden;
+  transition: width 0.1s;
+  border: none;
+  .validate-message-header {
+    height: 45px;
+    padding: 10px;
+    font-size: 15px;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid #ebeef5;
+  }
+  .validate-message-body {
+    height: calc( 100% - 45px );
+    overflow-y: auto;
+    :global {
+      .ogo-alert {
+        border-radius: 0px;
+        padding: 8px 15px;
+      }
+    }
+
+    
+    .position {
+      margin-right: 15px;
+      font-weight: bold;
+      font-size: 14px;
+    }
+
+    .message {
+      white-space: pre-wrap;
+      font-family: 'Fira Code', 'Cascadia Code', Consolas, 'Courier New', '宋体', monospace;
+    }
+    
+  }
+}
