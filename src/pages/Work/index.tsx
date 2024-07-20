@@ -17,7 +17,6 @@ import message from '@/utils/message';
  * 办事-事项清单
  */
 const WorkContent: React.FC = () => {
-  const currentFile = useRef<IFile>();
   const currentTag = useRef<string>('待办');
   const [loaded, setLoaded] = useState(false);
   const [selectOpen, setSelectOpen] = useState(false);
@@ -63,11 +62,15 @@ const WorkContent: React.FC = () => {
       }, 100);
     } else {
       if (autoApproval && focusFile) {
-        message.warn("当前任务需要您手动审批!")
+        message.warn('当前任务需要您手动审批!');
       }
-      command.emitter('preview', 'work', focusFile);
+      if (focusFile === undefined && content.length === 0) {
+        command.emitter('preview', 'guidance', { empty: true, type: currentTag.current });
+      } else {
+        command.emitter('preview', 'work', focusFile);
+      }
     }
-  }, [focusFile, autoApproval]);
+  }, [focusFile, autoApproval, content]);
 
   const contextMenu = (file?: IFile) => {
     return {
@@ -81,7 +84,6 @@ const WorkContent: React.FC = () => {
   const focusHanlder = (file: IFile | undefined) => {
     if (file && file.key !== focusFile?.key) {
       setFocusFile(file);
-      currentFile.current = file;
     }
   };
 
@@ -136,18 +138,10 @@ const WorkContent: React.FC = () => {
         });
         setContent([...newTasks]);
         setLoaded(true);
-        if (
-          currentFile.current == undefined ||
-          newTasks.every((a) => a.id !== currentFile.current!.id)
-        ) {
-          setFocusFile(undefined);
-          guidanceChange(newTasks.length);
-        }
       })
       .catch((reason) => {
         message.error(reason);
         setContent([]);
-        guidanceChange(0);
         setLoaded(true);
       });
   };
@@ -175,11 +169,6 @@ const WorkContent: React.FC = () => {
       setLoaded(true);
       setContent(value);
     });
-  };
-
-  const guidanceChange = (count: number) => {
-    const empty = count === 0 ? true : false;
-    command.emitter('preview', 'guidance', { empty, type: currentTag.current });
   };
 
   const renderMore = () => {
@@ -243,7 +232,6 @@ const WorkContent: React.FC = () => {
           badgeCount={getBadgeCount}
           tagChanged={(t) => {
             currentTag.current = t;
-            currentFile.current = undefined;
             loadContent(t);
           }}
           initTags={['常用', '草稿', '任务', '待办', '已办', '抄送', '已发起', '已完结']}
