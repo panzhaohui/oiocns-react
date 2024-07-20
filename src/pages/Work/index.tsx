@@ -65,6 +65,7 @@ const WorkContent: React.FC = () => {
         message.warn('当前任务需要您手动审批!');
       }
       if (focusFile === undefined && content.length === 0) {
+        command.emitter('preview', 'work', focusFile);
         command.emitter('preview', 'guidance', { empty: true, type: currentTag.current });
       } else {
         command.emitter('preview', 'work', focusFile);
