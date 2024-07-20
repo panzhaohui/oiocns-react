@@ -1,7 +1,6 @@
 import React, { ReactNode, useCallback, useEffect, useState } from 'react';
 import IconMode from './iconMode';
 import ListMode from './listMode';
-import VListMode from './vlistMode';
 import useStorage from '@/hooks/useStorage';
 import SegmentContent from '@/components/Common/SegmentContent';
 import { IContainer, IDEntity } from '@/ts/core';
@@ -94,35 +93,6 @@ const DirectoryView: React.FC<IProps> = (props) => {
     return props.content.filter(filterExp);
   }, [props.content, props.currentTag, filterText]);
 
-  const RenderListMode: React.FC<{ content: IDEntity[] }> = ({ content }) => {
-    if (content.length > 100) {
-      return (
-        <VListMode
-          selectFiles={props.selectFiles}
-          focusFile={props.focusFile}
-          isMenu={props.isMenu}
-          content={getContent()}
-          fileOpen={props.fileOpen}
-          contextMenu={props.contextMenu}
-        />
-      );
-    } else {
-      return (
-        <ListMode
-          selectFiles={props.selectFiles}
-          focusFile={props.focusFile}
-          isMenu={props.isMenu}
-          isNav={props.isNav}
-          isDynamic={props.isDynamic}
-          content={getContent()}
-          directory={props.directory}
-          fileOpen={props.fileOpen}
-          contextMenu={props.contextMenu}
-        />
-      );
-    }
-  };
-
   return (
     <>
       <SearchBar
@@ -162,7 +132,17 @@ const DirectoryView: React.FC<IProps> = (props) => {
             contextMenu={props.contextMenu}
           />
         ) : (
-          <RenderListMode content={getContent()} />
+          <ListMode
+            selectFiles={props.selectFiles}
+            focusFile={props.focusFile}
+            isMenu={props.isMenu}
+            isNav={props.isNav}
+            isDynamic={props.isDynamic}
+            content={getContent()}
+            directory={props.directory}
+            fileOpen={props.fileOpen}
+            contextMenu={props.contextMenu}
+          />
         )}
       </SegmentContent>
     </>
