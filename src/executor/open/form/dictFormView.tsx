@@ -22,6 +22,7 @@ import { Form } from '@/ts/core/thing/standard/form';
 import Sider from 'antd/lib/layout/Sider';
 import { TreeViewTypes } from 'devextreme-react/cjs/tree-view';
 import { userFormatFilter } from '@/utils/tools';
+import ArrayStore from 'devextreme/data/array_store';
 
 interface IProps {
   form: schema.XForm;
@@ -32,6 +33,8 @@ interface IProps {
 /** 表单查看--字典项过多 */
 const DictFormView: React.FC<IProps> = ({ form, directory, finished }) => {
   const [fields, setFields] = useState<model.FieldModel[]>([]);
+  const [showHighLight, setShowHlighLight] = useState<boolean>(false);
+  const [hasRedRowRule, setHasRedRowRule] = useState<boolean>(false);
   const metaForm: IForm = new Form(form, directory);
   const [loaded] = useAsyncLoad(async () => {
     setFields(await metaForm.loadFields());
@@ -105,8 +108,14 @@ const DictFormView: React.FC<IProps> = ({ form, directory, finished }) => {
             new CustomStore({
               key: 'id',
               async load(loadOptions: any) {
+                const redRowRule = metaForm.parseRedRow();
+                if (redRowRule) {
+                  setHasRedRowRule(true);
+                }
                 loadOptions.filter = await userFormatFilter(loadOptions.filter, metaForm);
-                loadOptions.filter = metaForm.parseFilter(loadOptions.filter);
+                 // 显示高亮时判断过滤条件
+                 const filtter = showHighLight ? redRowRule : loadOptions.filter;
+                 loadOptions.filter = metaForm.parseFilter(filtter);
                 const classify = metaForm.parseClassify();
                 if (loadOptions.filter.length == 0 && Object.keys(classify).length == 0) {
                   return { data: [], totalCount: 0 };
@@ -119,7 +128,21 @@ const DictFormView: React.FC<IProps> = ({ form, directory, finished }) => {
                   loadOptions.options.match = loadOptions.options.match || {};
                   loadOptions.options.match[selectMenu.item.code] = { _exists_: true };
                 }
-                return await metaForm.loadThing(loadOptions);
+                // return await metaForm.loadThing(loadOptions);
+                const res = await metaForm.loadThing(loadOptions);
+                const { data = [] } = res;
+                if (data && data.length > 0 && redRowRule) {
+                  const flags = await new ArrayStore({ data }).load({
+                    filter: redRowRule,
+                  });
+                  flags.forEach((item) => {
+                    const index = data.findIndex((j) => j.id === item.id);
+                    if (index > -1) {
+                      data[index]['redRowFlag'] = true;
+                    }
+                  });
+                }
+                return res;
               },
             })
           }
@@ -140,6 +163,18 @@ const DictFormView: React.FC<IProps> = ({ form, directory, finished }) => {
           toolbar={{
             visible: true,
             items: [
+              {
+                name: 'highlightButton',
+                location: 'after',
+                visible:hasRedRowRule,
+                widget: 'dxButton',
+                options: {
+                  text: showHighLight ? '显示全部' : '显示高亮',
+                  onClick: () => {
+                    setShowHlighLight(!showHighLight);
+                  },
+                },
+              },
               {
                 name: 'print',
                 location: 'after',

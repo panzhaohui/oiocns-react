@@ -35,6 +35,7 @@ const FormConfig: React.FC<IAttributeProps> = ({ notifyEmitter, current }) => {
     parentId: null,
   };
   const [conditionText, setConditionText] = useState('[]');
+  const [redRowRule, setRedRowRule] = useState('[]');
   const [classifyDisplay, setClassifyDisplay] = useState(emptyData);
   const [authDisplay, setAuthDisplay] = useState('[]');
   const [groupDisplay, setGroupDisplay] = useState('[]');
@@ -54,6 +55,19 @@ const FormConfig: React.FC<IAttributeProps> = ({ notifyEmitter, current }) => {
     } else {
       current.metadata.options!.dataRange!.filterExp = undefined;
       current.metadata.options!.dataRange!.filterDisplay = undefined;
+    }
+  };
+
+  const setFilterRedRow = (value: string, text: string) => {
+    if (!current.metadata.options?.dataRange) {
+      current.metadata.options!.dataRange = {};
+    }
+    if (tryParseJson(value)) {
+      current.metadata.options!.dataRange!.filterRedRowExp = value;
+      current.metadata.options!.dataRange!.filterRedRow = text;
+    } else {
+      current.metadata.options!.dataRange!.filterRedRowExp = undefined;
+      current.metadata.options!.dataRange!.filterRedRow = undefined;
     }
   };
 
@@ -106,6 +120,11 @@ const FormConfig: React.FC<IAttributeProps> = ({ notifyEmitter, current }) => {
     const filterDisplay = tryParseJson(current.metadata.options.dataRange?.filterDisplay);
     if (filterDisplay) {
       setConditionText(JSON.stringify(filterDisplay));
+    }
+
+    const filterRedRow = tryParseJson(current.metadata.options.dataRange?.filterRedRow);
+    if (filterRedRow) {
+      setRedRowRule(JSON.stringify(filterRedRow));
     }
 
     const classifyDisplay = tryParseJson(
@@ -249,6 +268,20 @@ const FormConfig: React.FC<IAttributeProps> = ({ notifyEmitter, current }) => {
                     }}
                   />
                 </>
+              )
+            }
+          />
+              <SimpleItem
+            label={{ text: '高亮提醒' }}
+            render={() =>
+              loaded && (
+                <CustomBuilder
+                  fields={fields}
+                  displayText={redRowRule}
+                  onValueChanged={(value, text) => {
+                    setFilterRedRow(value, text);
+                  }}
+                />
               )
             }
           />
