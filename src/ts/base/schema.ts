@@ -304,6 +304,8 @@ export type XDefinedColl = {
 } & Xbase;
 
 export type XFormFilter = {
+  filterRedRow?: string;
+  filterRedRowExp?: string;
   filterExp?: string;
   filterDisplay?: string;
   classifyExp?: string;

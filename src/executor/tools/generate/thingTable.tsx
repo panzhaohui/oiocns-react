@@ -45,6 +45,14 @@ const GenerateThingTable = (props: IProps) => {
       item.options!.visible = false;
     }
   });
+
+  // 整行渲染设置
+  const onRowPrepared = (e: any) => {
+    if (e.data?.redRowFlag) {
+      // 整行字体标红
+      e.rowElement.style.color = 'red';
+    }
+  };
   return (
     <DataGrid<schema.XThing, string>
       keyExpr="id"
@@ -57,6 +65,7 @@ const GenerateThingTable = (props: IProps) => {
       allowColumnResizing
       columnAutoWidth
       showColumnLines
+      onRowPrepared={onRowPrepared}
       showRowLines
       rowAlternationEnabled
       hoverStateEnabled
@@ -106,7 +115,7 @@ const GenerateThingTable = (props: IProps) => {
               } else {
                 let data = result.data;
                 const userTypeList = fields.filter((i) => i.valueType === '用户型');
-                data.forEach((item: any) => {
+                data.forEach((item: any, rowIndex) => {
                   for (const column of columns) {
                     const valueMap = (column.lookup as any)?.valueMap;
                     if (valueMap && column.dataField) {
@@ -123,6 +132,13 @@ const GenerateThingTable = (props: IProps) => {
                     }
                   }
                   worksheet.addRow(item);
+                  if (item.redRowFlag) {
+                    // 在这里添加条件判断并设置字体颜色
+                    for (let colIndex = 0; colIndex < columns.length; colIndex++) {
+                      const cell = worksheet.getCell(rowIndex + 2, colIndex + 1);
+                      cell.font = { color: { argb: 'FF0000' } };
+                    }
+                  }
                 });
                 skip += result.data.length;
                 if (e.selectedRowsOnly) {

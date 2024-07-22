@@ -65,6 +65,8 @@ export interface IForm extends IStandardFileInfo<schema.XForm> {
   parseFilter(filters?: any[]): any[];
   /** 分类条件解析 */
   parseClassify(): any;
+   /** 高亮设置解析 */
+   parseRedRow(): any;
   /** 拼接查询条件 */
   combineFilter(origin: any[], filters?: any[], isAuth?: boolean): any[];
   /** 查询资产分类汇总数据 */
@@ -663,6 +665,21 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
     }
     return {};
   }
+
+  parseRedRow() {
+    const filterRedRowExp = this.metadata.options?.dataRange?.filterRedRowExp;
+    try {
+      if (filterRedRowExp) {
+        return JSON.parse(filterRedRowExp);
+      }
+    } catch (error) {
+      if (error instanceof Error) {
+        console.error(error.message);
+      }
+    }
+    return '';
+  }
+  
   parseFilter(filters: any[]) {
     try {
       let result: any[] = [];
