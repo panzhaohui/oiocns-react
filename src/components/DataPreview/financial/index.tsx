@@ -27,7 +27,6 @@ import { Closing } from './closing';
 import { ClosingTemplate } from './closing/template';
 import Depreciation from './depreciation';
 import { DepreciationTemplate } from './depreciation/template';
-import { HandlerPeriodTemplate } from './periods/template'
 import LedgerTable from './ledger/ledger';
 import WorkFormService from '@/ts/scripting/core/services/WorkFormService';
 import { PrimaryForm } from '@/executor/tools/workForm/primary';
@@ -71,60 +70,6 @@ const Financial: React.FC<IProps> = ({ financial }) => {
               生成期初账期
             </Button>
           )}
-          <Button
-            loading={loading}
-            onClick={async () => {
-              console.log(123)
-              setCenter(
-                <HandlerPeriodTemplate
-                  periods={[await (financial.loadPeriods())][0]}
-                  financial={financial}
-                  onFinished={() => setCenter(<></>)}
-                  onCancel={() => setCenter(<></>)}
-                />
-              )
-            }}>
-            生成指定月份账期
-          </Button>
-          <Button
-            loading={loading}
-            onClick={async () => {
-              setLoading(true);
-              const periods = [await (financial.loadPeriods())][0]
-              if (periods) {
-                const date = new Date()
-                const month = date.getMonth() + 1
-                const year = date.getFullYear()
-                const split_periods = periods[0].period.split('-')
-                const period_month = Number(periods[0].period.slice(5))
-                const period_year = Number(periods[0].period.slice(0, 4))
-                //判断是否有月结账
-                if (periods.length > 0) {
-                  if (period_year === year && period_month === month) {
-                    alert('已经有最新日期，无需添加');
-                  }
-                  else {
-                    const n_month = Number(split_periods[1])
-                    if (n_month === 12) {
-                      split_periods[0] = String(Number(split_periods[0]) + 1)
-                      split_periods[1] = '01'
-                      add(split_periods.join('-'), 0)
-                    }
-                    else {
-                      split_periods[1] = String(Number(split_periods[1]) + 1)
-                      const final_periods = split_periods.join('-')
-                      add(final_periods, 0)
-                    }
-                  }
-                }
-              }
-              else {
-                add((metadata.initialized as string), 0)
-              }
-              setLoading(false);
-            }}>
-            生成下一账期
-          </Button>
           <Button
             loading={loading}
             onClick={() =>
