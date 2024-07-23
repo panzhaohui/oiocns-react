@@ -92,6 +92,8 @@ export const executeCmd = (cmd: string, entity: any) => {
       return commonToggle(entity);
     case 'companyCommonToggle':
       return commonToggle(entity, true);
+    case 'setPageTab':
+      return pageTabChange(entity);
     case 'applyFriend':
       return applyFriend(entity);
     case 'quit':
@@ -176,6 +178,30 @@ const commonToggle = (entity: IFile, isCompany: boolean = false) => {
       message.info('设置成功');
     }
   });
+};
+const pageTabChange = async (entity: IFile) => {
+  const _cachePath = 'portalTemplate';
+  const userCacheObj = entity.directory.target.user.cacheObj;
+  let _data: any[] = userCacheObj.cache[_cachePath] || [];
+  const _id = `${entity.directory.spaceId}_${entity.id}`;
+  if (_data.some((d) => d.id === _id)) {
+    _data = _data.filter((d) => d.id !== _id);
+  } else {
+    _data.push({
+      key: 'home_Module' + _id,
+      id: _id,
+      metadata: entity.metadata,
+      name: entity.metadata.name,
+      type: '1',
+      tags: ['应用模板'],
+      belongId: entity.directory.spaceId,
+    });
+  }
+  const success = await userCacheObj.set(_cachePath, _data);
+  if (success) {
+    userCacheObj.cache[_cachePath] = _data;
+    command.emitterFlag(_cachePath, true);
+  }
 };
 /** 申请加为好友 */
 const applyFriend = (entity: ISession) => {

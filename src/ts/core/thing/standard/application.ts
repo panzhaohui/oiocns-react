@@ -605,6 +605,7 @@ export class Application extends Container<schema.XApplication> implements IAppl
         operates.push(fileOperates.Parse);
       }
     }
+    operates.push(fileOperates.SetPageTab);
     return operates.filter((a) => a !== fileOperates.Download);
   }
   private loadChildren(applications?: schema.XApplication[]) {
