@@ -2,17 +2,15 @@ import { Popover, Input, Button, List, Divider } from 'antd';
 import React, { useEffect, useState } from 'react';
 import { IMessage, ISession, ISysFileInfo, MessageType } from '@/ts/core';
 import OpenFileDialog from '@/components/OpenFileDialog';
-import ScrollList from '@/components/Common/ScrollList';
 import { parseCiteMsg } from '../components/parseMsg';
 import Emoji from '../components/emoji';
-import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
 import OrgIcons from '@/components/Common/GlobalComps/orgIcons';
 import UploadIcon from '@/components/Common/FileUpload/uploadIcon';
 import { IDistributionTask } from '@/ts/core/thing/standard/distributiontask';
 import { CreateTaskModal } from '../Task/CreateTaskModal';
 import 'lodash';
 import HistoryMessage from '../HistoryMessage';
-import { schema } from '@/ts/base';
+import { MemberList } from '@/components/Common/SelectMember/memberSelector';
 const TextArea = Input.TextArea;
 /**
  * @description: 输入区域
@@ -78,57 +76,6 @@ const GroupInputBox = (props: IProps) => {
       </div>
     );
   };
-
-  /** 渲染@列表 */
-  const RenderAtList = () => {
-    const [filter, setFilter] = useState('');
-    const [members, setMembers] = useState<schema.XTarget[]>(
-      props.chat.members.filter((i) => i.id != props.chat.userId),
-    );
-    useEffect(() => {
-      loadMembers().then((res) => setMembers(res));
-    }, [filter]);
-    const loadMembers = async () => {
-      if (props.chat.memberCount === props.chat.members.length) {
-        return props.chat.members
-          .filter((i) => i.id != props.chat.userId)
-          .filter((i) => i.name.includes(filter) || i.code.includes(filter));
-      } else {
-        await props.chat.target.loadMembers(false, filter);
-        return props.chat.members.filter((i) => i.id != props.chat.userId);
-      }
-    };
-    return (
-      <div className="chat-at-list">
-        <ScrollList
-          loaded={true}
-          height={'390px'}
-          searchValue={filter}
-          setSearchValue={(v) => setFilter(v)}
-          data={members}
-          onLoadMore={() => loadMembers().then((res) => setMembers(res))}
-          renderItem={(item) => {
-            return (
-              <div
-                key={item.id}
-                className="chat-at-list-item"
-                onClick={() => {
-                  props.chat.inputContent.mentions.push({
-                    id: item.id,
-                    text: `@${item.name} `,
-                  });
-                  setAtShow(false);
-                  setMessage((message) => message + item.name + ' ');
-                }}>
-                <EntityIcon disableInfo entity={item} size={35} />
-                <span>{item.name}</span>
-              </div>
-            );
-          }}
-        />
-      </div>
-    );
-  };
   const moreListItem = [
     {
       title: '发送云文档',
@@ -165,7 +112,19 @@ const GroupInputBox = (props: IProps) => {
               align={{
                 points: ['t', 'l'],
               }}
-              content={<RenderAtList />}
+              content={
+                <MemberList
+                  target={props.chat.target}
+                  onClick={(item) => {
+                    props.chat.inputContent.mentions.push({
+                      id: item.id,
+                      text: `@${item.name} `,
+                    });
+                    setAtShow(false);
+                    setMessage((message) => message + item.name + ' ');
+                  }}
+                />
+              }
               open={atShow}
               trigger={['click', 'contextMenu']}
               onOpenChange={setAtShow}></Popover>
