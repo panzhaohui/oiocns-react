@@ -7,6 +7,7 @@ import { TextBox, DropDownBox } from 'devextreme-react';
 import { ISelectBoxOptions } from 'devextreme-react/select-box';
 import React, { useEffect, useState } from 'react';
 import * as dev from 'devextreme-react';
+import CustomStore from 'devextreme/data/custom_store';
 
 interface MemberBoxProps extends ISelectBoxOptions {
   teamId?: string;
@@ -16,6 +17,7 @@ interface MemberBoxProps extends ISelectBoxOptions {
 }
 
 const MemberBox: React.FC<MemberBoxProps> = (props) => {
+  const [team, setTeam] = useState<ITarget>();
   const [targets, setTargets] = useState<schema.XTarget[]>();
   const [selectTarget, setSelectTarget] = useState<schema.XTarget>();
   const [searchEnabled1, setSearchEnabled] = useState(false);
@@ -42,6 +44,7 @@ const MemberBox: React.FC<MemberBoxProps> = (props) => {
         }
         if (target) {
           setSelectTarget(undefined);
+          setTeam(target);
           target.loadMembers().then((members) => {
             setTargets(members);
           });
@@ -93,19 +96,40 @@ const MemberBox: React.FC<MemberBoxProps> = (props) => {
       contentComponent={() => {
         return (
           <>
-            <dev.List
-              dataSource={targets}
-              height={'100%'}
-              width={'100%'}
-              pageLoadMode="scrollBottom"
-              searchExpr={['name', 'code']}
-              searchEnabled={true}
-              onItemClick={(e) => {
-                setSearchEnabled(false);
-                setSelectTarget(e.itemData);
-              }}
-              noDataText=""
-              itemRender={(data) => itemRender(data)}></dev.List>
+            {team && (
+              <dev.List
+                dataSource={
+                  new CustomStore({
+                    key: 'id',
+                    async load(options) {
+                      let searchValue = options.searchValue;
+                      await team?.loadMembers(false, searchValue);
+                      if (searchValue) {
+                        return team?.members.filter((i) => {
+                          return (
+                            i.name.includes(searchValue) ||
+                            i.code.includes(searchValue) ||
+                            i.remark.includes(searchValue)
+                          );
+                        });
+                      }
+                      return { data: team?.members ?? [] };
+                    },
+                  })
+                }
+                height={'100%'}
+                width={'100%'}
+                pageLoadMode="scrollBottom"
+                searchExpr={['name', 'code']}
+                searchEnabled={true}
+                searchTimeout={200}
+                onItemClick={(e) => {
+                  setSearchEnabled(false);
+                  setSelectTarget(e.itemData);
+                }}
+                noDataText=""
+                itemRender={(data) => itemRender(data)}></dev.List>
+            )}
           </>
         );
       }}
