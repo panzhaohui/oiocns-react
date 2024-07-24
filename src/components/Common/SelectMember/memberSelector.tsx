@@ -8,9 +8,11 @@ import EntityIcon from '../GlobalComps/entityIcon';
 interface IProps {
   target: ITarget;
   onClick: (item: schema.XTarget) => void;
+  iconSize?: number;
+  fontSize?: number;
 }
 
-export const MemberList: React.FC<IProps> = ({ target, onClick }) => {
+export const MemberList: React.FC<IProps> = ({ target, onClick, fontSize, iconSize }) => {
   const [filter, setFilter] = useState('');
   const [members, setMembers] = useState<schema.XTarget[]>(
     target.members.filter((i) => i.id != target.userId),
@@ -42,8 +44,9 @@ export const MemberList: React.FC<IProps> = ({ target, onClick }) => {
             <div
               key={item.id}
               className="chat-at-list-item"
+              style={{ fontSize: `${fontSize ?? 16}px` }}
               onClick={() => onClick(item)}>
-              <EntityIcon disableInfo entity={item} size={35} />
+              <EntityIcon disableInfo entity={item} size={iconSize ?? 35} />
               <span>{item.name}</span>
             </div>
           );
