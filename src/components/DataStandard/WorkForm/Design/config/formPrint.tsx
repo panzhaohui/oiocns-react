@@ -25,7 +25,7 @@ const FormPrint: React.FC<Iprops> = (props) => {
       //所有的打印模板拿到后做自动更新
       orgCtrl.loadPrint().then((result) => {
         result.forEach((item) => {
-          props.current.metadata.primaryPrints.forEach((primaryPrint) => {
+          props.current.metadata.primaryPrints.forEach((primaryPrint: any) => {
             if (item.id == primaryPrint.id) {
               primaryPrint.name = item.name;
               primaryPrint.table = item.table;
@@ -88,11 +88,11 @@ const FormPrint: React.FC<Iprops> = (props) => {
                     onClick={(e) => {
                       e.stopPropagation();
                       const newPrintData = props.current.metadata.primaryPrints.filter(
-                        (option) => option.id !== data.id,
+                        (option: any) => option.id !== data.id,
                       );
                       const newPrintData2 =
                         props.current.metadata.printData.attributes.filter(
-                          (option) => option.title !== data.id,
+                          (option: any) => option.title !== data.id,
                         );
                       props.current.metadata.primaryPrints = newPrintData;
                       setPrimaryPrints([...newPrintData]);
@@ -105,7 +105,7 @@ const FormPrint: React.FC<Iprops> = (props) => {
           </Card>
           {printModal && (
             <PrintConfigModal
-              refresh={(cur) => {
+              refresh={() => {
                 setPrintModal(false);
               }}
               print={primaryPrints}
@@ -120,7 +120,7 @@ const FormPrint: React.FC<Iprops> = (props) => {
               title={`选择打印模板`}
               rootKey={''}
               accepts={['打印模板']}
-              excludeIds={primaryPrints.map((i) => i.id)}
+              excludeIds={primaryPrints.map((i: any) => i.id)}
               onCancel={() => setPrintModalCreate(false)}
               onOk={(files) => {
                 if (files.length > 0) {

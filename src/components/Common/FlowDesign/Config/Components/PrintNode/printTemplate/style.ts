@@ -14,7 +14,6 @@ export const styleTemplate = `
 .printContent {
   width: 100%;
   border-collapse:collapse;
-  font-size: 12px !important;
 }
   .table-cell {
     flex: 1;
@@ -27,7 +26,6 @@ export const styleTemplate = `
 .head{
   text-align: center;
   font-weight: 600;
-  font-size: 16px;
   margin: 20px 0;
 }
 .tableData{

@@ -114,7 +114,10 @@ const CustomNode: React.FC<IProps> = (props) => {
       }
     }
   }, [printLoaded]);
-  const handleRemoveItem = (e, data) => {
+  const handleRemoveItem = (
+    e: React.MouseEvent<HTMLSpanElement, MouseEvent>,
+    data: { id: string },
+  ) => {
     e.stopPropagation();
     if (data.id == '默认无') {
       return false;
@@ -412,12 +415,12 @@ const CustomNode: React.FC<IProps> = (props) => {
           refresh={() => {
             setOpenType('');
           }}
-          current={props.current}
+          print={primaryPrints}
+          resource={props.current}
           work={props.work}
           printType={props.current.printData.type}
           primaryForms={primaryForms ? primaryForms : []}
           detailForms={[]}
-          type={'workNode'}
         />
       )}
       {openType == '打印模板添加' && printLoaded && (
@@ -439,10 +442,10 @@ const CustomNode: React.FC<IProps> = (props) => {
                 ...(props.current.primaryPrints ?? []),
                 ...prints,
               ];
-              const setPrintInfos = (bool: boolean) => {
+              const setPrintInfos = () => {
                 props.current.print = [...(props.current.print ?? []), ...prints];
               };
-              setPrintInfos(false);
+              setPrintInfos();
               setPrimaryPrints((prevState: any) => [...prints, ...prevState]);
             }
             setOpenType('');

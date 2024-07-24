@@ -260,10 +260,59 @@ const Template1: FC<IProps> = ({ fields, printType, print, current }) => {
               </tbody>
             </table>
             {item.footer && item.footer.flag && (
-              <div
-                className="footer-container-div"
-                style={item.footer.style}
-                dangerouslySetInnerHTML={{ __html: item.footer.name }}></div>
+              <table
+                className={css.printSubtitleContent}
+                cellSpacing=""
+                cellPadding="10"
+                style={{ width: '100%' }}>
+                <tbody>
+                  <tr>
+                    <td style={item.footer.style} className={'subtitle-container'}>
+                      <span
+                        className="tableData"
+                        data-index={-888}
+                        style={{ whiteSpace: 'pre-wrap' }}
+                        dangerouslySetInnerHTML={{ __html: item.footer.name }}
+                      />
+                      {item.footer.dataSource &&
+                        templateMap[`attr${index}_footer`] &&
+                        templateRender(templateMap[`attr${index}_footer`])}
+                      {item.footer.dataSource && (
+                        <Button onClick={() => showDialog(`attr${index}_footer`)}>
+                          添加属性
+                        </Button>
+                      )}
+                      {item.footer.text &&
+                        item.footer.text.length &&
+                        item.footer.text.map((footerItem, footerIndex) => (
+                          <div
+                            key={footerIndex + 100000}
+                            className={css.textDiv}
+                            style={footerItem.style}>
+                            <span
+                              data-index={-888}
+                              style={{ whiteSpace: 'pre-wrap' }}
+                              dangerouslySetInnerHTML={{ __html: footerItem.name }}
+                            />
+                            {footerItem.dataSource &&
+                              templateMap[`attr${index}_footerText_${footerIndex}`] &&
+                              templateRender(
+                                templateMap[`attr${index}_footerText_${footerIndex}`],
+                              )}
+                            {footerItem.dataSource && (
+                              <Button
+                                onClick={() =>
+                                  showDialog(`attr${index}_footerText_${footerIndex}`)
+                                }>
+                                添加属性
+                              </Button>
+                            )}
+                          </div>
+                        ))}
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
             )}
           </div>
         ))}

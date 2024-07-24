@@ -3,7 +3,7 @@ import { Card, Divider } from 'antd';
 import cls from './index.module.less';
 import { WorkNodeDisplayModel } from '@/utils/work';
 import ShareShowComp, { FormOption } from '@/components/Common/ShareShowComp';
-import { IBelong, IForm, IPrint, IWork, TargetType } from '@/ts/core';
+import { IBelong, IForm, IPrint, IWork } from '@/ts/core';
 import OpenFileDialog from '@/components/OpenFileDialog';
 import { command, model, schema } from '@/ts/base';
 import { Form } from '@/ts/core/thing/standard/form';
@@ -440,7 +440,7 @@ const RootNode: React.FC<IProps> = (props) => {
         ) : null}
         {printModal && (
           <PrintConfigModal
-            refresh={(cur) => {
+            refresh={() => {
               setPrintModal(false);
             }}
             print={primaryPrints}
@@ -470,10 +470,10 @@ const RootNode: React.FC<IProps> = (props) => {
                   ...(props.current.primaryPrints ?? []),
                   ...prints,
                 ];
-                const setPrintInfos = (bool: boolean) => {
+                const setPrintInfos = () => {
                   props.current.print = [...(props.current.print ?? []), ...prints];
                 };
-                setPrintInfos(false);
+                setPrintInfos();
                 setPrimaryPrints((prevState: any) => [...prints, ...prevState]);
               }
               setPrintModalCreate(false);

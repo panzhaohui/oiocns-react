@@ -806,6 +806,14 @@ export type itemsTable = {
     name: string;
     style: object;
     flag: boolean;
+    dataSource: boolean;
+    text?: [
+      {
+        name: string;
+        style: object;
+        dataSource: boolean;
+      },
+    ];
   };
   subtitle: {
     name: string;
@@ -834,6 +842,14 @@ export type TableModel = {
     name: string;
     style: object;
     flag: boolean;
+    dataSource: boolean;
+    text?: [
+      {
+        name: string;
+        style: object;
+        dataSource: boolean;
+      },
+    ];
   };
   subtitle: {
     name: string;
