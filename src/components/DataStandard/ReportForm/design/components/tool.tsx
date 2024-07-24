@@ -335,7 +335,11 @@ const ToolBar: React.FC<IProps> = ({ cellStyle, handClick }: IProps) => {
           <Button onClick={() => handClick('onSave', 'onSave')}>保存</Button>
         </div>
       </div>
-
+      <div className={cls['flex-box']}>
+        <div className={cls['row-one']}>
+          <Button onClick={() => handClick('', 'importTemplate')}>导入</Button>
+        </div>
+      </div>
       <div className={cls['flex-box']}>
         <div className={cls['row-one']}>
           <Button onClick={() => handClick('', 'copyStyle')}>复制样式</Button>
