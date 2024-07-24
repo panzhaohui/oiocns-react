@@ -121,7 +121,10 @@ const ApprovalNode: React.FC<IProps> = (props) => {
       'preview',
     );
   }, []);
-  const handleRemoveItem = (e, data) => {
+  const handleRemoveItem = (
+    e: React.MouseEvent<HTMLSpanElement, MouseEvent>,
+    data: { id: string },
+  ) => {
     e.stopPropagation();
     if (data.id == '默认无') {
       return false;
@@ -295,10 +298,10 @@ const ApprovalNode: React.FC<IProps> = (props) => {
                       ...(props.current.primaryPrints ?? []),
                       ...prints,
                     ];
-                    const setPrintInfos = (bool: boolean) => {
+                    const setPrintInfos = () => {
                       props.current.print = [...(props.current.print ?? []), ...prints];
                     };
-                    setPrintInfos(false);
+                    setPrintInfos();
                     setPrimaryPrints((prevState: any) => [...prints, ...prevState]);
                   }
                   setOpenType('');
@@ -315,12 +318,12 @@ const ApprovalNode: React.FC<IProps> = (props) => {
               refresh={() => {
                 setOpenType('');
               }}
-              current={props.current}
+              resource={props.current}
               work={props.work}
+              print={primaryPrints}
               printType={props.current.printData.type}
               primaryForms={primaryForms}
               detailForms={[]}
-              type={'workNode'}
             />
           </>
         );

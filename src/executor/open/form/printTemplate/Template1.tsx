@@ -15,7 +15,6 @@ interface IProps {
 
 const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, print }) => {
   const [sameRenderType] = useState<string[]>([
-    '引用型',
     '数值型',
     '货币型',
     '日期型',
@@ -81,7 +80,14 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
     if (~sameRenderType.indexOf(type)) {
       return <span>{current[index][attrsObj['id']]}</span>;
     }
-    if (type === '选择型') {
+    if (type === '引用型') {
+      const parentObj = JSON.parse(current[index][attrsObj['id']]);
+      const newParentObj = parentObj.map((item: any) => {
+        return item.name;
+      });
+      const parentNodeText = newParentObj.join('、');
+      return <span>{parentNodeText}</span>;
+    } else if (type === '选择型') {
       return (
         <div style={{ display: 'flex', flexWrap: 'wrap' }}>
           {attrsObj.lookups
@@ -219,7 +225,7 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
                   cellSpacing=""
                   cellPadding="10">
                   <tbody style={item.style}>
-                    {item.data.map((item2, index2) => (
+                    {item.data.map((item2: any, index2: number) => (
                       <>
                         <tr key={index2} data-index={index2} className={'dynamic-row'}>
                           {item2.data.data &&
@@ -282,10 +288,50 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
                   </tbody>
                 </table>
                 {item.footer && item.footer.flag && (
-                  <div
-                    className="footer-container-div"
-                    style={item.footer.style}
-                    dangerouslySetInnerHTML={{ __html: item.footer.name }}></div>
+                  <table
+                    style={{ width: '100%' }}
+                    className={css.printSubtitleContent}
+                    cellSpacing=""
+                    cellPadding="10">
+                    <tbody>
+                      <tr>
+                        <td style={item.footer.style} className={'subtitle-container'}>
+                          <span
+                            className="tableData"
+                            data-index={-888}
+                            dangerouslySetInnerHTML={{ __html: item.footer.name }}
+                            style={{ whiteSpace: 'pre-wrap' }}
+                          />
+                          {item.footer.dataSource && (
+                            <Tab value={`attr${index}_footer`} />
+                          )}
+                          {item.footer.text &&
+                            item.footer.text.length &&
+                            item.footer.text.map(
+                              (footerItem: any, footerIndex: number) => (
+                                <div
+                                  key={footerIndex + 100000}
+                                  className={css.textDiv}
+                                  style={footerItem.style}>
+                                  <span
+                                    data-index={-888}
+                                    style={{ whiteSpace: 'pre-wrap' }}
+                                    dangerouslySetInnerHTML={{
+                                      __html: footerItem.name,
+                                    }}
+                                  />
+                                  {footerItem.dataSource && (
+                                    <Tab
+                                      value={`attr${index}_footerText_${footerIndex}`}
+                                    />
+                                  )}
+                                </div>
+                              ),
+                            )}
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
                 )}
               </div>
             );

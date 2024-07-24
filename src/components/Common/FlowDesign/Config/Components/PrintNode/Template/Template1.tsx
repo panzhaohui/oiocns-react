@@ -153,9 +153,9 @@ const Template1: FC<IProps> = ({ fields, forms, printType, print, resource }) =>
     setTreeIndexNumber(e);
   };
   const onChangeNumber = (e: any, type: string) => {
-    templateMap[formKey].attributes.filter((item) => !item.hide)[tableListIndex.subindex][
-      type
-    ] = e;
+    templateMap[formKey].attributes.filter((item: { hide: any }) => !item.hide)[
+      tableListIndex.subindex
+    ][type] = e;
     setTemplateMap((prevState: any) => ({
       ...prevState,
       [formKey]: templateMap[formKey],
@@ -178,7 +178,7 @@ const Template1: FC<IProps> = ({ fields, forms, printType, print, resource }) =>
       //开启选择 操作子表中的数据结构
       changeCheckAttrShow(
         true,
-        templateMap[formKey].attributes.filter((item) => !item.hide)[
+        templateMap[formKey].attributes.filter((item: { hide: any }) => !item.hide)[
           tableListIndex.subindex
         ].lookups,
       );
@@ -188,7 +188,7 @@ const Template1: FC<IProps> = ({ fields, forms, printType, print, resource }) =>
     setRadioValue2(e.target.value);
     if (e.target.value === 2) {
       const tree = buildTree(
-        templateMap[formKey].attributes.filter((item) => !item.hide)[
+        templateMap[formKey].attributes.filter((item: { hide: any }) => !item.hide)[
           tableListIndex.subindex
         ].lookups,
         undefined,
@@ -198,14 +198,17 @@ const Template1: FC<IProps> = ({ fields, forms, printType, print, resource }) =>
       setTreeShow(true, tree);
     }
   };
-  const buildTreeData = (nodes) => {
-    return nodes.map((node) => ({
+  const buildTreeData = (nodes: any) => {
+    return nodes.map((node: any) => ({
       key: node.id,
       title: `${node.text} - 第 ${node.level} 层`,
       children: node.children ? buildTreeData(node.children) : undefined,
     }));
   };
-  const setTreeShow = (flag, data) => {
+  const setTreeShow = (
+    flag: boolean | ((prevState: boolean) => boolean),
+    data: any[],
+  ) => {
     setTreeShowFlag(flag);
     const treeData = buildTreeData(data);
     setTreeData(treeData);
@@ -260,23 +263,24 @@ const Template1: FC<IProps> = ({ fields, forms, printType, print, resource }) =>
     }
   }
   useEffect(() => {
-    resource.printData.attributes.forEach((item: any) => {
-      if (item.title == printType) {
-        setTemplateMap(item);
-        Object.entries(item).forEach(([key, value]: any) => {
-          if (value && value.typeName == '表单') {
-            //子表的数据个数
-            const flag = subTableflag;
-            const index = key.substring(4);
-            const indexArr = index.split('_');
-            if (value.attributes.filter((att) => !att.hide).length > 0) {
-              flag[Number(indexArr[0])][Number(indexArr[1])] = true;
-              setSubTableflag(flag);
+    resource.printData.attributes &&
+      resource.printData.attributes.forEach((item: any) => {
+        if (item.title == printType) {
+          setTemplateMap(item);
+          Object.entries(item).forEach(([key, value]: any) => {
+            if (value && value.typeName == '表单') {
+              //子表的数据个数
+              const flag = subTableflag;
+              const index = key.substring(4);
+              const indexArr = index.split('_');
+              if (value.attributes.filter((att: { hide: any }) => !att.hide).length > 0) {
+                flag[Number(indexArr[0])][Number(indexArr[1])] = true;
+                setSubTableflag(flag);
+              }
             }
-          }
-        });
-      }
-    });
+          });
+        }
+      });
   }, []);
   useEffect(() => {
     setTitle(printType);
@@ -392,7 +396,12 @@ const Template1: FC<IProps> = ({ fields, forms, printType, print, resource }) =>
                             style={{ width: '100%', padding: '0' }}
                             colSpan={item2.data.data[0].colNumber}>
                             <table style={{ width: '100%' }}>
-                              <tbody>
+                              <tbody
+                                style={
+                                  item2.data.data[0].style
+                                    ? item2.data.data[0].style
+                                    : item.style
+                                }>
                                 {templateMap[`attr${index}_${index2}`] &&
                                   templateMap[`attr${index}_${index2}`].attributes.filter(
                                     (item: any) => !item.hide,
@@ -507,7 +516,12 @@ const Template1: FC<IProps> = ({ fields, forms, printType, print, resource }) =>
                             style={{ width: '100%', padding: '0' }}
                             colSpan={item2.data.data[0].colNumber}>
                             <table style={{ width: '100%' }}>
-                              <tbody>
+                              <tbody
+                                style={
+                                  item2.data.data[0].style
+                                    ? item2.data.data[0].style
+                                    : item.style
+                                }>
                                 {templateMap[`attr${index}_${index2}_sum`] &&
                                   templateMap[`attr${index}_${index2}_sum`].attributes
                                     .length > 0 && (
@@ -773,10 +787,59 @@ const Template1: FC<IProps> = ({ fields, forms, printType, print, resource }) =>
               </tbody>
             </table>
             {item.footer && item.footer.flag && (
-              <div
-                className="footer-container-div"
-                style={item.footer.style}
-                dangerouslySetInnerHTML={{ __html: item.footer.name }}></div>
+              <table
+                className={css.printSubtitleContent}
+                cellSpacing=""
+                cellPadding="10"
+                style={{ width: '100%' }}>
+                <tbody>
+                  <tr>
+                    <td style={item.footer.style} className={'subtitle-container'}>
+                      <span
+                        className="tableData"
+                        data-index={-888}
+                        style={{ whiteSpace: 'pre-wrap' }}
+                        dangerouslySetInnerHTML={{ __html: item.footer.name }}
+                      />
+                      {item.footer.dataSource &&
+                        templateMap[`attr${index}_footer`] &&
+                        templateRender(templateMap[`attr${index}_footer`])}
+                      {item.footer.dataSource && (
+                        <Button onClick={() => showDialog(`attr${index}_footer`)}>
+                          添加属性
+                        </Button>
+                      )}
+                      {item.footer.text &&
+                        item.footer.text.length &&
+                        item.footer.text.map((footerItem, footerIndex) => (
+                          <div
+                            key={footerIndex + 100000}
+                            className={css.textDiv}
+                            style={footerItem.style}>
+                            <span
+                              data-index={-888}
+                              style={{ whiteSpace: 'pre-wrap' }}
+                              dangerouslySetInnerHTML={{ __html: footerItem.name }}
+                            />
+                            {footerItem.dataSource &&
+                              templateMap[`attr${index}_footerText_${footerIndex}`] &&
+                              templateRender(
+                                templateMap[`attr${index}_footerText_${footerIndex}`],
+                              )}
+                            {footerItem.dataSource && (
+                              <Button
+                                onClick={() =>
+                                  showDialog(`attr${index}_footerText_${footerIndex}`)
+                                }>
+                                添加属性
+                              </Button>
+                            )}
+                          </div>
+                        ))}
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
             )}
           </div>
         ))}
@@ -948,7 +1011,7 @@ const Template1: FC<IProps> = ({ fields, forms, printType, print, resource }) =>
             key="submit"
             type="primary"
             onClick={() => {
-              templateMap[formKey].attributes.forEach((item) => {
+              templateMap[formKey].attributes.forEach((item: any) => {
                 if (item.hide) {
                   delete item.hide;
                   delete item.width;
@@ -969,7 +1032,7 @@ const Template1: FC<IProps> = ({ fields, forms, printType, print, resource }) =>
             type="primary"
             onClick={() => {
               const checkForm = templateMap[formKey].attributes.filter(
-                (item) => !item.hide,
+                (item: { hide: any }) => !item.hide,
               )[tableListIndex.subindex];
               if (checkForm.valueType == '分类型') {
                 if (radioValue2 == 1) {
@@ -1007,16 +1070,16 @@ const Template1: FC<IProps> = ({ fields, forms, printType, print, resource }) =>
               style={{ textAlign: 'center', marginBottom: '30px' }}>
               <span className="header-title">
                 {
-                  templateMap[formKey].attributes.filter((item) => !item.hide)[
-                    tableListIndex.subindex
-                  ].name
+                  templateMap[formKey].attributes.filter(
+                    (item: { hide: any }) => !item.hide,
+                  )[tableListIndex.subindex].name
                 }
               </span>
               <Tag color="processing" className="header-kind">
                 {
-                  templateMap[formKey].attributes.filter((item) => !item.hide)[
-                    tableListIndex.subindex
-                  ].valueType
+                  templateMap[formKey].attributes.filter(
+                    (item: { hide: any }) => !item.hide,
+                  )[tableListIndex.subindex].valueType
                 }
               </Tag>
             </div>
@@ -1032,9 +1095,9 @@ const Template1: FC<IProps> = ({ fields, forms, printType, print, resource }) =>
                   min={1}
                   max={100}
                   value={
-                    templateMap[formKey].attributes.filter((item) => !item.hide)[
-                      tableListIndex.subindex
-                    ].width
+                    templateMap[formKey].attributes.filter(
+                      (item: { hide: any }) => !item.hide,
+                    )[tableListIndex.subindex].width
                   }
                   onChange={(e) => onChangeNumber(e, 'width')}
                   addonAfter="%"
@@ -1051,17 +1114,17 @@ const Template1: FC<IProps> = ({ fields, forms, printType, print, resource }) =>
                   min={1}
                   max={100}
                   value={
-                    templateMap[formKey].attributes.filter((item) => !item.hide)[
-                      tableListIndex.subindex
-                    ].height || 50
+                    templateMap[formKey].attributes.filter(
+                      (item: { hide: any }) => !item.hide,
+                    )[tableListIndex.subindex].height || 50
                   }
                   onChange={(e) => onChangeNumber(e, 'height')}
                   addonAfter="px"
                 />
               </div>
-              {templateMap[formKey].attributes.filter((item) => !item.hide)[
-                tableListIndex.subindex
-              ].valueType == '分类型' && (
+              {templateMap[formKey].attributes.filter(
+                (item: { hide: any }) => !item.hide,
+              )[tableListIndex.subindex].valueType == '分类型' && (
                 <div className="page-element-props-item">
                   <div
                     className={'item-label'}
@@ -1076,9 +1139,9 @@ const Template1: FC<IProps> = ({ fields, forms, printType, print, resource }) =>
                   </Radio.Group>
                 </div>
               )}
-              {templateMap[formKey].attributes.filter((item) => !item.hide)[
-                tableListIndex.subindex
-              ].valueType == '选择型' && (
+              {templateMap[formKey].attributes.filter(
+                (item: { hide: any }) => !item.hide,
+              )[tableListIndex.subindex].valueType == '选择型' && (
                 <div className="page-element-props-item">
                   <div
                     className={'item-label'}
@@ -1171,7 +1234,8 @@ const Template1: FC<IProps> = ({ fields, forms, printType, print, resource }) =>
                   addonAfter="px"
                 />
               </div>
-              {templateMap[formKey].attributes[tableListIndex.subindex].hasOwnProperty(
+              {Object.prototype.hasOwnProperty.call(
+                templateMap[formKey].attributes[tableListIndex.subindex],
                 'addonAfter',
               ) && (
                 <div className="page-element-props-item">

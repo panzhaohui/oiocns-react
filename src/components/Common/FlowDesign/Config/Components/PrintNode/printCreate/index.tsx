@@ -230,10 +230,10 @@ const ContractTable: React.FC<IProps & EProps> = ({
       let newRow = [...items];
       let x = Math.round(
         e.clientX -
-          document.querySelector('#mainContainer')?.getBoundingClientRect().left,
+          document.querySelector('#mainContainer')!.getBoundingClientRect().left,
       );
       let y = Math.round(
-        e.clientY - document.querySelector('#mainContainer')?.getBoundingClientRect().top,
+        e.clientY - document.querySelector('#mainContainer')!.getBoundingClientRect().top,
       );
       newRow[index].qrcode
         ? newRow[index].qrcode!.push({
@@ -265,6 +265,35 @@ const ContractTable: React.FC<IProps & EProps> = ({
           });
         } else {
           newRow[index].subtitle.text = [
+            {
+              name: '文字',
+              style: {},
+              dataSource: false,
+            },
+          ];
+        }
+        handleDataConfig([...newRow]);
+        return false;
+      } else {
+        message.error('该区域目前不可放置');
+        return false;
+      }
+    } else if (
+      currentDom.getAttribute('class') == 'footer-container' ||
+      currentDom.parentNode.getAttribute('class') == 'footer-container'
+    ) {
+      const newRow = [...items];
+      //判断是否是底注
+      if (typeDrag == 'text') {
+        //文字进入副标题
+        if (newRow[index].footer.text && newRow[index].footer.text!.length) {
+          newRow[index].footer.text?.push({
+            name: '文字',
+            style: {},
+            dataSource: false,
+          });
+        } else {
+          newRow[index].footer.text = [
             {
               name: '文字',
               style: {},
@@ -353,11 +382,31 @@ const ContractTable: React.FC<IProps & EProps> = ({
     }
     //判断元素是否是副标题
     if (currentDom.getAttribute('class') == 'subtitle-container') {
-      //告诉外面我要操作的是底注修改
+      //告诉外面我要操作的是副标题修改
       handleType('subtitle');
     } else if (currentDom.parentNode.getAttribute('class') == 'subtitle-container') {
       //告诉外面我要操作的是副标题中的文字的
       handleType('subText');
+      handleIndexData3(index);
+    }
+  };
+  const clickFooterData = (e: any, index: number) => {
+    handleFlag(true);
+    //点击副标题，可以设置文字，设置字体大小，设置字体颜色，设置字体粗细，设置字体样式
+    e.stopPropagation();
+    let currentDom = e.target;
+    if (e.target.getAttribute('data-index') == -888) {
+      currentDom = e.target.parentNode;
+    } else {
+      currentDom = e.target;
+    }
+    //判断元素是否是底注
+    if (currentDom.getAttribute('class') == 'footer-container') {
+      //告诉外面我要操作的是底注修改
+      handleType('footer');
+    } else if (currentDom.parentNode.getAttribute('class') == 'footer-container') {
+      //告诉外面我要操作的是底注中的文字的
+      handleType('footerText');
       handleIndexData3(index);
     }
   };
@@ -380,7 +429,7 @@ const ContractTable: React.FC<IProps & EProps> = ({
     } else {
       currentDom = e.target;
     }
-    if (currentDom.getAttribute('class') == 'qccode') {
+    if (currentDom.getAttribute('class') == 'qccode' && index) {
       //二维码
       handleQcIndex(index);
       handleType('qccode');
@@ -682,11 +731,58 @@ const ContractTable: React.FC<IProps & EProps> = ({
                   </table>
                 </DragDropContext>
                 {item.footer!.flag && (
-                  <div
-                    className="footer-container"
-                    style={item.footer!.style}
-                    onClick={(e) => clickData(e, index)}
-                    dangerouslySetInnerHTML={{ __html: item.footer!.name }}></div>
+                  <table
+                    className={css.printSubtitleContent}
+                    cellSpacing=""
+                    cellPadding="10">
+                    <tbody>
+                      <tr>
+                        <td
+                          style={item.footer!.style}
+                          className={
+                            index == tableIndex && flag && type === 'footer'
+                              ? `${css.current} footer-container`
+                              : 'footer-container'
+                          }
+                          onClick={(e) => clickFooterData(e, 0)}>
+                          <span
+                            className="tableData"
+                            data-index={-888}
+                            dangerouslySetInnerHTML={{ __html: item.footer!.name }}
+                            style={{ whiteSpace: 'pre-wrap' }}
+                          />
+                          {item.footer!.dataSource && <Button>添加属性</Button>}
+                          {item.footer!.text &&
+                            item.footer!.text.length &&
+                            item.footer!.text.map(
+                              (footerItem: any, footerIndex: number) => (
+                                <div
+                                  key={footerIndex + 100000}
+                                  className={
+                                    index == tableIndex &&
+                                    curIndex3 == footerIndex + 1 &&
+                                    flag &&
+                                    type == 'footerText'
+                                      ? `${css.current} ${css.textDiv} parent-element`
+                                      : `${css.textDiv} parent-element`
+                                  }
+                                  style={footerItem.style}
+                                  onClick={(e) => clickFooterData(e, footerIndex + 1)}>
+                                  <span
+                                    data-index={-888}
+                                    dangerouslySetInnerHTML={{
+                                      __html: footerItem.name,
+                                    }}
+                                    style={{ whiteSpace: 'pre-wrap' }}
+                                  />
+                                  {footerItem.dataSource && <Button>添加属性</Button>}
+                                </div>
+                              ),
+                            )}
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
                 )}
               </div>
             );
@@ -713,7 +809,7 @@ const ContractTable: React.FC<IProps & EProps> = ({
             <Switch onChange={onA4Change} />
             A4横屏
           </div>
-          {a4Data.map((item, index) => {
+          {a4Data.map((_item, index) => {
             return (
               <div
                 key={index}
@@ -777,6 +873,7 @@ const Assembly: React.FC<{
         name: '底注',
         style: {},
         flag: true,
+        dataSource: false,
       },
       subtitle: {
         name: '副标题',
@@ -1078,6 +1175,8 @@ const ElementProps: React.FC<EProps> = ({
         name: valueText,
         style: style,
         flag: footerFlag,
+        dataSource: newRows[tableIndex].footer.dataSource,
+        text: newRows[tableIndex].footer.text,
       };
     } else if (type == 'subtitle') {
       //副标题
@@ -1092,6 +1191,10 @@ const ElementProps: React.FC<EProps> = ({
       //副标题中的文字
       newRows[tableIndex].subtitle!.text![index3 - 1].name = valueText;
       newRows[tableIndex].subtitle!.text![index3 - 1].style = style;
+    } else if (type == 'footerText') {
+      //副标题中的文字
+      newRows[tableIndex].footer!.text![index3 - 1].name = valueText;
+      newRows[tableIndex].footer!.text![index3 - 1].style = style;
     }
     handleDataConfig([...newRows]);
   };
@@ -1114,7 +1217,7 @@ const ElementProps: React.FC<EProps> = ({
     if (type == 'tableName') {
       valueWidth && (updatedStyle.width = `${valueWidth}%`);
     }
-    if (type == 'text' || type == 'subText') {
+    if (type == 'text' || type == 'subText' || type == 'footerText') {
       valueWidth && (updatedStyle.width = `${valueWidth}%`);
       valueHeight && (updatedStyle.height = `${valueHeight}px`);
       textDivLayout && (updatedStyle.float = textDivLayout);
@@ -1337,6 +1440,11 @@ const ElementProps: React.FC<EProps> = ({
       newRows[tableIndex].subtitle!.text!.length > 1
         ? newRows[tableIndex].subtitle!.text!.splice(index3 - 1, 1)
         : delete newRows[tableIndex].subtitle!.text;
+    } else if (type == 'footerText') {
+      //副标题文字
+      newRows[tableIndex].footer!.text!.length > 1
+        ? newRows[tableIndex].footer!.text!.splice(index3 - 1, 1)
+        : delete newRows[tableIndex].footer!.text;
     }
     handleDataConfig([...newRows]);
     handleFlag(false);
@@ -1344,7 +1452,7 @@ const ElementProps: React.FC<EProps> = ({
   function copyObjectWithoutProperties(source: any, excludedProps: any) {
     return Object.keys(source)
       .filter((key) => !excludedProps.includes(key))
-      .reduce((obj, key) => {
+      .reduce((obj: any, key) => {
         obj[key] = source[key];
         return obj;
       }, {});
@@ -1363,20 +1471,26 @@ const ElementProps: React.FC<EProps> = ({
     } else if (type == 'subtitle') {
       newRows[tableIndex].subtitle!.dataSource = true;
       handleDataConfig(newRows);
-      // const newSubtitle = Object.assign({}, subtitle);
-      // handleSubTitle(newSubtitle);
+    } else if (type == 'footer') {
+      newRows[tableIndex].footer!.dataSource = true;
+      handleDataConfig(newRows);
     } else if (type == 'subText') {
       //副标题文字
       newRows[tableIndex].subtitle!.text![index3 - 1].dataSource = true;
       handleDataConfig(newRows);
-      // const newSubtitle = Object.assign({}, subtitle);
-      // handleSubTitle(newSubtitle);
+    } else if (type == 'footerText') {
+      //副标题文字
+      newRows[tableIndex].footer!.text![index3 - 1].dataSource = true;
+      handleDataConfig(newRows);
     }
   };
   const back = (type: string) => {
     if (type == 'subText') {
       //如果是副标题文字
       handleType('subtitle');
+    } else if (type == 'footerText') {
+      //如果是副标题文字
+      handleType('footer');
     } else if (type == 'text') {
       //如果是文字层
       handleType('tableData');
@@ -1420,14 +1534,66 @@ const ElementProps: React.FC<EProps> = ({
       //副标题文字
       setValueText(items[tableIndex].subtitle!.text![index3 - 1].name);
       if (Object.keys(items[tableIndex].subtitle!.text![index3 - 1].style).length != 0) {
-        let textStyle = items[tableIndex].subtitle!.text![index3 - 1].style;
+        let textStyle = items[tableIndex].subtitle!.text![index3 - 1]
+          .style as React.CSSProperties;
         //有样式的话
         textStyle.color ? setColor(textStyle.color) : '#000000';
-        textStyle.fontSize ? setFontSize(Number(textStyle.fontSize.substr(0, 2))) : 16;
-        textStyle.fontWeight ? setFontWeight(textStyle.fontWeight) : '600';
+        textStyle.fontSize
+          ? setFontSize(Number((textStyle.fontSize as string).slice(0, -2)))
+          : 16;
+        textStyle.fontWeight ? setFontWeight(textStyle.fontWeight as string) : '600';
         textStyle.textAlign ? setTextLayout(textStyle.textAlign) : '居中';
-        textStyle.height ? setValueHeight(Number(textStyle.height.slice(0, -2))) : 50;
-        textStyle.width ? setValueWidth(Number(textStyle.width.slice(0, -1))) : 25;
+        textStyle.height
+          ? setValueHeight(Number((textStyle.height as string).slice(0, -2)))
+          : 50;
+        textStyle.width
+          ? setValueWidth(Number((textStyle.width as string).slice(0, -1)))
+          : 25;
+        textStyle.float ? setTextDivLayout(textStyle.float) : 'left';
+        setCustomCSS(
+          Object.entries(
+            copyObjectWithoutProperties(textStyle, [
+              'color',
+              'fontSize',
+              'fontWeight',
+              'textAlign',
+              'height',
+              'width',
+              'float',
+            ]),
+          )
+            .map(([key, value]) => `${key}: ${value}`)
+            .join(', '),
+        );
+      } else {
+        setColor('#000000');
+        setFontSize(14);
+        setFontWeight('400');
+        setTextLayout('center');
+        setValueHeight(50);
+        setValueWidth(25);
+        setTextDivLayout('left');
+        setCustomCSS('');
+      }
+    } else if (type == 'footerText') {
+      //副标题文字
+      setValueText(items[tableIndex].footer!.text![index3 - 1].name);
+      if (Object.keys(items[tableIndex].footer!.text![index3 - 1].style).length != 0) {
+        let textStyle = items[tableIndex].footer!.text![index3 - 1]
+          .style as React.CSSProperties;
+        //有样式的话
+        textStyle.color ? setColor(textStyle.color) : '#000000';
+        textStyle.fontSize
+          ? setFontSize(Number((textStyle.fontSize as string).slice(0, -2)))
+          : 16;
+        textStyle.fontWeight ? setFontWeight(textStyle.fontWeight as string) : '600';
+        textStyle.textAlign ? setTextLayout(textStyle.textAlign) : '居中';
+        textStyle.height
+          ? setValueHeight(Number((textStyle.height as string).slice(0, -2)))
+          : 50;
+        textStyle.width
+          ? setValueWidth(Number((textStyle.width as string).slice(0, -1)))
+          : 25;
         textStyle.float ? setTextDivLayout(textStyle.float) : 'left';
         setCustomCSS(
           Object.entries(
@@ -1458,20 +1624,15 @@ const ElementProps: React.FC<EProps> = ({
       //副标题
       setValueText(items[tableIndex].subtitle!.name);
       setFooterFlag(items[tableIndex].subtitle!.flag);
-      if (items[tableIndex].subtitle!.style.color) {
+      if (Object.keys(items[tableIndex].subtitle!.style).length != 0) {
+        let textStyle = items[tableIndex].subtitle!.style as React.CSSProperties;
         //有样式的话
-        items[tableIndex].subtitle!.style.color
-          ? setColor(items[tableIndex].subtitle!.style.color)
-          : '#000000';
-        items[tableIndex].subtitle!.style.fontSize
-          ? setFontSize(Number(items[tableIndex].subtitle!.style.fontSize.substr(0, 2)))
+        textStyle.color ? setColor(textStyle.color) : '#000000';
+        textStyle.fontSize
+          ? setFontSize(Number((textStyle.fontSize as string).slice(0, -2)))
           : 16;
-        items[tableIndex].subtitle!.style.fontWeight
-          ? setFontWeight(items[tableIndex].subtitle!.style.fontWeight)
-          : '600';
-        items[tableIndex].subtitle!.style.textAlign
-          ? setTextLayout(items[tableIndex].subtitle!.style.textAlign)
-          : '居中';
+        textStyle.fontWeight ? setFontWeight(textStyle.fontWeight as string) : '600';
+        textStyle.textAlign ? setTextLayout(textStyle.textAlign) : '居中';
 
         setCustomCSS(
           Object.entries(
@@ -1496,20 +1657,16 @@ const ElementProps: React.FC<EProps> = ({
       //底注
       setValueText(items[tableIndex].footer!.name);
       setFooterFlag(items[tableIndex].footer!.flag);
-      if (items[tableIndex].footer!.style.color) {
+      if (Object.keys(items[tableIndex].footer!.style).length != 0) {
+        let textStyle = items[tableIndex].footer!.style as React.CSSProperties;
+
         //有样式的话
-        items[tableIndex].footer!.style.color
-          ? setColor(items[tableIndex].footer!.style.color)
-          : '#000000';
-        items[tableIndex].footer!.style.fontSize
-          ? setFontSize(Number(items[tableIndex].footer!.style.fontSize.substr(0, 2)))
+        textStyle.color ? setColor(textStyle.color) : '#000000';
+        textStyle.fontSize
+          ? setFontSize(Number((textStyle.fontSize as string).slice(0, -2)))
           : 16;
-        items[tableIndex].footer!.style.fontWeight
-          ? setFontWeight(items[tableIndex].footer!.style.fontWeight)
-          : '600';
-        items[tableIndex].footer!.style.textAlign
-          ? setTextLayout(items[tableIndex].footer!.style.textAlign)
-          : '居中';
+        textStyle.fontWeight ? setFontWeight(textStyle.fontWeight as string) : '600';
+        textStyle.textAlign ? setTextLayout(textStyle.textAlign) : '居中';
 
         setCustomCSS(
           Object.entries(
@@ -1534,12 +1691,14 @@ const ElementProps: React.FC<EProps> = ({
       //标题
       setValueText(items[tableIndex].title.name);
       setFooterFlag(items[tableIndex].title.flag);
-      if (items[tableIndex].title.style.color) {
-        let titleStyle = items[tableIndex].title.style;
+      if (Object.keys(items[tableIndex].title.style).length != 0) {
+        let titleStyle = items[tableIndex].title.style as React.CSSProperties;
         //有样式的话
         titleStyle.color ? setColor(titleStyle.color) : '#000000';
-        titleStyle.fontSize ? setFontSize(Number(titleStyle.fontSize.substr(0, 2))) : 16;
-        titleStyle.fontWeight ? setFontWeight(titleStyle.fontWeight) : '600';
+        titleStyle.fontSize
+          ? setFontSize(Number((titleStyle.fontSize as string).slice(0, -2)))
+          : 16;
+        titleStyle.fontWeight ? setFontWeight(titleStyle.fontWeight as string) : '600';
         titleStyle.textAlign ? setTextLayout(titleStyle.textAlign) : '居中';
 
         setCustomCSS(
@@ -1577,14 +1736,20 @@ const ElementProps: React.FC<EProps> = ({
       setValueText(items[tableIndex].data[index].data.data[index2 - 1].name);
       if (items[tableIndex].data[index].data.data[index2 - 1].style) {
         let dataStyle = items[tableIndex].data[index].data.data[index2 - 1]
-          .style as object;
+          .style as React.CSSProperties;
         //有样式的话
         dataStyle.color ? setColor(dataStyle.color) : '#000000';
-        dataStyle.fontSize ? setFontSize(Number(dataStyle.fontSize.substr(0, 2))) : 16;
-        dataStyle.fontWeight ? setFontWeight(dataStyle.fontWeight) : '600';
+        dataStyle.fontSize
+          ? setFontSize(Number((dataStyle.fontSize as string).slice(0, -2)))
+          : 16;
+        dataStyle.fontWeight ? setFontWeight(dataStyle.fontWeight as string) : '600';
         dataStyle.textAlign ? setTextLayout(dataStyle.textAlign) : '居中';
-        dataStyle.height ? setValueHeight(Number(dataStyle.height.slice(0, -2))) : 50;
-        dataStyle.width ? setValueWidth(Number(dataStyle.width.slice(0, -1))) : 25;
+        dataStyle.height
+          ? setValueHeight(Number((dataStyle.height as string).slice(0, -2)))
+          : 50;
+        dataStyle.width
+          ? setValueWidth(Number((dataStyle.width as string).slice(0, -1)))
+          : 25;
         setCustomCSS(
           Object.entries(
             copyObjectWithoutProperties(dataStyle, [
@@ -1618,15 +1783,22 @@ const ElementProps: React.FC<EProps> = ({
           items[tableIndex].data[index].data.data[index2 - 1].text![index3 - 1].style,
         ).length != 0
       ) {
-        let textStyle =
-          items[tableIndex].data[index].data.data[index2 - 1].text![index3 - 1].style;
+        let textStyle = items[tableIndex].data[index].data.data[index2 - 1].text![
+          index3 - 1
+        ].style as React.CSSProperties;
         //有样式的话
         textStyle.color ? setColor(textStyle.color) : '#000000';
-        textStyle.fontSize ? setFontSize(Number(textStyle.fontSize.substr(0, 2))) : 16;
-        textStyle.fontWeight ? setFontWeight(textStyle.fontWeight) : '600';
+        textStyle.fontSize
+          ? setFontSize(Number((textStyle.fontSize as string).slice(0, -2)))
+          : 16;
+        textStyle.fontWeight ? setFontWeight(textStyle.fontWeight as string) : '600';
         textStyle.textAlign ? setTextLayout(textStyle.textAlign) : '居中';
-        textStyle.height ? setValueHeight(Number(textStyle.height.slice(0, -2))) : 50;
-        textStyle.width ? setValueWidth(Number(textStyle.width.slice(0, -1))) : 25;
+        textStyle.height
+          ? setValueHeight(Number((textStyle.height as string).slice(0, -2)))
+          : 50;
+        textStyle.width
+          ? setValueWidth(Number((textStyle.width as string).slice(0, -1)))
+          : 25;
         textStyle.float ? setTextDivLayout(textStyle.float) : 'left';
         setCustomCSS(
           Object.entries(
@@ -1657,11 +1829,13 @@ const ElementProps: React.FC<EProps> = ({
       //子表区域
       if (items[tableIndex].data[index].data.data[index2 - 1].style) {
         let dataStyle = items[tableIndex].data[index].data.data[index2 - 1]
-          .style as object;
+          .style as React.CSSProperties;
         //有样式的话
         dataStyle.color ? setColor(dataStyle.color) : '#000000';
-        dataStyle.fontSize ? setFontSize(Number(dataStyle.fontSize.substr(0, 2))) : 16;
-        dataStyle.fontWeight ? setFontWeight(dataStyle.fontWeight) : '600';
+        dataStyle.fontSize
+          ? setFontSize(Number((dataStyle.fontSize as string).slice(0, -2)))
+          : 16;
+        dataStyle.fontWeight ? setFontWeight(dataStyle.fontWeight as string) : '600';
         setCustomCSS(
           Object.entries(
             copyObjectWithoutProperties(dataStyle, ['color', 'fontSize', 'fontWeight']),
@@ -1679,11 +1853,13 @@ const ElementProps: React.FC<EProps> = ({
       //合计分类区域
       if (items[tableIndex].data[index].data.data[index2 - 1].style) {
         let dataStyle = items[tableIndex].data[index].data.data[index2 - 1]
-          .style as object;
+          .style as React.CSSProperties;
         //有样式的话
         dataStyle.color ? setColor(dataStyle.color) : '#000000';
-        dataStyle.fontSize ? setFontSize(Number(dataStyle.fontSize.substr(0, 2))) : 16;
-        dataStyle.fontWeight ? setFontWeight(dataStyle.fontWeight) : '600';
+        dataStyle.fontSize
+          ? setFontSize(Number((dataStyle.fontSize as string).slice(0, -2)))
+          : 16;
+        dataStyle.fontWeight ? setFontWeight(dataStyle.fontWeight as string) : '600';
         setCustomCSS(
           Object.entries(
             copyObjectWithoutProperties(dataStyle, ['color', 'fontSize', 'fontWeight']),
@@ -1700,11 +1876,13 @@ const ElementProps: React.FC<EProps> = ({
     } else if (type == 'Table') {
       //表格区域
       if (items[tableIndex].style) {
-        let style = items[tableIndex].style as object;
+        let style = items[tableIndex].style as React.CSSProperties;
         //有样式的话
         style.color ? setColor(style.color) : '#000000';
-        style.fontSize ? setFontSize(Number(style.fontSize.substr(0, 2))) : 16;
-        style.fontWeight ? setFontWeight(style.fontWeight) : '600';
+        style.fontSize
+          ? setFontSize(Number((style.fontSize as string).slice(0, -2)))
+          : 16;
+        style.fontWeight ? setFontWeight(style.fontWeight as string) : '600';
         style.textAlign ? setTextLayout(style.textAlign) : '居中';
         setCustomCSS(
           Object.entries(
@@ -1837,7 +2015,11 @@ const ElementProps: React.FC<EProps> = ({
                   onFocus={(e) => e.target.blur()}
                   max={maxColSpanNum}
                   value={items[tableIndex].data[index].data.data[index2 - 1].colNumber}
-                  onChange={(e) => onChangeCol(e)}
+                  onChange={(e) => {
+                    if (e !== null) {
+                      onChangeCol(e);
+                    }
+                  }}
                 />
               </div>
               <Button
@@ -1867,7 +2049,11 @@ const ElementProps: React.FC<EProps> = ({
                 <InputNumber
                   min={15}
                   value={valueHeight}
-                  onChange={(e) => onValueHeight(e)}
+                  onChange={(e) => {
+                    if (e !== null) {
+                      onValueHeight(e);
+                    }
+                  }}
                 />
               </div>
               {items[tableIndex].data[index].data.data.length > 1 && (
@@ -1879,7 +2065,11 @@ const ElementProps: React.FC<EProps> = ({
                     min={1}
                     max={80}
                     value={valueWidth}
-                    onChange={(e) => onValueWidth(e)}
+                    onChange={(e) => {
+                      if (e !== null) {
+                        onValueWidth(e);
+                      }
+                    }}
                     addonAfter="%"
                   />
                 </div>
@@ -2001,7 +2191,11 @@ const ElementProps: React.FC<EProps> = ({
               <InputNumber
                 min={15}
                 value={valueHeight}
-                onChange={(e) => onValueHeight(e)}
+                onChange={(e) => {
+                  if (e !== null) {
+                    onValueHeight(e);
+                  }
+                }}
                 addonAfter="px"
               />
             </div>
@@ -2013,7 +2207,11 @@ const ElementProps: React.FC<EProps> = ({
                 min={1}
                 max={100}
                 value={valueWidth}
-                onChange={(e) => onValueWidth(e)}
+                onChange={(e) => {
+                  if (e !== null) {
+                    onValueWidth(e);
+                  }
+                }}
                 addonAfter="%"
               />
             </div>
@@ -2496,6 +2694,15 @@ const ElementProps: React.FC<EProps> = ({
               style={{ margin: '10px 0' }}>
               确认配置
             </Button>
+            <Button
+              type="primary"
+              ghost
+              block
+              size="large"
+              style={{ margin: '10px 0' }}
+              onClick={dataSourceClick}>
+              设置数据源
+            </Button>
           </div>
         );
       case 'subtitle':
@@ -2601,6 +2808,157 @@ const ElementProps: React.FC<EProps> = ({
             </Button>
           </div>
         );
+      case 'footerText':
+        //修改底注中的文字
+        return (
+          <div>
+            <div className="page-element-props-item">
+              <div className={'item-label is-required'} style={{ width: '120px' }}>
+                内容 (回车键<br></br>自动识别为换行)
+              </div>
+              <TextArea autoSize onChange={(e) => onValueText(e)} value={valueText} />
+            </div>
+            <div className="page-element-props-item">
+              <div className={'item-label'} style={{ width: '120px' }}>
+                高度
+              </div>
+              <InputNumber
+                min={15}
+                value={valueHeight}
+                onChange={(e) => {
+                  if (e !== null) {
+                    onValueHeight(e);
+                  }
+                }}
+                addonAfter="px"
+              />
+            </div>
+            <div className="page-element-props-item">
+              <div className={'item-label'} style={{ width: '120px' }}>
+                宽度占比
+              </div>
+              <InputNumber
+                min={1}
+                max={100}
+                value={valueWidth}
+                onChange={(e) => {
+                  if (e !== null) {
+                    onValueWidth(e);
+                  }
+                }}
+                addonAfter="%"
+              />
+            </div>
+            <div className="page-element-props-item">
+              <div className={'item-label'} style={{ width: '120px' }}>
+                字体大小
+              </div>
+              <Slider
+                value={fontSize}
+                min={14}
+                max={30}
+                style={{ width: '100%' }}
+                onChange={onChangeSlider}
+              />
+            </div>
+            <div className="page-element-props-item">
+              <div className={'item-label'} style={{ width: '120px' }}>
+                模块布局
+              </div>
+              <Select
+                value={textDivLayout}
+                style={{ width: '100%' }}
+                onChange={onChangeSelectDivLayout}
+                options={textDivLayoutData}
+              />
+            </div>
+            <div className="page-element-props-item">
+              <div className={'item-label'} style={{ width: '120px' }}>
+                文字布局
+              </div>
+              <Select
+                value={textLayout}
+                style={{ width: '100%' }}
+                onChange={onChangeSelectLayout}
+                options={textLayoutData}
+              />
+            </div>
+            <div className="page-element-props-item">
+              <div className={'item-label'} style={{ width: '120px' }}>
+                字体粗细
+              </div>
+              <Select
+                value={fontWeight}
+                style={{ width: '100%' }}
+                onChange={onChangeSelect}
+                options={fontWeightData}
+              />
+            </div>
+            <div className="page-element-props-item">
+              <div className={'item-label'} style={{ width: '120px' }}>
+                字体颜色
+              </div>
+              <div style={{ display: 'inline-block' }}>
+                <div style={{ display: 'flex', alignItems: 'center' }}>
+                  <div
+                    onClick={toggleColorPicker}
+                    style={{
+                      width: 28,
+                      height: 30,
+                      backgroundColor: color,
+                      border: '1px solid #ccc',
+                    }}></div>
+                </div>
+                {displayColorPicker && (
+                  <div style={{ position: 'absolute', zIndex: 2 }}>
+                    <SketchPicker color={color} onChange={handleColorChange} />
+                  </div>
+                )}
+              </div>
+            </div>
+            <div className="page-element-props-item">
+              <div className={'item-label'} style={{ width: '120px' }}>
+                css
+              </div>
+              <TextArea autoSize onChange={onChangeArea} value={customCSS} />
+            </div>
+            <Button
+              type="primary"
+              block
+              size="large"
+              onClick={applyStyles}
+              style={{ margin: '10px 0' }}>
+              确认配置
+            </Button>
+            <Button
+              type="primary"
+              ghost
+              block
+              size="large"
+              style={{ margin: '10px 0' }}
+              onClick={() => back(type)}>
+              返回上一层元素
+            </Button>
+            <Button
+              type="primary"
+              ghost
+              block
+              size="large"
+              style={{ margin: '10px 0' }}
+              onClick={dataSourceClick}>
+              设置数据源
+            </Button>
+            <Button
+              type="primary"
+              danger
+              block
+              size="large"
+              style={{ margin: '10px 0' }}
+              onClick={delItem}>
+              删除当前元素
+            </Button>
+          </div>
+        );
       case 'subText':
         //修改副标题中的文字
         return (
@@ -2618,7 +2976,11 @@ const ElementProps: React.FC<EProps> = ({
               <InputNumber
                 min={15}
                 value={valueHeight}
-                onChange={(e) => onValueHeight(e)}
+                onChange={(e) => {
+                  if (e !== null) {
+                    onValueHeight(e);
+                  }
+                }}
                 addonAfter="px"
               />
             </div>
@@ -2630,7 +2992,11 @@ const ElementProps: React.FC<EProps> = ({
                 min={1}
                 max={100}
                 value={valueWidth}
-                onChange={(e) => onValueWidth(e)}
+                onChange={(e) => {
+                  if (e !== null) {
+                    onValueWidth(e);
+                  }
+                }}
                 addonAfter="%"
               />
             </div>
@@ -2898,6 +3264,7 @@ const PrintCreate: React.FC<ChildProps> = ({ state, handSave, print, printData }
         name: '底注',
         style: {},
         flag: true,
+        dataSource: false,
       },
       subtitle: {
         name: '副标题',
@@ -2930,6 +3297,7 @@ const PrintCreate: React.FC<ChildProps> = ({ state, handSave, print, printData }
             name: '底注',
             style: {},
             flag: true,
+            dataSource: false,
           },
           subtitle: {
             name: '副标题',
