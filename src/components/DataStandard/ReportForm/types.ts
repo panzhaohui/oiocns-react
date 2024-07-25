@@ -17,12 +17,13 @@ interface ReporDatatInfo {
 export interface ReportSettingInfo {
   row_h: number[];
   col_w: number[];
-  cells: cell[];
+  cells?: cell[];
   styleList: any[];
   classList?: any[];
   customBorders?: any[];
   grdatr?: any;
   mergeCells?: any[];
+  datas?: any[];
 }
 
 interface cell {

@@ -1,13 +1,14 @@
 import * as el from '@/utils/excel';
 import { Space, Spin, Upload } from 'antd';
 import React, { useState } from 'react';
-import { Borders, Workbook, Worksheet } from 'exceljs';
+import { Workbook } from 'exceljs';
 import {
   parseRanges,
   convertARGBToCSSColor,
   capitalizeFirstLetter,
   converBorder,
 } from './../../Utils';
+import { ReportSettingInfo } from '../../types';
 
 async function nextTick() {
   return new Promise<void>((s, e) => {
@@ -49,10 +50,10 @@ export const Uploader: React.FC<IProps> = ({ excel, finished }) => {
 
   const convertStyle = (workSheet: any) => {
     console.log(workSheet, 'workSheet');
-    const colWidths = workSheet.cols.map((item: { width: number }) =>
+    const col_w: number[] = workSheet.cols.map((item: { width: number }) =>
       Math.floor(item.width),
     );
-    const rowHeights = workSheet.rows.map((item: { height: number }) =>
+    const row_h: number[] = workSheet.rows.map((item: { height: number }) =>
       Math.floor(item.height),
     );
     const mergeCells = parseRanges(workSheet.merges);
@@ -97,15 +98,15 @@ export const Uploader: React.FC<IProps> = ({ excel, finished }) => {
       });
       datas.push(data);
     });
-    let json = {
-      rowHeights,
-      colWidths,
+    const reportInfo: ReportSettingInfo = {
+      row_h,
+      col_w,
       mergeCells,
       styleList,
       classList,
       datas,
     };
-    finished(json);
+    finished(reportInfo);
   };
 
   return (
@@ -122,7 +123,7 @@ export const Uploader: React.FC<IProps> = ({ excel, finished }) => {
             let ret: el.Error[] = [];
             try {
               const workbook = await readXlsx(options.file as Blob, excel);
-              convertStyle(workbook?.model.worksheets[18]);
+              convertStyle(workbook?.model.worksheets[0]);
             } catch (error: any) {
               ret = error;
             } finally {

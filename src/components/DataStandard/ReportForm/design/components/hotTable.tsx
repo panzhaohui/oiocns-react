@@ -18,7 +18,7 @@ import {
   // parsingFormula,
 } from './utils';
 import { numberToLetters } from './../../Utils';
-import { CellInfo } from '../../types';
+import { CellInfo, ReportSettingInfo } from '../../types';
 import Handsontable from 'handsontable';
 import { message, Modal } from 'antd';
 import { XAttribute } from '@/ts/base/schema';
@@ -64,7 +64,7 @@ const HotTableView: React.FC<IProps> = ({
   const defaultRowHeight: number = 26;
   const hotRef = useRef<{ hotInstance: Handsontable }>(null!); // ref
   const reportFormView = useRef<HTMLDivElement>(null);
-  const [importData, setImportData] = useState<any>();
+  const [importData, setImportData] = useState<ReportSettingInfo>();
 
   const hyperformulaInstance = HyperFormula.buildEmpty({
     licenseKey: 'internal-use-in-handsontable',
@@ -111,11 +111,13 @@ const HotTableView: React.FC<IProps> = ({
     }
     if (importData) {
       const hot = hotRef.current.hotInstance;
+      setStyleList(importData?.styleList || []);
+      setClassList(importData?.classList || []);
       hot.updateSettings({
-        minCols: importData?.colWidths.length,
-        minRows: importData?.rowHeights.length,
-        rowHeights: importData?.rowHeights,
-        colWidths: importData?.colWidths,
+        minCols: importData?.col_w.length,
+        minRows: importData?.row_h.length,
+        rowHeights: importData?.row_h,
+        colWidths: importData?.col_w,
         data: importData?.datas,
         mergeCells: importData?.mergeCells || [],
       });
@@ -296,10 +298,12 @@ const HotTableView: React.FC<IProps> = ({
         <Uploader
           templateName={current.name}
           excel={excel}
-          finished={(data) => {
-            console.log(data, 'data');
-            setImportData(data);
-            // modal.destroy();
+          finished={(data: ReportSettingInfo) => {
+            if (data) {
+              setImportData(data);
+              message.success('导入成功');
+              modal.destroy();
+            }
           }}
         />
       ),
