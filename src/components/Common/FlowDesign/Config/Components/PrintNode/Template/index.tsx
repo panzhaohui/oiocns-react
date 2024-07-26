@@ -92,6 +92,7 @@ const Templates: FC<IProps> = ({
                 ...a,
                 xfield: {
                   name: xform.id + '-' + a.id,
+                  formId: xform.id,
                   caption: name,
                   dataField: a.code,
                   dataType: 'string',
@@ -135,6 +136,7 @@ const Templates: FC<IProps> = ({
         return {
           ...a,
           xform: {
+            type: '子表',
             id: a.id,
             formId: a.id,
             key: a.id,
@@ -150,6 +152,7 @@ const Templates: FC<IProps> = ({
         return {
           ...a,
           xform: {
+            type: '主表',
             id: a.id,
             formId: a.id,
             key: a.id,

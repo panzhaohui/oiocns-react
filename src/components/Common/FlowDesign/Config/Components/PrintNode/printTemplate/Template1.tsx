@@ -95,7 +95,10 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
             beforeNameData.push(current.instanceData!.fields[key]);
           }
           updatedChangeArr.forEach((item: any) => {
-            if (item.valueType == '分类型' && current.instanceData) {
+            if (
+              (item.valueType == '分类型' || item.property.valueType == '分类型') &&
+              current.instanceData
+            ) {
               const curData = beforeNameData
                 .flat()
                 .filter((item2: any) => item2.id == item.id)[0];
@@ -109,7 +112,6 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
               }
             }
           });
-
           setCheChangeAttributes(updatedChangeArr);
         }
       });
