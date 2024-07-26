@@ -210,6 +210,7 @@ export default abstract class FormServiceBase
   getFormData(form: XForm, nodeId: string, type: FormType): model.FormEditData {
     var rule: model.RenderRule[] = [];
     const source: XThing[] = [];
+    let beforeSource: XThing[] = [];
     if (this.model.data && this.model.data[form.id]) {
       const beforeData = this.model.data[form.id];
       if (beforeData.length > 0) {
@@ -223,6 +224,7 @@ export default abstract class FormServiceBase
           source.push(...beforeData.at(-1)!.after);
           rule = beforeData.at(-1)!.rules ?? [];
         }
+        beforeSource = beforeData.at(-1)!.before;
       }
     }
 
@@ -233,9 +235,10 @@ export default abstract class FormServiceBase
     }
 
     const sourceJson = JSON.stringify(source);
+    const beforeSourceJson = JSON.stringify(beforeSource);
     return {
       rules: rule,
-      before: JSON.parse(sourceJson),
+      before: JSON.parse(beforeSourceJson),
       after: JSON.parse(sourceJson),
       nodeId: nodeId,
       formName: form.name,

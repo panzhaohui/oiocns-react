@@ -45,9 +45,9 @@ const DraftWork: React.FC<IProps> = ({ current, finished }) => {
             onStagging={() => {
               finished && finished();
             }}
-            finished={() => {
+            finished={(success?: boolean) => {
               finished && finished();
-              current.hardDelete();
+              success && current.hardDelete();
             }}
           />
         )
