@@ -58,6 +58,7 @@ const Template1: FC<IProps> = ({ fields, forms, printType, print, resource }) =>
   const [sumPrimaryValue, setSumPrimaryValue] = useState('');
   const [radioValue2, setRadioValue2] = useState(1);
   const [treeIndexNumber, setTreeIndexNumber] = useState(1);
+  const [keysForms, setKeysForms] = useState<any[]>([]);
   const [tableListIndex, setTableListIndex] = useState<{
     index: number;
     index2: number;
@@ -97,7 +98,9 @@ const Template1: FC<IProps> = ({ fields, forms, printType, print, resource }) =>
     setSumShow(true);
   };
   const showSumDialogKey = (key: string) => {
-    const sumFields = fields.filter((item: any) => item.valueType === '分类型');
+    const sumFields = fields
+      .filter((item: any) => item.valueType === '分类型')
+      .filter((item: any) => keysForms.includes(item.xfield.formId));
     setSumFields(sumFields);
     setSumKey(key);
     setSumShowKey(true);
@@ -281,6 +284,12 @@ const Template1: FC<IProps> = ({ fields, forms, printType, print, resource }) =>
           });
         }
       });
+    let nweKeysForms: any = [];
+    const dData = forms.filter((item: any) => item.xform.type === '子表');
+    dData.forEach((item: any) => {
+      nweKeysForms.push(item.xform.formId);
+    });
+    setKeysForms(nweKeysForms);
   }, []);
   useEffect(() => {
     setTitle(printType);
@@ -1417,7 +1426,7 @@ const Template1: FC<IProps> = ({ fields, forms, printType, print, resource }) =>
         open={sumShowKey}
         onOk={() => {
           if (sumKey == 'primary') {
-            const sumCheckFields = sumFields.filter(
+            const sumCheckFields: any = sumFields.filter(
               (cur: any) => cur.id == sumPrimaryValue,
             );
             const tree = buildTree(sumCheckFields[0].lookups, undefined, 1);
@@ -1445,6 +1454,7 @@ const Template1: FC<IProps> = ({ fields, forms, printType, print, resource }) =>
             <CheckboxGroup
               options={fields
                 .filter((cur: any) => cur.valueType === '数值型')
+                .filter((item: any) => keysForms.includes(item.xfield.formId))
                 .map((item: any) => ({
                   label: item.xfield.caption,
                   value: item.id,
