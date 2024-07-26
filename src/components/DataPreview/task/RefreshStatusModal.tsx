@@ -1,8 +1,14 @@
 import { nextTick } from '@/ts/base/common/timer';
-import { getAllNodes } from '@/ts/base/common/tree';
+import { buildTree, getAllNodes } from '@/ts/base/common/tree';
 import { ReportTaskTreeNodeView } from '@/ts/base/model';
+import { XReception } from '@/ts/base/schema';
 import { IReportDistribution } from '@/ts/core/work/assign/distribution/report';
-import { getStatus } from '@/ts/core/work/assign/reception/status';
+import {
+  ReceptionStatus,
+  getEmptySummary,
+  getStatus,
+  statusMap,
+} from '@/ts/core/work/assign/reception/status';
 import { Button, Modal, Progress, message } from 'antd';
 import _ from 'lodash';
 import React, { useState } from 'react';
@@ -14,6 +20,22 @@ interface Props {
   onClose: () => void;
 }
 
+function deepSummary(tree: ReportTaskTreeNodeView[]) {
+  for (const node of tree) {
+    node.summary = getEmptySummary();
+    node.summary.total = 1;
+    node.summary[node.taskStatus!] = 1;
+    if (!node.isLeaf) {
+      deepSummary(node.children);
+
+      node.summary.total += _.sumBy(node.children, (n) => n.summary!.total);
+      for (const status of Object.keys(statusMap) as ReceptionStatus[]) {
+        node.summary[status] += _.sumBy(node.children, (n) => n.summary![status]);
+      }
+    }
+  }
+}
+
 export function RefreshStatusModal(props: Props) {
   const [progress, setProgress] = useState(0);
   const [isStart, setIsStart] = useState(false);
@@ -22,30 +44,62 @@ export function RefreshStatusModal(props: Props) {
     try {
       const nodes = getAllNodes([props.treeNode]);
       const total = nodes.length;
+
+      const groupReceptionColl = props.distribution.target.resource.receptionColl;
+      const publicReceptionColl =
+        props.distribution.target.resource.genTargetColl<XReception>(
+          '-' + groupReceptionColl.collName,
+        );
+
+      
       let current = 0;
 
       const chunks = _.chunk(nodes, 1000);
       for (const chunk of chunks) {
-        const receptions = await props.distribution.findReportReceptions(
+        const receptionMap = await props.distribution.findReportReceptions(
           chunk.map((node) => node.id),
         );
 
+        const receptions = Object.values(receptionMap).filter((r) => !!r) as XReception[];
+        // 移动reception集合
+        await groupReceptionColl.replaceMany(receptions);
+        await publicReceptionColl.removeMany(receptions);
+
         await nextTick();
 
+        // 更新taskStatus
+        for (const node of chunk) {
+          delete node.reception;
+          delete (node as any).children;
+          node.taskStatus = getStatus(receptionMap[node.id]);
+        }
+
+        current += chunk.length;
+        setProgress(parseFloat(((current / total) * 75).toFixed(2)));
+      }
+
+      //更新summary
+      const tree = buildTree(nodes);
+      deepSummary(tree);
+      await nextTick();
+
+      // 保存节点
+      const nodes2 = getAllNodes(tree);
+      current = 0;
+
+      const chunks2 = _.chunk(nodes2, 1000);
+      for (const chunk of chunks2) {
         const newNodes = chunk.map((node) => {
-          const newNode = _.cloneDeep(node);
-          delete newNode.reception;
-          delete (newNode as any).children;
-          newNode.taskStatus = getStatus(receptions[node.id]);
+          const newNode = _.cloneDeep(_.omit(node, ['children']));
           return newNode;
         });
 
-        const ret = await props.distribution.holder.tree!.nodeColl.replaceMany(newNodes);
-        console.warn(ret);
+        await props.distribution.holder.tree!.nodeColl.replaceMany(newNodes);
 
         current += chunk.length;
-        setProgress(parseFloat(((current / total) * 100).toFixed(2)));
+        setProgress(parseFloat(((current / total) * 25 + 75).toFixed(2)));
       }
+
       message.success('更新完成');
     } catch (error) {
       message.error(error instanceof Error ? error.message : String(error));
@@ -61,7 +115,7 @@ export function RefreshStatusModal(props: Props) {
       onCancel={props.onClose}>
       <div className="flex flex-col" style={{ height: '40vh' }}>
         <div style={{ padding: '8px', marginBottom: '8px' }}>
-          将新的上报状态更新到当前空间
+          将新的上报状态和汇总数量更新到当前空间
         </div>
         {isStart ? (
           <div className="flex flex-col flex-auto justify-center items-center">

@@ -458,15 +458,17 @@ abstract class ReportTreeBase<T extends XReportTree, N extends XReportTreeNode>
       return [[], summary];
     }
 
-    // 仅查找没有status的reception
-    const noStatusNodeIds = nodes
-      .filter((n: XReportTaskTreeNode) => !n.taskStatus)
-      .map((n) => n.id);
-    const receptionMap = await dist.findReportReceptions(noStatusNodeIds);
+    // 公共集合只有新的数据
+    const nodeIds = nodes.map((n) => n.id);
+    const receptionMap = await dist.findReportReceptions(nodeIds);
 
     const pool = Object.values(nodeMap);
     for (const node of pool) {
       node.reception = receptionMap[node.id];
+      // 如果有新的刷新状态
+      if (node.reception) {
+        node.taskStatus = getStatus(node.reception);
+      }
 
       const parent = nodeMap[node.parentId!];
       if (!parent) {

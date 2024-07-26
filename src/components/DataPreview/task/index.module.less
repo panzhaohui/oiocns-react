@@ -54,6 +54,31 @@
     align-items: center;
   }
 
+  .left-content {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    > :global(.dx-resizable) {
+      height: 1px;
+      flex: auto;
+      margin-bottom: 40px;
+    }
+
+    &:global(.is-collapsed) {
+      > :global(.dx-resizable) {
+        display: none;
+      }
+    }
+
+    .expand-btn {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      z-index: 200;
+    }
+  }
+
   .tree-wrap {
     height: 100%;
     width: 100%;

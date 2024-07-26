@@ -2135,6 +2135,7 @@ export interface ReportTaskTreeNodeView extends XReportTaskTreeNode {
   children: ReportTaskTreeNodeView[];
   count: number;
   isLeaf: boolean;
+  reception?: XReception | null;
 }
 export interface ReportSummaryTreeNodeView extends XReportTreeNode {
   // 子节点
