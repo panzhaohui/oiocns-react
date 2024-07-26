@@ -27,6 +27,8 @@ export interface IReportDistribution
   findReportRootNode(belongId?: string): Promise<schema.XReportTreeNode[]>;
   /** 导出上报状态 */
   exportReceptionStatus(): Promise<File>;
+  /** 返回一个查群私有集合的`IReceptionProvider` */
+  getPrivateProvider(): IReceptionProvider;
 }
 
 export class ReportDistribution
@@ -149,31 +151,36 @@ export class ReportDistribution
 
   async findReportReceptions(
     nodeIds: string[],
+    fromPrivate = false,
   ): Promise<Dictionary<schema.XReception | null>> {
     if (this.metadata.content.type != model.TaskContentType.Report) {
       return {};
     }
 
     const ret: Dictionary<schema.XReception | null> = {};
-    // 查公共集合
-    const publicReceptionColl = this.target.resource.genTargetColl<schema.XReception>(
-      '-' + this.target.resource.receptionColl.collName,
-    );
+
+    const coll = fromPrivate
+      ? this.target.resource.receptionColl
+      : this.target.resource.genTargetColl<schema.XReception>(
+          '-' + this.target.resource.receptionColl.collName,
+        );
 
     let res: schema.XReception[] = [];
     const chunks = _.chunk(nodeIds, 5000);
     for (const chunk of chunks) {
-      res = res.concat(await publicReceptionColl.loadSpace({
-        options: {
-          match: {
-            'content.treeNode.id': {
-              _in_: chunk,
+      res = res.concat(
+        await coll.loadSpace({
+          options: {
+            match: {
+              'content.treeNode.id': {
+                _in_: chunk,
+              },
+              period: this.metadata.period,
+              taskId: this.metadata.taskId,
             },
-            period: this.metadata.period,
-            taskId: this.metadata.taskId,
           },
-        },
-      }));
+        }),
+      );
       // 该接口请求非常非常慢，等待浏览器空闲
       await nextTick();
     }
@@ -188,6 +195,14 @@ export class ReportDistribution
       ret[nodeId] = null;
     }
     return ret;
+  }
+
+  getPrivateProvider(): IReceptionProvider {
+    return {
+      findReportReceptions: (nodeIds) => {
+        return this.findReportReceptions(nodeIds, true);
+      },
+    };
   }
 
   async exportReceptionStatus(belongId?: string): Promise<File> {

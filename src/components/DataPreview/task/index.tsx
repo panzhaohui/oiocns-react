@@ -1,9 +1,8 @@
 import { IReception } from '@/ts/core/work/assign/reception';
-import { Button, Empty, Spin, Tag, message } from 'antd';
+import { Button, Empty, Spin, Tag } from 'antd';
 import React, { ReactNode, createContext, useMemo, useState } from 'react';
 import cls from './index.module.less';
-import { XReportTreeNode } from '@/ts/base/schema';
-import { ReportTaskTreeNodeView, ReportTreeNodeView } from '@/ts/base/model';
+import { ReportTaskTreeNodeView } from '@/ts/base/model';
 import { ReportTaskTree } from './ReportTaskTree';
 import { ReceptionStart } from './ReceptionStart';
 import { useEffectOnce } from 'react-use';
@@ -30,6 +29,7 @@ const ReceptionTask: React.FC<IProps> = (props) => {
   const [loaded, setLoaded] = useState(false);
   const [tree, setTree] = useState<ReportTaskTreeNodeView[]>([]);
   const [treeNode, setTreeNode] = useState<ReportTaskTreeNodeView | null>(null);
+  const [expand, setExpand] = useState<boolean>(true);
 
   const showTree = useMemo(() => {
     if (tree.length == 0) {
@@ -139,12 +139,23 @@ const ReceptionTask: React.FC<IProps> = (props) => {
     <div className={cls['task']}>
       <div className={cls['content']}>
         {showTree ? (
-          <ReportTaskTree
-            width={300}
-            tree={tree as any}
-            currentNode={treeNode}
-            onNodeSelect={handleNodeSelect}
-          />
+          <div className={[cls['left-content'], !expand ? 'is-collapsed' : ''].join(' ')}>
+            <Button
+              type="primary"
+              shape="round"
+              className={cls['expand-btn']}
+              onClick={() => {
+                setExpand(!expand);
+              }}>
+              {expand ? '收起' : '展开'}
+            </Button>
+            <ReportTaskTree
+              width={300}
+              tree={tree as any}
+              currentNode={treeNode}
+              onNodeSelect={handleNodeSelect}
+            />
+          </div>
         ) : (
           <></>
         )}

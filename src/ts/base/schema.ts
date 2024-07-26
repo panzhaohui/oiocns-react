@@ -1,5 +1,5 @@
 import { model } from '.';
-import { ReceptionStatus } from '../core/work/assign/reception/status';
+import { ReceptionStatus, ReportTaskTreeSummary } from '../core/work/assign/reception/status';
 import { NodeType, PeriodType, ReportTreeNodeTypes, ReportTreeTypes } from './enum';
 
 export type Xbase = {
@@ -994,8 +994,8 @@ export interface XReportTreeNode extends XEntity {
 
 /** 报表任务树节点 */
 export interface XReportTaskTreeNode extends XReportTreeNode {
-  reception?: XReception | null;
   taskStatus?: ReceptionStatus;
+  summary?: ReportTaskTreeSummary;
 }
 
 export interface XReportTree extends XStandard {
