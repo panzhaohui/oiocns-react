@@ -3,6 +3,7 @@ import { Image, Typography } from 'antd';
 import { kernel } from '@/ts/base';
 import { extractPreviewData, isURL, parseTolink } from '@/utils/tools';
 import cls from './index.module.less';
+import ImgError from '/public/img/empty/imgError.png';
 
 interface Iprops {
   url: string;
@@ -35,10 +36,10 @@ const LinkPreviewComponent: React.FC<Iprops> = ({ url, isClsBase }) => {
   const getProtocolAndHostname = (url: string) => {
     var match = url.match(/^(https?:\/\/)([^\/]+)/i);
     if (match) {
-        return match[0];
+      return match[0];
     }
     return '';
-  }
+  };
 
   /** 加载网站预览信息 */
   const loadPreviewData = async () => {
@@ -52,7 +53,7 @@ const LinkPreviewComponent: React.FC<Iprops> = ({ url, isClsBase }) => {
       if (result.success) {
         const res = extractPreviewData(result.data.content);
         let favicon = res.favicon;
-        if(!res.favicon.includes('http://') && !res.favicon.includes('https://')){
+        if (!res.favicon.includes('http://') && !res.favicon.includes('https://')) {
           favicon = getProtocolAndHostname(url) + res.favicon;
         }
         setPreviewData({ ...res, favicon });
@@ -72,7 +73,7 @@ const LinkPreviewComponent: React.FC<Iprops> = ({ url, isClsBase }) => {
         window.open(url, '_blank');
       }}>
       {previewData.favicon && previewData.title && (
-        <Image width={50} src={previewData.favicon} preview={false} />
+        <Image width={60} src={previewData.favicon} preview={false} fallback={ImgError} />
       )}
       <div className={cls['link-content-des']}>
         <div dangerouslySetInnerHTML={{ __html: parseTolink(url) }}></div>

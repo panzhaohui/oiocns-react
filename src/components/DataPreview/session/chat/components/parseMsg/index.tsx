@@ -158,6 +158,7 @@ export const parseMsg = (item: IMessage): any => {
                 </Image.PreviewGroup>
               )}
             </div>
+            <div>{isURL(data?.linkInfo) && <LinkPreview url={data.linkInfo} />}</div>
             <Divider style={{ marginTop: '10px', marginBottom: '10px' }} />
             <div className="con_content_txt_textowner">
               <EntityIcon entityId={data.createUser} showName showImInfo />
