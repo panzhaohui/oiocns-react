@@ -7,7 +7,7 @@ import { ITreeHolder, TreeHolder } from './TreeHolder';
 import _ from 'lodash';
 import { XForm } from '@/ts/base/schema';
 import { is } from '@/ts/base/common/lang/type';
-import { ITarget } from '@/ts/core';
+import { ITarget, XCollection } from '@/ts/core';
 import { nextTick } from '@/ts/base/common/timer';
 
 export interface NodeReceptionQuery {
@@ -33,8 +33,10 @@ export interface IReportReception
   getReception(params: BelongReceptionQuery): Promise<IReportReception[]>;
   /** 全部汇总 */
   summaryAll(): Promise<Dictionary<Partial<schema.XEntity>>>;
-  /** 返回一个查公共集合的`IReceptionProvider` */
+  /** 返回一个查群公共集合的`IReceptionProvider` */
   getPublicProvider(): IReceptionProvider;
+  /** 返回一个查群缓存（私有）集合的`IReceptionProvider` */
+  getCacheProvider(): IReceptionProvider;
   /** 属性值穿透 */
   propertySummaryTree(
     attr: schema.XAttribute | model.FieldModel,
@@ -64,18 +66,15 @@ export class ReportReception
     return this.data.directoryId;
   }
 
-  async findReportReceptions(
+  private async findReportReceptionsByColl(
     nodeIds: string[],
-    fromPublic = false,
-  ): Promise<Dictionary<schema.XReception | null>> {
+    coll: XCollection<schema.XReception>,
+  ) {
     if (this.metadata.content.type != model.TaskContentType.Report) {
       return {};
     }
 
     const ret: Dictionary<schema.XReception | null> = {};
-    const coll = fromPublic
-      ? this.publicReceptionColl!
-      : this.target.space.resource.receptionColl;
 
     let res: schema.XReception[] = [];
     const chunks = _.chunk(nodeIds, 5000);
@@ -107,10 +106,33 @@ export class ReportReception
     return ret;
   }
 
+  /** 单位私有集合 */
+  async findReportReceptions(
+    nodeIds: string[],
+  ): Promise<Dictionary<schema.XReception | null>> {
+    return this.findReportReceptionsByColl(
+      nodeIds,
+      this.target.space.resource.receptionColl,
+    );
+  }
+
+  /** 群公共集合 */
   getPublicProvider(): IReceptionProvider {
     return {
       findReportReceptions: (nodeIds) => {
-        return this.findReportReceptions(nodeIds, true);
+        return this.findReportReceptionsByColl(nodeIds, this.publicReceptionColl!);
+      },
+    };
+  }
+
+  /** 群私有集合 */
+  getCacheProvider(): IReceptionProvider {
+    return {
+      findReportReceptions: (nodeIds) => {
+        return this.findReportReceptionsByColl(
+          nodeIds,
+          this.group.directory.resource.receptionColl,
+        );
       },
     };
   }
@@ -248,11 +270,12 @@ export class ReportReception
     } else {
       return [];
     }
-    const result = await this.publicReceptionColl?.loadSpace({
-      options: {
-        match,
-      },
-    }) || [];
+    const result =
+      (await this.publicReceptionColl?.loadSpace({
+        options: {
+          match,
+        },
+      })) || [];
     if (result.length > 0) {
       return result.map((r) => new ReportReception(r, this.target, this.holder));
     }

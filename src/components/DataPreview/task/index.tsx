@@ -16,6 +16,7 @@ import {
 import { $confirm } from '@/utils/react/antd';
 import _ from 'lodash';
 import { delay } from '@/ts/base/common/timer';
+import { ReportDistribution } from '@/ts/core/work/assign/distribution/report';
 
 export interface IProps {
   reception: IReportReception;
@@ -46,7 +47,7 @@ const ReceptionTask: React.FC<IProps> = (props) => {
       if (hasChildren) {
         [tree] = await t.loadDistributionTree(
           props.reception.metadata.content.treeNode,
-          props.reception.getPublicProvider(),
+          props.reception.getCacheProvider(),
           true,// 只查下面一级，减少查全树形接口量
         );
       } else {
