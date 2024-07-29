@@ -16,13 +16,7 @@ interface IProps {
 
 const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, print }) => {
   const [subTableFlag, setSubTableFlag] = useState(false);
-  const [sameRenderType] = useState<string[]>([
-    '数值型',
-    '货币型',
-    '日期型',
-    '描述型',
-    '时间型',
-  ]);
+  const [sameRenderType] = useState<string[]>(['货币型', '日期型', '描述型', '时间型']);
   const [items, setItems] = useState<any[]>([]);
   const [attributes, setAttributes] = useState<{ [key: string]: any }>({});
   const [cheChangeAttributes, setCheChangeAttributes] = useState<any[]>([]);
@@ -254,6 +248,9 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
 
     return sum / multiplier;
   };
+  const formatNumber = (num: Number) => {
+    return Number(num.toFixed(2));
+  };
   const Tab: FC<any> = ({ value }) => {
     const attrsObj = attributes[value];
     if (!attrsObj) {
@@ -273,6 +270,9 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
         })();
       }
     }, []);
+    if (type === '数值型') {
+      return <span>{formatNumber(fieldValue)}</span>;
+    }
     if (~sameRenderType.indexOf(type)) {
       if (attrsObj.valueType === '描述型' && attrsObj.id === '111') {
         //这里后期要修改，要跟节点审批人之类的这些相互关联，目前就直接是一个流程节点的审批，然后放到这
@@ -406,7 +406,9 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
     }, []);
     const attributesData = attributes[id].attributes;
     const attrsObj = attributesData.filter((item: any) => item.id == checkKey)[0];
-    if (valueType === '引用型') {
+    if (valueType === '数值型') {
+      return <span>{formatNumber(value)}</span>;
+    } else if (valueType === '引用型') {
       const parentObj = JSON.parse(value);
       const newParentObj = parentObj.map((item: any) => {
         return item.name;

@@ -14,13 +14,7 @@ interface IProps {
 }
 
 const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, print }) => {
-  const [sameRenderType] = useState<string[]>([
-    '数值型',
-    '货币型',
-    '日期型',
-    '描述型',
-    '时间型',
-  ]);
+  const [sameRenderType] = useState<string[]>(['货币型', '日期型', '描述型', '时间型']);
   const [items, setItems] = useState<any[]>([]);
   const [attributes, setAttributes] = useState<{ [key: string]: any }>({});
   useEffect(() => {
@@ -60,6 +54,9 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
         }
       });
   }, []);
+  const formatNumber = (num: Number) => {
+    return Number(num.toFixed(2));
+  };
   const Tab: FC<any> = ({ value, index }) => {
     const attrsObj = attributes[value];
     if (!attrsObj) {
@@ -77,6 +74,9 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
         })();
       }
     }, []);
+    if (type === '数值型') {
+      return <span>{formatNumber(current[index][attrsObj['id']])}</span>;
+    }
     if (~sameRenderType.indexOf(type)) {
       return <span>{current[index][attrsObj['id']]}</span>;
     }
