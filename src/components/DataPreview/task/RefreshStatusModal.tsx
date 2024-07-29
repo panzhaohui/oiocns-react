@@ -43,6 +43,7 @@ export function RefreshStatusModal(props: Props) {
   async function startSync() {
     try {
       const nodes = getAllNodes([props.treeNode]);
+      console.warn('nodes', nodes);
       const total = nodes.length;
 
       const groupReceptionColl = props.distribution.target.resource.receptionColl;
@@ -71,7 +72,9 @@ export function RefreshStatusModal(props: Props) {
         for (const node of chunk) {
           delete node.reception;
           delete (node as any).children;
-          node.taskStatus = getStatus(receptionMap[node.id]);
+          if (receptionMap[node.id]) {
+            node.taskStatus = getStatus(receptionMap[node.id]);
+          }
         }
 
         current += chunk.length;
