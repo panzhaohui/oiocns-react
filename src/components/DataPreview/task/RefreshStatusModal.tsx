@@ -43,7 +43,6 @@ export function RefreshStatusModal(props: Props) {
   async function startSync() {
     try {
       const nodes = getAllNodes([props.treeNode]);
-      console.warn('nodes', nodes);
       const total = nodes.length;
 
       const groupReceptionColl = props.distribution.target.resource.receptionColl;
