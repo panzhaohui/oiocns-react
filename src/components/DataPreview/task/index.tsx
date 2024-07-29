@@ -16,7 +16,6 @@ import {
 import { $confirm } from '@/utils/react/antd';
 import _ from 'lodash';
 import { delay } from '@/ts/base/common/timer';
-import { ReportDistribution } from '@/ts/core/work/assign/distribution/report';
 
 export interface IProps {
   reception: IReportReception;
