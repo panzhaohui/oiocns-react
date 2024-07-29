@@ -81,7 +81,7 @@ const loadTargetTrees = <T extends deptItemType>(target: ITeam) => {
   return [teamNode] as T[];
 };
 
-// 获取树
+// 获取展示权限
 export const getTreeDatas = async <T extends deptItemType>(
   target: ITarget,
 ): Promise<T[]> => {

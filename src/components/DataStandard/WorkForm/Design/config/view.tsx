@@ -10,6 +10,7 @@ import Classify from './formRule/builder/classify';
 import { fieldConvert, tryParseJson } from '@/utils/tools';
 import { FullEntityColumns } from '@/config/column';
 import { FieldModel } from '@/ts/base/model';
+import { schema } from '@/ts/base';
 interface IAttributeProps {
   current: IForm;
   notifyEmitter: Emitter;
@@ -17,8 +18,16 @@ interface IAttributeProps {
 
 const ViewConfig: React.FC<IAttributeProps> = ({ notifyEmitter, current }) => {
   const isGroupView = current.directory.target.typeName == TargetType.Group;
+  const [organizationalTree, setOrganizationalTree] = useState<schema.XReportTree[]>([]);
   const [fields, setFields] = useState<FieldInfo[]>([]);
   const [speciesFields, setSpeciesFields] = useState<FieldModel[]>([]);
+  useEffect(() => {
+    gerOrganizationalTree();
+  }, []);
+  const gerOrganizationalTree = async () => {
+    const treeData = (await current.directory.target.resource.reportTreeColl.all()) ?? [];
+    setOrganizationalTree(treeData);
+  };
   const [loaded] = useAsyncLoad(async () => {
     const resultFields = FullEntityColumns(await current.loadFields());
     setFields(fieldConvert(resultFields as FieldModel[]));
@@ -205,6 +214,11 @@ const ViewConfig: React.FC<IAttributeProps> = ({ notifyEmitter, current }) => {
           </GroupItem>
           <GroupItem caption="集群设置" itemType="group" visible={isGroupView}>
             <SimpleItem
+              dataField="options.allowMemberView"
+              editorType="dxCheckBox"
+              label={{ text: '是否允许集群成员查看' }}
+            />
+            <SimpleItem
               dataField="options.createCompanyTree"
               editorType="dxCheckBox"
               label={{ text: '是否构建集群组织树' }}
@@ -216,6 +230,19 @@ const ViewConfig: React.FC<IAttributeProps> = ({ notifyEmitter, current }) => {
                   }}
                 />
               )}
+            />
+            <SimpleItem
+              dataField="options.organizationTree"
+              editorType="dxSelectBox"
+              label={{ text: '查询组织树' }}
+              editorOptions={{
+                displayExpr: 'name',
+                valueExpr: 'id',
+                items: organizationalTree.filter((item) => item.name !== 'id'),
+                defaultValue: 'belongId',
+                showClearButton: true,
+                showSpinButtons: true,
+              }}
             />
             <SimpleItem
               dataField="options.viewDataRange.company"

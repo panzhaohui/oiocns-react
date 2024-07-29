@@ -26,6 +26,8 @@ import orgCtrl from '@/ts/controller';
 import { TableModel } from '@/ts/base/model';
 import { createRoot } from 'react-dom/client';
 import PrintTemplate from '../../form/printTemplate';
+import { ReportTree } from '@/ts/core/thing/standard/reporttree';
+import _ from 'lodash';
 interface IProps {
   form: schema.XForm;
   directory: IDirectory;
@@ -69,10 +71,15 @@ const DictFormView: React.FC<IProps> = ({ form, directory, finished }) => {
   const treeViewRef = createRef<TreeView<any>>();
   metaForm.fields = fields;
   const FormBrower: React.FC = () => {
+    const searchType =
+      form.cmdType == 'openMember' && form.options?.organizationTree ? 'tree' : 'members';
     const [treeData, setTreeData] = useState<any>([]);
-    const [selectMenu, setSelcetMenu] = useState<any>([]);
+    const [selectMenu, setSelcetMenu] = useState<any[]>([]);
     const [treeMatchs, setTreeMatchs] = useState<Record<string, any>>({});
-    if (directory.spaceId !== directory.target.belongId) {
+    if (
+      directory.spaceId !== directory.target.belongId &&
+      form?.options?.allowMemberView !== true
+    ) {
       return (
         <Empty
           image="https://gw.alipayobjects.com/zos/antfincdn/ZHrcdLPrvN/empty.svg"
@@ -93,8 +100,47 @@ const DictFormView: React.FC<IProps> = ({ form, directory, finished }) => {
           item: newFiled,
           label: filed.name,
           hasItems: true,
+          rootCode: filed.code,
+          typeName: filed.valueType,
           children: [],
         });
+      }
+      return result;
+    };
+    const treeItemMenu = async () => {
+      let rootCode: string = '';
+      const loopData = (arr: any[]): any[] => {
+        return arr.map((item: any) => {
+          item.value = item.targetId;
+          return {
+            key: item.id,
+            label: item.name,
+            rootCode,
+            hasItems: item.children.length > 0,
+            typeName: '组织树',
+            children: loopData(item.children),
+            value: item.targetId,
+            item: item,
+          };
+        });
+      };
+      let result = [];
+      if (searchType === 'tree' && form.options.organizationTree) {
+        const res = await directory.resource.reportTreeColl.find([
+          form.options.organizationTree,
+        ]);
+        if (Array.isArray(res) && res.length > 0) {
+          const _field = res[0];
+          const tree = new ReportTree(_field, directory);
+          let nodes = _.cloneDeep(await tree.loadNodes(true));
+          const root = nodes.find((n) => n.id == _field.rootNodeId);
+          if (!root) {
+            return [];
+          }
+          rootCode = root.code;
+          let subTree = await tree.loadSubTree(root);
+          result = loopData(subTree);
+        }
       }
       return result;
     };
@@ -102,11 +148,11 @@ const DictFormView: React.FC<IProps> = ({ form, directory, finished }) => {
     useEffect(() => {
       const result = loadSpeciesItemMenu();
       setTreeData(result);
-      setSelcetMenu(result);
+      setSelcetMenu([]);
     }, []);
 
     const [center, setCenter] = useState(<></>);
-    if (!selectMenu && !treeData) return <></>;
+    if (!selectMenu.length && !treeData) return <></>;
 
     const loadDeatil = () => {
       if (select) {
@@ -130,6 +176,65 @@ const DictFormView: React.FC<IProps> = ({ form, directory, finished }) => {
     }, [directory.target.typeName]);
 
     const loadContent = () => {
+      const createCustomStore = () => {
+        return new CustomStore({
+          key: 'id',
+          async load(loadOptions: any) {
+            loadOptions.filter = metaForm.parseFilter(loadOptions.filter);
+            loadOptions.options = loadOptions.options || { match: {} };
+
+            const classify = metaForm.parseClassify();
+            if (loadOptions.filter.length === 0 && Object.keys(classify).length === 0) {
+              return { data: [], totalCount: 0 };
+            }
+
+            loadOptions.userData = [];
+
+            if (selectMenu.length > 0) {
+              handleSelectMenu(loadOptions);
+            }
+
+            if (searchType === 'members') {
+              handleMembersSearch(loadOptions);
+            }
+
+            // 拦截不携带单位标识的请求
+            if (
+              isGroup &&
+              searchType === 'members' &&
+              !JSON.stringify(loadOptions).includes('belongId')
+            ) {
+              console.error('未携带单位标识');
+              return { data: [], totalCount: 0 };
+            }
+            return await metaForm.loadThing(loadOptions);
+          },
+        });
+      };
+
+      const handleSelectMenu = (loadOptions: any) => {
+        selectMenu.forEach((sel) => {
+          const item = sel.itemData?.item;
+          if (!item) return;
+
+          if (item.value && ['分类项', '分类型'].includes(item.typeName)) {
+            loadOptions.userData.push(item.value);
+          } else if (searchType === 'tree' && sel.itemData?.typeName === '组织树') {
+            loadOptions.belongId = directory.target.belongId;
+            loadOptions.extraReations = item.targetId;
+          } else if (item.code) {
+            loadOptions.options.match[item.code] = { _exists_: true };
+          }
+        });
+      };
+
+      const handleMembersSearch = (loadOptions: any) => {
+        loadOptions.options.match = Object.assign(
+          loadOptions.options.match,
+          defaultMatchObject(),
+          treeMatchs,
+        );
+      };
       return (
         <GenerateThingTable
           key={form.key}
@@ -147,42 +252,7 @@ const DictFormView: React.FC<IProps> = ({ form, directory, finished }) => {
             editData.rows = e.selectedRowsData;
           }}
           onRowDblClick={(e: any) => setSelcet(e.data)}
-          dataSource={
-            new CustomStore({
-              key: 'id',
-              async load(loadOptions: any) {
-                loadOptions.filter = metaForm.parseFilter(loadOptions.filter);
-                if (!loadOptions.options) {
-                  loadOptions.options = {
-                    match: {},
-                  };
-                }
-                const classify = metaForm.parseClassify();
-                if (loadOptions.filter.length == 0 && Object.keys(classify).length == 0) {
-                  return { data: [], totalCount: 0 };
-                }
-                loadOptions.userData = [];
-                if (selectMenu.item?.value) {
-                  loadOptions.userData.push(selectMenu.item.value);
-                } else if (selectMenu.item?.code) {
-                  loadOptions.options = loadOptions.options || {};
-                  loadOptions.options.match = loadOptions.options.match || {};
-                  loadOptions.options.match[selectMenu.item.code] = { _exists_: true };
-                }
-                loadOptions.options.match = Object.assign(
-                  loadOptions.options.match || {},
-                  defaultMatchObject(),
-                  treeMatchs,
-                );
-                //拦截不携带单位标识的请求
-                if (isGroup && !JSON.stringify(loadOptions).includes('belongId')) {
-                  console.error('未携带单位标识');
-                  return { data: [], totalCount: 0 };
-                }
-                return await metaForm.loadThing(loadOptions);
-              },
-            })
-          }
+          dataSource={createCustomStore()}
           remoteOperations={true}
           summary={{
             totalItems: metaForm.fields
@@ -201,8 +271,12 @@ const DictFormView: React.FC<IProps> = ({ form, directory, finished }) => {
             visible: true,
             items: [
               {
-                name: 'print',
-                location: 'after',
+                name: 'title',
+                location: 'before',
+                html:
+                  selectMenu.length > 0
+                    ? `<span style="font-size: 16px;margin-left:20px"> 当前条件(${selectMenu.length}) </span> `
+                    : '',
               },
               {
                 name: 'print',
@@ -410,7 +484,7 @@ const DictFormView: React.FC<IProps> = ({ form, directory, finished }) => {
         return children;
       };
 
-      const getChildren = async (node: TreeViewTypes.Node) => {
+      const getSpeciesChildren = async (node: TreeViewTypes.Node) => {
         let result: any[] = [],
           children: any[] = [],
           items: any[] = [];
@@ -439,6 +513,8 @@ const DictFormView: React.FC<IProps> = ({ form, directory, finished }) => {
                 label: item.name,
                 parentId: item.parentId,
                 hasItems: false,
+                rootCode: item.code,
+                typeName: '分类型',
                 children: [],
               });
             }
@@ -450,19 +526,70 @@ const DictFormView: React.FC<IProps> = ({ form, directory, finished }) => {
             item: newFiled,
             label: filed.name,
             parentId: node.key,
+            rootCode: node.itemData?.rootCode,
             hasItems: arr.length > 0 ? true : false,
+            typeName: '分类型',
             children: arr,
           });
         }
         return result;
       };
 
+      const getOrganizationChildren = async (node: TreeViewTypes.Node) => {
+        const loopData = (arr: any[], pid?: string): any[] => {
+          return arr.map((item: any) => {
+            return {
+              key: item.id,
+              label: item.name,
+              parentId: pid,
+              rootCode: node.itemData?.rootCode,
+              hasItems: item.children.length > 0,
+              typeName: '组织树',
+              value: item.targetId,
+              children: loopData(item.children, item.id),
+              item: item,
+            };
+          });
+        };
+
+        if (node.itemData?.item) {
+          if (node.itemData.children) {
+            return node.itemData.children.map((v: { [x: string]: any }) => {
+              v['parentId'] = node.key;
+              return v;
+            });
+          }
+          const tree = new ReportTree(node.itemData.item, directory);
+          let nodes = _.cloneDeep(await tree.loadNodes(true));
+          const root = nodes.find((n) => n.id == node.itemData?.item.rootNodeId);
+          if (!root) {
+            return [];
+          }
+          let subTree = await tree.loadSubTree(root);
+          return loopData(subTree);
+        }
+
+        return [];
+      };
+
       const createChildren = async (node: TreeViewTypes.Node) => {
         let result: any[] = [];
         if (node) {
-          result = await getChildren(node);
+          switch (node.itemData!.typeName) {
+            case '组织树':
+              result = await getOrganizationChildren(node);
+              break;
+            case '分类型':
+            case '分类项':
+              result = await getSpeciesChildren(node);
+              break;
+            default:
+              console.log('暂不支持类型：', node);
+              result = [];
+              break;
+          }
         } else {
-          result = loadSpeciesItemMenu();
+          result = [...(await treeItemMenu()), ...loadSpeciesItemMenu()];
         }
         return result;
       };
@@ -475,15 +602,26 @@ const DictFormView: React.FC<IProps> = ({ form, directory, finished }) => {
             dataSource={treeData}
             expandNodesRecursive={false}
             createChildren={createChildren}
-            keyExpr="key"
+            keyExpr="id"
             parentIdExpr="parentId"
-            selectionMode="single"
+            selectionMode="multiple"
             selectNodesRecursive={false}
             displayExpr="label"
             selectByClick={true}
             searchEnabled
-            onItemClick={(item) => {
-              setSelcetMenu(item.itemData);
+            onItemSelectionChanged={(e) => {
+              const currentItem = e.node;
+              const allSelecteds = e.component.getSelectedNodes();
+              if (currentItem?.selected) {
+                const oldSelectKey = allSelecteds.find(
+                  (v) =>
+                    v.itemData?.rootCode === currentItem?.itemData?.rootCode &&
+                    v.itemData?.key !== currentItem?.itemData?.key,
+                );
+                oldSelectKey &&
+                  treeViewRef.current?.instance.unselectItem(oldSelectKey.itemData);
+              }
+              setSelcetMenu(allSelecteds.filter((v) => v.selected));
             }}
           />
         </div>
@@ -532,10 +670,12 @@ const DictFormView: React.FC<IProps> = ({ form, directory, finished }) => {
           <Layout className={'main_layout'}>
             <Layout className={'body'}>
               <Sider className={'sider'} width={250}>
-                <InnerTree
-                  target={directory.target}
-                  onSelectChanged={creatFilterMatchs}
-                />
+                {searchType === 'members' && (
+                  <InnerTree
+                    target={directory.target}
+                    onSelectChanged={creatFilterMatchs}
+                  />
+                )}
                 <div className={'container'} id="templateMenu">
                   {customTreeView()}
                 </div>

@@ -10,6 +10,7 @@ import { IApplication } from './application';
 import { XThing } from '@/ts/base/schema';
 import orgCtrl from '@/ts/controller';
 import { ICompany } from '../../target/team/company';
+import { TargetType } from '@/ts/core';
 
 /** 表单类接口 */
 export interface IForm extends IStandardFileInfo<schema.XForm> {
@@ -65,8 +66,8 @@ export interface IForm extends IStandardFileInfo<schema.XForm> {
   parseFilter(filters?: any[]): any[];
   /** 分类条件解析 */
   parseClassify(): any;
-   /** 高亮设置解析 */
-   parseRedRow(): any;
+  /** 高亮设置解析 */
+  parseRedRow(): any;
   /** 拼接查询条件 */
   combineFilter(origin: any[], filters?: any[], isAuth?: boolean): any[];
   /** 查询资产分类汇总数据 */
@@ -259,7 +260,7 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
                   remark: i.remark,
                   parentId: i.parentId,
                   relevanceId: i.relevanceId,
-                  propertyId: attr.property!.id
+                  propertyId: attr.property!.id,
                 };
               });
           }
@@ -500,6 +501,11 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
     return false;
   }
   override operates(): model.OperateModel[] {
+    if (this.directory.target.typeName === TargetType.Group && this.typeName == '视图') {
+      const operates = super.operates().filter((i) => i !== entityOperates.Open);
+      operates.push(entityOperates.GroupOpen);
+      return operates;
+    }
     if (this.canDesign) {
       return super.operates();
     }
@@ -679,7 +685,7 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
     }
     return '';
   }
-  
+
   parseFilter(filters: any[]) {
     try {
       let result: any[] = [];
@@ -694,8 +700,8 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
             tableIdIndex >= 0
               ? filterExpData[tableIdIndex]
               : filterExpData.filter(
-                (a: string | string[]) => Array.isArray(a) && a.indexOf('person') >= 0,
-              )[0]?.[0];
+                  (a: string | string[]) => Array.isArray(a) && a.indexOf('person') >= 0,
+                )[0]?.[0];
           if (value && this.fields) {
             const lookups = this.fields.find((a) => a.code === value)?.lookups;
             const dictId = lookups?.find((a) => a.code === orgCtrl.user.code)?.id;
