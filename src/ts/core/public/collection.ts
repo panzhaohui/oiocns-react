@@ -71,10 +71,17 @@ export class XCollection<T extends schema.Xbase> {
     options.userData = options.userData || [];
     options.options = options.options || {};
     options.options.match = options.options.match || {};
+    let _targetId = this._target.id;
+    let _relations = [...this._relations];
+    if (options.extraReations && options.extraReations.length > 5) {
+      _relations.push(options.extraReations);
+      _targetId = options.extraReations;
+      delete options.extraReations;
+    }
     return await kernel.collectionLoad<T[]>(
-      this._target.id,
+      _targetId,
       this._target.belongId,
-      this._relations,
+      _relations,
       this._collName,
       options,
     );

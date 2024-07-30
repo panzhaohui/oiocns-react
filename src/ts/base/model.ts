@@ -1696,6 +1696,7 @@ export interface LoadOptions<T extends {} = Dictionary<any>> {
   requireTotalCount?: boolean;
   isCountQuery?: boolean;
   sort?: SortOptions[];
+  extraReations?: string;
 }
 
 export type DirectoryContent = {

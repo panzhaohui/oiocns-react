@@ -6,6 +6,27 @@ export const entityOperates = {
     label: '打开{0}',
     iconType: 'open',
   },
+  GroupOpen: {
+    sort: 3,
+    cmd: 'open',
+    label: '打开{0}',
+    iconType: 'open',
+    openDirectly: true,
+    menus: [
+      {
+        sort: 1,
+        cmd: 'open',
+        label: '打开集群{0}',
+        iconType: 'open',
+      },
+      {
+        sort: 2,
+        cmd: 'openMember',
+        label: '打开成员{0}',
+        iconType: 'open',
+      },
+    ],
+  },
   Design: {
     sort: 4,
     cmd: 'design',
@@ -439,7 +460,7 @@ export const targetOperates = {
     label: '设立部门',
     iconType: 'newDepartment',
   },
-  NewBathDepartment:{
+  NewBathDepartment: {
     sort: 37,
     cmd: 'NewBathDepartment',
     label: '批量设立部门',

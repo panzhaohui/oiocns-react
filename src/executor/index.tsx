@@ -28,6 +28,7 @@ const Executor: React.FC = () => {
       if (executeCmd(cmd, args[0]) === false) {
         switch (cmd) {
           case 'open':
+          case 'openMember':
           case 'remark':
             if (args.length > 1 && args[1] == 'preview') {
               setPreview(
@@ -38,6 +39,9 @@ const Executor: React.FC = () => {
                 />,
               );
             } else {
+              if (args[0].metadata.typeName == '视图') {
+                args[0].metadata['cmdType'] = cmd;
+              }
               setContent(<OpenExecutor cmd={cmd} entity={args[0]} finished={resetCtx} />);
             }
             return;

@@ -371,6 +371,8 @@ export type XFormProps = {
   // attributeFilter?: string
   // 业务类型
   businessType?: string;
+  //是否允许集群成员查看
+  allowMemberView?: boolean;
 };
 
 /**
