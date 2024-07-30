@@ -1,13 +1,8 @@
 import * as el from '@/utils/excel';
-import { Space, Spin, Upload } from 'antd';
+import { message, Space, Spin, Upload } from 'antd';
 import React, { useState } from 'react';
 import { Workbook } from 'exceljs';
-import {
-  parseRanges,
-  convertARGBToCSSColor,
-  capitalizeFirstLetter,
-  converBorder,
-} from './../../Utils';
+import { parseRanges, convertARGBToCSSColor, capitalizeFirstLetter } from './../../Utils';
 import { ReportSettingInfo } from '../../types';
 
 async function nextTick() {
@@ -26,7 +21,6 @@ interface IProps {
 
 export const Uploader: React.FC<IProps> = ({ excel, finished }) => {
   const [loading, setLoading] = useState(false);
-  const [errors, setErrors] = useState<el.Error[]>([]);
 
   const readXlsx = (file: Blob, _excel: el.IExcel): Promise<Workbook | null> => {
     return new Promise((resolve, reject) => {
@@ -49,7 +43,6 @@ export const Uploader: React.FC<IProps> = ({ excel, finished }) => {
   };
 
   const convertStyle = (workSheet: any) => {
-    console.log(workSheet, 'workSheet');
     const col_w: number[] = workSheet.cols.map((item: { width: number }) =>
       Math.floor(item.width),
     );
@@ -92,10 +85,9 @@ export const Uploader: React.FC<IProps> = ({ excel, finished }) => {
         };
         styleList.push(styleJson);
         classList.push(classJson);
-        if (cell.type != '') {
-          data.push(cell.value ?? '');
-        }
+        data.push(cell.value ?? '');
       });
+
       datas.push(data);
     });
     const reportInfo: ReportSettingInfo = {
@@ -120,15 +112,14 @@ export const Uploader: React.FC<IProps> = ({ excel, finished }) => {
           customRequest={async (options) => {
             setLoading(true);
             await nextTick();
-            let ret: el.Error[] = [];
             try {
               const workbook = await readXlsx(options.file as Blob, excel);
               convertStyle(workbook?.model.worksheets[0]);
+              message.success('导入成功');
             } catch (error: any) {
-              ret = error;
+              message.error('导入失败：' + error);
             } finally {
               setLoading(false);
-              setErrors(ret);
             }
           }}>
           <div style={{ color: 'limegreen', fontSize: 22 }}>点击或拖拽至此处上传</div>

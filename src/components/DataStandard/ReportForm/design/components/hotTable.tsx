@@ -65,6 +65,7 @@ const HotTableView: React.FC<IProps> = ({
   const hotRef = useRef<{ hotInstance: Handsontable }>(null!); // ref
   const reportFormView = useRef<HTMLDivElement>(null);
   const [importData, setImportData] = useState<ReportSettingInfo>();
+  const [defaultColWidth, setDefaultColWidth] = useState<number>(100);
 
   const hyperformulaInstance = HyperFormula.buildEmpty({
     licenseKey: 'internal-use-in-handsontable',
@@ -84,6 +85,9 @@ const HotTableView: React.FC<IProps> = ({
     const selectItem: any = Object.values(sheetListData)[0];
     const setting = selectItem?.data?.setting || {};
     const datas = selectItem?.data?.data || [[]];
+    if (reportFormView.current) {
+      setDefaultColWidth(Math.floor(reportFormView.current?.offsetWidth / 4));
+    }
     updateHot(setting, datas);
   }, [current]);
 
@@ -144,7 +148,7 @@ const HotTableView: React.FC<IProps> = ({
           }
         };
       });
-      importData?.classList.forEach((item: any) => {
+      importData?.classList?.forEach((item: any) => {
         const cell = getCellSetting(item.row, item.col);
         let arr = [];
         for (let k in item.class) {
@@ -200,10 +204,6 @@ const HotTableView: React.FC<IProps> = ({
   const updateHot = (setting: any, data: any) => {
     const hot = hotRef.current.hotInstance;
     const mergeCells = setting?.mergeCells || [];
-    let defaultColWidth: number = 100;
-    if (reportFormView.current) {
-      defaultColWidth = Math.floor(reportFormView.current?.offsetWidth / 4);
-    }
 
     /** 初始化行高和列宽 */
     const row_h = [];
@@ -301,7 +301,6 @@ const HotTableView: React.FC<IProps> = ({
           finished={(data: ReportSettingInfo) => {
             if (data) {
               setImportData(data);
-              message.success('导入成功');
               modal.destroy();
             }
           }}
@@ -607,7 +606,6 @@ const HotTableView: React.FC<IProps> = ({
         grdatr: grdatr,
       },
     };
-    console.log(json, 'json');
     sheetList[0].data = json;
     const newData = Object.assign({}, sheetList);
 

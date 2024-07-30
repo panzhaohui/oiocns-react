@@ -165,7 +165,6 @@ export const Uploader: React.FC<IProps> = ({
             let errors: el.Error[] = [];
             try {
               await el.readXlsx(options.file as Blob, excel, belondId);
-              console.log(el, '1234====>');
             } catch (error: any) {
               errors = error;
             } finally {
