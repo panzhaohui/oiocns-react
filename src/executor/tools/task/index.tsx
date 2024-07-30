@@ -184,7 +184,8 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
                   </div>
                   <div style={{ ...stylePaddding }}>{current.instance.content}</div>
                 </div>
-                {printLoaded && (
+                {((printLoaded && resource.print.length > 0) ||
+                  resource.print.length == 0) && (
                   <a
                     onClick={() => {
                       setPrintModalCreate(true);
@@ -192,7 +193,8 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
                     添加打印模板
                   </a>
                 )}
-                {printLoaded && (
+                {((printLoaded && resource.print.length > 0) ||
+                  resource.print.length == 0) && (
                   <SelectBox
                     showClearButton
                     value={printType}
@@ -231,45 +233,44 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
                     )}
                   />
                 )}
-                {resource.printData &&
-                  resource.printData.attributes.length > 0 &&
-                  printLoaded && (
-                    <Button
-                      onClick={() => {
-                        removePrintIframe();
-                        const iframe = document.createElement(
-                          'IFRAME',
-                        ) as HTMLIFrameElement;
-                        iframe.setAttribute(
-                          'style',
-                          'position:fixed;width:100%;height:100%;left:0px;top:0px; z-index: 1000; background: rgba(0, 0, 0, 0); display: none;',
-                        );
-                        iframe.setAttribute('id', 'printedIframe');
-                        iframe.onload = () => {
-                          let doc = iframe.contentWindow?.document;
-                          const loading = () => {
-                            setTimeout(() => {
-                              iframe.contentWindow?.focus();
-                              iframe.contentWindow?.print();
-                            }, 1000);
-                            if (navigator.userAgent.indexOf('MSIE') > 0) {
-                              document.body.removeChild(iframe);
-                            }
-                          };
-                          createRoot(doc as unknown as Element | DocumentFragment).render(
-                            <PrintTemplate
-                              printData={resource.printData}
-                              print={print}
-                              current={current}
-                              loading={loading}
-                            />,
-                          );
+                {((printLoaded && resource.print.length > 0) ||
+                  resource.print.length == 0) && (
+                  <Button
+                    onClick={() => {
+                      removePrintIframe();
+                      const iframe = document.createElement(
+                        'IFRAME',
+                      ) as HTMLIFrameElement;
+                      iframe.setAttribute(
+                        'style',
+                        'position:fixed;width:100%;height:100%;left:0px;top:0px; z-index: 1000; background: rgba(0, 0, 0, 0); display: none;',
+                      );
+                      iframe.setAttribute('id', 'printedIframe');
+                      iframe.onload = () => {
+                        let doc = iframe.contentWindow?.document;
+                        const loading = () => {
+                          setTimeout(() => {
+                            iframe.contentWindow?.focus();
+                            iframe.contentWindow?.print();
+                          }, 1000);
+                          if (navigator.userAgent.indexOf('MSIE') > 0) {
+                            document.body.removeChild(iframe);
+                          }
                         };
-                        document.body.appendChild(iframe);
-                      }}>
-                      打印
-                    </Button>
-                  )}
+                        createRoot(doc as unknown as Element | DocumentFragment).render(
+                          <PrintTemplate
+                            printData={resource.printData}
+                            print={print}
+                            current={current}
+                            loading={loading}
+                          />,
+                        );
+                      };
+                      document.body.appendChild(iframe);
+                    }}>
+                    打印
+                  </Button>
+                )}
               </div>
               <Collapse ghost>
                 {current.instanceData && (

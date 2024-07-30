@@ -17,7 +17,6 @@ interface IProps {
 const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, print }) => {
   const [subTableFlag, setSubTableFlag] = useState(false);
   const [sameRenderType] = useState<string[]>([
-    '引用型',
     '数值型',
     '货币型',
     '日期型',
@@ -34,6 +33,7 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
     let changeAttributes: any = [];
     let updatedChangeArr: any[] = [];
     current.instanceData &&
+      current.name &&
       current.name.indexOf('变更') > -1 &&
       Object.entries(current.instanceData.data).forEach(([_key, value]) => {
         if (value[0].before.length > 0) {
@@ -44,7 +44,7 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
           });
 
           //比较after和before中的数组的id值，确认是弄的同一个数据
-          value[0].before.forEach((item: any, index) => {
+          value[0].before.forEach((item: any) => {
             value[0].after.forEach((item2: any) => {
               if (item.id === item2.id) {
                 let Obj = {};
@@ -79,7 +79,7 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
               }
             });
           });
-          updatedChangeArr = changeArr.map((item: any, index) => {
+          updatedChangeArr = changeArr.map((item: any) => {
             changeAttributes.forEach((item2: any) => {
               if (item.key === item2.id) {
                 item = {
@@ -89,6 +89,28 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
               }
             });
             return item;
+          });
+          const beforeNameData: any = [];
+          for (const key in current.instanceData!.fields) {
+            beforeNameData.push(current.instanceData!.fields[key]);
+          }
+          updatedChangeArr.forEach((item: any) => {
+            if (
+              (item.valueType == '分类型' || item.property.valueType == '分类型') &&
+              current.instanceData
+            ) {
+              const curData = beforeNameData
+                .flat()
+                .filter((item2: any) => item2.id == item.id)[0];
+              if (curData.lookups.length > 0) {
+                item.before = curData.lookups.filter(
+                  (item3: any) => item3.value == item.before,
+                )[0].text;
+                item.after = curData.lookups.filter(
+                  (item3: any) => item3.value == item.after,
+                )[0].text;
+              }
+            }
           });
           setCheChangeAttributes(updatedChangeArr);
         }
@@ -140,7 +162,7 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
               //拿到这个分类项目，找到需要合计的层级
               sumArr.forEach((item: any) => {
                 if (item.detail.length > 0) {
-                  item.detail[0].after.forEach((item2: any, index: number) => {
+                  item.detail[0].after.forEach((item2: any) => {
                     if (item2[sumInfo]) {
                       let sumObjArr: any = [];
                       sumIDS.forEach((item3: any) => {
@@ -191,7 +213,6 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
           values: {},
         };
       }
-
       acc[id].num += item[1].num;
 
       for (let i = 2; i < item.length; i++) {
@@ -199,7 +220,10 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
         if (!acc[id].values[key]) {
           acc[id].values[key] = 0;
         }
-        acc[id].values[key] += item[i][key];
+        acc[id].values[key] = dynamicPrecisionAdd(
+          item[i][key] === undefined ? 0 : Number.isNaN(item[i][key]) ? 0 : item[i][key],
+          acc[id].values[key],
+        );
       }
 
       return acc;
@@ -211,6 +235,24 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
         ...values,
       };
     });
+  };
+  const dynamicPrecisionAdd = (a: any, b: any) => {
+    const numbers = [a, b];
+    let maxPrecision = 0;
+    numbers.forEach((num) => {
+      const numStr = num.toString();
+      const decimalIndex = numStr.indexOf('.');
+      const precision = decimalIndex === -1 ? 0 : numStr.length - decimalIndex - 1;
+      maxPrecision = Math.max(maxPrecision, precision);
+    });
+
+    const multiplier = Math.pow(10, maxPrecision);
+    let sum = 0;
+    numbers.forEach((num) => {
+      sum += num * multiplier;
+    });
+
+    return sum / multiplier;
   };
   const Tab: FC<any> = ({ value }) => {
     const attrsObj = attributes[value];
@@ -237,19 +279,26 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
         //tasks应该是节点的东西，records应该是审批人的列表反馈，这个后面再优化吧。
         if (
           current.instance &&
-          current.instance.tasks &&
-          current.instance.tasks.length > 0 &&
-          current.instance.tasks[0].records &&
-          current.instance.tasks[0].records?.length > 0 &&
-          current.instance.tasks[0].records[0].comment
+          current.instance!.tasks &&
+          current.instance!.tasks!.length > 0 &&
+          current.instance!.tasks![0].records &&
+          current.instance!.tasks![0].records!.length > 0 &&
+          current.instance!.tasks![0].records![0].comment
         ) {
-          return <span>{current.instance.tasks[0].records[0].comment}</span>;
+          return <span>{current.instance!.tasks![0].records![0].comment}</span>;
         }
         return <span></span>;
       }
       return <span>{fieldValue}</span>;
     }
-    if (type === '选择型') {
+    if (type === '引用型') {
+      const parentObj = JSON.parse(fieldValue);
+      const newParentObj = parentObj.map((item: any) => {
+        return item.name;
+      });
+      const parentNodeText = newParentObj.join('、');
+      return <span>{parentNodeText}</span>;
+    } else if (type === '选择型') {
       return (
         <div style={{ display: 'flex', flexWrap: 'wrap' }}>
           {attrsObj.lookups
@@ -306,21 +355,28 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
     });
     return tree;
   };
+  const treeFind = (tree: { children: any }, targetId: any, result = null) => {
+    if (!tree.children) return result;
+    for (const child of tree.children) {
+      if (child.value === targetId) {
+        return child;
+      } else {
+        result = treeFind(child, targetId, result);
+      }
+    }
+    return result;
+  };
   const findParentNodeByIdAndLevel = (
-    tree,
-    selectedId,
-    targetLevel,
+    tree: any[],
+    selectedId: any,
+    targetLevel: number,
     currentLevel = 1,
   ) => {
     for (let node of tree) {
       if (node.value == selectedId) {
         return node;
       } else {
-        if (
-          currentLevel === targetLevel &&
-          node.children &&
-          node.children.some((child: any) => child.value === selectedId)
-        ) {
+        if (currentLevel === targetLevel && node.children && treeFind(node, selectedId)) {
           return node;
         }
         if (node.children.length > 0) {
@@ -350,7 +406,14 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
     }, []);
     const attributesData = attributes[id].attributes;
     const attrsObj = attributesData.filter((item: any) => item.id == checkKey)[0];
-    if (valueType == '选择型') {
+    if (valueType === '引用型') {
+      const parentObj = JSON.parse(value);
+      const newParentObj = parentObj.map((item: any) => {
+        return item.name;
+      });
+      const parentNodeText = newParentObj.join('、');
+      return <span>{parentNodeText}</span>;
+    } else if (valueType == '选择型') {
       const lookups = attrsObj.checkTrue
         ? attrsObj.lookups.filter((item: any) =>
             attrsObj.widget == '多选框'
@@ -586,7 +649,7 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
                   cellSpacing=""
                   cellPadding="10">
                   <tbody style={item.style}>
-                    {item.data.map((item2, index2) => (
+                    {item.data.map((item2: any, index2: any) => (
                       <>
                         <tr key={index2} data-index={index2} className={'dynamic-row'}>
                           {item2.data.data &&
@@ -655,7 +718,12 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
                                   attributes[`attr${index}_${index2}_sum`].attributes
                                     .length > 0 && (
                                     <table style={{ width: '100%' }}>
-                                      <tbody>
+                                      <tbody
+                                        style={
+                                          item2.data.data[0].style
+                                            ? item2.data.data[0].style
+                                            : item.style
+                                        }>
                                         <tr key={index2 + 19823}>
                                           {attributes[`attr${index}_${index2}_sum`] &&
                                             attributes[
@@ -703,24 +771,15 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
                                                     width: `${
                                                       attributes[
                                                         `attr${index}_${index2}_sum`
-                                                      ] &&
-                                                      attributes[
-                                                        `attr${index}_${index2}_sum`
-                                                      ].attributes[curIndex].width
+                                                      ].attributes[0].width
                                                     }%`,
                                                     height: `${
                                                       attributes[
                                                         `attr${index}_${index2}_sum`
-                                                      ] &&
-                                                      attributes[
-                                                        `attr${index}_${index2}_sum`
-                                                      ].attributes[curIndex].height
+                                                      ].attributes[0].height
                                                         ? attributes[
                                                             `attr${index}_${index2}_sum`
-                                                          ] &&
-                                                          attributes[
-                                                            `attr${index}_${index2}_sum`
-                                                          ].attributes[curIndex].height
+                                                          ].attributes[0].height
                                                         : 50
                                                     }px`,
                                                     textAlign: 'center',
@@ -734,24 +793,15 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
                                                     width: `${
                                                       attributes[
                                                         `attr${index}_${index2}_sum`
-                                                      ] &&
-                                                      attributes[
-                                                        `attr${index}_${index2}_sum`
-                                                      ].attributes[curIndex].width
+                                                      ].attributes[1].width
                                                     }%`,
                                                     height: `${
                                                       attributes[
                                                         `attr${index}_${index2}_sum`
-                                                      ] &&
-                                                      attributes[
-                                                        `attr${index}_${index2}_sum`
-                                                      ].attributes[curIndex].height
+                                                      ].attributes[1].height
                                                         ? attributes[
                                                             `attr${index}_${index2}_sum`
-                                                          ] &&
-                                                          attributes[
-                                                            `attr${index}_${index2}_sum`
-                                                          ].attributes[curIndex].height
+                                                          ].attributes[1].height
                                                         : 50
                                                     }px`,
                                                     textAlign: 'center',
@@ -765,24 +815,15 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
                                                     width: `${
                                                       attributes[
                                                         `attr${index}_${index2}_sum`
-                                                      ] &&
-                                                      attributes[
-                                                        `attr${index}_${index2}_sum`
-                                                      ].attributes[curIndex].width
+                                                      ].attributes[2].width
                                                     }%`,
                                                     height: `${
                                                       attributes[
                                                         `attr${index}_${index2}_sum`
-                                                      ] &&
-                                                      attributes[
-                                                        `attr${index}_${index2}_sum`
-                                                      ].attributes[curIndex].height
+                                                      ].attributes[2].height
                                                         ? attributes[
                                                             `attr${index}_${index2}_sum`
-                                                          ] &&
-                                                          attributes[
-                                                            `attr${index}_${index2}_sum`
-                                                          ].attributes[curIndex].height
+                                                          ].attributes[2].height
                                                         : 50
                                                     }px`,
                                                     textAlign: 'center',
@@ -802,15 +843,6 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
                                                       (cur2: any, curIndex2: number) => (
                                                         <td
                                                           key={curIndex2 + 92882}
-                                                          colSpan={
-                                                            attributes[
-                                                              `attr${index}_${index2}_sum`
-                                                            ] &&
-                                                            attributes[
-                                                              `attr${index}_${index2}_sum`
-                                                            ].attributes[curIndex]
-                                                              .colNumber
-                                                          }
                                                           style={{
                                                             width: `${
                                                               attributes[
@@ -818,7 +850,8 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
                                                               ] &&
                                                               attributes[
                                                                 `attr${index}_${index2}_sum`
-                                                              ].attributes[curIndex].width
+                                                              ].attributes[curIndex2]
+                                                                .width
                                                             }%`,
                                                             height: `${
                                                               attributes[
@@ -826,14 +859,14 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
                                                               ] &&
                                                               attributes[
                                                                 `attr${index}_${index2}_sum`
-                                                              ].attributes[curIndex]
+                                                              ].attributes[curIndex2]
                                                                 .height
                                                                 ? attributes[
                                                                     `attr${index}_${index2}_sum`
                                                                   ] &&
                                                                   attributes[
                                                                     `attr${index}_${index2}_sum`
-                                                                  ].attributes[curIndex]
+                                                                  ].attributes[curIndex2]
                                                                     .height
                                                                 : 50
                                                             }px`,
@@ -869,7 +902,12 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
                                   (att: any) => !att.hide,
                                 ).length > 0 && (
                                   <table style={{ width: '100%' }}>
-                                    <tbody>
+                                    <tbody
+                                      style={
+                                        item2.data.data[0].style
+                                          ? item2.data.data[0].style
+                                          : item.style
+                                      }>
                                       <tr key={index2 + 19823}>
                                         {attributes[`attr${index}_${index2}`] &&
                                           attributes[`attr${index}_${index2}`].attributes
@@ -977,10 +1015,50 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
                   </tbody>
                 </table>
                 {item.footer && item.footer.flag && (
-                  <div
-                    className="footer-container-div"
-                    style={item.footer.style}
-                    dangerouslySetInnerHTML={{ __html: item.footer.name }}></div>
+                  <table
+                    style={{ width: '100%' }}
+                    className={css.printSubtitleContent}
+                    cellSpacing=""
+                    cellPadding="10">
+                    <tbody>
+                      <tr>
+                        <td style={item.footer.style} className={'subtitle-container'}>
+                          <span
+                            className="tableData"
+                            data-index={-888}
+                            dangerouslySetInnerHTML={{ __html: item.footer.name }}
+                            style={{ whiteSpace: 'pre-wrap' }}
+                          />
+                          {item.footer.dataSource && (
+                            <Tab value={`attr${index}_footer`} />
+                          )}
+                          {item.footer.text &&
+                            item.footer.text.length &&
+                            item.footer.text.map(
+                              (footerItem: any, footerIndex: number) => (
+                                <div
+                                  key={footerIndex + 100000}
+                                  className={css.textDiv}
+                                  style={footerItem.style}>
+                                  <span
+                                    data-index={-888}
+                                    style={{ whiteSpace: 'pre-wrap' }}
+                                    dangerouslySetInnerHTML={{
+                                      __html: footerItem.name,
+                                    }}
+                                  />
+                                  {footerItem.dataSource && (
+                                    <Tab
+                                      value={`attr${index}_footerText_${footerIndex}`}
+                                    />
+                                  )}
+                                </div>
+                              ),
+                            )}
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
                 )}
               </div>
             );

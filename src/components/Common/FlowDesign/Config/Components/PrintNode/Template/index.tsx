@@ -26,7 +26,6 @@ const Templates: FC<IProps> = ({
   printType,
   print,
   resource,
-  type,
 }) => {
   //表单属性列表
   const [fields, setFields] = useState<any>([]);
@@ -39,12 +38,7 @@ const Templates: FC<IProps> = ({
     const directory =
       work.cacheFlag == 'worktask' ? work.belong.directory : work.directory;
     for (const xform of [...primaryForms, ...detailForms]) {
-      const form = new Form(
-        { ...xform, id: xform.id + '_' },
-        work.cacheFlag == 'worktask' && type == 'default'
-          ? work.directory.directory.companys[1].directory
-          : directory,
-      );
+      const form = new Form({ ...xform, id: xform.id + '_' }, directory);
       const xfields = await form.loadFields(false);
       xform.attributes.forEach((a) => {
         xfields.forEach((xfield) => {
@@ -98,6 +92,7 @@ const Templates: FC<IProps> = ({
                 ...a,
                 xfield: {
                   name: xform.id + '-' + a.id,
+                  formId: xform.id,
                   caption: name,
                   dataField: a.code,
                   dataType: 'string',
@@ -141,6 +136,7 @@ const Templates: FC<IProps> = ({
         return {
           ...a,
           xform: {
+            type: '子表',
             id: a.id,
             formId: a.id,
             key: a.id,
@@ -156,6 +152,7 @@ const Templates: FC<IProps> = ({
         return {
           ...a,
           xform: {
+            type: '主表',
             id: a.id,
             formId: a.id,
             key: a.id,

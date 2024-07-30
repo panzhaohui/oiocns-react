@@ -1,11 +1,12 @@
 import React, { useEffect, useMemo, useState, useCallback } from 'react';
 import { ITarget } from '@/ts/core';
-import { DropDownBox } from 'devextreme-react';
-import { Input, Switch, Tree } from 'antd';
-import { AiOutlineAppstore, AiOutlineBorder } from 'react-icons/ai';
+import { Input, Popover, Switch, Tree } from 'antd';
 import cls from './index.module.less';
 import { deptItemType, getTreeDatas } from './treeDataUtils';
 import useAsyncLoad from '@/hooks/useAsyncLoad';
+import { MemberList } from '@/components/Common/SelectMember/memberSelector';
+import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
+import { CaretDownOutlined } from '@ant-design/icons';
 interface InnerTreeType<T> {
   target: ITarget;
   onSelectChanged(items: T[]): void;
@@ -56,14 +57,10 @@ const InnerTree = <T extends deptItemType>({
   const titleRender = useCallback(
     (node: T) => (
       <div className={cls['tree-title-wrapper']}>
-        <div className={cls['tree-title-icon']}>
-          {node.hasItems ? (
-            <AiOutlineAppstore />
-          ) : (
-            <AiOutlineBorder style={{ backgroundColor: '#DCDCDC' }} />
-          )}
+        <div className={cls['tree-title']}>
+          <EntityIcon disableInfo entity={node.item} size={18} />
+          {node.label}
         </div>
-        <div className={cls['tree-title']}>{node.label}</div>
       </div>
     ),
     [],
@@ -80,43 +77,67 @@ const InnerTree = <T extends deptItemType>({
     loop(dataSource as T[]);
     return result;
   }, [dataSource, searchValue]);
+  const departList = () => (
+    <div className={cls['tree-box']}>
+      <div className="flex justify-between" style={{ paddingBottom: '10px' }}>
+        <div className="flex-auto">关联子级:</div>
+        <Switch size="small" onChange={setIsLinkChildren} />
+      </div>
+      <Search
+        onSearch={setSearchValue}
+        onChange={(e) => !e.target.value && setSearchValue('')}
+        placeholder="请输入"
+        enterButton
+      />
+      <Tree<T>
+        fieldNames={{ title: 'label', key: 'key', children: 'children' }}
+        treeData={treeData as any}
+        titleRender={titleRender}
+        expandedKeys={expandedKeys}
+        height={400}
+        onExpand={setExpandedKeys}
+        selectedKeys={selectedKeys}
+        onSelect={(keys, info) => {
+          setSelectedKeys(keys);
+          handleItemSelected(info);
+        }}
+      />
+    </div>
+  );
+  const membersList = () => (
+    <MemberList
+      target={target}
+      iconSize={25}
+      fontSize={14}
+      onClick={(item) => {
+        if (item.id !== selectedTarget?.id) {
+          onSelectChanged([item as any]);
+          setSelectedTarget({
+            id: item.id,
+            key: item.id,
+            name: item.name,
+            label: item.name,
+            item,
+            typeName: '单位',
+          } as any);
+        }
+      }}
+    />
+  );
 
   return (
-    <DropDownBox
-      displayExpr="label"
-      valueExpr="key"
-      width="100%"
-      dataSource={[selectedTarget]}
-      value={selectedTarget?.key || ''}
-      placeholder="请选择"
-      contentRender={() => (
-        <>
-          <div className="flex justify-between" style={{ paddingBottom: '10px' }}>
-            <div className="flex-auto">关联子级:</div>
-            <Switch size="small" onChange={setIsLinkChildren} />
-          </div>
-          <Search
-            onSearch={setSearchValue}
-            onChange={(e) => !e.target.value && setSearchValue('')}
-            placeholder="请输入"
-            enterButton
-          />
-          <Tree<T>
-            fieldNames={{ title: 'label', key: 'key', children: 'children' }}
-            treeData={treeData as any}
-            titleRender={titleRender}
-            expandedKeys={expandedKeys}
-            height={400}
-            onExpand={setExpandedKeys}
-            selectedKeys={selectedKeys}
-            onSelect={(keys, info) => {
-              setSelectedKeys(keys);
-              handleItemSelected(info);
-            }}
-          />
-        </>
-      )}
-    />
+    <Popover
+      trigger="click"
+      content={target.typeName === '组织群' ? membersList() : departList()}
+      overlayStyle={{ paddingTop: 0 }}>
+      <div className={cls['page-title']}>
+        {selectedTarget?.item && (
+          <EntityIcon disableInfo entity={selectedTarget.item} size={20} />
+        )}
+        {selectedTarget?.label}
+        <CaretDownOutlined />
+      </div>
+    </Popover>
   );
 };
 

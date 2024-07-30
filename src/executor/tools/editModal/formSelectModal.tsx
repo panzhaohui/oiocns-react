@@ -12,6 +12,7 @@ import useMenuUpdate from '@/hooks/useMenuUpdate';
 import { Controller } from '@/ts/controller';
 import * as config from '../../open/form/config';
 import { MenuItemType } from 'typings/globelType';
+import { userFormatFilter } from '@/utils/tools';
 interface IFormSelectProps {
   form: schema.XForm;
   fields: model.FieldModel[];
@@ -77,6 +78,7 @@ const FormSelectModal = ({
             new CustomStore({
               key: 'id',
               async load(loadOptions: any) {
+                loadOptions.filter = await userFormatFilter(loadOptions.filter, metaForm);
                 loadOptions.filter = metaForm.parseFilter(loadOptions.filter);
                 loadOptions.userData = [];
                 if (selectMenu?.item?.value) {
@@ -180,6 +182,7 @@ const FormSelectModal = ({
             new CustomStore({
               key: 'id',
               async load(loadOptions: any) {
+                loadOptions.filter = await userFormatFilter(loadOptions.filter, metaForm);
                 loadOptions.filter = metaForm.parseFilter(loadOptions.filter);
                 loadOptions.userData = [];
                 const res = await metaForm.loadThing(loadOptions);

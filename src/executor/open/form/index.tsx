@@ -38,12 +38,14 @@ const FormView: React.FC<IProps> = ({ form, finished }) => {
       //所有的打印模板拿到后做自动更新
       orgCtrl.loadPrint().then((result) => {
         result.forEach((item) => {
-          form.metadata.primaryPrints.forEach((primaryPrint: { id: string; name: string; table: TableModel[]; }) => {
-            if (item.id == primaryPrint.id) {
-              primaryPrint.name = item.name;
-              primaryPrint.table = item.table;
-            }
-          });
+          form.metadata.primaryPrints.forEach(
+            (primaryPrint: { id: string; name: string; table: TableModel[] }) => {
+              if (item.id == primaryPrint.id) {
+                primaryPrint.name = item.name;
+                primaryPrint.table = item.table;
+              }
+            },
+          );
         });
       });
     }

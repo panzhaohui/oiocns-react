@@ -87,6 +87,18 @@ export const fileOperates = {
     label: '移除单位常用',
     iconType: 'delCommon',
   },
+  SetPageTab: {
+    sort: 20,
+    cmd: 'setPageTab',
+    label: '切换置顶展示',
+    iconType: 'setPageTab',
+  },
+  DelPageTab: {
+    sort: 20,
+    cmd: 'setPageTab',
+    label: '取消置顶展示',
+    iconType: 'delPageTab',
+  },
   Download: {
     sort: 20,
     cmd: 'download',

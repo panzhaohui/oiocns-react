@@ -806,6 +806,14 @@ export type itemsTable = {
     name: string;
     style: object;
     flag: boolean;
+    dataSource: boolean;
+    text?: [
+      {
+        name: string;
+        style: object;
+        dataSource: boolean;
+      },
+    ];
   };
   subtitle: {
     name: string;
@@ -834,6 +842,14 @@ export type TableModel = {
     name: string;
     style: object;
     flag: boolean;
+    dataSource: boolean;
+    text?: [
+      {
+        name: string;
+        style: object;
+        dataSource: boolean;
+      },
+    ];
   };
   subtitle: {
     name: string;
@@ -2119,6 +2135,7 @@ export interface ReportTaskTreeNodeView extends XReportTaskTreeNode {
   children: ReportTaskTreeNodeView[];
   count: number;
   isLeaf: boolean;
+  reception?: XReception | null;
 }
 export interface ReportSummaryTreeNodeView extends XReportTreeNode {
   // 子节点

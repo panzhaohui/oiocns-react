@@ -14,6 +14,7 @@ import { PortalTemplates, IPortalTemplates } from '../NavigationBar/pageTabManag
 import { NavigationItem } from '../types';
 import { IMallTemplate } from '@/ts/core/thing/standard/page/mallTemplate';
 import { MallTemplate } from '@/executor/open/mallTemplate/pages';
+import { useFlagCmdEmitter } from '@/hooks/useCtrlUpdate';
 
 const resource = getResouces();
 
@@ -41,7 +42,9 @@ const HomeNavTemplate: React.FC = () => {
   );
   const [headData, setHeadData] = useState<any>([]);
   const [loading, setLoading] = useState(false);
-
+  useFlagCmdEmitter('portalTemplate', async () => {
+    initPage();
+  });
   useEffect(() => {
     setContent([orgCtrl.user, ...orgCtrl.user.companys]);
     initPage();
@@ -133,63 +136,63 @@ const HomeNavTemplate: React.FC = () => {
   const getItem = (items: any[], key: string) => {
     return items.find((item) => item.key === key);
   };
-  return (
-    loading && (
-      <>
-        <Tabs
-          items={headData}
-          onChange={async (key) => {
-            const index = getTabItems().findIndex((item: any) => item.key === key);
-            sessionStorage.setItem('homePage', index);
-            let res = getItem(getTabItems(), key);
-            let pages: IPageTemplate | IMallTemplate | null = await getTemplatePages(
-              res,
-              res.belongId,
-            );
-            if (pages != null) {
-              if (pages.typeName === '商城模板') {
-                res.children = <MallTemplate current={pages as IMallTemplate} />;
-              } else {
-                res.children = (
-                  <ViewerHost
-                    ctx={{
-                      view: new ViewerManager(pages as IPageTemplate),
-                    }}
-                  />
-                );
-                if (res.name === '资产看板') {
-                  res.children = <Board pages={pages as IPageTemplate} />;
-                }
-              }
-              const index = headData.findIndex((item: any) => item.key === res.key);
-              if (index !== -1) {
-                const updatedItems = [...headData];
-                updatedItems[index] = res;
-                setHeadData(updatedItems);
+  return loading ? (
+    <>
+      <Tabs
+        items={headData}
+        onChange={async (key) => {
+          const index = getTabItems().findIndex((item: any) => item.key === key);
+          sessionStorage.setItem('homePage', index);
+          let res = getItem(getTabItems(), key);
+          let pages: IPageTemplate | IMallTemplate | null = await getTemplatePages(
+            res,
+            res.belongId,
+          );
+          if (pages != null) {
+            if (pages.typeName === '商城模板') {
+              res.children = <MallTemplate current={pages as IMallTemplate} />;
+            } else {
+              res.children = (
+                <ViewerHost
+                  ctx={{
+                    view: new ViewerManager(pages as IPageTemplate),
+                  }}
+                />
+              );
+              if (res.name === '资产看板') {
+                res.children = <Board pages={pages as IPageTemplate} />;
               }
             }
-          }}
-          tabBarExtraContent={
-            <Button
-              type="text"
-              icon={<AppstoreAddOutlined />}
-              onClick={() => {
-                setIsShowNav(true);
-                portalManage.startEdit();
-              }}>
-              管理页面
-            </Button>
-          }></Tabs>
-        <NavigationBar
-          ref={navRef}
-          list={allPages}
-          portalManage={portalManage}
-          onChange={() => {
-            initPage();
-          }}
-        />
-      </>
-    )
+            const index = headData.findIndex((item: any) => item.key === res.key);
+            if (index !== -1) {
+              const updatedItems = [...headData];
+              updatedItems[index] = res;
+              setHeadData(updatedItems);
+            }
+          }
+        }}
+        tabBarExtraContent={
+          <Button
+            type="text"
+            icon={<AppstoreAddOutlined />}
+            onClick={() => {
+              setIsShowNav(true);
+              portalManage.startEdit();
+            }}>
+            管理页面
+          </Button>
+        }></Tabs>
+      <NavigationBar
+        ref={navRef}
+        list={allPages}
+        portalManage={portalManage}
+        onChange={() => {
+          initPage();
+        }}
+      />
+    </>
+  ) : (
+    <></>
   );
 };
 

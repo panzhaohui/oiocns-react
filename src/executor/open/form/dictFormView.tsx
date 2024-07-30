@@ -10,7 +10,7 @@ import { Spin, message, Layout, Typography } from 'antd';
 import CustomStore from 'devextreme/data/custom_store';
 import React, { useRef, useState, createRef, useEffect } from 'react';
 import { ImCopy, ImHistory, ImProfile, ImShuffle, ImTicket } from 'react-icons/im';
-import { MdPrint } from 'react-icons/md';
+import { MdPrint, MdOutlinePrint } from 'react-icons/md';
 import ThingView from './detail';
 import { HistoryFileView } from './history/file';
 import { HistoryFlowView } from './history/flow';
@@ -21,8 +21,12 @@ import { IForm } from '@/ts/core';
 import { Form } from '@/ts/core/thing/standard/form';
 import Sider from 'antd/lib/layout/Sider';
 import { TreeViewTypes } from 'devextreme-react/cjs/tree-view';
-import { userFormatFilter } from '@/utils/tools';
+import orgCtrl from '@/ts/controller';
+import { TableModel } from '@/ts/base/model';
+import { createRoot } from 'react-dom/client';
+import PrintTemplate from './printTemplate';
 import ArrayStore from 'devextreme/data/array_store';
+import { userFormatFilter } from '@/utils/tools';
 
 interface IProps {
   form: schema.XForm;
@@ -32,6 +36,29 @@ interface IProps {
 
 /** 表单查看--字典项过多 */
 const DictFormView: React.FC<IProps> = ({ form, directory, finished }) => {
+  useEffect(() => {
+    if (form.primaryPrints) {
+      //所有的打印模板拿到后做自动更新
+      orgCtrl.loadPrint().then((result) => {
+        result.forEach((item) => {
+          form.primaryPrints.forEach(
+            (primaryPrint: { id: string; name: string; table: TableModel[] }) => {
+              if (item.id == primaryPrint.id) {
+                primaryPrint.name = item.name;
+                primaryPrint.table = item.table;
+              }
+            },
+          );
+        });
+      });
+    }
+  }, []);
+  const removePrintIframe = () => {
+    const oldIframe = document.getElementById('printedIframe');
+    if (oldIframe) {
+      oldIframe.remove();
+    }
+  };
   const [fields, setFields] = useState<model.FieldModel[]>([]);
   const [showHighLight, setShowHlighLight] = useState<boolean>(false);
   const [hasRedRowRule, setHasRedRowRule] = useState<boolean>(false);
@@ -113,9 +140,9 @@ const DictFormView: React.FC<IProps> = ({ form, directory, finished }) => {
                   setHasRedRowRule(true);
                 }
                 loadOptions.filter = await userFormatFilter(loadOptions.filter, metaForm);
-                 // 显示高亮时判断过滤条件
-                 const filtter = showHighLight ? redRowRule : loadOptions.filter;
-                 loadOptions.filter = metaForm.parseFilter(filtter);
+                // 显示高亮时判断过滤条件
+                const filtter = showHighLight ? redRowRule : loadOptions.filter;
+                loadOptions.filter = metaForm.parseFilter(filtter);
                 const classify = metaForm.parseClassify();
                 if (loadOptions.filter.length == 0 && Object.keys(classify).length == 0) {
                   return { data: [], totalCount: 0 };
@@ -166,7 +193,7 @@ const DictFormView: React.FC<IProps> = ({ form, directory, finished }) => {
               {
                 name: 'highlightButton',
                 location: 'after',
-                visible:hasRedRowRule,
+                visible: hasRedRowRule,
                 widget: 'dxButton',
                 options: {
                   text: showHighLight ? '显示全部' : '显示高亮',
@@ -178,6 +205,46 @@ const DictFormView: React.FC<IProps> = ({ form, directory, finished }) => {
               {
                 name: 'print',
                 location: 'after',
+                widget: 'dxButton',
+                options: {
+                  icon: 'print',
+                  onClick: () => {
+                    if (!metaForm.metadata.primaryPrints)
+                      return message.error('请先配置打印模板');
+                    if (metaForm.metadata.primaryPrints.length === 0)
+                      return message.error('请先配置打印模板');
+                    if (editData.rows.length === 0)
+                      return message.error('请选择需要打印的数据');
+                    removePrintIframe();
+                    const iframe = document.createElement('IFRAME') as HTMLIFrameElement;
+                    iframe.setAttribute(
+                      'style',
+                      'position:fixed;width:100%;height:100%;left:0px;top:0px; z-index: 1000; background: rgba(0, 0, 0, 0); display: none;',
+                    );
+                    iframe.setAttribute('id', 'printedIframe');
+                    iframe.onload = () => {
+                      let doc = iframe.contentWindow?.document;
+                      const loading = () => {
+                        setTimeout(() => {
+                          iframe.contentWindow?.focus();
+                          iframe.contentWindow?.print();
+                        }, 1000);
+                        if (navigator.userAgent.indexOf('MSIE') > 0) {
+                          document.body.removeChild(iframe);
+                        }
+                      };
+                      createRoot(doc as unknown as Element | DocumentFragment).render(
+                        <PrintTemplate
+                          printData={metaForm.metadata.printData}
+                          print={metaForm.metadata.primaryPrints}
+                          current={editData.rows}
+                          loading={loading}
+                        />,
+                      );
+                    };
+                    document.body.appendChild(iframe);
+                  },
+                },
               },
               {
                 name: 'print',
@@ -250,8 +317,16 @@ const DictFormView: React.FC<IProps> = ({ form, directory, finished }) => {
                 hide: !form.metadata?.print || form.metadata?.print?.config?.hide,
                 icon: <MdPrint fontSize={22} color={Theme.FocusColor} />,
               },
+              {
+                key: 'formPrint',
+                label: '表单打印',
+                icon: <MdOutlinePrint fontSize={22} color={Theme.FocusColor} />,
+              },
             ],
             onMenuClick(_key, _data) {
+              let obj: any = {};
+              const pattern = /^T\d+$/; // 定义正则表达式模式，以"T"开头，后面跟一串数字
+              const iframe = document.createElement('IFRAME') as HTMLIFrameElement;
               switch (_key) {
                 case 'showHistory':
                   setCenter(
@@ -274,6 +349,45 @@ const DictFormView: React.FC<IProps> = ({ form, directory, finished }) => {
                 case 'printEntity':
                   if (!metaForm.metadata.print) return message.error('请先配置打印模板');
                   command.emitter('executor', 'printEntity', metaForm, 'single', [_data]);
+                  break;
+                case 'formPrint':
+                  Object.entries(_data).forEach(([_key, value]) => {
+                    if (pattern.test(_key)) {
+                      _key = _key.replace('T', '');
+                    }
+                    obj[_key] = value;
+                  });
+                  if (!metaForm.metadata.primaryPrints)
+                    return message.error('请先配置打印模板');
+                  if (metaForm.metadata.primaryPrints.length == 0)
+                    return message.error('请先配置打印模板');
+                  removePrintIframe();
+                  iframe.setAttribute(
+                    'style',
+                    'position:fixed;width:100%;height:100%;left:0px;top:0px; z-index: 1000; background: rgba(0, 0, 0, 0); display: none;',
+                  );
+                  iframe.setAttribute('id', 'printedIframe');
+                  iframe.onload = () => {
+                    let doc = iframe.contentWindow?.document;
+                    const loading = () => {
+                      setTimeout(() => {
+                        iframe.contentWindow?.focus();
+                        iframe.contentWindow?.print();
+                      }, 1000);
+                      if (navigator.userAgent.indexOf('MSIE') > 0) {
+                        document.body.removeChild(iframe);
+                      }
+                    };
+                    createRoot(doc as unknown as Element | DocumentFragment).render(
+                      <PrintTemplate
+                        printData={metaForm.metadata.printData}
+                        print={metaForm.metadata.primaryPrints}
+                        current={[obj]}
+                        loading={loading}
+                      />,
+                    );
+                  };
+                  document.body.appendChild(iframe);
                   break;
               }
             },
