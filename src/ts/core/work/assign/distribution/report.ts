@@ -89,6 +89,11 @@ export class ReportDistribution
       if (reception) {
         receptions.push(reception);
         await receptionColl.notity({ data: reception, operate: 'replace' });
+
+        const publicColl = this.target.resource.genTargetColl<schema.XReception>(
+          '-' + this.target.resource.receptionColl.collName,
+        );
+        await publicColl.replace(reception);
       }
     }
 
