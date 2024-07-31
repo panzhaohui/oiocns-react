@@ -77,10 +77,14 @@ export function CreateTaskModal(props: Props) {
           }
 
           const tree = new ReportTree(metadata, props.task.directory);
-          if (!await tree.createTaskTree(d)) {
+          const newTree = await tree.createTaskTree(d);
+          if (!newTree) {
             setMsg('创建任务树形失败');
             return;
           }
+
+          d.content.treeId = newTree.id;
+          await props.task.directory.resource.distributionColl.replace(d);
         }
 
         message.success('创建成功');

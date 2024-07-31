@@ -79,7 +79,14 @@ export function DistributionModal(props: Props) {
         // await distribution.acquire(session);
 
         setMsg('查找可接收的节点');
-        const nodes = (await distribution.nodeColl.loadSpace({
+        
+        await distribution.holder.loadTree();
+        if (!distribution.holder.tree) {
+          setMsg('加载树形失败');
+          return;
+        }
+
+        const nodes = (await distribution.holder.tree.nodeColl.loadSpace({
           options: {
             match: {
               treeId: distribution.treeId,

@@ -296,7 +296,7 @@ abstract class ReportTreeBase<T extends XReportTree, N extends XReportTreeNode>
     });
   }
 
-  async createTaskTree(dist: XDistribution, destination?: IDirectory): Promise<boolean> {
+  async createTaskTree(dist: XDistribution, destination?: IDirectory): Promise<XReportTaskTree | undefined> {
     destination ||= this.directory;
     const newMetaData: XReportTaskTree = {
       ...(_.omit(this.metadata, [
@@ -322,7 +322,7 @@ abstract class ReportTreeBase<T extends XReportTree, N extends XReportTreeNode>
 
     const data = await treeColl.replace(newMetaData);
     if (!data) {
-      return false;
+      return;
     }
 
     console.warn(data);
@@ -331,7 +331,7 @@ abstract class ReportTreeBase<T extends XReportTree, N extends XReportTreeNode>
     await this.loadNodes(true);
     const root = this.nodes.find((n) => n.id == this.metadata.rootNodeId);
     if (!root) {
-      return false;
+      return;
     }
     const tree = await this.loadSubTree(root);
 
@@ -351,7 +351,7 @@ abstract class ReportTreeBase<T extends XReportTree, N extends XReportTreeNode>
     newTree.metadata.rootNodeId = newRoot?.id;
     await treeColl.replace(newTree.metadata);
 
-    return true;
+    return newTree.metadata;
   }
 
   override async move(destination: IDirectory): Promise<boolean> {

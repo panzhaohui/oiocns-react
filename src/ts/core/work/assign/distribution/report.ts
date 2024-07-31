@@ -89,6 +89,11 @@ export class ReportDistribution
       if (reception) {
         receptions.push(reception);
         await receptionColl.notity({ data: reception, operate: 'replace' });
+
+        const publicColl = this.target.resource.genTargetColl<schema.XReception>(
+          '-' + this.target.resource.receptionColl.collName,
+        );
+        await publicColl.replace(reception);
       }
     }
 
@@ -131,7 +136,8 @@ export class ReportDistribution
       });
     }
 
-    const roots = await this.nodeColl.loadSpace(options);
+    await this.holder.loadTree();
+    const roots = await this.holder.tree!.nodeColl.loadSpace(options);
 
     // 尝试找出最顶级的那个汇总节点（如果有汇总）
     let root = roots[0];
