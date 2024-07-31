@@ -184,8 +184,8 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
                   </div>
                   <div style={{ ...stylePaddding }}>{current.instance.content}</div>
                 </div>
-                {((printLoaded && resource.print.length > 0) ||
-                  resource.print.length == 0) && (
+                {((printLoaded && resource.print?.length > 0) ||
+                  resource.print?.length == 0) && (
                   <a
                     onClick={() => {
                       setPrintModalCreate(true);
@@ -193,8 +193,8 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
                     添加打印模板
                   </a>
                 )}
-                {((printLoaded && resource.print.length > 0) ||
-                  resource.print.length == 0) && (
+                {((printLoaded && resource.print?.length > 0) ||
+                  resource.print?.length == 0) && (
                   <SelectBox
                     showClearButton
                     value={printType}
@@ -233,8 +233,8 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
                     )}
                   />
                 )}
-                {((printLoaded && resource.print.length > 0) ||
-                  resource.print.length == 0) && (
+                {((printLoaded && resource.print?.length > 0) ||
+                  resource.print?.length == 0) && (
                   <Button
                     onClick={() => {
                       removePrintIframe();
