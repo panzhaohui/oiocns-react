@@ -39,9 +39,6 @@ const Executor: React.FC = () => {
                 />,
               );
             } else {
-              if (args[0].metadata.typeName == '视图') {
-                args[0].metadata['cmdType'] = cmd;
-              }
               setContent(<OpenExecutor cmd={cmd} entity={args[0]} finished={resetCtx} />);
             }
             return;
