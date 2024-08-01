@@ -127,7 +127,7 @@ const ExecutorOpen: React.FC<IOpenProps> = (props: IOpenProps) => {
       case '视图':
         return (
           <ViewView
-            form={(props.entity as any)?.metadata}
+            form={{ ...(props.entity as any)!.metadata, cmdType: props.cmd }}
             directory={(props.entity as any)?.directory}
             finished={props.finished}
           />
