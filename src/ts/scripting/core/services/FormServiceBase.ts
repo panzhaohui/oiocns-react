@@ -8,7 +8,7 @@ import { GraphNode } from '../graph/node';
 import { FormContextData } from '../types/rule';
 import { FormInfo, FormType, IFormDataHost, IService } from '../types/service';
 import { FormDataProxy } from '../util/FormDataProxy';
-import { IBelong } from '@/ts/core';
+import { IBelong, ITarget } from '@/ts/core';
 import { formatDate } from '@/ts/base/common';
 import ExecutableHandler from '../rule/ExecutableHandler';
 import ValidateHandler from '../rule/ValidateHandler';
@@ -21,6 +21,7 @@ export default abstract class FormServiceBase
   implements IFormDataHost, IService
 {
   readonly belong: IBelong;
+  readonly target: ITarget;
   readonly model: model.InstanceDataModel;
   readonly allowEdit: boolean;
   readonly reception?: XReception;
@@ -54,14 +55,15 @@ export default abstract class FormServiceBase
   }
 
   constructor(
-    belong: IBelong,
+    belong: ITarget,
     model: model.InstanceDataModel,
     allowEdit = true,
     reception?: XReception,
     functionProvider?: FunctionProvider,
   ) {
     super(functionProvider);
-    this.belong = belong;
+    this.belong = belong.space;
+    this.target = belong;
     this.model = model;
     this.allowEdit = allowEdit;
     this.reception = reception;
@@ -254,7 +256,7 @@ export default abstract class FormServiceBase
       throw new Error(`找不到表单 ${formCode}`);
     }
 
-    const form = new Form(formMeta, this.belong.directory);
+    const form = new Form(formMeta, this.target.directory);
     const res = await form.loadThing({
       options: {
         match,

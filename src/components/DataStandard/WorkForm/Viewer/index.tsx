@@ -41,7 +41,7 @@ const WorkFormViewer: React.FC<IWorkFormProps> = (props) => {
               EditModal.showFormSelect({
                 form: props.service.form,
                 fields: props.service.fields,
-                belong: props.service.belong,
+                belong: props.service.target,
                 multiple: false,
                 onSave: (values) => {
                   if (values.length > 0) {
