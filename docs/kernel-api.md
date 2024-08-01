@@ -827,7 +827,7 @@ http
 
 **接口地址**
 
-relation
+request
 
 **请求类型**
 
@@ -883,7 +883,7 @@ http
 
 **接口地址**
 
-relation
+request
 
 **请求类型**
 
@@ -944,7 +944,7 @@ http
 
 **接口地址**
 
-relation
+request
 
 **请求类型**
 
@@ -1008,7 +1008,7 @@ http
 
 **接口地址**
 
-relation
+request
 
 **请求类型**
 
@@ -1095,7 +1095,7 @@ http
 
 **接口地址**
 
-relation
+request
 
 **请求类型**
 
@@ -1136,7 +1136,7 @@ http
 
 **接口地址**
 
-relation
+request
 
 **请求类型**
 
@@ -1177,7 +1177,7 @@ http
 
 **接口地址**
 
-relation
+request
 
 **请求类型**
 
@@ -1218,7 +1218,7 @@ http
 
 **接口地址**
 
-relation
+request
 
 **请求类型**
 
@@ -1278,7 +1278,7 @@ http
 
 **接口地址**
 
-relation
+request
 
 **请求类型**
 
@@ -1359,7 +1359,7 @@ http
 
 **接口地址**
 
-relation
+request
 
 **请求类型**
 
@@ -1401,7 +1401,7 @@ http
 
 **接口地址**
 
-relation
+request
 
 **请求类型**
 
@@ -1443,7 +1443,7 @@ http
 
 **接口地址**
 
-relation
+request
 
 **请求类型**
 
@@ -1486,7 +1486,7 @@ http
 
 **接口地址**
 
-relation
+request
 
 **请求类型**
 
@@ -1528,7 +1528,7 @@ http
 
 **接口地址**
 
-relation
+request
 
 **请求类型**
 
@@ -1570,7 +1570,7 @@ http
 
 **接口地址**
 
-relation
+request
 
 **请求类型**
 
@@ -1642,7 +1642,7 @@ http
 
 **接口地址**
 
-relation
+request
 
 **请求类型**
 
@@ -1694,7 +1694,7 @@ http
 
 **接口地址**
 
-relation
+request
 
 **请求类型**
 
@@ -1792,7 +1792,7 @@ http
 
 **接口地址**
 
-relation
+request
 
 **请求类型**
 
@@ -1860,7 +1860,7 @@ http
 
 **接口地址**
 
-relation
+request
 
 **请求类型**
 
@@ -1956,7 +1956,7 @@ http
 
 **接口地址**
 
-relation
+request
 
 **请求类型**
 
@@ -2034,7 +2034,7 @@ http
 
 **接口地址**
 
-relation
+request
 
 **请求类型**
 
@@ -2102,7 +2102,7 @@ http
 
 **接口地址**
 
-relation
+request
 
 **请求类型**
 
@@ -2186,7 +2186,7 @@ http
 
 **接口地址**
 
-relation
+request
 
 **请求类型**
 
@@ -2284,7 +2284,7 @@ http
 
 **接口地址**
 
-relation
+request
 
 **请求类型**
 
