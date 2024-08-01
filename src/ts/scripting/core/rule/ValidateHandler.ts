@@ -108,7 +108,7 @@ export default class ValidateHandler implements IService {
           formId: node.formId,
           expected: value.expected,
           actual: value.actual,
-        } as RuleValidateError);        
+        } as RuleValidateError);
       }
     } else if (value?.message) {
       errors.push(value);
@@ -141,6 +141,9 @@ export default class ValidateHandler implements IService {
       (a) => !hides.includes(a),
     )) {
       const formInfo = forms.find((item) => item.id == formId);
+      if (!formInfo) {
+        continue;
+      }
       const formData = this.service.model.data[formId]?.at(-1);
       const data: any = formData?.after.at(-1) ?? {};
       for (const item of this.service.model.fields[formId]) {
