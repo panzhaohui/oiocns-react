@@ -18,11 +18,14 @@ import {
   // parsingFormula,
 } from './utils';
 import { numberToLetters } from './../../Utils';
-import { CellInfo } from '../../types';
+import { CellInfo, ReportSettingInfo } from '../../types';
 import Handsontable from 'handsontable';
-import { message } from 'antd';
+import { message, Modal } from 'antd';
 import { XAttribute } from '@/ts/base/schema';
 import _ from 'lodash';
+import * as el from '@/utils/excel';
+import { Uploader } from './uploadTemplate';
+import { CellSettings } from 'handsontable/settings';
 interface IProps {
   current: IForm;
   sheetList: any;
@@ -58,9 +61,11 @@ const HotTableView: React.FC<IProps> = ({
   const [grdatr, setGrdatr] = useState<any>({});
   const initRowCount: number = 30;
   const initColCount: number = 4;
-  const defaultRowHeight: number = 23;
-  const defaultColWidth: number = 50;
+  const defaultRowHeight: number = 26;
   const hotRef = useRef<{ hotInstance: Handsontable }>(null!); // ref
+  const reportFormView = useRef<HTMLDivElement>(null);
+  const [importData, setImportData] = useState<ReportSettingInfo>();
+  const [defaultColWidth, setDefaultColWidth] = useState<number>(100);
 
   const hyperformulaInstance = HyperFormula.buildEmpty({
     licenseKey: 'internal-use-in-handsontable',
@@ -80,6 +85,9 @@ const HotTableView: React.FC<IProps> = ({
     const selectItem: any = Object.values(sheetListData)[0];
     const setting = selectItem?.data?.setting || {};
     const datas = selectItem?.data?.data || [[]];
+    if (reportFormView.current) {
+      setDefaultColWidth(Math.floor(reportFormView.current?.offsetWidth / 4));
+    }
     updateHot(setting, datas);
   }, [current]);
 
@@ -96,10 +104,72 @@ const HotTableView: React.FC<IProps> = ({
   }, [cells]);
 
   useEffect(() => {
+    const cells: CellSettings[] = [];
+    function getCellSetting(row: number, col: number) {
+      let cell = cells.find((c) => c.col == col && c.row == row);
+      if (!cell) {
+        cell = { col, row };
+        cells.push(cell);
+      }
+      return cell;
+    }
+    if (importData) {
+      const hot = hotRef.current.hotInstance;
+      setStyleList(importData?.styleList || []);
+      setClassList(importData?.classList || []);
+      hot.updateSettings({
+        minCols: importData?.col_w.length,
+        minRows: importData?.row_h.length,
+        rowHeights: importData?.row_h,
+        colWidths: importData?.col_w,
+        data: importData?.datas,
+        mergeCells: importData?.mergeCells || [],
+      });
+      importData?.styleList.forEach((item: any) => {
+        const cell = getCellSetting(item.row, item.col);
+        cell.renderer = (
+          instance: Handsontable.Core,
+          TD: HTMLTableCellElement,
+          row: number,
+          col: number,
+          prop: string | number,
+          value: any,
+          cellProperties: Handsontable.CellProperties,
+        ) => {
+          textRenderer(instance, TD, row, col, prop, value, cellProperties);
+          if (item.styles) {
+            for (let key in item.styles) {
+              if (key === 'paddingLeft') {
+                TD.style[key] = item.styles[key] + 'px';
+              } else {
+                TD.style[key as any] = item.styles[key];
+              }
+            }
+          }
+        };
+      });
+      importData?.classList?.forEach((item: any) => {
+        const cell = getCellSetting(item.row, item.col);
+        let arr = [];
+        for (let k in item.class) {
+          arr.push(item.class[k]);
+        }
+        cell.className = arr.join(' ');
+      });
+      hot.updateSettings({
+        cell: cells,
+      });
+    }
+  }, [importData]);
+
+  useEffect(() => {
     /** 根据工具栏类型进行操作 */
     switch (changeType) {
       case 'onSave':
         saveClickCallback();
+        break;
+      case 'importTemplate':
+        importTemplate();
         break;
       case 'copyStyle':
         copyStyle();
@@ -134,6 +204,7 @@ const HotTableView: React.FC<IProps> = ({
   const updateHot = (setting: any, data: any) => {
     const hot = hotRef.current.hotInstance;
     const mergeCells = setting?.mergeCells || [];
+
     /** 初始化行高和列宽 */
     const row_h = [];
     for (let i = 0; i < initRowCount; i += 1) {
@@ -207,6 +278,34 @@ const HotTableView: React.FC<IProps> = ({
         const meta = hotRef.current.hotInstance.getCellMeta(item.row, item.col);
         setCellRender(meta, item);
       });
+    });
+  };
+
+  /** 导入模板 */
+  const importTemplate = () => {
+    const excel = new el.Excel(
+      current.directory.target.space,
+      el.getStandardSheets(current.directory),
+    );
+    const modal = Modal.info({
+      icon: <></>,
+      okText: '关闭',
+      width: 610,
+      className: 'uploader-model',
+      title: '导入',
+      maskClosable: true,
+      content: (
+        <Uploader
+          templateName={current.name}
+          excel={excel}
+          finished={(data: ReportSettingInfo) => {
+            if (data) {
+              setImportData(data);
+              modal.destroy();
+            }
+          }}
+        />
+      ),
     });
   };
 
@@ -494,7 +593,6 @@ const HotTableView: React.FC<IProps> = ({
 
     // 缩小保存数据大小
     // cells.forEach(c => c.prop = _.pick(c.prop as XAttribute, ['id', 'propId']));
-
     let json = {
       data: hot.getData(),
       setting: {
@@ -609,7 +707,6 @@ const HotTableView: React.FC<IProps> = ({
                 break;
             }
           });
-
 
           /** 渲染单元格颜色 */
           const meta = hotRef.current.hotInstance.getCellMeta(item.row, item.col);
@@ -743,7 +840,7 @@ const HotTableView: React.FC<IProps> = ({
             },
             formId: current.id,
             authId: orgAuth.SuperAuthId,
-            widget: '数字框'
+            widget: '数字框',
           };
           //涉及到current.metadata.attributes的添加,会有同步的隐患。
           if (findItem) {
@@ -769,7 +866,7 @@ const HotTableView: React.FC<IProps> = ({
             findItem = {
               col: columnIndex,
               row: rowIndex,
-              prop: newItem
+              prop: newItem,
             };
             tempCells.push(findItem);
           }
@@ -872,7 +969,7 @@ const HotTableView: React.FC<IProps> = ({
   };
 
   return (
-    <div className="report-form-viewer">
+    <div className="report-form-viewer" ref={reportFormView}>
       <HotTable
         ref={hotRef}
         formulas={{
