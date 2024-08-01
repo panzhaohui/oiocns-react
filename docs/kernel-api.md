@@ -1087,7 +1087,7 @@ POST
     "success": true
 }
 ```
-## 5. 删除权限deleteAuthority
+### 5. 删除权限deleteAuthority
 
 **接口类型**
 
@@ -1128,7 +1128,7 @@ POST
     "success": true  
 }
 ```
-## 6. 删除身份deleteIdentity
+### 6. 删除身份deleteIdentity
 
 **接口类型**
 
@@ -1435,7 +1435,7 @@ POST
 "success": true  
 }
 ```
-## 12. 申请加入用户applyJoinTeam
+### 12. 申请加入用户applyJoinTeam
 
 **接口类型**
 
