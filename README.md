@@ -82,6 +82,9 @@
 [敏捷规范](./docs/scrum-guid.md)
 [icon规范](./docs/icon-guid.md)
 
+### 项目接口文档
+[统一接口文档](./docs/kernel-api.md)
+
 ### 项目依赖环境、安装和运行
 
 奥集能是基于 **node 14+** 以上的环境运行，通过 **yarn** 或者 **npm install** 下载安装项目依赖包，并通过**npm run serve** 命令本地运行项目。
