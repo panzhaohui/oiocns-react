@@ -69,7 +69,7 @@ const DefaultWayStart: React.FC<IProps> = ({
   const [ser, setSer] = useState<any>();
   const [printModal, setPrintModal] = useState(false);
   const service = useRef(
-    new WorkFormService(apply.target.space, apply.instanceData, true, apply.reception),
+    new WorkFormService(apply.target, apply.instanceData, true, apply.reception),
   );
 
   const hasReport = useMemo(

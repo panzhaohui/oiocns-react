@@ -1,5 +1,5 @@
 import { Command, kernel, model, schema } from '@/ts/base';
-import { IBelong, IForm } from '@/ts/core';
+import { IBelong, IForm, ITarget } from '@/ts/core';
 import { Form } from '@/ts/core/thing/standard/form';
 import WorkFormService from './WorkFormService';
 import { getAsyncTime } from '@/ts/base/common';
@@ -163,6 +163,7 @@ export default class FormService {
   }
 
   constructor(form: XForm, work: WorkFormService) {
+    this.target = work.target;
     this.belong = work.belong;
     this.form = form;
     this.formData = work.getFormData(this.form, work.model.node.id, '主表');
@@ -171,6 +172,7 @@ export default class FormService {
     this.fields.forEach((field) => (this.fieldMap[field.code] = field));
     this.work = work;
   }
+  target: ITarget;
   belong: IBelong;
   form: schema.XForm;
   fields: model.FieldModel[];

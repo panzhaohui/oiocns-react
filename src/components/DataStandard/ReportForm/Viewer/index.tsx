@@ -48,7 +48,7 @@ const WorkReportViewer: React.FC<{
   onValuesChange?: (fieldId: string, value: any, data: any, coord?: any) => void;
   activeTabKey?: string;
   height?: string;
-  service?: WorkFormService;
+  service: WorkFormService;
 }> = (props) => {
   props.data.name = props.form.name;
   const [editMode, setEditMode] = useState<boolean>(false);
@@ -614,7 +614,7 @@ const WorkReportViewer: React.FC<{
             EditModal.showFormSelect({
               form: props.form,
               fields: props.fields,
-              belong: props.belong,
+              belong: props.service.target,
               multiple: false,
               onSave: (values) => {
                 if (values.length > 0) {
