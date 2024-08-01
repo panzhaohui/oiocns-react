@@ -22,6 +22,11 @@ const INITLABELPRINTFORM = {
   qrcodeSource: 'id',
   width: '60',
   height: '35',
+  unitVertical: 3,
+  unitLevel: 3,
+  unitSize: '20',
+  unitbr: false,
+  unitbrSize: '60'
 };
 
 const INITLABELPRINTCOUNT = ['资产编号', '资产名称', '存放地点', '规格型号'];
@@ -42,6 +47,16 @@ const PrintConfig: React.FC<Iprops> = ({ current }) => {
     valueType: '描述型',
     remark: '唯一标识',
   } as any);
+  const unitVerticalList = [
+    { id: 1, name: '与二维码对齐', value: 1 },
+    { id: 2, name: '与属性对齐', value: 2 },
+    { id: 3, name: '不对齐', value: 3 }
+  ]
+  const unitLevelList = [
+    { id: 1, name: '居左', value: 'left' },
+    { id: 2, name: '居中', value: 'center' },
+    { id: 3, name: '居右', value: 'right' }
+  ]
 
   useEffectOnce(() => {
     if (!formData || JSON.stringify(formData) === '{}') {
@@ -78,6 +93,12 @@ const PrintConfig: React.FC<Iprops> = ({ current }) => {
 
   /** 预览渲染 */
   const renderPreview = () => {
+    console.log(formData);
+    console.log(formData.unitVertical);
+    console.log(Number(formData.unitVertical) - 1);
+    console.log(unitVerticalList[Number(formData.unitVertical) - 1]);
+
+    console.log('二维码id===', current.id)
     Modal.info({
       icon: <></>,
       title: '模板打印预览',
@@ -94,12 +115,32 @@ const PrintConfig: React.FC<Iprops> = ({ current }) => {
                 height: `${formData.height}mm`,
               }}>
               <div className={cls['print-preview-top']}>
-                <QrCode
-                  level="H"
-                  size={Number(formData.qrcodeSize)}
-                  renderAs="canvas"
-                  value={current.id}
-                />
+                <div style={{
+                  textAlign: formData.qrcodeCompanyName !== undefined ? unitLevelList[Number(formData.unitLevel) - 1].value : '',
+                }}>
+                  <QrCode
+                    level="H"
+                    size={Number(formData.qrcodeSize)}
+                    renderAs="canvas"
+                    value={current.id}
+                  />
+                  <div
+                    className={cls['print-list']}
+                    style={{
+                      fontSize: `${formData.fontSize}px`,
+                      marginTop: `${Number(formData.unitSize)}px`,
+                      textAlign: formData.qrcodeCompanyName !== undefined ? (unitLevelList[Number(formData.unitLevel) - 1].value) : '',
+                      display: formData.qrcodeCompanyName !== undefined ? (unitVerticalList[Number(formData.unitVertical) - 1].value == 1 ? 'block' : 'none') : '',
+                      textWrap: formData.unitbr == false ? 'nowrap' : 'wrap',
+                      width: `${Number(formData.unitbrSize)}px`,
+                    }}
+                  >
+                    {
+                      orgCtrl.user.companys.find((i) => i.id === formData.qrcodeCompanyName)
+                        ?.name
+                    }
+                  </div>
+                </div>
                 <div>
                   {count.map((item) => {
                     return (
@@ -109,16 +150,36 @@ const PrintConfig: React.FC<Iprops> = ({ current }) => {
                         style={{
                           fontSize: `${formData.fontSize}px`,
                         }}>
-                        {item.label}:{item.label}
+                        {item.label}: {item.label}
                       </div>
                     );
                   })}
+                  <div
+                    className={cls['print-list']}
+                    style={{
+                      fontSize: `${formData.fontSize}px`,
+                      marginTop: `${Number(formData.unitSize)}px`,
+                      textAlign: formData.qrcodeCompanyName !== undefined ? (unitLevelList[Number(formData.unitLevel) - 1].value) : '',
+                      display: formData.qrcodeCompanyName !== undefined ? (unitVerticalList[Number(formData.unitVertical) - 1].value == 2 ? 'block' : 'none') : '',
+                      textWrap: formData.unitbr == false ? 'nowrap' : 'wrap',
+                      width: `${Number(formData.unitbrSize)}px`,
+                    }}>
+                    {
+                      orgCtrl.user.companys.find((i) => i.id === formData.qrcodeCompanyName)
+                        ?.name
+                    }
+                  </div>
                 </div>
               </div>
               <div
-                className={cls['print-preview-bottom']}
+                className={cls['print-list']}
                 style={{
                   fontSize: `${formData.fontSize}px`,
+                  marginTop: `${Number(formData.unitSize)}px`,
+                  textAlign: formData.qrcodeCompanyName !== undefined ? (unitLevelList[Number(formData.unitLevel) - 1].value) : '',
+                  display: formData.qrcodeCompanyName !== undefined ? (unitVerticalList[Number(formData.unitVertical) - 1].value == 3 ? 'block' : 'none') : '',
+                  textWrap: formData.unitbr == false ? 'nowrap' : 'wrap',
+                  width: `${Number(formData.unitbrSize)}px`,
                 }}>
                 {
                   orgCtrl.user.companys.find((i) => i.id === formData.qrcodeCompanyName)
@@ -146,6 +207,7 @@ const PrintConfig: React.FC<Iprops> = ({ current }) => {
           scrollingEnabled
           formData={formData}
           onFieldDataChanged={(e) => {
+            console.log(e)
             setFormData({ ...formData, [e.dataField as string]: e.value });
           }}>
           <GroupItem>
@@ -188,6 +250,41 @@ const PrintConfig: React.FC<Iprops> = ({ current }) => {
               dataField="leaveNote"
               editorType="dxNumberBox"
               label={{ text: '顶部留白高度(mm)' }}
+            />
+            <SimpleItem
+              dataField="unitbr"
+              editorType="dxCheckBox"
+              label={{ text: '绑定单位名称是否换行' }}
+            />
+            <SimpleItem
+              dataField="unitbrSize"
+              editorType="dxNumberBox"
+              label={{ text: '绑定单位名称换行宽度(px)' }}
+            />
+            <SimpleItem
+              dataField="unitVertical"
+              editorType="dxSelectBox"
+              label={{ text: '绑定单位名称垂直对齐方式' }}
+              editorOptions={{
+                displayExpr: 'name',
+                valueExpr: 'id',
+                dataSource: unitVerticalList,
+              }}
+            />
+            <SimpleItem
+              dataField="unitLevel"
+              editorType="dxSelectBox"
+              label={{ text: '绑定单位名称水平对齐方式' }}
+              editorOptions={{
+                displayExpr: 'name',
+                valueExpr: 'id',
+                dataSource: unitLevelList,
+              }}
+            />
+            <SimpleItem
+              dataField="unitSize"
+              editorType="dxNumberBox"
+              label={{ text: '绑定单位名称距离顶部位置(px)' }}
             />
           </GroupItem>
         </Form>

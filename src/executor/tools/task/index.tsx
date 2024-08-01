@@ -299,7 +299,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
                           <div style={{ display: 'flex' }}>
                             <div style={{ ...stylePaddding }}>{item.node?.nodeType}</div>
                             <div style={{ ...stylePaddding }}>
-                              {item.createTime.substring(0, item.createTime.length - 4)}
+                              {item.updateTime.substring(0, item.updateTime.length - 4)}
                             </div>
                             <div style={{ ...stylePaddding }}>
                               审批人：
