@@ -432,8 +432,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
               const worksheet = workbook.addWorksheet(form.name);
               const columns = e.component.getVisibleColumns();
               const filter = e.component.getCombinedFilter();
-              e.component.getVisibleColumns().pop()//导出删除最后一行操作列
-              worksheet.columns = e.component.getVisibleColumns().map((column) => {
+              worksheet.columns = e.component.getVisibleColumns().filter((it) => it.name !== '操作').map((column) => {
                 return { header: column.caption, key: column.dataField };
               });
               let skip = 0;
