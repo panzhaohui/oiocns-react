@@ -124,6 +124,7 @@ const EntityForm: React.FC<IProps> = ({ cmd, entity, finished }) => {
         />
       );
     case 'newPrint':
+    case 'updatePrint':
       return (
         <PrintConfigModalCreate
           formType={cmd}

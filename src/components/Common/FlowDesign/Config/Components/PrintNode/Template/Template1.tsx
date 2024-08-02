@@ -949,6 +949,7 @@ const Template1: FC<IProps> = ({ fields, forms, printType, print, resource }) =>
       <Modal
         destroyOnClose
         title={'选择表单属性'}
+        width={700}
         open={attrShow}
         bodyStyle={{
           border: 'none',
@@ -988,7 +989,7 @@ const Template1: FC<IProps> = ({ fields, forms, printType, print, resource }) =>
             labelMode="floating"
             value={target?.xfield?.caption}
             showClearButton
-            width={400}
+            width={600}
             displayExpr={(item) => {
               return item?.xfield?.caption;
             }}

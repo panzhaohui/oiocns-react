@@ -27,6 +27,7 @@ const entityMap: any = {
   实体配置: 'ThingConfig',
   页面模板: 'PageTemplate',
   商城模板: 'PageTemplate',
+  打印模板: 'Print',
   序列: 'Sequence',
   报表树: 'ReportTree',
   任务: 'DistributionTask',
