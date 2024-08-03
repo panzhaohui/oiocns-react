@@ -6,6 +6,7 @@ import Toolbar, { Item } from 'devextreme-react/toolbar';
 import React from 'react';
 import { getItemNums } from '../Utils';
 import FormItem from './formItem';
+import _ from 'lodash';
 
 interface IWorkFormProps {
   data: { [key: string]: any };
@@ -45,6 +46,20 @@ const WorkFormViewer: React.FC<IWorkFormProps> = (props) => {
                 multiple: false,
                 onSave: (values) => {
                   if (values.length > 0) {
+                    if (props.info?.allowEdit) {
+                      _.assign(
+                        props.data,
+                        _.pick(values[0], [
+                          'id',
+                          'code',
+                          'name',
+                          'chainId',
+                          'belongId',
+                          'createUser',
+                          'createTime',
+                        ]),
+                      );
+                    }
                     props.service.setFieldsValue(values[0]);
                   }
                 },
