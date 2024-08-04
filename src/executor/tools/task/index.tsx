@@ -466,6 +466,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
               work={current}
               primaryForms={current.instanceData!.node.primaryForms}
               detailForms={current.instanceData!.node.detailForms}
+              type={'work'}
             />
           )}
         </Timeline>

@@ -6,6 +6,8 @@ import { model, schema } from '@/ts/base';
 import useAsyncLoad from '@/hooks/useAsyncLoad';
 import { Field } from 'devextreme/ui/filter_builder';
 import { Form } from '@/ts/core/thing/standard/form';
+import { isSnowflakeId } from '@/ts/base/common';
+import orgCtrl from '@/ts/controller';
 
 interface IProps {
   work: IWork | IWorkTask;
@@ -26,6 +28,7 @@ const Templates: FC<IProps> = ({
   printType,
   print,
   resource,
+  type,
 }) => {
   //表单属性列表
   const [fields, setFields] = useState<any>([]);
@@ -116,20 +119,58 @@ const Templates: FC<IProps> = ({
               };
           }
         }),
-        {
-          code: '111',
-          id: '111',
-          lookups: [],
-          name: '审核意见',
+      );
+    }
+    if (
+      type == 'work' &&
+      (work as IWorkTask).instance &&
+      (work as IWorkTask).instance!.tasks &&
+      (work as IWorkTask).instance!.tasks!.length > 0
+    ) {
+      const tasksData = (work as IWorkTask).instance!.tasks!.filter(
+        (a) => a.records && a.records.length > 0,
+      );
+      tasksData.forEach((a) => {
+        if (a.records![0].createUser && isSnowflakeId(a.records![0].createUser)) {
+          const createUser = orgCtrl.user.findMetadata<schema.XEntity>(
+            a.records![0].createUser,
+          );
+          fields.push({
+            id: '111',
+            name: createUser && createUser.name,
+            valueType: '描述型',
+            xfield: {
+              name: '111-111',
+              caption: a.title + '---------------' + '审批人',
+              dataField: '111-111',
+              dataType: 'string',
+            },
+          });
+        }
+        fields.push({
+          id: '222',
+          name: '审批结果',
+          status: a.records![0].status,
           valueType: '描述型',
           xfield: {
-            name: '111-111',
-            caption: '审核意见',
-            dataField: '111-111',
+            name: '222-222',
+            caption: a.title + '---------------' + '审批结果',
+            dataField: '222-222',
             dataType: 'string',
           },
-        },
-      );
+        });
+        fields.push({
+          id: '333',
+          name: a.records![0].comment,
+          valueType: '描述型',
+          xfield: {
+            name: '333-333',
+            caption: a.title + '---------------' + '审批意见',
+            dataField: '333-333',
+            dataType: 'string',
+          },
+        });
+      });
     }
     tgs.push(
       ...detailForms.map((a) => {

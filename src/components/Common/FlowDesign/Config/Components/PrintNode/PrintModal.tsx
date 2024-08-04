@@ -45,6 +45,7 @@ const ConfigModal: FC<IProps> = (props) => {
             primaryForms={props.primaryForms}
             detailForms={props.detailForms}
             print={print2 as IPrint}
+            type={props.type}
           />
         )}
         {props.type == 'default' && (

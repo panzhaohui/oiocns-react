@@ -257,7 +257,7 @@ const Template1: FC<IProps> = ({
       }
     }, []);
     if (type === '数值型') {
-      return <span>{formatNumber(fieldValue)}</span>;
+      return <span>{fieldValue ? formatNumber(fieldValue) : ''}</span>;
     }
     if (~sameRenderType.indexOf(type)) {
       if (attrsObj.valueType === '描述型' && attrsObj.id === '111') {
@@ -393,7 +393,7 @@ const Template1: FC<IProps> = ({
     const attributesData = attributes[id].attributes;
     const attrsObj = attributesData.filter((item: any) => item.id == checkKey)[0];
     if (valueType === '数值型') {
-      return <span>{formatNumber(value)}</span>;
+      return <span>{value ? formatNumber(value) : ''}</span>;
     } else if (valueType === '引用型') {
       const parentObj = JSON.parse(value);
       const newParentObj = parentObj.map((item: any) => {
