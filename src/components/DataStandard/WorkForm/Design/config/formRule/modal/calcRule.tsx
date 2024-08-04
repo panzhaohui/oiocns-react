@@ -1,4 +1,4 @@
-import VariableMapping from '@/components/Common/FlowDesign/Config/Components/Rule/modal/VariableMapping';
+import VariableMapping from '@/components/Common/FlowDesign/Config/Rule/modal/VariableMapping';
 import { model, schema } from '@/ts/base';
 import { getUuid } from '@/utils/tools';
 import { Modal } from 'antd';

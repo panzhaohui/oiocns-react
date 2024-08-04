@@ -13,7 +13,7 @@ import { IPrint, Print } from '../thing/standard/print';
 import _ from 'lodash';
 import { FormInfo } from '@/ts/base/model';
 import { setDefaultField } from '@/ts/scripting/core/services/FormService';
-import { ITarget } from '../target/base/target';
+import { ITarget } from '..';
 
 export interface IWork extends IFileInfo<schema.XWorkDefine> {
   /** 我的办事 */
@@ -139,7 +139,6 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
     if (this.application) {
       const res = await kernel.deleteWorkDefine({
         id: this.id,
-        shareId: this.metadata.shareId,
       });
       if (res.success) {
         await this.recorder.remove({
@@ -253,7 +252,6 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
         code: 'JGNODE' + getUuid(),
         name: '监管办事',
         destId: this.metadata.id,
-        destShareId: this.metadata.shareId,
         resource: '{}',
         children: entNode,
         branches: undefined,
@@ -261,12 +259,11 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
         primaryForms: [],
         detailForms: [],
         formRules: [],
+        forms: [],
         executors: [],
         encodes: [],
         print: [],
         splitRules: [],
-        authoritys: [],
-        containCompany: true,
         printData: { attributes: [], type: '' },
       };
       const data = {
@@ -282,8 +279,7 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
   }
   content(): IFile[] {
     if (this.node) {
-      const ids =
-        [...this.node.primaryForms, ...this.node.detailForms]?.map((i) => i.id) ?? [];
+      const ids = this.node.forms?.map((i) => i.id) ?? [];
       return this.forms.filter((a) => ids.includes(a.id));
     }
     return [];
@@ -297,7 +293,6 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
     data.id = this.id;
     data.applicationId = this.metadata.applicationId;
     data.shareId = this.directory.target.id;
-    data.belongId = this.directory.target.belongId;
     const res = await kernel.createWorkDefine(data);
     if (res.success && res.data.id) {
       this.notify('replace', res.data);
@@ -333,12 +328,9 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
   ): Promise<schema.XWorkGateway | undefined> {
     const res = await kernel.createWorkGeteway({
       nodeId: nodeId,
-      defineId: define.masterId,
-      defineName: define.name,
-      defineShareId: define.shareId,
+      defineId: define.id,
       identityId: identity.id,
-      memberId: this.directory.target.spaceId,
-      shareId: this.metadata.shareId,
+      targetId: this.directory.target.spaceId,
     });
     if (res.success) {
       this.gatewayInfo = this.gatewayInfo.filter((a) => a.nodeId != nodeId);
@@ -348,10 +340,7 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
   }
   async loadNode(reload: boolean = false): Promise<model.WorkNodeModel | undefined> {
     if (this.node === undefined || reload) {
-      const res = await kernel.queryWorkNodes({
-        id: this.metadata.id,
-        shareId: this.metadata.shareId,
-      });
+      const res = await kernel.queryWorkNodes({ id: this.id });
       if (res.success) {
         this.node = res.data;
         this.primaryPrints = [];
@@ -519,36 +508,32 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
       .filter((i) => i != entityOperates.Delete);
   }
   private async recursionForms(node: model.WorkNodeModel) {
-    node.primaryForms = [];
-    node.detailForms = [];
-    node.print = [];
-    node.formRules = [];
-    node.executors = [];
-    node.buttons = [];
     if (node.resource) {
       const resource = JSON.parse(node.resource);
       if (Array.isArray(resource)) {
-        node.primaryForms = resource;
+        node.forms = resource;
         node.formRules = [];
         node.executors = [];
       } else {
-        node.primaryForms = resource.primaryForms;
-        node.detailForms = resource.detailForms;
-        node.print = resource.print;
-        node.formRules = resource.formRules;
-        node.executors = resource.executors;
-        node.buttons = resource.buttons;
+        node.forms = resource.forms ?? [];
+        node.print = resource.print ?? [];
+        node.formRules = resource.formRules ?? [];
+        node.executors = resource.executors ?? [];
+        node.buttons = resource.buttons ?? [];
       }
     }
 
-    const formMap = [...node.detailForms, ...node.primaryForms].reduce<
-      Dictionary<FormInfo>
-    >((a, v) => {
+    const formMap = (node.forms || []).reduce<Dictionary<FormInfo>>((a, v) => {
       a[v.id] = v;
       return a;
     }, {});
+    node.detailForms = await this.directory.resource.formColl.find(
+      node.forms?.filter((a) => a.typeName == '子表').map((s) => s.id),
+    );
     node.detailForms = _.orderBy(node.detailForms, (a) => formMap[a.id].order);
-    node.primaryForms = _.orderBy(node.primaryForms, (a) => formMap[a.id].order);
+    node.primaryForms = await this.directory.resource.formColl.find(
+      node.forms?.filter((a) => a.typeName == '主表').map((s) => s.id),
+    );
     node.primaryPrints = await this.directory.resource.printColl.find(
       node.print?.map((s) => s.id),
     );
@@ -557,6 +542,7 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
       await print.loadFields();
       this.primaryPrints.push(print);
     }
+    node.primaryForms = _.orderBy(node.primaryForms, (a) => formMap[a.id].order);
 
     for (const a of node.primaryForms) {
       const form = new Form({ ...a, id: a.id + '_' }, this.directory);
@@ -589,7 +575,7 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
   }
   receive(operate: string, data: schema.XWorkDefine): boolean {
     if (operate === 'replace' && data && data.id === this.id) {
-      this.setMetadata(data);
+      this.setMetadata(fullDefineRule(data, this.application.target));
       this.loadContent(true).then(() => {
         this.changCallback();
       });

@@ -658,7 +658,7 @@ const BalanceSheet: React.FC<BalanceProps> = (props) => {
         form={props.balance.metadata}
         info={{
           id: props.balance.id,
-          showType: '主表',
+          typeName: '主表',
           allowAdd: false,
           allowSelect: false,
           allowEdit: false,

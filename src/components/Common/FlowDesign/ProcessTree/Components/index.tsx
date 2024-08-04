@@ -19,21 +19,17 @@ export interface NodeProps {
 }
 
 //解码渲染的时候插入dom到同级
-export const decodeAppendDom = (
-  node: WorkNodeDisplayModel,
-  props: NodeProps,
-  isGroupWork: boolean,
-) => {
+export const decodeAppendDom = (node: WorkNodeDisplayModel, props: NodeProps) => {
   switch (node.type) {
     case AddNodeType.CONDITION:
-      return <Condition {...props} isGroupWork={isGroupWork} />;
+      return <Condition {...props} />;
     case AddNodeType.CONCURRENTS:
-      return <Concurrent {...props} isGroupWork={isGroupWork} />;
+      return <Concurrent {...props} />;
     case AddNodeType.ORGANIZATIONA:
-      return <DeptWay {...props} isGroupWork={isGroupWork} />;
+      return <DeptWay {...props} />;
     case AddNodeType.END:
-      return <EndNode {...props} isGroupWork={isGroupWork} />;
+      return <EndNode {...props} />;
     default:
-      return <Node {...props} isGroupWork={isGroupWork} />;
+      return <Node {...props} />;
   }
 };

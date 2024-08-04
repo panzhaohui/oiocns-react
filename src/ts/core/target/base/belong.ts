@@ -124,7 +124,7 @@ export abstract class Belong extends Target implements IBelong {
       const res = await kernel.queryAuthorityTree({
         id: this.id,
         page: PageAll,
-      }); 
+      });
       if (res.success && res.data?.id) {
         this.superAuth = new Authority(res.data, this);
       }

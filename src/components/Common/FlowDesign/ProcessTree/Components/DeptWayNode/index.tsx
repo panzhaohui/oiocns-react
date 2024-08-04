@@ -10,7 +10,6 @@ type DeptWayNodeProps = {
   onInsertNode: Function;
   onDelNode: Function;
   onSelected: Function;
-  isGroupWork: boolean;
   config: any;
   level: any;
   target?: ITarget;
@@ -94,11 +93,7 @@ const DeptWayNode: React.FC<DeptWayNodeProps> = (props: DeptWayNodeProps) => {
       <div className={cls['node-footer']}>
         <div className={cls['btn']}>
           {props.isEdit && (
-            <InsertButton
-              allowBranche
-              onInsertNode={props.onInsertNode}
-              isGroupWork={props.isGroupWork}
-            />
+            <InsertButton allowBranche onInsertNode={props.onInsertNode} />
           )}
         </div>
       </div>

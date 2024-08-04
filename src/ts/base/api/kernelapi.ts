@@ -98,12 +98,8 @@ export default class KernelApi {
     const result = await this._storeHub.invoke('Online');
     if (result.success && result.data && Array.isArray(result.data)) {
       return {
-        users: result.data.filter(
-          (item: model.OnlineInfo) => item.endPointType === 'user',
-        ),
-        storages: result.data.filter(
-          (item: model.OnlineInfo) => item.endPointType === 'data',
-        ),
+        users: result.data.filter((item: model.OnlineInfo) => item.endPointType === "user"),
+        storages: result.data.filter((item: model.OnlineInfo) => item.endPointType === "data")
       };
     }
   }
@@ -518,11 +514,11 @@ export default class KernelApi {
   }
   /**
    * 删除办事定义
-   * @param {model.IdShareModel} params 请求参数
+   * @param {model.IdModel} params 请求参数
    * @returns {model.ResultType<boolean>} 请求结果
    */
   public async deleteWorkDefine(
-    params: model.IdShareModel,
+    params: model.IdModel,
   ): Promise<model.ResultType<boolean>> {
     return await this.request({
       module: 'work',
@@ -560,11 +556,11 @@ export default class KernelApi {
   }
   /**
    * 查询办事定义
-   * @param {model.IdShareModel} params 请求参数
+   * @param {model.IdPageModel} params 请求参数
    * @returns {model.ResultType<model.PageResult<schema.XWorkDefine>>} 请求结果
    */
   public async queryWorkDefine(
-    params: model.IdShareModel,
+    params: model.IdBelongPageModel,
   ): Promise<model.ResultType<model.PageResult<schema.XWorkDefine>>> {
     return await this.request({
       module: 'work',
@@ -588,11 +584,11 @@ export default class KernelApi {
   }
   /**
    * 查询办事节点
-   * @param {model.IdShareModel} params 请求参数
+   * @param {model.IdModel} params 请求参数
    * @returns {model.ResultType<model.WorkNodeModel>} 请求结果
    */
   public async queryWorkNodes(
-    params: model.IdShareModel,
+    params: model.IdModel,
   ): Promise<model.ResultType<model.WorkNodeModel>> {
     return await this.request({
       module: 'work',
