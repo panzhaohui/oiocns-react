@@ -1000,6 +1000,8 @@ export type FormInfo = {
   allowSelect: boolean;
   // 允许选择文件
   allowSelectFile?: boolean;
+  // 选择单位空间
+  selectBelong?: boolean;
   // 仅显示变更数据
   allowShowChangeData?: boolean;
   // 显示变更数据

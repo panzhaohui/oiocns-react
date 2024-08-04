@@ -442,7 +442,7 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
       'chainId',
       'belongId',
       'createUser',
-      'updateUser',
+      'createTime',
       'updateUser',
       'updateTime',
     ];

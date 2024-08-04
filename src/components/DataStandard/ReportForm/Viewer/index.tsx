@@ -614,7 +614,9 @@ const WorkReportViewer: React.FC<{
             EditModal.showFormSelect({
               form: props.form,
               fields: props.fields,
-              belong: props.service.target,
+              belong: props.info?.selectBelong
+                ? props.service.target.space
+                : props.service.target,
               multiple: false,
               onSave: (values) => {
                 if (values.length > 0) {
