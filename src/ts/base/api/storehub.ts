@@ -27,7 +27,7 @@ export default class StoreHub implements IDisposable {
    * @param timeout 超时检测默认8000ms
    * @param interval 心跳间隔默认3000ms
    */
-  constructor(url: string, protocol = 'json', timeout = 6000, interval = 3000) {
+  constructor(url: string, protocol = 'json', timeout = 10000, interval = 2000) {
     this._isStarted = false;
     this._timeout = timeout;
     this._connectedCallbacks = [];
