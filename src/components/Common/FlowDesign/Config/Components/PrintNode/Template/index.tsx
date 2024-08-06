@@ -121,6 +121,7 @@ const Templates: FC<IProps> = ({
         }),
       );
     }
+
     if (
       type == 'work' &&
       (work as IWorkTask).instance &&
@@ -170,6 +171,17 @@ const Templates: FC<IProps> = ({
             dataType: 'string',
           },
         });
+      });
+      fields.push({
+        id: '444',
+        name: work.belong._metadata.name,
+        valueType: '描述型',
+        xfield: {
+          name: '444-444',
+          caption: '办事单位',
+          dataField: '444-444',
+          dataType: 'string',
+        },
       });
     }
     tgs.push(
