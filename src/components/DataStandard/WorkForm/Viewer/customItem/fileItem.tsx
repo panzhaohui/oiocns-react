@@ -12,7 +12,7 @@ import { ITextBoxOptions } from 'devextreme-react/text-box';
 import UploadIcon from '@/components/Common/FileUpload/uploadIcon';
 import OrgIcons from '@/components/Common/GlobalComps/orgIcons';
 import { shareOpenLink } from '@/utils/tools';
-import { DownCircleOutlined } from '@ant-design/icons';
+import { CloudDownloadOutlined } from '@ant-design/icons';
 
 const SelectFilesItem: React.FC<ITextBoxOptions> = (props) => {
   const [open, setOpen] = useState(false);
@@ -52,7 +52,7 @@ const SelectFilesItem: React.FC<ITextBoxOptions> = (props) => {
                   <span className={cls.download} onClick={(e) => {
                       e.stopPropagation()
                       window.open(shareOpenLink(i.shareLink, true));
-                    }}><DownCircleOutlined /></span>
+                    }}><CloudDownloadOutlined /></span>
                 <React.Fragment>
                   <TypeIcon iconType={i.contentType ?? '文件'} size={50} />
                   <span>{ellipsisText(i.name, 10)}</span>
