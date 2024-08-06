@@ -2,7 +2,8 @@ import { model, schema } from '@/ts/base';
 import { getUuid } from './tools';
 import message from '@/utils/message';
 import { Executor, WorkNodeModel } from '@/ts/base/model';
-import { ITarget, TargetType } from '@/ts/core';
+import { ITarget, IWork, IWorkApply, TargetType } from '@/ts/core';
+import { TaskStatus } from '@/ts/core/public/enums';
 export const executorNames: Executor['funcName'][] = [
   '数据申领',
   '资产领用',
@@ -24,6 +25,7 @@ enum AddNodeType {
   'ROOT' = '起始',
   'EMPTY' = '空节点',
   'APPROVAL' = '审批',
+  'Confluence' = '汇流',
   'CUSTOM' = '自由节点',
   'CONDITION' = '条件',
   'CONCURRENTS' = '全部',
@@ -141,6 +143,8 @@ const getNodeName = (type: AddNodeType) => {
       return '分流网关';
     case AddNodeType.CUSTOM:
       return '自由节点';
+    case AddNodeType.Confluence:
+      return '汇流网关';
     default:
       return '';
   }
@@ -228,9 +232,12 @@ const getNodeByNodeId = (
 const isHasApprovalNode = (node: model.WorkNodeModel | undefined): boolean => {
   if (node) {
     if (
-      [AddNodeType.APPROVAL, AddNodeType.CUSTOM, AddNodeType.GATEWAY].includes(
-        node.type as AddNodeType,
-      ) ||
+      [
+        AddNodeType.APPROVAL,
+        AddNodeType.CUSTOM,
+        AddNodeType.GATEWAY,
+        AddNodeType.Confluence,
+      ].includes(node.type as AddNodeType) ||
       isHasApprovalNode(node.children)
     ) {
       return true;
@@ -251,10 +258,9 @@ const convertNode = (
     if (resource.type == AddNodeType.EMPTY) {
       return convertNode(resource.children, validation);
     }
-    const bandingForms = resource.forms ?? [];
     switch (resource.type) {
       case AddNodeType.ROOT:
-        if (bandingForms.length == 0) {
+        if (resource.primaryForms.length == 0 && resource.detailForms.length == 0) {
           message.warn('ROOT节点未绑定表单');
           validation.isPass = false;
         }
@@ -264,6 +270,8 @@ const convertNode = (
         break;
       case AddNodeType.CUSTOM:
         resource.destType = resource.destType ?? '人员';
+        break;
+      case AddNodeType.Confluence:
         break;
       case AddNodeType.CC:
       case AddNodeType.APPROVAL:
@@ -301,15 +309,14 @@ const convertNode = (
     }
     return {
       id: resource.id,
-      forms: bandingForms,
       code: resource.code,
       type: resource.type,
       name: resource.name,
       num: resource.num ?? 1,
       destType: resource.destType ?? '身份',
-      primaryForms: resource.primaryForms,
-      primaryPrints: resource.primaryPrints,
-      detailForms: resource.detailForms,
+      primaryForms: resource.primaryForms ?? [],
+      primaryPrints: resource.primaryPrints ?? [],
+      detailForms: resource.detailForms ?? [],
       destId: resource.destId,
       executors: resource.executors,
       encodes: resource.encodes,
@@ -320,13 +327,16 @@ const convertNode = (
       children: convertNode(resource.children, validation),
       branches: resource.branches?.map((a) => convertBranch(a, validation)),
       resource: JSON.stringify({
-        forms: bandingForms,
+        primaryForms: resource.primaryForms ?? [],
+        detailForms: resource.detailForms ?? [],
         executors: resource.executors ?? [],
         formRules: resource.formRules ?? [],
         printData: resource.printData ?? {},
         print: resource.print ?? [],
         buttons: resource.buttons ?? [],
         primaryPrints: resource.primaryPrints ?? [],
+        authoritys: resource.authoritys ?? [],
+        containCompany: resource.containCompany,
       }),
     };
   }
@@ -375,6 +385,7 @@ const loadBranch = (resource: any, parentCode: string, parentType: string) => {
 const loadResource = (resource: any, parentCode: string = ''): any => {
   let code = createNodeCode();
   if (resource) {
+    var nodeResource = JSON.parse(resource.resource ?? '{}');
     return {
       id: resource.id,
       code: resource.code,
@@ -385,18 +396,21 @@ const loadResource = (resource: any, parentCode: string = ''): any => {
       destId: resource.destId,
       destType: resource.destType,
       destName: resource.destName,
-      executors: resource.executors,
-      formRules: resource.formRules,
       type: resource.type as AddNodeType,
-      primaryForms: resource.primaryForms,
-      printData: JSON.parse(resource.resource ?? '{}').printData ?? {
+      primaryForms: nodeResource.primaryForms ?? [],
+      detailForms: nodeResource.detailForms ?? [],
+      executors: nodeResource.executors ?? [],
+      formRules: nodeResource.formRules ?? [],
+      printData: nodeResource.printData ?? {
         attributes: [],
         type: '',
       },
-      print: JSON.parse(resource.resource ?? '{}').print ?? [],
-      detailForms: resource.detailForms,
+      buttons: nodeResource.buttons,
+      print: nodeResource.print ?? [],
+      primaryPrints: nodeResource.primaryPrints ?? [],
+      authoritys: nodeResource.authoritys ?? [],
+      containCompany: nodeResource.containCompany,
       belongId: resource.belongId,
-      buttons: resource.buttons,
       branches:
         resource.branches?.map((item: any) => {
           return loadBranch(item, resource.code, resource.type);
@@ -445,16 +459,28 @@ const loadNilResouce = () => {
   };
 };
 
-const loadGatewayFields = (
-  node: model.WorkNodeModel,
-  target: ITarget,
-): model.FieldModel[] => {
-  var nodes = searchChildNodes(node, [], [AddNodeType.GATEWAY]);
-  if (node.type === AddNodeType.ROOT) {
-    nodes.push(...loadRootGatewayNodes(node));
+const loadGatewayFields = (apply: IWorkApply): model.FieldModel[] => {
+  var nodes = searchChildNodes(apply.instanceData.node, [], [AddNodeType.GATEWAY]);
+  if (apply.instanceData.node.type === AddNodeType.ROOT) {
+    nodes.push(...loadRootGatewayNodes(apply.instanceData.node));
   }
-  return searchChildNodes(node, [], [AddNodeType.GATEWAY]).map((a) =>
-    convertToFields({ ...a, nodeType: a.type } as unknown as schema.XWorkNode, target),
+  if (apply.typeName == '集群办事' && apply.metadata.taskId == '0') {
+    //TODO 选择集群
+    let field: model.FieldModel = {
+      id: '1',
+      code: 'groupId',
+      name: '选择发起集群',
+      valueType: '用户型',
+      widget: '人员搜索框',
+      remark: '',
+      lookups: [],
+    };
+  }
+  return nodes.map((a) =>
+    convertToFields(
+      { ...a, nodeType: a.type } as unknown as schema.XWorkNode,
+      apply.target,
+    ),
   );
 };
 const searchChildNodes = (
@@ -479,11 +505,21 @@ const loadRootGatewayNodes = (node: model.WorkNodeModel) => {
   var nodes: model.WorkNodeModel[] = [];
   if (node.branches) {
     for (const branch of node.branches ?? []) {
-      if (branch.children && branch.children.type == AddNodeType.CUSTOM) {
+      if (
+        branch.children &&
+        [AddNodeType.CUSTOM, AddNodeType.Confluence].includes(
+          branch.children.type as AddNodeType,
+        )
+      ) {
         nodes.push(branch.children);
       }
     }
-  } else if (node.children?.type === AddNodeType.CUSTOM) {
+  } else if (
+    node.children &&
+    [AddNodeType.CUSTOM, AddNodeType.Confluence].includes(
+      node.children?.type as AddNodeType,
+    )
+  ) {
     nodes.push(node.children);
   }
   return nodes;
@@ -584,10 +620,32 @@ const convertToFields = (node: schema.XWorkNode, target: ITarget): model.FieldMo
         teamId: team.id,
       };
       break;
+    case AddNodeType.Confluence:
+      field.valueType = '用户型';
+      field.widget = '内部机构选择框';
+      field.options = {
+        teamId: team.id,
+      };
+      break;
     default:
       break;
   }
   return field;
+};
+
+const loadWorkStatus = (status: TaskStatus) => {
+  switch (status) {
+    case TaskStatus.ApplyStart:
+      return '已发起';
+    case TaskStatus.ApprovalStart:
+      return '通过';
+    case TaskStatus.RefuseStart:
+      return '拒绝';
+    case TaskStatus.BackStartStatus:
+      return '退回';
+    default:
+      return '';
+  }
 };
 
 export {
@@ -606,4 +664,5 @@ export {
   loadNilResouce,
   loadResource,
   searchChildNodes,
+  loadWorkStatus,
 };

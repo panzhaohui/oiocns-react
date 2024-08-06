@@ -12,6 +12,8 @@ export type InvalidItem = {
   rulePrompt?: string;
 };
 export interface IWorkApply {
+  /** 类型 */
+  typeName: string;
   /** 打印模板 */
   primaryPrints: IPrint[];
   /** 主表 */
@@ -64,6 +66,10 @@ export class WorkApply implements IWorkApply {
     this.applyType = _applyType ?? '';
     this.target = _target;
     this.define = _define;
+  }
+  /** 类型 */
+  get typeName(): string {
+    return this.define.typeName;
   }
   primaryPrints: IPrint[];
   primaryForms: IForm[];

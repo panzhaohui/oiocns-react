@@ -390,7 +390,11 @@ export abstract class StandardFileInfo<T extends schema.XStandard>
   override operates(): model.OperateModel[] {
     const operates = super.operates();
     if (this.userId != this.spaceId && this.target.space.hasRelationAuth()) {
-      if (['应用', '模块', '办事', '表单', '视图', '报表', '任务'].includes(this.typeName)) {
+      if (
+        ['应用', '模块', '办事', '表单', '视图', '报表', '任务', '打印模板'].includes(
+          this.typeName,
+        )
+      ) {
         if (this.companyCache.tags?.includes('常用')) {
           operates.unshift(fileOperates.DelCompanyCommon);
         } else {

@@ -32,9 +32,7 @@ const ApplicationModal: React.FC<IProps> = ({ current, finished }) => {
     //数据结构转化
     const resource_ = convertNode(resource, validation);
     if (validation.isPass) {
-      const rule = JSON.parse(current.metadata.rule ?? '{}');
-      rule['hasGateway'] = validation.hasGateway;
-      current.metadata.rule = JSON.stringify(rule);
+      current.metadata.hasGateway = validation.hasGateway;
       if (
         await current.update({
           ...current.metadata,

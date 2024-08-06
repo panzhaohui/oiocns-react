@@ -6,7 +6,7 @@ import { IStandardFileInfo, StandardFileInfo } from '../fileinfo';
 import { formatDate } from '@/utils';
 import { XCollection } from '../../public/collection';
 import { IApplication } from './application';
-import { ICompany, ITarget } from '../..';
+import { ICompany } from '../..';
 
 /** 打印模版接口 */
 export interface IPrint extends IStandardFileInfo<schema.XPrint> {
@@ -99,6 +99,9 @@ export class Print extends StandardFileInfo<schema.XPrint> implements IPrint {
       return ['已删除'];
     }
     return ['打印模板'];
+  }
+  override update(data: schema.XPrint): Promise<boolean> {
+    return super.update(data);
   }
   async save(): Promise<boolean> {
     return this.update(this.metadata);
@@ -262,14 +265,6 @@ export class Print extends StandardFileInfo<schema.XPrint> implements IPrint {
     }
     return false;
   }
-  /* private async copyAutoProperties(destination: IDirectory): Promise<void> {
-    if (this.typeName == '报表') {
-      const properties = await this.directory.resource.propertyColl.loadSpace({
-        options: { match: { directoryId: this.metadata.sourceId ?? this.id } },
-      });
-      await destination.resource.propertyColl.replaceMany(properties);
-    }
-  } */
   override async move(destination: IDirectory): Promise<boolean> {
     if (this.allowMove(destination)) {
       var newData = {
@@ -302,6 +297,7 @@ export class Print extends StandardFileInfo<schema.XPrint> implements IPrint {
       fileOperates.Copy,
       fileOperates.Rename,
       entityOperates.Open,
+      entityOperates.Update,
       entityOperates.Delete,
     ];
   }

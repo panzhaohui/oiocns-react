@@ -271,23 +271,17 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
       }
     }, []);
     if (type === '数值型') {
-      return <span>{formatNumber(fieldValue)}</span>;
+      return <span>{fieldValue ? formatNumber(fieldValue) : ''}</span>;
     }
     if (~sameRenderType.indexOf(type)) {
-      if (attrsObj.valueType === '描述型' && attrsObj.id === '111') {
-        //这里后期要修改，要跟节点审批人之类的这些相互关联，目前就直接是一个流程节点的审批，然后放到这
-        //tasks应该是节点的东西，records应该是审批人的列表反馈，这个后面再优化吧。
-        if (
-          current.instance &&
-          current.instance!.tasks &&
-          current.instance!.tasks!.length > 0 &&
-          current.instance!.tasks![0].records &&
-          current.instance!.tasks![0].records!.length > 0 &&
-          current.instance!.tasks![0].records![0].comment
-        ) {
-          return <span>{current.instance!.tasks![0].records![0].comment}</span>;
-        }
-        return <span></span>;
+      if (
+        attrsObj.valueType === '描述型' &&
+        (attrsObj.id === '111' || attrsObj.id === '333')
+      ) {
+        return <span>{attrsObj.name}</span>;
+      }
+      if (attrsObj.valueType === '描述型' && attrsObj.id === '222') {
+        return <span>{attrsObj.status < 200 ? '通过' : '拒绝'}</span>;
       }
       return <span>{fieldValue}</span>;
     }
@@ -407,7 +401,7 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
     const attributesData = attributes[id].attributes;
     const attrsObj = attributesData.filter((item: any) => item.id == checkKey)[0];
     if (valueType === '数值型') {
-      return <span>{formatNumber(value)}</span>;
+      return <span>{value ? formatNumber(value) : ''}</span>;
     } else if (valueType === '引用型') {
       const parentObj = JSON.parse(value);
       const newParentObj = parentObj.map((item: any) => {

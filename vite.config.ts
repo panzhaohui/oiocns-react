@@ -49,7 +49,8 @@ export default ({ command, mode }: ConfigEnv): UserConfig => {
       },
       proxy: {
         '/orginone': {
-          target: 'https://asset.orginone.cn', // 后台接口
+          // target: 'https://asset.orginone.cn', // 后台接口
+          target: 'http://localhost:7000', // 后台接口
           changeOrigin: true, // 是否允许跨域
           ws: true,
         },
@@ -98,7 +99,7 @@ export default ({ command, mode }: ConfigEnv): UserConfig => {
               'html2canvas',
               '@wangeditor/editor',
               '@wangeditor/editor-for-react',
-            ], 
+            ],
             'xlsx-vendor': ['xlsx'],
             'play-vendor': ['jol-player'],
             'dev-vendor': ['devextreme-react'],

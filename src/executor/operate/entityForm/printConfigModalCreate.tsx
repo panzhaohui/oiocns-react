@@ -1,6 +1,6 @@
 import SchemaForm from '@/components/SchemaForm';
 import { schema } from '@/ts/base';
-import { IDirectory, IApplication, IForm } from '@/ts/core';
+import { IDirectory, IApplication, IPrint } from '@/ts/core';
 import { ProFormColumnsType } from '@ant-design/pro-components';
 import React, { useRef } from 'react';
 import UploadItem from '../../tools/uploadItem';
@@ -8,7 +8,7 @@ import { ProFormInstance } from '@ant-design/pro-form';
 interface Iprops {
   formType: string;
   typeName: string;
-  current: IDirectory | IForm;
+  current: IDirectory | IPrint;
   finished: () => void;
 }
 
@@ -19,13 +19,20 @@ const PrintConfigModalCreate = (props: Iprops) => {
   let title = '';
   let directory: IDirectory;
   var applicationId: string | undefined = undefined;
-  let initialValue: any = {};
+  let print: IPrint | undefined;
+  let initialValue: any = props.current.metadata;
   const formRef = useRef<ProFormInstance>();
   switch (props.formType) {
     case 'newPrint':
       title = '新建' + props.typeName;
+      initialValue = {};
       directory = (props.current as unknown as IApplication).directory;
       applicationId = props.current.id;
+      break;
+    case 'updatePrint':
+      print = props.current as IPrint;
+      directory = print.directory;
+      title = '更新' + props.typeName;
       break;
     default:
       return <></>;
@@ -87,15 +94,26 @@ const PrintConfigModalCreate = (props: Iprops) => {
           }
         }}
         onFinish={async (values) => {
-          values = Object.assign(values, {
-            typeName: '打印模板',
-            table: [],
-            code: values.name,
-          });
-          await directory.standard.createPrint({
-            ...values,
-            applicationId: applicationId,
-          });
+          switch (props.formType) {
+            case 'updatePrint':
+              values = Object.assign(values, {
+                typeName: '打印模板',
+                code: values.name,
+              });
+              await print!.update(values);
+              break;
+            case 'newPrint':
+              values = Object.assign(values, {
+                typeName: '打印模板',
+                table: [],
+                code: values.name,
+              });
+              await directory.standard.createPrint({
+                ...values,
+                applicationId: applicationId,
+              });
+              break;
+          }
           props.finished();
         }}></SchemaForm>
     </>

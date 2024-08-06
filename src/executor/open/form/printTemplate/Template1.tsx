@@ -75,7 +75,13 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
       }
     }, []);
     if (type === '数值型') {
-      return <span>{formatNumber(current[index][attrsObj['id']])}</span>;
+      return (
+        <span>
+          {current[index][attrsObj['id']]
+            ? formatNumber(current[index][attrsObj['id']])
+            : ''}
+        </span>
+      );
     }
     if (~sameRenderType.indexOf(type)) {
       return <span>{current[index][attrsObj['id']]}</span>;

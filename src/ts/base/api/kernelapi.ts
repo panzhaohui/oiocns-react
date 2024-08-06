@@ -98,8 +98,12 @@ export default class KernelApi {
     const result = await this._storeHub.invoke('Online');
     if (result.success && result.data && Array.isArray(result.data)) {
       return {
-        users: result.data.filter((item: model.OnlineInfo) => item.endPointType === "user"),
-        storages: result.data.filter((item: model.OnlineInfo) => item.endPointType === "data")
+        users: result.data.filter(
+          (item: model.OnlineInfo) => item.endPointType === 'user',
+        ),
+        storages: result.data.filter(
+          (item: model.OnlineInfo) => item.endPointType === 'data',
+        ),
       };
     }
   }
@@ -514,11 +518,11 @@ export default class KernelApi {
   }
   /**
    * 删除办事定义
-   * @param {model.IdModel} params 请求参数
+   * @param {model.IdShareModel} params 请求参数
    * @returns {model.ResultType<boolean>} 请求结果
    */
   public async deleteWorkDefine(
-    params: model.IdModel,
+    params: model.IdShareModel,
   ): Promise<model.ResultType<boolean>> {
     return await this.request({
       module: 'work',
@@ -556,11 +560,11 @@ export default class KernelApi {
   }
   /**
    * 查询办事定义
-   * @param {model.IdPageModel} params 请求参数
+   * @param {model.IdShareModel} params 请求参数
    * @returns {model.ResultType<model.PageResult<schema.XWorkDefine>>} 请求结果
    */
   public async queryWorkDefine(
-    params: model.IdBelongPageModel,
+    params: model.IdShareModel,
   ): Promise<model.ResultType<model.PageResult<schema.XWorkDefine>>> {
     return await this.request({
       module: 'work',
@@ -584,11 +588,11 @@ export default class KernelApi {
   }
   /**
    * 查询办事节点
-   * @param {model.IdModel} params 请求参数
+   * @param {model.IdShareModel} params 请求参数
    * @returns {model.ResultType<model.WorkNodeModel>} 请求结果
    */
   public async queryWorkNodes(
-    params: model.IdModel,
+    params: model.IdShareModel,
   ): Promise<model.ResultType<model.WorkNodeModel>> {
     return await this.request({
       module: 'work',
@@ -669,7 +673,6 @@ export default class KernelApi {
         collName: 'work-instance',
       },
       relations: [],
-      flag: '-work-instance-',
     });
     if (res.success && res.data && res.data.data) {
       if (Array.isArray(res.data.data) && res.data.data.length > 0) {
@@ -695,7 +698,6 @@ export default class KernelApi {
       belongId,
       relations,
       params: {},
-      flag: 'diskInfo',
     });
   }
   /**
@@ -713,7 +715,6 @@ export default class KernelApi {
     return await this.dataProxy({
       module: 'Object',
       action: 'Get',
-      flag: key,
       targetId,
       belongId,
       relations,
@@ -737,7 +738,6 @@ export default class KernelApi {
     return await this.dataProxy({
       module: 'Object',
       action: 'Set',
-      flag: key,
       targetId,
       belongId,
       relations,
@@ -762,7 +762,6 @@ export default class KernelApi {
     return await this.dataProxy({
       module: 'Object',
       action: 'Delete',
-      flag: key,
       belongId,
       targetId,
       relations,
@@ -791,7 +790,6 @@ export default class KernelApi {
       belongId,
       copyId,
       relations,
-      flag: collName,
       params: { collName, data },
     });
   }
@@ -817,7 +815,6 @@ export default class KernelApi {
       belongId,
       copyId,
       relations,
-      flag: collName,
       params: { collName, collSet },
     });
   }
@@ -843,7 +840,6 @@ export default class KernelApi {
       belongId,
       copyId,
       relations,
-      flag: collName,
       params: { collName, replace },
     });
   }
@@ -869,7 +865,6 @@ export default class KernelApi {
       targetId,
       copyId,
       relations,
-      flag: collName,
       params: { collName, update },
     });
   }
@@ -895,7 +890,6 @@ export default class KernelApi {
       targetId,
       copyId,
       relations,
-      flag: collName,
       params: { collName, match },
     });
   }
@@ -922,7 +916,6 @@ export default class KernelApi {
         collName: collName,
       },
       relations,
-      flag: `-${collName}`,
     });
     return { ...res, ...res.data };
   }
@@ -943,7 +936,6 @@ export default class KernelApi {
       belongId,
       params: {},
       relations,
-      flag: `-list`,
     });
   }
   /**
@@ -963,7 +955,6 @@ export default class KernelApi {
     return await this.dataProxy({
       module: 'Collection',
       action: 'Aggregate',
-      flag: collName,
       belongId,
       targetId,
       relations,
@@ -987,7 +978,6 @@ export default class KernelApi {
       belongId,
       targetId,
       relations,
-      flag: 'bucketOperate',
       params: data,
     });
   }
@@ -1009,7 +999,6 @@ export default class KernelApi {
       belongId,
       targetId,
       relations,
-      flag: 'loadThing',
       params: options,
     });
     const result: model.LoadResult<any> = { ...res, ...res.data };
@@ -1033,7 +1022,6 @@ export default class KernelApi {
       belongId,
       relations,
       targetId: belongId,
-      flag: 'depreciationThing',
       params: params,
     });
   }
@@ -1055,7 +1043,6 @@ export default class KernelApi {
       belongId,
       relations,
       targetId: belongId,
-      flag: 'snapshotThing',
       params: options,
     });
   }
@@ -1074,7 +1061,6 @@ export default class KernelApi {
     return await this.dataProxy({
       module: 'Thing',
       action: 'Create',
-      flag: 'createThing',
       belongId,
       relations,
       params: {
