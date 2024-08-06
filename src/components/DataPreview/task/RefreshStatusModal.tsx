@@ -46,10 +46,10 @@ export function RefreshStatusModal(props: Props) {
       const total = nodes.length;
 
       const groupReceptionColl = props.distribution.target.resource.receptionColl;
-      const publicReceptionColl =
-        props.distribution.target.resource.genTargetColl<XReception>(
-          '-' + groupReceptionColl.collName,
-        );
+      // const publicReceptionColl =
+      //   props.distribution.target.resource.genTargetColl<XReception>(
+      //     '-' + groupReceptionColl.collName,
+      //   );
 
       
       let current = 0;
@@ -63,7 +63,7 @@ export function RefreshStatusModal(props: Props) {
         const receptions = Object.values(receptionMap).filter((r) => !!r) as XReception[];
         // 移动reception集合
         await groupReceptionColl.replaceMany(receptions);
-        await publicReceptionColl.removeMany(receptions);
+        // await publicReceptionColl.removeMany(receptions);
 
         await nextTick();
 

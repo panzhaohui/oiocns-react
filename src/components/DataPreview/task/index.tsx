@@ -46,7 +46,7 @@ const ReceptionTask: React.FC<IProps> = (props) => {
       if (hasChildren) {
         [tree] = await t.loadDistributionTree(
           props.reception.metadata.content.treeNode,
-          props.reception.getCacheProvider(),
+          props.reception.getPublicProvider(),
           true,// 只查下面一级，减少查全树形接口量
         );
       } else {
