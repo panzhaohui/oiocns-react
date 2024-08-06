@@ -5,6 +5,7 @@ import { Card, Collapse, Timeline } from 'antd';
 import WorkForm from '@/executor/tools/workForm';
 import { InstanceDataModel } from '@/ts/base/model';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
+import { loadWorkStatus } from '@/utils/work';
 
 const { Panel } = Collapse;
 
@@ -74,7 +75,6 @@ const ArchiveItem: React.FC<{ instance: schema.XWorkInstance }> = ({ instance })
           return (
             <div key={item.id}>
               {item.records?.map((record) => {
-                var isPass = record.status < 200;
                 return (
                   <Timeline.Item key={record.id} color={'green'}>
                     <Card>
@@ -82,15 +82,16 @@ const ArchiveItem: React.FC<{ instance: schema.XWorkInstance }> = ({ instance })
                         <div style={{ paddingRight: '24px' }}>{item.node?.nodeType}</div>
                         <div style={{ paddingRight: '24px' }}>{item.updateTime}</div>
                         <div style={{ paddingRight: '24px' }}>
+                          <div style={{ paddingRight: '24px' }}>{item.title}</div>
                           审批人：
                           <EntityIcon entityId={record.createUser} showName />
                         </div>
                         <div
                           style={{
                             paddingRight: '24px',
-                            color: `${isPass ? '' : 'red'}`,
+                            color: `${record.status < 200 ? '' : 'red'}`,
                           }}>
-                          审批结果：{isPass ? '通过' : '拒绝'}
+                          审批结果：{loadWorkStatus(record.status)}
                         </div>
                         <div>
                           {record.comment && <div>审批意见：{record.comment}</div>}

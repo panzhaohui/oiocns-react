@@ -3,7 +3,7 @@ import { Space, Select } from 'antd';
 import { TextArea, TextBox } from 'devextreme-react';
 import _ from 'lodash';
 import { model, schema } from '@/ts/base';
-import { FieldSelect } from '@/components/Common/FlowDesign/Config/Rule/modal/FieldSelect';
+import { FieldSelect } from '@/components/Common/FlowDesign/Config/Components/Rule/modal/FieldSelect';
 
 interface Iprops {
   targetSource: model.MappingData[];

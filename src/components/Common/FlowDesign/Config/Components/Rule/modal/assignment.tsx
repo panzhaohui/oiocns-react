@@ -4,7 +4,7 @@ import { TextArea, TextBox } from 'devextreme-react';
 import { model, schema } from '@/ts/base';
 import { getUuid } from '@/utils/tools';
 import FullScreenModal from '@/components/Common/fullScreen';
-import { FieldSelect } from '@/components/Common/FlowDesign/Config/Rule/modal/FieldSelect';
+import { FieldSelect } from '@/components/Common/FlowDesign/Config/Components/Rule/modal/FieldSelect';
 
 /**
  * 赋值规则

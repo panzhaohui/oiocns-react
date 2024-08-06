@@ -227,8 +227,7 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
   async findWorkById(wrokId: string): Promise<IWork | undefined> {
     const res = await kernel.queryWorkDefine({
       id: wrokId,
-      belongId: '0',
-      page: PageAll,
+      shareId: this.taskdata.shareId,
     });
     if (res.success && res.data && res.data.result && res.data.result.length > 0) {
       var define = res.data.result[0];

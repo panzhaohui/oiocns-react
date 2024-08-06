@@ -425,8 +425,9 @@ export class Period extends Entity<schema.XPeriod> implements IPeriod {
           if (balance) {
             item.financialAmount = balance['T' + item.financial.id];
           }
-          item.balanced =
-            item.assetEndAmount.toFixed(2) == (item.financialAmount ?? 0).toFixed(2);
+          const first = Math.round((item.assetEndAmount ?? 0) * 100) / 100;
+          const second = Math.round((item.financialAmount ?? 0) * 100) / 100;
+          item.balanced = first == second;
           break;
         }
       }
