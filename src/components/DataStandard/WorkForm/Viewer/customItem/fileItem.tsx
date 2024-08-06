@@ -11,6 +11,8 @@ import { Button, TextArea } from 'devextreme-react';
 import { ITextBoxOptions } from 'devextreme-react/text-box';
 import UploadIcon from '@/components/Common/FileUpload/uploadIcon';
 import OrgIcons from '@/components/Common/GlobalComps/orgIcons';
+import { shareOpenLink } from '@/utils/tools';
+import { CloudDownloadOutlined } from '@ant-design/icons';
 
 const SelectFilesItem: React.FC<ITextBoxOptions> = (props) => {
   const [open, setOpen] = useState(false);
@@ -46,10 +48,16 @@ const SelectFilesItem: React.FC<ITextBoxOptions> = (props) => {
               ['image/jpeg', 'image/png', 'image/webp'].includes(i?.contentType) ? (
                 <Image width={300} src={i.thumbnail} preview={false} />
               ) : (
+                <div>
+                  <span className={cls.download} onClick={(e) => {
+                      e.stopPropagation()
+                      window.open(shareOpenLink(i.shareLink, true));
+                    }}><CloudDownloadOutlined /></span>
                 <React.Fragment>
                   <TypeIcon iconType={i.contentType ?? '文件'} size={50} />
                   <span>{ellipsisText(i.name, 10)}</span>
                 </React.Fragment>
+                </div>
               )}
               {!(props.readOnly || props.disabled) && (
                 <Button
