@@ -1,4 +1,4 @@
-import { model } from '.';
+import { model, schema } from '.';
 import { WithChildren } from './common/tree';
 import {
   XApplication,
@@ -251,6 +251,13 @@ export type IdPair = {
   // 唯一ID
   id: string;
   value: string;
+};
+
+export type IdShareModel = {
+  // 唯一ID
+  id: string;
+  // 共享组织
+  shareId: string;
 };
 
 export type PageModel = {
@@ -663,10 +670,18 @@ export type WorkDefineModel = {
   remark: string;
   // 共享组织ID
   shareId: string;
+  // 归属组织ID
+  belongId: string;
+  // 允许补充办事
+  hasGateway: boolean;
   // 应用ID
   applicationId: string;
   // 发起权限
   applyAuth: string;
+  // 办事打开类型
+  applyType: string;
+  // 是否允许直接办事
+  allowInitiate: boolean;
   // 来源Id
   sourceId: string | undefined;
   // 流程节点
@@ -920,11 +935,17 @@ export type WorkGatewayModel = {
   // 网关节点ID
   nodeId: string;
   // 关联组织ID
-  targetId: string;
+  memberId: string;
   // 关联流程ID
   defineId: string;
   // 通知的角色ID
   identityId: string;
+  // 关联流程名称
+  defineName: string;
+  // 流程共享组织ID
+  defineShareId: string;
+  // 节点共享组织ID
+  shareId: string;
 };
 
 /* 节点网关 */
@@ -955,14 +976,14 @@ export type WorkNodeModel = {
   destId: string;
   // 节点目标名称
   destName: string;
+  // 节点目标共享组织Id
+  destShareId: string;
   // 节点归属组织
   belongId: string;
   // 节点归属定义Id
   defineId: string;
   // 资源
   resource: string;
-  // 关联表单信息
-  forms: FormInfo[];
   // 关联表单信息
   formRules: Rule[];
   // 拆分规则
@@ -972,24 +993,24 @@ export type WorkNodeModel = {
   // 打印模板
   primaryPrints: XPrint[];
   // 主表
-  primaryForms: XForm[];
+  primaryForms: FormInfo[];
   // 子表
-  detailForms: XForm[];
+  detailForms: FormInfo[];
   // 编码
   encodes: Encode[];
   //打印的html数据
   print: any[];
   //打印的数据源数据
   printData: { attributes: any[]; type: string };
+  //审批的权限
+  authoritys: (XAuthority & { count: number })[];
+  // 汇流网关是否包含单位级
+  containCompany: boolean;
   /** 自定义按钮 */
   buttons?: WorkNodeButton[];
 };
 
 export type FormInfo = {
-  // 表单Id
-  id: string;
-  // 类型
-  typeName: string;
   // 允许新增
   allowAdd: boolean;
   // 允许编辑
@@ -1008,7 +1029,7 @@ export type FormInfo = {
   operationButton?: operationButtonInfo[];
   // 排序
   order?: number;
-};
+} & schema.XForm;
 
 export type RuleType =
   | 'show'

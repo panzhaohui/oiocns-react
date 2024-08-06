@@ -3,13 +3,13 @@ import { Modal, Button, Table, Form, Input, Select, Radio } from 'antd';
 import OpenFileDialog from '@/components/OpenFileDialog';
 import { IWork } from '@/ts/core';
 import { model } from '@/ts/base';
-import { FieldChangeTable } from '../ExecutorShowComp';
 import { XAttribute } from '@/ts/base/schema';
+import { FieldChangeTable } from '@/components/Common/ExecutorShowComp';
 
 type ButtonConfigProps = {
-  operateRule: model.FormInfo;
   work: IWork;
   finished: () => void;
+  operateRule: model.FormInfo;
 };
 
 const ButtonConfig: React.FC<ButtonConfigProps> = (props) => {

@@ -8,6 +8,7 @@ type IProps = {
   onInsertNode: Function;
   onDelNode: Function;
   onSelected: Function;
+  isGroupWork: boolean;
   config: WorkNodeDisplayModel;
   level: number;
   isEdit: boolean;
@@ -45,7 +46,12 @@ const ConditionNode: React.FC<IProps> = (props) => {
 
       <div className={cls['node-footer']}>
         <div className={cls['btn']}>
-          {props.isEdit && <InsertButton onInsertNode={props.onInsertNode} />}
+          {props.isEdit && (
+            <InsertButton
+              onInsertNode={props.onInsertNode}
+              isGroupWork={props.isGroupWork}
+            />
+          )}
         </div>
       </div>
     </div>

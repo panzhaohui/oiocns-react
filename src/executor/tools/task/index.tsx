@@ -17,7 +17,7 @@ import orgCtrl from '@/ts/controller';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
 import WorkForm from '@/executor/tools/workForm';
 import ProcessTree from '@/components/Common/FlowDesign/ProcessTree';
-import { WorkNodeDisplayModel, loadResource } from '@/utils/work';
+import { WorkNodeDisplayModel, loadResource, loadWorkStatus } from '@/utils/work';
 import TaskDrawer from './drawer';
 import useAsyncLoad from '@/hooks/useAsyncLoad';
 import { correctWorkNode, getNodeByNodeId } from '@/utils/work';
@@ -157,7 +157,12 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
       }
     };
     const loader = (content: string | any[]) => {
-      if (content.length % 20 !== 0 || content.length === 0 || !isScrolling) {
+      if (
+        content == undefined ||
+        content.length % 20 !== 0 ||
+        content.length === 0 ||
+        !isScrolling
+      ) {
         return <></>;
       } else {
         return <Skeleton avatar paragraph={{ rows: 1 }} active />;
@@ -292,7 +297,6 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
               return (
                 <div key={`${item.id}_100_${index}`}>
                   {item.records?.map((record) => {
-                    var isPass = record.status < 200;
                     return (
                       <Timeline.Item key={`${record.id}_${index}`} color={'green'}>
                         <Card>
@@ -301,6 +305,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
                             <div style={{ ...stylePaddding }}>
                               {item.updateTime.substring(0, item.updateTime.length - 4)}
                             </div>
+                            <div style={{ ...stylePaddding }}>{item.title}</div>
                             <div style={{ ...stylePaddding }}>
                               审批人：
                               <EntityIcon entityId={record.createUser} showName />
@@ -308,9 +313,9 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
                             <div
                               style={{
                                 ...stylePaddding,
-                                color: `${isPass ? '' : 'red'}`,
+                                color: `${record.status < 200 ? '' : 'red'}`,
                               }}>
-                              审批结果：{isPass ? '通过' : '拒绝'}
+                              审批结果：{loadWorkStatus(record.status)}
                             </div>
                             <div>
                               {record.comment && <div>审批意见：{record.comment}</div>}
@@ -356,6 +361,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
                       {res?.typeName === '人员' && (
                         <div style={{ ...styleDisplay }}>
                           <div style={{ ...styleDisplay }}>
+                            <div style={{ ...stylePaddding }}>{item.title}</div>
                             审批人：{<EntityIcon entityId={res?.id} showName />}
                           </div>
                           <div style={{ marginLeft: '10px' }}>
@@ -380,7 +386,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
                                     dataLength={notApprovalTasksNodeMems[item.identityId]}
                                     next={loadMoreData}
                                     hasMore={
-                                      notApprovalTasksNodeMems[item.identityId].length <
+                                      notApprovalTasksNodeMems[item.identityId]?.length <
                                       20
                                     }
                                     loader={loader(
@@ -504,6 +510,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
         children: (
           <ProcessTree
             isEdit={false}
+            isGroupWork={false}
             resource={loadResource(
               correctWorkNode(JSON.parse(current.instance?.data || '{}').node),
             )}

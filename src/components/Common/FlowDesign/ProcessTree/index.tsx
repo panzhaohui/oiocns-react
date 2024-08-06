@@ -15,8 +15,9 @@ import { AddNodeType, getNodeName, getNodeCode } from '@/utils/work';
 
 type IProps = {
   target?: ITarget;
-  resource: WorkNodeDisplayModel;
   isEdit: boolean;
+  isGroupWork: boolean;
+  resource: WorkNodeDisplayModel;
   onSelectedNode: (params: WorkNodeDisplayModel) => void;
 };
 
@@ -24,7 +25,13 @@ type IProps = {
  * 流程树
  * @returns
  */
-const ProcessTree: React.FC<IProps> = ({ target, resource, onSelectedNode, isEdit }) => {
+const ProcessTree: React.FC<IProps> = ({
+  target,
+  resource,
+  onSelectedNode,
+  isEdit,
+  isGroupWork,
+}) => {
   const [key, setKey] = useState(0);
   const [scale, setScale] = useState<number>(100);
   const [nodeMap] = useState(new Map<string, WorkNodeDisplayModel>());
@@ -77,16 +84,20 @@ const ProcessTree: React.FC<IProps> = ({ target, resource, onSelectedNode, isEdi
 
   // 加载节点
   const loadNodeDom = (node: WorkNodeDisplayModel) => {
-    return decodeAppendDom(node, {
-      isEdit,
-      target,
-      level: 1,
-      config: node,
-      //定义事件，插入节点，删除节点，选中节点，复制/移动
-      onInsertNode: (type: any) => insertNode(type, node),
-      onDelNode: () => delNode(node),
-      onSelected: () => onSelectedNode(node),
-    });
+    return decodeAppendDom(
+      node,
+      {
+        isEdit,
+        target,
+        level: 1,
+        config: node,
+        //定义事件，插入节点，删除节点，选中节点，复制/移动
+        onInsertNode: (type: any) => insertNode(type, node),
+        onDelNode: () => delNode(node),
+        onSelected: () => onSelectedNode(node),
+      },
+      isGroupWork,
+    );
   };
 
   // 新增连线
@@ -115,6 +126,8 @@ const ProcessTree: React.FC<IProps> = ({ target, resource, onSelectedNode, isEdi
       detailForms: [],
       executors: [],
       formRules: [],
+      authoritys: [],
+      containCompany: true,
     };
     let isBrance = true;
     switch (type as AddNodeType) {
