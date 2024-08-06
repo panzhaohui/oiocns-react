@@ -561,13 +561,13 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
         if (resource.forms) {
           node.detailForms = await this.directory.resource.formColl.find(
             resource.forms
-              .filter((a) => 'typeName' in a && a.typeName == '子表')
-              .map((s) => s.id),
+              .filter((a: schema.XForm) => 'typeName' in a && a.typeName == '子表')
+              .map((s: schema.XForm) => s.id),
           );
           node.primaryForms = await this.directory.resource.formColl.find(
             resource.forms
-              .filter((a) => 'typeName' in a && a.typeName == '主表')
-              .map((s) => s.id),
+              .filter((a: schema.XForm) => 'typeName' in a && a.typeName == '主表')
+              .map((s: schema.XForm) => s.id),
           );
         } else {
           resource.primaryForms && node.forms.push(...resource.primaryForms);
@@ -578,7 +578,7 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
     const formMap = node.forms.reduce<Dictionary<FormInfo>>((a, v) => {
       a[v.id] = v;
       return a;
-    }, {});
+    }, {}) ?? {};
     node.detailForms = _.orderBy(node.detailForms, (a) => formMap[a.id].order);
     node.primaryForms = _.orderBy(node.primaryForms, (a) => formMap[a.id].order);
     node.primaryPrints = await this.directory.resource.printColl.find(
