@@ -5,7 +5,7 @@ import { IWorkTask } from '@/ts/core';
 import orgCtrl from '@/ts/controller';
 import { schema } from '@/ts/base';
 import QrCode from 'qrcode.react';
-
+import { formatZhDate } from '@/utils/tools';
 interface IProps {
   printData: any;
   current: IWorkTask;
@@ -16,7 +16,7 @@ interface IProps {
 
 const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, print }) => {
   const [subTableFlag, setSubTableFlag] = useState(false);
-  const [sameRenderType] = useState<string[]>(['货币型', '日期型', '描述型', '时间型']);
+  const [sameRenderType] = useState<string[]>(['货币型', '描述型', '时间型']);
   const [items, setItems] = useState<any[]>([]);
   const [attributes, setAttributes] = useState<{ [key: string]: any }>({});
   const [cheChangeAttributes, setCheChangeAttributes] = useState<any[]>([]);
@@ -249,7 +249,7 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
     return sum / multiplier;
   };
   const formatNumber = (num: Number) => {
-    return Number(num.toFixed(2));
+    return Number(Number(num).toFixed(2));
   };
   const Tab: FC<any> = ({ value }) => {
     const attrsObj = attributes[value];
@@ -285,7 +285,9 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
       }
       return <span>{fieldValue}</span>;
     }
-    if (type === '引用型') {
+    if (type == '日期型') {
+      return <span>{fieldValue ? formatZhDate(fieldValue, 'YYYY年MM月DD日') : ''}</span>;
+    } else if (type === '引用型') {
       const parentObj = JSON.parse(fieldValue);
       const newParentObj = parentObj.map((item: any) => {
         return item.name;
@@ -400,7 +402,9 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
     }, []);
     const attributesData = attributes[id].attributes;
     const attrsObj = attributesData.filter((item: any) => item.id == checkKey)[0];
-    if (valueType === '数值型') {
+    if (valueType == '日期型') {
+      return <span>{value ? formatZhDate(value, 'YYYY年MM月DD日') : ''}</span>;
+    } else if (valueType === '数值型') {
       return <span>{value ? formatNumber(value) : ''}</span>;
     } else if (valueType === '引用型') {
       const parentObj = JSON.parse(value);
