@@ -155,8 +155,6 @@ const ExecutorOpen: React.FC<IOpenProps> = (props: IOpenProps) => {
           />
         );
       case '办事':
-      case '普通办事':
-      case '集群办事':
         return (
           <WorkStart
             key={props.entity.key}

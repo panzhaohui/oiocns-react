@@ -3,27 +3,24 @@ import { AiOutlineUser } from 'react-icons/ai';
 import { Col, Radio, Form, InputNumber, Card, Divider } from 'antd';
 import cls from './index.module.less';
 import { WorkNodeDisplayModel } from '@/utils/work';
-import ShareShowComp from '@/components/Common/ShareShowComp';
-import { IBelong, IWork, IPrint, IAuthority } from '@/ts/core';
+import ShareShowComp, { FormOption } from '@/components/Common/ShareShowComp';
+import { IBelong, IWork, IPrint } from '@/ts/core';
 import SelectIdentity from '@/components/Common/SelectIdentity';
-import { model } from '@/ts/base';
+import { command, model, schema } from '@/ts/base';
+import { IForm, Form as SForm } from '@/ts/core/thing/standard/form';
 import OpenFileDialog from '@/components/OpenFileDialog';
 import { SelectBox } from 'devextreme-react';
 import { getUuid } from '@/utils/tools';
-import Rule from '../../Components/Rule';
+import Rule from '../../Rule';
 import ExecutorConfigModal from './configModal';
 import ExecutorShowComp from '@/components/Common/ExecutorShowComp';
 import useAsyncLoad from '@/hooks/useAsyncLoad';
 import { CloseOutlined } from '@ant-design/icons';
-import PrintConfigModal from '../../Components/PrintNode/PrintModal';
+import PrintConfigModal from '../PrintNode/PrintModal';
 import orgCtrl from '@/ts/controller';
-import BackPolicy from '../../Components/BackPolicy';
-import SelectAuth from '@/components/Common/SelectAuth';
-import FormBinding from '../../Components/FormBinding';
 interface IProps {
   work: IWork;
   current: WorkNodeDisplayModel;
-  isGroupWork: boolean;
   belong: IBelong;
   refresh: () => void;
 }
@@ -36,14 +33,9 @@ interface IProps {
 const ApprovalNode: React.FC<IProps> = (props) => {
   const [executors, setExecutors] = useState<model.Executor[]>([]);
   const [openType, setOpenType] = useState<string>(''); // 打开弹窗
+  const [primaryForms, setPrimaryForms] = useState<schema.XForm[]>([]);
   const [radioValue, setRadioValue] = useState(1);
   const [destType, setDestType] = useState<string>();
-  const [destTypeSource, setDestTypeSource] = useState<
-    {
-      label: string;
-      value: string;
-    }[]
-  >();
   const [currentData, setCurrentData] = useState<{ id: string; name: string }>();
   const [executorModal, setExecutorModal] = useState(false);
   const [primaryPrints, setPrimaryPrints] = useState(props.current.print ?? []);
@@ -51,24 +43,20 @@ const ApprovalNode: React.FC<IProps> = (props) => {
     (props.current.printData && props.current.printData.type) ?? '默认无',
   );
   useEffect(() => {
-    if (props.isGroupWork) {
-      setDestTypeSource([{ value: '角色', label: '指定角色' }]);
-      setDestType(props.current.destType ?? '角色');
-    } else {
-      setDestTypeSource([
-        { value: '身份', label: '指定角色' },
-        { value: '其他办事', label: '其他办事' },
-        { value: '发起人', label: '发起人' },
-      ]);
-      setDestType(props.current.destType ?? '身份');
-    }
+    props.current.primaryForms = props.current.primaryForms || [];
+    props.current.executors = props.current.executors || [];
+    setDestType(props.current.destType ?? '身份');
     setExecutors(props.current.executors);
+    setPrimaryForms(props.current.primaryForms);
     setRadioValue(props.current.num == 0 ? 1 : 2);
     setCurrentData({
       id: props.current.destId,
       name: props.current.destName,
     });
   }, [props.current]);
+  const [formLoaded, forms] = useAsyncLoad(async () => {
+    return await props.work.application.loadAllForms();
+  });
   const [printLoaded, prints] = useAsyncLoad(async () => {
     return await props.work.application.loadAllPrint();
   });
@@ -125,6 +113,14 @@ const ApprovalNode: React.FC<IProps> = (props) => {
       }
     }
   }, [printLoaded]);
+  const formViewer = React.useCallback((form: schema.XForm) => {
+    command.emitter(
+      'executor',
+      'open',
+      new SForm({ ...form, id: '_' + form.id }, props.belong.directory),
+      'preview',
+    );
+  }, []);
   const handleRemoveItem = (
     e: React.MouseEvent<HTMLSpanElement, MouseEvent>,
     data: { id: string },
@@ -146,18 +142,6 @@ const ApprovalNode: React.FC<IProps> = (props) => {
       case '身份': {
         return (
           <>
-            {currentData && (
-              <ShareShowComp
-                key={'审批对象'}
-                departData={[currentData]}
-                deleteFuc={(_) => {
-                  props.current.destId = '';
-                  props.current.destName = '';
-                  setCurrentData(undefined);
-                  props.refresh();
-                }}
-              />
-            )}
             <Divider />
             <div className={cls['roval-node-select']}>
               <Col className={cls['roval-node-select-col']}></Col>
@@ -195,44 +179,10 @@ const ApprovalNode: React.FC<IProps> = (props) => {
           </>
         );
       }
-      case '角色':
-        return (
-          <SelectAuth
-            excludeAll
-            disableExp={(auth: IAuthority) => {
-              return auth.metadata.shareId != props.work.metadata.shareId;
-            }}
-            space={props.belong}
-            value={props.current.destId}
-            onChange={(value, label) => {
-              if (props.current.destId !== value) {
-                props.current.destType = '角色';
-                props.current.destName = '角色: ' + label;
-                props.current.destId = value;
-                props.refresh();
-              }
-            }}
-          />
-        );
       case '发起人':
         return <a>发起人</a>;
       default:
-        return (
-          <>
-            {currentData && (
-              <ShareShowComp
-                key={'审批对象'}
-                departData={[currentData]}
-                deleteFuc={(_) => {
-                  props.current.destId = '';
-                  props.current.destName = '';
-                  setCurrentData(undefined);
-                  props.refresh();
-                }}
-              />
-            )}
-          </>
-        );
+        return <></>;
     }
   };
 
@@ -273,7 +223,6 @@ const ApprovalNode: React.FC<IProps> = (props) => {
                 let name = `${work.name} [${work.directory.target.name}]`;
                 props.current.destId = work.id;
                 props.current.destName = name;
-                props.current.destShareId = work.metadata.shareId;
                 setCurrentData({ id: work.id, name: name });
               } else {
                 setCurrentData({
@@ -286,6 +235,45 @@ const ApprovalNode: React.FC<IProps> = (props) => {
             }}
           />
         );
+      case '主表': {
+        return (
+          <>
+            {formLoaded && (
+              <OpenFileDialog
+                multiple
+                title={`选择${openType}表单`}
+                rootKey={props.work.application.key}
+                accepts={['表单', '报表']}
+                fileContents={forms}
+                excludeIds={primaryForms.map((i) => i.id)}
+                leftShow={false}
+                rightShow={false}
+                onCancel={() => setOpenType('')}
+                onOk={(files) => {
+                  if (files.length > 0) {
+                    const forms = (files as unknown[] as IForm[]).map((i) => i.metadata);
+                    props.current.primaryForms.push(...forms);
+                    setPrimaryForms(props.current.primaryForms);
+                    props.current.forms = [
+                      ...(props.current.forms ?? []),
+                      ...forms.map((item) => {
+                        return {
+                          id: item.id,
+                          typeName: openType,
+                          allowAdd: false,
+                          allowEdit: false,
+                          allowSelect: false,
+                        };
+                      }),
+                    ];
+                  }
+                  setOpenType('');
+                }}
+              />
+            )}
+          </>
+        );
+      }
       case '打印模板添加': {
         return (
           <>
@@ -334,7 +322,7 @@ const ApprovalNode: React.FC<IProps> = (props) => {
               work={props.work}
               print={primaryPrints}
               printType={props.current.printData.type}
-              primaryForms={props.current.primaryForms}
+              primaryForms={primaryForms}
               detailForms={[]}
             />
           </>
@@ -433,11 +421,6 @@ const ApprovalNode: React.FC<IProps> = (props) => {
                       props.current.destType = '身份';
                       setCurrentData(undefined);
                       break;
-                    case '角色':
-                      props.current.num = 1;
-                      props.current.destType = '角色';
-                      setCurrentData(undefined);
-                      break;
                     case '其他办事':
                       props.current.destType = '其他办事';
                       setCurrentData(undefined);
@@ -457,31 +440,81 @@ const ApprovalNode: React.FC<IProps> = (props) => {
                     props.refresh();
                   }
                 }}
-                dataSource={destTypeSource}
+                dataSource={[
+                  { value: '身份', label: '指定角色' },
+                  { value: '其他办事', label: '其他办事' },
+                  { value: '发起人', label: '发起人' },
+                ]}
               />
-              {!['发起人', '角色', undefined].includes(destType) && (
-                <>
-                  <a
-                    style={{ paddingLeft: 10, display: 'inline-block' }}
-                    onClick={() => {
-                      setOpenType(destType!);
-                    }}>
-                    {`+ 选择${destType === '身份' ? '角色' : destType}`}
-                  </a>
-                </>
+              {destType && destType !== '发起人' && (
+                <a
+                  style={{ paddingLeft: 10, display: 'inline-block' }}
+                  onClick={() => {
+                    setOpenType(destType);
+                  }}>
+                  {`+ 选择${destType === '身份' ? '角色' : destType}`}
+                </a>
               )}
             </>
           }>
+          {currentData && currentData.id != '1' && (
+            <ShareShowComp
+              key={'审批对象'}
+              departData={[currentData]}
+              deleteFuc={(_) => {
+                props.current.destId = '';
+                props.current.destName = '';
+                setCurrentData(undefined);
+                props.refresh();
+              }}
+            />
+          )}
           {loadDestType()}
         </Card>
-        <FormBinding {...props} title="主表配置" formType="主表" />
-        <BackPolicy current={props.current} />
+        <Card
+          type="inner"
+          title={
+            <div>
+              <Divider type="vertical" className={cls['divider']} />
+              <span>主表配置</span>
+            </div>
+          }
+          className={cls[`card-info`]}
+          extra={
+            <a
+              onClick={() => {
+                setOpenType('主表');
+              }}>
+              添加
+            </a>
+          }>
+          {primaryForms.length > 0 && (
+            <span>
+              <ShareShowComp
+                key={'表单'}
+                departData={primaryForms}
+                onClick={formViewer}
+                deleteFuc={(id: string) => {
+                  props.current.primaryForms = primaryForms.filter((a) => a.id != id);
+                  props.current.forms = props.current.forms.filter((a) => a.id != id);
+                  setPrimaryForms(props.current.primaryForms);
+                }}
+                tags={(id) => {
+                  const info = props.current.forms.find((a) => a.id == id);
+                  if (info) {
+                    return <FormOption operateRule={info} typeName="主表" />;
+                  }
+                }}
+              />
+            </span>
+          )}
+        </Card>
         {loadExecutor()}
         {loadDialog()}
         <Rule
           work={props.work}
           current={props.current}
-          primaryForms={props.current.primaryForms}
+          primaryForms={primaryForms}
           detailForms={[]}
         />
         <Card

@@ -87,10 +87,8 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
         const res = await task.loadNextNodes();
         if (res.success) {
           if (res.data?.result) {
-            const customNodes = res.data.result.filter((a) =>
-              [AddNodeType.CUSTOM, AddNodeType.Confluence].includes(
-                a.nodeType as AddNodeType,
-              ),
+            const customNodes = res.data.result.filter(
+              (a) => a.nodeType === AddNodeType.CUSTOM,
             );
             if (customNodes.length > 0) {
               setOpen(true);
@@ -241,23 +239,16 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
             }}>
             通过
           </Button>
-          {task.taskdata.approveType != AddNodeType.END &&
-            task.taskdata.approveType != AddNodeType.CC && (
-              <>
-                <Button
-                  danger
-                  type="primary"
-                  onClick={() => approvalTask(TaskStatus.BackStartStatus)}>
-                  退回上一级
-                </Button>
-                <Button
-                  danger
-                  type="primary"
-                  onClick={() => approvalTask(TaskStatus.RefuseStart)}>
-                  驳回
-                </Button>
-              </>
-            )}
+
+          {/* 归档节点驳回会导致流程实例消失 */}
+          {task.taskdata.approveType != AddNodeType.END && (
+            <Button
+              type="primary"
+              danger
+              onClick={() => approvalTask(TaskStatus.RefuseStart)}>
+              驳回
+            </Button>
+          )}
         </div>
         {confirm}
       </div>

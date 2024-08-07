@@ -69,7 +69,8 @@ export abstract class Distribution<C extends Base> implements IDistribution<C> {
   protected async findWork(session: ISession): Promise<IWork> {
     const res = await kernel.queryWorkDefine({
       id: this.workId,
-      shareId: session.target.metadata.shareId,
+      belongId: '0',
+      page: PageAll,
     });
     if (res.success && res.data && res.data.result && res.data.result.length > 0) {
       var define = res.data.result[0];

@@ -86,7 +86,7 @@ const DistributionPreview: React.FC<IProps> = (props) => {
         ),
       );
     } else if (node.taskStatus) {
-      const receptionMap = await props.distribution.getPrivateProvider().findReportReceptions([node.id]);
+      const receptionMap = await props.distribution.findReportReceptions([node.id]);
       if (receptionMap[node.id]) {
         setCurrentReception(
           new ReportReception(
@@ -97,21 +97,21 @@ const DistributionPreview: React.FC<IProps> = (props) => {
           ),
         );
       } else {
-        const receptionMap = await props.distribution.findReportReceptions([node.id]);
-        if (receptionMap[node.id]) {
-          setCurrentReception(
-            new ReportReception(
-              receptionMap[node.id]!,
-              props.distribution.target,
-              props.distribution.holder,
-              false,
-            ),
-          );
-          console.warn(`状态异常：节点 ${node.name} 有状态但任务接收在公共集合中`);
-        } else {
+        // const receptionMap = await props.distribution.findReportReceptions([node.id]);
+        // if (receptionMap[node.id]) {
+        //   setCurrentReception(
+        //     new ReportReception(
+        //       receptionMap[node.id]!,
+        //       props.distribution.target,
+        //       props.distribution.holder,
+        //       false,
+        //     ),
+        //   );
+        //   console.warn(`状态异常：节点 ${node.name} 有状态但任务接收在公共集合中`);
+        // } else {
           setCurrentReception(null);
           console.warn(`状态异常：节点 ${node.name} 有状态但无任务接收`);
-        }
+        // }
       }
     } else {
       setCurrentReception(null);

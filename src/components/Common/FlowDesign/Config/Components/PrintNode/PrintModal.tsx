@@ -1,7 +1,7 @@
 import React, { FC, useState, useEffect } from 'react';
 import FullScreenModal from '@/components/Common/fullScreen';
-import PrintTemplate from './Template';
-import Drafts from './Template/drafts';
+import PrintTemplate from '../PrintNode/Template';
+import Drafts from '../PrintNode/Template/drafts';
 import { IPrint, IWork, IWorkTask } from '@/ts/core';
 import { schema } from '@/ts/base';
 

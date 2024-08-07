@@ -8,7 +8,6 @@ import { PlusOutlined } from '@ant-design/icons';
 type InsertButtonProps = {
   onInsertNode: Function;
   allowBranche?: boolean;
-  isGroupWork: boolean;
 };
 
 /**
@@ -61,42 +60,30 @@ const InsertButton: React.FC<InsertButtonProps> = (props: any) => {
               </div>
             </>
           )}
-          {!props.isGroupWork && (
-            <>
-              <div
-                onClick={() => {
-                  props.onInsertNode(AddNodeType.Confluence);
-                  setOpen(false);
-                }}>
-                <ai.AiOutlineSend color="#ff943e" />
-                <span>汇流</span>
-              </div>
-              <div
-                onClick={() => {
-                  props.onInsertNode(AddNodeType.CUSTOM);
-                  setOpen(false);
-                }}>
-                <ai.AiOutlineApartment color="#7f6dac" />
-                <span>自由节点</span>
-              </div>
-              <div
-                onClick={() => {
-                  props.onInsertNode(AddNodeType.ORGANIZATIONA);
-                  setOpen(false);
-                }}>
-                <ai.AiOutlineApartment color="#7f6dac" />
-                <span>组织网关</span>
-              </div>
-              <div
-                onClick={() => {
-                  props.onInsertNode(AddNodeType.GATEWAY);
-                  setOpen(false);
-                }}>
-                <ai.AiOutlineForm color="#af343e" />
-                <span>分流网关</span>
-              </div>
-            </>
-          )}
+          <div
+            onClick={() => {
+              props.onInsertNode(AddNodeType.CUSTOM);
+              setOpen(false);
+            }}>
+            <ai.AiOutlineApartment color="#7f6dac" />
+            <span>自由节点</span>
+          </div>
+          <div
+            onClick={() => {
+              props.onInsertNode(AddNodeType.ORGANIZATIONA);
+              setOpen(false);
+            }}>
+            <ai.AiOutlineApartment color="#7f6dac" />
+            <span>组织网关</span>
+          </div>
+          <div
+            onClick={() => {
+              props.onInsertNode(AddNodeType.GATEWAY);
+              setOpen(false);
+            }}>
+            <ai.AiOutlineForm color="#af343e" />
+            <span>分流网关</span>
+          </div>
         </div>
       }
       trigger="click">

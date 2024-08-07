@@ -5,7 +5,6 @@ type EndNodeProps = {
   onInsertNode: Function;
   onDelNode: Function;
   onSelected: Function;
-  isGroupWork: boolean;
   config: any;
   isEdit: boolean;
 };

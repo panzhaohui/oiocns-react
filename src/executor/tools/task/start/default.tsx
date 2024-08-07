@@ -58,7 +58,7 @@ const DefaultWayStart: React.FC<IProps> = ({
   const gatewayData = useRef(new Map<string, string[]>());
   const [open, setOpen] = React.useState<boolean>(false);
   const info: { content: string } = { content };
-  const gatewayFields = loadGatewayFields(apply);
+  const gatewayFields = loadGatewayFields(apply.instanceData.node, apply.target);
   const [isModalOpen, setIsModalOpen] = useState(false); //二次确认框
   const [loading, setLoading] = useState(false);
   const [printLoaded, setPrintLoaded] = useState<boolean>(false);
@@ -523,9 +523,6 @@ const DefaultWayStart: React.FC<IProps> = ({
             field={field}
             belong={work.directory.target.space}
             onValuesChange={(fieldId, data) => {
-              if(fieldId=="1"){
-                apply.instanceData.
-              }
               gatewayData.current.set(fieldId, Array.isArray(data) ? data : [data]);
             }}
           />

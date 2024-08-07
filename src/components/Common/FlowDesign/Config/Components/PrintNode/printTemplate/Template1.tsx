@@ -276,7 +276,7 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
     if (~sameRenderType.indexOf(type)) {
       if (
         attrsObj.valueType === '描述型' &&
-        (attrsObj.id === '111' || attrsObj.id === '333')
+        (attrsObj.id === '111' || attrsObj.id === '333' || attrsObj.id === '444')
       ) {
         return <span>{attrsObj.name}</span>;
       }

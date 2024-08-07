@@ -796,6 +796,8 @@ const DetailForms: React.FC<IProps> = (props) => {
       ? props.node.detailForms.filter((i) => i.id === props.splitDetailFormId)
       : props.node.detailForms;
     for (const form of detailForms) {
+      let info =
+        props.node.forms.find((item) => item.id == form.id) ?? ({} as model.FormInfo);
       if (
         props.service.model.rules?.find(
           (a) => a.destId == form.id && a.typeName == 'visible' && !a.value,
@@ -810,7 +812,7 @@ const DetailForms: React.FC<IProps> = (props) => {
         children: (
           <DetailTable
             allowEdit={props.service.allowEdit}
-            info={form}
+            info={info}
             form={form}
             isDone={props.isDone}
             node={props.node}

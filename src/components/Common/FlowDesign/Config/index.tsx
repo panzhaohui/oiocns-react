@@ -1,19 +1,18 @@
 import React, { useEffect, useState } from 'react';
-import ApprovalNode from './Nodes/ApprovalNode';
-import CcNode from './Nodes/CcNode';
-import RootNode from './Nodes/RootNode';
-import ConcurrentNode from './Nodes/ConcurrentNode';
-import ConditionNode from './Nodes/ConditionNode';
-import GatewayNode from './Nodes/GatewayNode';
+import ApprovalNode from './Components/ApprovalNode';
+import CcNode from './Components/CcNode';
+import RootNode from './Components/RootNode';
+import ConcurrentNode from './Components/ConcurrentNode';
+import ConditionNode from './Components/ConditionNode';
+import GatewayNode from './Components/GatewayNode';
 import { WorkNodeDisplayModel } from '@/utils/work';
 import { IWork } from '@/ts/core';
 import { model } from '@/ts/base';
 import { Card } from 'antd';
 import { SelectBox, TextBox } from 'devextreme-react';
-import CustomNode from './Nodes/Custom';
-import EndNode from './Nodes/EndNode';
+import CustomNode from './Components/Custom';
+import EndNode from './Components/EndNode';
 import { AddNodeType } from '@/utils/work';
-import ConfluenceNode from './Nodes/ConfluenceNode';
 /**
  * @description: 流程设置抽屉
  * @return {*}
@@ -22,7 +21,6 @@ import ConfluenceNode from './Nodes/ConfluenceNode';
 interface IProps {
   define: IWork;
   node: WorkNodeDisplayModel;
-  isGroupWork: boolean;
   refresh: () => void;
 }
 
@@ -73,16 +71,6 @@ const Config: React.FC<IProps> = (props) => {
             current={props.node}
             belong={belong}
             refresh={props.refresh}
-            isGroupWork={props.isGroupWork}
-          />
-        );
-      case AddNodeType.Confluence:
-        return (
-          <ConfluenceNode
-            work={props.define}
-            current={props.node}
-            belong={belong}
-            refresh={props.refresh}
           />
         );
       case AddNodeType.CC:
@@ -92,7 +80,6 @@ const Config: React.FC<IProps> = (props) => {
             current={props.node}
             belong={belong}
             refresh={props.refresh}
-            isGroupWork={props.isGroupWork}
           />
         );
       case AddNodeType.CUSTOM:
