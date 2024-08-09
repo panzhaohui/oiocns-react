@@ -1,29 +1,168 @@
+import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
+import { kernel, schema } from '@/ts/base';
+import { getAllNodes } from '@/ts/base/common/tree';
 import { NodeType } from '@/ts/base/enum';
-import { ReportTaskTreeNodeView } from '@/ts/base/model';
+import { Column, ReportTaskTreeNodeView } from '@/ts/base/model';
+import { ITarget } from '@/ts/core';
+import { DataResource } from '@/ts/core/thing/resource';
 import { IReportDistribution } from '@/ts/core/work/assign/distribution/report';
-import { Button, DatePicker, Empty, Space, Spin, Tag } from 'antd';
+import { AnyHandler, AnySheet } from '@/utils/excel';
+import { Excel, generateXlsx } from '@/utils/excel/impl/excel';
+import { ProColumns, ProTable } from '@ant-design/pro-components';
+import { Button, DatePicker, Empty, Space, Spin, Tabs, Tag } from 'antd';
 import { Resizable, TreeView } from 'devextreme-react';
-import React, { useEffect, useState } from 'react';
+import moment from 'moment';
+import React, { useEffect, useRef, useState } from 'react';
 import { useEffectOnce } from 'react-use';
 import cls from './index.module.less';
-import { ProTable } from '@ant-design/pro-components';
-import { schema } from '@/ts/base';
-import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
-import { getAllNodes } from '@/ts/base/common/tree';
-import moment from 'moment';
 
 export interface IProps {
   distribution: IReportDistribution;
 }
 
+type NodeDict = { [belongId: string]: ReportTaskTreeNodeView };
+
+interface NodesContext {
+  nodes: ReportTaskTreeNodeView[];
+  index: NodeDict;
+  belongIds: string[];
+}
+
+const loadColumns = (index: NodeDict): Column<schema.XPeriod>[] => {
+  return [
+    {
+      title: '期间',
+      dataIndex: 'period',
+      valueType: 'text',
+      render: (item) => {
+        return item.period;
+      },
+    },
+    {
+      title: '单位名称',
+      dataIndex: 'belongId',
+      render: (item) => {
+        return <EntityIcon entityId={item.belongId} showName />;
+      },
+      format: (items) => {
+        return index[items.belongId]?.name;
+      },
+    },
+    {
+      title: '是否已折旧',
+      dataIndex: 'period',
+      render: (item) => {
+        return (
+          <Tag color={item.depreciated ? 'green' : 'red'}>
+            {item.depreciated ? '已折旧' : '未折旧'}
+          </Tag>
+        );
+      },
+      format: (items) => {
+        return items.depreciated ? '已折旧' : '未折旧';
+      },
+    },
+    {
+      title: '是否已结账',
+      dataIndex: 'closed',
+      render: (item) => {
+        return (
+          <Tag color={item.closed ? 'green' : 'red'}>
+            {item.closed ? '已结账' : '未结账'}
+          </Tag>
+        );
+      },
+      format: (items) => {
+        return items.closed ? '已结账' : '未结账';
+      },
+    },
+  ];
+};
+
+const loadCount = async (resource: DataResource, period: string, belongIds: string[]) => {
+  const periods = resource.genColl<schema.XPeriod>('-financial-period');
+  const depreciated = await periods.count({
+    options: {
+      match: {
+        period,
+        belongId: { _in_: [...belongIds] },
+        depreciated: true,
+      },
+    },
+  });
+  const closed = await periods.count({
+    options: {
+      match: {
+        period,
+        belongId: { _in_: [...belongIds] },
+        closed: true,
+      },
+    },
+  });
+  return { depreciated, closed };
+};
+
+const loadGeneratedData = async (
+  resource: DataResource,
+  period: string,
+  page: number,
+  size: number,
+  belongIds: string[],
+) => {
+  const periods = resource.genColl<schema.XPeriod>('-financial-period');
+  return await periods.loadResult({
+    requireTotalCount: true,
+    options: {
+      match: {
+        period,
+        belongId: { _in_: [...belongIds] },
+      },
+    },
+    skip: (page - 1) * size,
+    take: size,
+  });
+};
+
+const loadNotGenerated = async (target: ITarget, period: string, belongIds: string[]) => {
+  const result = await kernel.collectionAggregate(
+    target.id,
+    target.space.id,
+    target.relations,
+    '-financial-period',
+    [
+      {
+        match: {
+          period,
+          belongId: {
+            _in_: belongIds,
+          },
+        },
+      },
+      { group: { key: ['belongId'] } },
+      { limit: 3000 },
+    ],
+  );
+  const exists = (result?.data ?? []).map((item: any) => item.belongId);
+  const notExists = [...belongIds].filter((belongId) => !exists.includes(belongId));
+  return notExists.map((belongId) => {
+    return {
+      period,
+      belongId,
+      depreciated: false,
+      closed: false,
+    } as schema.XPeriod;
+  });
+};
+
 const ClosingPreview: React.FC<IProps> = (props) => {
   const [loaded, setLoaded] = useState(false);
   const [tree, setTree] = useState<ReportTaskTreeNodeView[]>([]);
   const [period, setPeriod] = useState(props.distribution.period);
-  const [data, setData] = useState<schema.XPeriod[]>([]);
-  const [total, setTotal] = useState<number>(0);
-  const [page, setPage] = useState<number>(1);
-  const [size, setSize] = useState<number>(10);
+  const [loading, setLoading] = useState(false);
+  const [belongIds, setBelongIds] = useState<string[]>([]);
+  const [depreciated, setDepreciated] = useState<number>(0);
+  const [closed, setClosed] = useState<number>(0);
+  const context = useRef<NodesContext>({ nodes: [], index: {}, belongIds: [] });
 
   async function loadTree() {
     let tree: ReportTaskTreeNodeView[] = [];
@@ -39,65 +178,40 @@ const ClosingPreview: React.FC<IProps> = (props) => {
     if (t) {
       [tree] = await t.loadDistributionTree(roots[0], props.distribution);
     }
+    const nodes = getAllNodes(tree);
+    context.current = {
+      nodes,
+      index: nodes
+        .filter((item) => item.nodeType == NodeType.Normal)
+        .reduce((pre, cur) => {
+          pre[cur.belongId] = cur;
+          return pre;
+        }, {} as { [belongId: string]: ReportTaskTreeNodeView }),
+      belongIds: [...new Set(nodes.map((item) => item.belongId))],
+    };
+    setBelongIds(context.current.belongIds);
     setTree(tree);
     setLoaded(true);
-    loadData(page, size, period, getAllNodes(tree));
+    counting();
   }
 
-  async function loadData(
-    page: number,
-    size: number,
-    period: string,
-    nodes: ReportTaskTreeNodeView[] = [],
-  ) {
-    if (nodes.length == 0) {
-      nodes = getAllNodes(tree);
+  const counting = async () => {
+    if (belongIds.length == 0) {
+      return;
     }
-    const target = props.distribution.task.directory.target;
-    const collName = target.space.financial.periodColl.collName;
-    const periods = target.resource.genColl<schema.XPeriod>('-' + collName);
-    const belongIds = nodes.map((n) => n.belongId);
-    const match: { [key: string]: any } = { period };
-    if (nodes.length > 0) {
-      match['belongId'] = { _in_: belongIds };
-    }
-    const result = await periods.loadResult({
-      requireTotalCount: true,
-      options: { match },
-      skip: (page - 1) * size,
-      take: size,
-    });
-    if (result.success) {
-      const belongMap: { [belongId: string]: schema.XPeriod } = {};
-      result.data.forEach((item) => (belongMap[item.belongId] = item));
-      const indexing = new Set(belongIds);
-      const data: schema.XPeriod[] = [];
-      for (const belongId of indexing) {
-        const item = belongMap[belongId];
-        if (item) {
-          data.push({ ...item, remark: '已生成' });
-        } else {
-          data.push({
-            period,
-            belongId,
-            depreciated: false,
-            closed: false,
-            remark: '未生成',
-          } as schema.XPeriod);
-        }
-      }
-      setData(data);
-      setTotal(data.length);
-    }
-  }
+    const resource = props.distribution.task.directory.resource;
+    const result = await loadCount(resource, period, belongIds);
+    setDepreciated(result.depreciated);
+    setClosed(result.closed);
+  };
 
   useEffectOnce(() => {
     loadTree();
   });
 
   useEffect(() => {
-    loadData(page, size, period, getAllNodes(tree));
-  }, [page, size, period]);
+    counting();
+  }, [period, belongIds]);
 
   if (!loaded) {
     return <Spin>正在加载数据中</Spin>;
@@ -115,99 +229,211 @@ const ClosingPreview: React.FC<IProps> = (props) => {
             keyExpr="id"
             dataSource={tree}
             displayExpr="name"
+            searchEnabled
+            searchExpr="name"
             itemsExpr="children"
-            selectionMode="multiple"
-            showCheckBoxesMode="selectAll"
-            selectNodesRecursive={true}
-            onItemSelectionChanged={(e) => {
-              loadData(
-                page,
-                size,
-                period,
-                e.component.getSelectedNodes().map((item) => item.itemData as any),
-              );
+            selectionMode="single"
+            selectByClick={true}
+            expandAllEnabled={false}
+            onItemClick={(e) => {
+              const nodes = getAllNodes([e.itemData as ReportTaskTreeNodeView]);
+              setBelongIds([...new Set(nodes.map((item) => item.belongId))]);
             }}
           />
         </Resizable>
-        <div style={{ flex: 1 }}>
-          <ProTable<schema.XPeriod>
-            rowKey="id"
-            search={false}
-            options={false}
-            dataSource={data}
-            toolBarRender={() => [
-              <DatePicker.MonthPicker
-                key="month"
-                value={moment(period)}
-                onChange={(e) => {
-                  if (e) {
-                    setPeriod(e.format('YYYY-MM'));
-                  }
-                }}
-              />,
-            ]}
-            pagination={{
-              showSizeChanger: true,
-              showTitle: true,
-              total: total,
-              current: page,
-              pageSize: size,
-              onChange: (page, size) => {
-                setPage(page);
-                setSize(size);
-              },
-            }}
-            columns={[
+        <div style={{ flex: 1, marginLeft: 20 }}>
+          <Tabs
+            items={[
               {
-                title: '期间',
-                dataIndex: 'period',
-                valueType: 'text',
+                key: 'generated',
+                label: (
+                  <Space>
+                    <span>已生成</span>
+                    <Tag>已折旧 {depreciated}</Tag>
+                    <Tag>已结账 {closed}</Tag>
+                  </Space>
+                ),
+                children: (
+                  <Generated
+                    distribution={props.distribution}
+                    period={period}
+                    context={context.current}
+                    belongIds={belongIds}
+                  />
+                ),
               },
               {
-                title: '单位名称',
-                dataIndex: 'belongId',
-                render: (_, item) => {
-                  return <EntityIcon entityId={item.belongId} showName />;
-                },
-              },
-              {
-                title: '是否已生成',
-                dataIndex: 'belongId',
-                render: (_, item) => {
-                  return (
-                    <Tag color={item.remark == '已生成' ? 'green' : 'red'}>
-                      {item.remark}
-                    </Tag>
-                  );
-                },
-              },
-              {
-                title: '是否已折旧',
-                dataIndex: 'period',
-                render: (_, item) => {
-                  return (
-                    <Tag color={item.depreciated ? 'green' : 'red'}>
-                      {item.depreciated ? '已折旧' : '未折旧'}
-                    </Tag>
-                  );
-                },
-              },
-              {
-                title: '是否已结账',
-                dataIndex: 'closed',
-                render: (_, item) => {
-                  return (
-                    <Tag color={item.closed ? 'green' : 'red'}>
-                      {item.closed ? '已结账' : '未结账'}
-                    </Tag>
-                  );
-                },
+                key: 'notGenerated',
+                label: '未生成',
+                children: (
+                  <NotGenerated
+                    distribution={props.distribution}
+                    period={period}
+                    context={context.current}
+                    belongIds={belongIds}
+                  />
+                ),
               },
             ]}
+            tabBarExtraContent={
+              <Space>
+                <Button
+                  key="export"
+                  loading={loading}
+                  onClick={async () => {
+                    setLoading(true);
+                    let data: schema.XPeriod[] = [];
+                    let pass = true;
+                    let page = 1;
+                    let size = 1000;
+                    let target = props.distribution.target;
+                    while (pass) {
+                      const result = await loadGeneratedData(
+                        target.directory.resource,
+                        period,
+                        page,
+                        size,
+                        belongIds,
+                      );
+                      if (result.data.length == 0) {
+                        break;
+                      }
+                      page += 1;
+                      data.push(...(result.data ?? []));
+                    }
+                    data.push(...(await loadNotGenerated(target, period, belongIds)));
+                    generateXlsx(
+                      new Excel(props.distribution.task.directory.target.space, [
+                        new AnyHandler(
+                          new AnySheet(
+                            'monthly',
+                            '月结情况',
+                            loadColumns(context.current.index),
+                            data,
+                          ),
+                        ),
+                      ]),
+                      '月结情况导出',
+                    );
+                    setLoading(false);
+                  }}>
+                  导出
+                </Button>
+                <DatePicker.MonthPicker
+                  key="month"
+                  value={moment(period)}
+                  onChange={(e) => {
+                    if (e) {
+                      setPeriod(e.format('YYYY-MM'));
+                    }
+                  }}
+                />
+              </Space>
+            }
           />
         </div>
       </div>
     </div>
+  );
+};
+
+interface GenerateProps extends IProps {
+  period: string;
+  context: NodesContext;
+  belongIds: string[];
+}
+
+const Generated: React.FC<GenerateProps> = (props) => {
+  const [loading, setLoading] = useState(false);
+  const [data, setData] = useState<schema.XPeriod[]>([]);
+  const [total, setTotal] = useState<number>(0);
+  const [page, setPage] = useState<number>(1);
+  const [size, setSize] = useState<number>(12);
+  useEffect(() => {
+    setLoading(true);
+    loadGeneratedData(
+      props.distribution.task.directory.resource,
+      props.period,
+      page,
+      size,
+      props.belongIds,
+    ).then((result) => {
+      setData(result.data);
+      setTotal(result.totalCount);
+      setLoading(false);
+    });
+  }, [page, size, props.period, props.belongIds]);
+  return (
+    <ProTable<schema.XPeriod>
+      rowKey="id"
+      loading={loading}
+      search={false}
+      options={false}
+      dataSource={data}
+      pagination={{
+        showSizeChanger: true,
+        showTitle: true,
+        total: total,
+        current: page,
+        pageSize: size,
+        onChange: (page, size) => {
+          setPage(page);
+          setSize(size);
+        },
+      }}
+      columns={loadColumns({}).map((column) => {
+        return {
+          ...column,
+          render: (_, item) => {
+            return column.render?.(item);
+          },
+        } as ProColumns<schema.XPeriod, 'text'>;
+      })}
+    />
+  );
+};
+
+const NotGenerated: React.FC<GenerateProps> = (props) => {
+  const [loading, setLoading] = useState(false);
+  const [page, setPage] = useState<number>(1);
+  const [size, setSize] = useState<number>(12);
+  const [periods, setPeriods] = useState<schema.XPeriod[]>([]);
+  const loadData = async (period: string, belongIds: string[]) => {
+    setLoading(true);
+    const target = props.distribution.task.directory.target;
+    setPeriods(await loadNotGenerated(target, period, belongIds));
+    setLoading(false);
+  };
+  useEffect(() => {
+    loadData(props.period, props.belongIds);
+  }, [props.belongIds]);
+  return (
+    <ProTable<schema.XPeriod>
+      rowKey="id"
+      loading={loading}
+      search={false}
+      options={false}
+      dataSource={periods.slice((page - 1) * size, page * size)}
+      pagination={{
+        showSizeChanger: true,
+        showTitle: true,
+        total: periods.length,
+        current: page,
+        pageSize: size,
+        onChange: (page, size) => {
+          setPage(page);
+          setSize(size);
+        },
+      }}
+      columns={loadColumns({}).map((column) => {
+        return {
+          ...column,
+          render: (_, item) => {
+            return column.render?.(item);
+          },
+        } as ProColumns<schema.XPeriod, 'text'>;
+      })}
+    />
   );
 };
 
