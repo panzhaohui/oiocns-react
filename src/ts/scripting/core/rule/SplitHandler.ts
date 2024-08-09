@@ -145,7 +145,7 @@ export default class SplitHandler implements IService {
           const remainder = data[key.id] - avgValue * splitRatio * splitNum;
           newAsset[key.id] = avgValue * splitRatio;
           if (i === splitNum - 1) {
-            newAsset[key.id] = (avgValue * splitRatio + remainder).toFixed(2);
+            newAsset[key.id] = Number((avgValue * splitRatio + remainder).toFixed(2));
           }
         }
       }
