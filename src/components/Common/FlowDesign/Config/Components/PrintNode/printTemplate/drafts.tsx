@@ -258,7 +258,7 @@ const Template1: FC<IProps> = ({
       }
     }, []);
     if (type === '数值型') {
-      return <span>{fieldValue ? formatNumber(fieldValue) : ''}</span>;
+      return <span>{fieldValue !== undefined ? formatNumber(fieldValue) : ''}</span>;
     }
     if (~sameRenderType.indexOf(type)) {
       if (attrsObj.valueType === '描述型' && attrsObj.id === '111') {
@@ -398,7 +398,7 @@ const Template1: FC<IProps> = ({
     if (valueType == '日期型') {
       return <span>{value ? formatZhDate(value, 'YYYY年MM月DD日') : ''}</span>;
     } else if (valueType === '数值型') {
-      return <span>{value ? formatNumber(value) : ''}</span>;
+      return <span>{value !== undefined ? formatNumber(value) : ''}</span>;
     } else if (valueType === '引用型') {
       const parentObj = JSON.parse(value);
       const newParentObj = parentObj.map((item: any) => {
@@ -506,9 +506,10 @@ const Template1: FC<IProps> = ({
                   })}
                 {item.title && item.title.flag && (
                   <div className={'head'}>
-                    <div className={'Table-title'} style={item.title.style}>
-                      {item.title.name}
-                    </div>
+                    <div
+                      className={'Table-title'}
+                      style={item.title.style}
+                      dangerouslySetInnerHTML={{ __html: item.title.name }}></div>
                   </div>
                 )}
                 {item.subtitle && item.subtitle.flag && (

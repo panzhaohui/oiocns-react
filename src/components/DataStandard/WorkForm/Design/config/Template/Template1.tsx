@@ -109,9 +109,10 @@ const Template1: FC<IProps> = ({ fields, printType, print, current }) => {
               })}
             {item.title.flag && (
               <div className={'head'}>
-                <div className={'Table-title'} style={item.title.style}>
-                  {item.title.name}
-                </div>
+                <div
+                  className={'Table-title'}
+                  style={item.title.style}
+                  dangerouslySetInnerHTML={{ __html: item.title.name }}></div>
               </div>
             )}
             {item.subtitle && item.subtitle.flag && (
