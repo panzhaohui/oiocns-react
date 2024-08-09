@@ -432,7 +432,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
               const worksheet = workbook.addWorksheet(form.name);
               const columns = e.component.getVisibleColumns();
               const filter = e.component.getCombinedFilter();
-              worksheet.columns = e.component.getVisibleColumns().map((column) => {
+              worksheet.columns = e.component.getVisibleColumns().filter((it) => it.name !== '操作').map((column) => {
                 return { header: column.caption, key: column.dataField };
               });
               let skip = 0;
