@@ -438,6 +438,7 @@ export const matching = (
         [assetNumberField?.code as string]: {
           _in_: assetNumberCodes.filter(Boolean),
         },
+        isDeleted: false,
       },
     };
     if (filterExp) {
