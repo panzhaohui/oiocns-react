@@ -786,7 +786,7 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
       if (origin.length > 0) {
         origin = origin.some((item) => Array.isArray(item)) ? origin : [origin];
         filters = filters.some((item) => Array.isArray(item)) ? filters : [filters];
-        origin.push('and', filters);
+        origin.push('and', ...filters);
       } else {
         origin = filters;
       }
