@@ -328,9 +328,10 @@ const Template1: FC<IProps> = ({ fields, forms, printType, print, resource }) =>
               })}
             {item.title.flag && (
               <div className={'head'}>
-                <div className={'Table-title'} style={item.title.style}>
-                  {item.title.name}
-                </div>
+                <div
+                  className={'Table-title'}
+                  style={item.title.style}
+                  dangerouslySetInnerHTML={{ __html: item.title.name }}></div>
               </div>
             )}
             {item.subtitle && item.subtitle.flag && (
@@ -895,7 +896,10 @@ const Template1: FC<IProps> = ({ fields, forms, printType, print, resource }) =>
         title="选择子表字段"
         open={formAttrShow}
         onOk={() => {
-          const newData = [...mockFormData];
+          const newData = [
+            { id: 1, name: '序号', valueType: '数值型', hide: false },
+            ...mockFormData,
+          ];
           newData.forEach((item) => {
             if (targetFormKeys.includes(item.id)) {
               //隐藏项
@@ -920,6 +924,7 @@ const Template1: FC<IProps> = ({ fields, forms, printType, print, resource }) =>
           subNewData.forEach((item) => {
             item.width = 100 / subNewData.length;
           });
+
           setTemplateMap((prevState: any) => ({
             ...prevState,
             [formKey]: newTemplateMap[formKey],
@@ -1021,13 +1026,17 @@ const Template1: FC<IProps> = ({ fields, forms, printType, print, resource }) =>
             key="submit"
             type="primary"
             onClick={() => {
-              templateMap[formKey].attributes.forEach((item: any) => {
+              templateMap[formKey].attributes.forEach((item: any, index: number) => {
                 if (item.hide) {
                   delete item.hide;
                   delete item.width;
                   if (item.height) {
                     delete item.height;
                   }
+                }
+                if (item.id === 1 && item.name === '序号') {
+                  //移除该项
+                  templateMap[formKey].attributes.splice(index, 1);
                 }
               });
               const flag: boolean[][] = subTableflag;

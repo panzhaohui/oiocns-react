@@ -527,10 +527,9 @@ const ContractTable: React.FC<IProps & EProps> = ({
                   <div className={'head'} data-index={10}>
                     <div
                       onClick={(e) => clickData(e, index)}
+                      dangerouslySetInnerHTML={{ __html: item.title.name }}
                       className={'Table-title'}
-                      style={item.title.style}>
-                      {item.title.name}
-                    </div>
+                      style={item.title.style}></div>
                   </div>
                 )}
                 {item.subtitle!.flag && (
