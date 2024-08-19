@@ -13,7 +13,7 @@ import { IPrint, Print } from '../thing/standard/print';
 import _ from 'lodash';
 import { FormInfo } from '@/ts/base/model';
 import { setDefaultField } from '@/ts/scripting/core/services/FormService';
-import { ITarget } from '..';
+import { ITarget } from '../target/base/target';
 
 export interface IWork extends IFileInfo<schema.XWorkDefine> {
   /** 我的办事 */
@@ -76,7 +76,7 @@ export const fullDefineRule = (data: schema.XWorkDefine, target: ITarget) => {
     data.allowInitiate =
       rule.allowInitiate ?? ![TargetType.Group].includes(target.typeName as TargetType);
   }
-  data.typeName = '办事';
+  data.typeName = data.typeName ?? '办事';
   return data;
 };
 
@@ -120,16 +120,18 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
       : true;
   }
   allowCopy(destination: IDirectory): boolean {
-    return ['应用', '模块'].includes(destination.typeName);
+    return this.typeName != '集群办事' && ['应用', '模块'].includes(destination.typeName);
   }
   allowDistribute(destination: IDirectory): boolean {
     return (
+      this.typeName != '集群办事' &&
       ['应用', '模块'].includes(destination.typeName) &&
       this.directory.target.id !== destination.target.id
     );
   }
   allowMove(destination: IDirectory): boolean {
     return (
+      this.typeName != '集群办事' &&
       ['应用', '模块'].includes(destination.typeName) &&
       destination.id !== this.metadata.applicationId &&
       destination.target.belongId == this.target.belongId
@@ -139,6 +141,7 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
     if (this.application) {
       const res = await kernel.deleteWorkDefine({
         id: this.id,
+        shareId: this.metadata.shareId,
       });
       if (res.success) {
         await this.recorder.remove({
@@ -252,6 +255,7 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
         code: 'JGNODE' + getUuid(),
         name: '监管办事',
         destId: this.metadata.id,
+        destShareId: this.metadata.shareId,
         resource: '{}',
         children: entNode,
         branches: undefined,
@@ -259,11 +263,13 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
         primaryForms: [],
         detailForms: [],
         formRules: [],
-        forms: [],
         executors: [],
         encodes: [],
         print: [],
         splitRules: [],
+        authoritys: [],
+        containCompany: true,
+        backPolicy: { destCode: '', skipBetween: false },
         printData: { attributes: [], type: '' },
       };
       const data = {
@@ -279,7 +285,8 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
   }
   content(): IFile[] {
     if (this.node) {
-      const ids = this.node.forms?.map((i) => i.id) ?? [];
+      const ids =
+        [...this.node.primaryForms, ...this.node.detailForms]?.map((i) => i.id) ?? [];
       return this.forms.filter((a) => ids.includes(a.id));
     }
     return [];
@@ -293,6 +300,12 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
     data.id = this.id;
     data.applicationId = this.metadata.applicationId;
     data.shareId = this.directory.target.id;
+    data.belongId = this.directory.target.belongId;
+    data.rule = JSON.stringify({
+      applyType: data.applyType,
+      hasGateway: data.hasGateway,
+      allowInitiate: data.allowInitiate,
+    });
     const res = await kernel.createWorkDefine(data);
     if (res.success && res.data.id) {
       this.notify('replace', res.data);
@@ -328,9 +341,12 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
   ): Promise<schema.XWorkGateway | undefined> {
     const res = await kernel.createWorkGeteway({
       nodeId: nodeId,
-      defineId: define.id,
+      defineId: define.masterId,
+      defineName: define.name,
+      defineShareId: define.shareId,
       identityId: identity.id,
-      targetId: this.directory.target.spaceId,
+      memberId: this.directory.target.spaceId,
+      shareId: this.metadata.shareId,
     });
     if (res.success) {
       this.gatewayInfo = this.gatewayInfo.filter((a) => a.nodeId != nodeId);
@@ -340,7 +356,10 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
   }
   async loadNode(reload: boolean = false): Promise<model.WorkNodeModel | undefined> {
     if (this.node === undefined || reload) {
-      const res = await kernel.queryWorkNodes({ id: this.id });
+      const res = await kernel.queryWorkNodes({
+        id: this.metadata.id,
+        shareId: this.metadata.shareId,
+      });
       if (res.success) {
         this.node = res.data;
         this.primaryPrints = [];
@@ -476,7 +495,7 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
     return instance;
   }
   override operates(): model.OperateModel[] {
-    const operates = [workOperates.Distribute, ...super.operates()];
+    var operates = [workOperates.Distribute, ...super.operates()];
     if (this.isInherited) {
       operates.push({ sort: 3, cmd: 'workForm', label: '查看表单', iconType: 'newForm' });
     }
@@ -491,6 +510,12 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
       operates.unshift(fileOperates.DelCommon);
     } else {
       operates.unshift(fileOperates.SetCommon);
+    }
+    if (this.typeName == '集群办事') {
+      operates = operates.filter(
+        (a) =>
+          ![fileOperates.Copy, fileOperates.Move, workOperates.Distribute].includes(a),
+      );
     }
     if (this.metadata.hasGateway) {
       operates.push({
@@ -508,32 +533,36 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
       .filter((i) => i != entityOperates.Delete);
   }
   private async recursionForms(node: model.WorkNodeModel) {
+    node.primaryForms = [];
+    node.detailForms = [];
+    node.print = [];
+    node.formRules = [];
+    node.executors = [];
+    node.buttons = [];
     if (node.resource) {
       const resource = JSON.parse(node.resource);
       if (Array.isArray(resource)) {
-        node.forms = resource;
+        node.primaryForms = resource;
         node.formRules = [];
         node.executors = [];
       } else {
-        node.forms = resource.forms ?? [];
-        node.print = resource.print ?? [];
-        node.formRules = resource.formRules ?? [];
-        node.executors = resource.executors ?? [];
-        node.buttons = resource.buttons ?? [];
+        node.primaryForms = resource.primaryForms;
+        node.detailForms = resource.detailForms;
+        node.print = resource.print;
+        node.formRules = resource.formRules;
+        node.executors = resource.executors;
+        node.buttons = resource.buttons;
       }
     }
 
-    const formMap = (node.forms || []).reduce<Dictionary<FormInfo>>((a, v) => {
+    const formMap = [...node.detailForms, ...node.primaryForms].reduce<
+      Dictionary<FormInfo>
+    >((a, v) => {
       a[v.id] = v;
       return a;
     }, {});
-    node.detailForms = await this.directory.resource.formColl.find(
-      node.forms?.filter((a) => a.typeName == '子表').map((s) => s.id),
-    );
     node.detailForms = _.orderBy(node.detailForms, (a) => formMap[a.id].order);
-    node.primaryForms = await this.directory.resource.formColl.find(
-      node.forms?.filter((a) => a.typeName == '主表').map((s) => s.id),
-    );
+    node.primaryForms = _.orderBy(node.primaryForms, (a) => formMap[a.id].order);
     node.primaryPrints = await this.directory.resource.printColl.find(
       node.print?.map((s) => s.id),
     );
@@ -542,7 +571,6 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
       await print.loadFields();
       this.primaryPrints.push(print);
     }
-    node.primaryForms = _.orderBy(node.primaryForms, (a) => formMap[a.id].order);
 
     for (const a of node.primaryForms) {
       const form = new Form({ ...a, id: a.id + '_' }, this.directory);
@@ -575,7 +603,7 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
   }
   receive(operate: string, data: schema.XWorkDefine): boolean {
     if (operate === 'replace' && data && data.id === this.id) {
-      this.setMetadata(fullDefineRule(data, this.application.target));
+      this.setMetadata(data);
       this.loadContent(true).then(() => {
         this.changCallback();
       });

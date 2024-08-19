@@ -16,7 +16,10 @@ export class FieldsChange extends Executor<FieldsChangeExecutor> {
     const instance = this.task.instanceData;
     if (instance) {
       for (const change of this.metadata.changes) {
-        for (const form of instance.node.forms) {
+        for (const form of [
+          ...instance.node.primaryForms,
+          ...instance.node.detailForms,
+        ]) {
           if (change.id == form.id) {
             const editData: model.FormEditData[] = instance.data[change.id];
             if (editData && editData.length > 0) {

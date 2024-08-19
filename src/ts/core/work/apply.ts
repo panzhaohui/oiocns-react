@@ -12,6 +12,8 @@ export type InvalidItem = {
   rulePrompt?: string;
 };
 export interface IWorkApply {
+  /** 类型 */
+  typeName: string;
   /** 打印模板 */
   primaryPrints: IPrint[];
   /** 主表 */
@@ -30,6 +32,8 @@ export interface IWorkApply {
   define: schema.XWorkDefine;
   /** 报表接收 */
   reception?: schema.XReception;
+  /** 网关信息 */
+  gatewayData: model.WorkGatewayInfoModel[];
   /** 发起申请 */
   createApply(
     applyId: string,
@@ -64,6 +68,11 @@ export class WorkApply implements IWorkApply {
     this.applyType = _applyType ?? '';
     this.target = _target;
     this.define = _define;
+    this.gatewayData = [];
+  }
+  /** 类型 */
+  get typeName(): string {
+    return this.define.typeName;
   }
   primaryPrints: IPrint[];
   primaryForms: IForm[];
@@ -72,6 +81,7 @@ export class WorkApply implements IWorkApply {
   target: ITarget;
   metadata: model.WorkInstanceModel;
   instanceData: model.InstanceDataModel;
+  gatewayData: model.WorkGatewayInfoModel[];
   define: schema.XWorkDefine;
   get reception() {
     return this.instanceData.reception;
@@ -81,9 +91,8 @@ export class WorkApply implements IWorkApply {
     content: string,
     gateways: Map<string, string[]>,
   ): Promise<XWorkInstance> {
-    var gatewayInfos: model.WorkGatewayInfoModel[] = [];
     gateways.forEach((v, k) => {
-      gatewayInfos.push({
+      this.gatewayData.push({
         nodeId: k,
         targetIds: v,
       });
@@ -123,7 +132,7 @@ export class WorkApply implements IWorkApply {
       content: mark,
       contentType: 'Text',
       data: JSON.stringify(this.instanceData),
-      gateways: JSON.stringify(gatewayInfos),
+      gateways: JSON.stringify(this.gatewayData),
     });
     return res.data;
   }
@@ -133,9 +142,8 @@ export class WorkApply implements IWorkApply {
     collection: XCollection<schema.XWorkInstance>,
     id: string = 'snowId()',
   ): Promise<schema.XWorkInstance | undefined> {
-    var gatewayInfos: model.WorkGatewayInfoModel[] = [];
     gateways.forEach((v, k) => {
-      gatewayInfos.push({
+      this.gatewayData.push({
         nodeId: k,
         targetIds: v,
       });
@@ -151,8 +159,8 @@ export class WorkApply implements IWorkApply {
       contentType: 'Text',
       remark: content,
       data: JSON.stringify(this.instanceData),
-      gateways: JSON.stringify(gatewayInfos),
-    } as schema.XWorkInstance);
+      gateways: JSON.stringify(this.gatewayData),
+    } as unknown as schema.XWorkInstance);
     return res;
   }
   private getHideForms = () => {

@@ -8,6 +8,7 @@ type NodeProps = {
   onInsertNode: Function;
   onDelNode: Function;
   onSelected: Function;
+  isGroupWork: boolean;
   config: any;
   isEdit: boolean;
 };
@@ -44,7 +45,11 @@ const Node: React.FC<NodeProps> = (props: NodeProps) => {
         <div className={cls['node-footer']}>
           <div className={cls['btn']}>
             {props.isEdit && (
-              <InsertButton allowBranche onInsertNode={props.onInsertNode} />
+              <InsertButton
+                allowBranche
+                onInsertNode={props.onInsertNode}
+                isGroupWork={props.isGroupWork}
+              />
             )}
           </div>
         </div>
@@ -99,7 +104,11 @@ const Node: React.FC<NodeProps> = (props: NodeProps) => {
       <div className={cls['node-footer']}>
         <div className={cls['btn']}>
           {props.isEdit && (
-            <InsertButton allowBranche onInsertNode={props.onInsertNode} />
+            <InsertButton
+              allowBranche
+              onInsertNode={props.onInsertNode}
+              isGroupWork={props.isGroupWork}
+            />
           )}
         </div>
       </div>

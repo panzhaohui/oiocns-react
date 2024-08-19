@@ -85,7 +85,7 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
   get metadata(): schema.XEntity {
     let typeName = this.taskdata.taskType;
     if (
-      ['子流程', '网关'].includes(this.taskdata.approveType) &&
+      ['子流程', '网关', '重新发起'].includes(this.taskdata.approveType) &&
       this.taskdata.identityId &&
       this.taskdata.identityId.length > 5
     ) {
@@ -215,7 +215,7 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
   }
 
   async createApply(): Promise<IWorkApply | undefined> {
-    if (this.taskdata.approveType == '子流程' || this.taskdata.approveType == '网关') {
+    if (this.metadata.typeName == '子流程') {
       await this.loadInstance();
       var define = await this.findWorkById(this.taskdata.defineId);
       if (define) {
@@ -227,8 +227,7 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
   async findWorkById(wrokId: string): Promise<IWork | undefined> {
     const res = await kernel.queryWorkDefine({
       id: wrokId,
-      belongId: '0',
-      page: PageAll,
+      shareId: this.taskdata.shareId,
     });
     if (res.success && res.data && res.data.result && res.data.result.length > 0) {
       var define = res.data.result[0];

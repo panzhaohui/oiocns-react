@@ -30,6 +30,7 @@ const Design: React.FC<IProps> = ({ current, resource }) => {
             target={current.directory.target}
             isEdit={true}
             resource={resource}
+            isGroupWork={current.typeName == '集群办事'}
             onSelectedNode={(node) => {
               setCurrentNode(node);
             }}
@@ -40,8 +41,10 @@ const Design: React.FC<IProps> = ({ current, resource }) => {
         <Config
           key={currentNode.id}
           node={currentNode}
+          rootNode={resource}
           define={current}
           refresh={Refresh}
+          isGroupWork={current.typeName == '集群办事'}
         />
       </Layout.Content>
     </Layout>
