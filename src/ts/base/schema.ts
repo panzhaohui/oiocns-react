@@ -975,6 +975,8 @@ export type XPeriod = {
   closed: boolean;
   // 操作日志
   operationId: string;
+  // 是否已删除
+  isDeleted: boolean;
 } & XEntity;
 
 // 报表树节点
