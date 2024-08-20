@@ -460,6 +460,8 @@ export class Application extends Container<schema.XApplication> implements IAppl
       const res = await kernel.queryWorkDefine({
         id: this.id,
         shareId: this.target.id,
+        belongId: this.target.belongId,
+        page: PageAll,
       });
       if (res.success) {
         this._worksLoaded = true;

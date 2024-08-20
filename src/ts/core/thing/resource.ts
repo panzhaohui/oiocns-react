@@ -29,6 +29,7 @@ import {
 import { BucketOpreates, ChatMessageType, Transfer } from '@/ts/base/model';
 import { kernel, model } from '@/ts/base';
 import { blobToDataUrl, encodeKey, generateUuid, sliceFile } from '@/ts/base/common';
+import { PageAll } from '../public';
 
 /** 数据核资源（前端开发） */
 export class DataResource {
@@ -52,7 +53,6 @@ export class DataResource {
     this.speciesItemColl = this.genTargetColl<XSpeciesItem>('standard-species-item');
     this.templateColl = this.genTargetColl<XPageTemplate>('standard-page-template');
     this.reportTreeColl = this.genTargetColl<XReportTree>('standard-report-tree');
-    this.workDefineColl = this.genTargetColl<XWorkDefine>('_standard-work-define');
     this.reportTreeNodeColl = this.genTargetColl<XReportTreeNode>(
       'standard-report-tree-node',
     );
@@ -65,6 +65,7 @@ export class DataResource {
     this.revisionColl = this.genTargetColl<XRevision<any>>('standard-revision');
     this.historyFileColl = this.genTargetColl<XHistoryFile>('work-history-file');
     this.historyFlowColl = this.genTargetColl<XHistoryFlow>('work-history-flow');
+    this.workDefineColl = this.genTargetColl<XWorkDefine>('work-define');
     this.subscriptionColl = this.genTargetColl<XSubscription>('standard-subscribe');
     this.distributionColl = this.genTargetColl<XDistribution>('work-distribution');
     this.receptionColl = this.genTargetColl<XReception>('work-reception');
@@ -237,14 +238,13 @@ export class DataResource {
       case '办事':
         res =
           (
-            await this.workDefineColl.loadResult({
-              options: {
-                match: {
-                  masterId: id,
-                },
-              },
+            await kernel.queryWorkDefine({
+              id,
+              belongId: '0',
+              shareId: '0',
+              page: PageAll,
             })
-          ).data ?? [];
+          ).data?.result ?? [];
         break;
     }
     return res[0] as T;

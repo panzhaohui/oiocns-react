@@ -263,6 +263,7 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
         primaryForms: [],
         detailForms: [],
         formRules: [],
+        forms: [],
         executors: [],
         encodes: [],
         print: [],
@@ -539,6 +540,7 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
     node.formRules = [];
     node.executors = [];
     node.buttons = [];
+    node.forms = [];
     if (node.resource) {
       const resource = JSON.parse(node.resource);
       if (Array.isArray(resource)) {
@@ -548,19 +550,31 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
       } else {
         node.primaryForms = resource.primaryForms;
         node.detailForms = resource.detailForms;
+        node.forms = resource.forms ?? [];
         node.print = resource.print;
         node.formRules = resource.formRules;
         node.executors = resource.executors;
         node.buttons = resource.buttons;
+        if (resource.forms) {
+          node.detailForms = await this.directory.resource.formColl.find(
+            resource.forms
+              ?.filter((a: any) => a.typeName == '子表')
+              .map((s: any) => s.id),
+          );
+          node.primaryForms = await this.directory.resource.formColl.find(
+            resource.forms
+              ?.filter((a: any) => a.typeName == '主表')
+              .map((s: any) => s.id),
+          );
+        } else {
+          node.forms = [...resource.primaryForms, ...resource.detailForms];
+        }
       }
     }
-
-    const formMap = [...node.detailForms, ...node.primaryForms].reduce<
-      Dictionary<FormInfo>
-    >((a, v) => {
+    const formMap = node.forms.reduce<Dictionary<FormInfo>>((a, v) => {
       a[v.id] = v;
       return a;
-    }, {});
+    }, {}); 
     node.detailForms = _.orderBy(node.detailForms, (a) => formMap[a.id].order);
     node.primaryForms = _.orderBy(node.primaryForms, (a) => formMap[a.id].order);
     node.primaryPrints = await this.directory.resource.printColl.find(
@@ -603,7 +617,7 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
   }
   receive(operate: string, data: schema.XWorkDefine): boolean {
     if (operate === 'replace' && data && data.id === this.id) {
-      this.setMetadata(data);
+      this.setMetadata(fullDefineRule(data, this.application.target));
       this.loadContent(true).then(() => {
         this.changCallback();
       });

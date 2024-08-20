@@ -401,8 +401,8 @@ const loadResource = (resource: any, parentCode: string = ''): any => {
       destType: resource.destType,
       destName: resource.destName,
       type: resource.type as AddNodeType,
-      primaryForms: nodeResource.primaryForms ?? [],
-      detailForms: nodeResource.detailForms ?? [],
+      primaryForms: nodeResource.primaryForms ?? resource.primaryForms ?? [],
+      detailForms: nodeResource.detailForms ?? resource.detailForms ?? [],
       executors: nodeResource.executors ?? [],
       formRules: nodeResource.formRules ?? [],
       printData: nodeResource.printData ?? {

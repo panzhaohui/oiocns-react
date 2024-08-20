@@ -560,11 +560,11 @@ export default class KernelApi {
   }
   /**
    * 查询办事定义
-   * @param {model.IdShareModel} params 请求参数
+   * @param {model.IdBelongPageModel} params 请求参数
    * @returns {model.ResultType<model.PageResult<schema.XWorkDefine>>} 请求结果
    */
   public async queryWorkDefine(
-    params: model.IdShareModel,
+    params: model.IdBelongPageModel,
   ): Promise<model.ResultType<model.PageResult<schema.XWorkDefine>>> {
     return await this.request({
       module: 'work',

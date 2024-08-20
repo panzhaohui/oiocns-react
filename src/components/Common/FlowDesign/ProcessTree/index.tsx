@@ -130,7 +130,7 @@ const ProcessTree: React.FC<IProps> = ({
       authoritys: [],
       containCompany: true,
       backPolicy: {
-        destId: '0',
+        destCode: '0',
         skipBetween: false,
       },
     };

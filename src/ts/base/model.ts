@@ -285,8 +285,10 @@ export type IdPageModel = {
 export type IdBelongPageModel = {
   // 唯一ID
   id: string;
-  // 唯一ID
+  // 归属组织ID
   belongId: string;
+  // 共享组织ID
+  shareId: string;
   // 分页
   page: PageModel | undefined;
 };
@@ -995,12 +997,14 @@ export type WorkNodeModel = {
   splitRules: Rule[];
   // 执行器
   executors: Executor[];
+  // 关联表单信息
+  forms: FormInfo[];
   // 打印模板
   primaryPrints: XPrint[];
   // 主表
-  primaryForms: FormInfo[];
+  primaryForms: XForm[];
   // 子表
-  detailForms: FormInfo[];
+  detailForms: XForm[];
   // 编码
   encodes: Encode[];
   //退回策略
@@ -1025,6 +1029,10 @@ export type BackPolicy = {
 };
 
 export type FormInfo = {
+  // 表单Id
+  id: string;
+  // 类型
+  typeName: string;
   // 允许新增
   allowAdd: boolean;
   // 允许编辑
@@ -1043,7 +1051,7 @@ export type FormInfo = {
   operationButton?: operationButtonInfo[];
   // 排序
   order?: number;
-} & schema.XForm;
+}; 
 
 export type RuleType =
   | 'show'
