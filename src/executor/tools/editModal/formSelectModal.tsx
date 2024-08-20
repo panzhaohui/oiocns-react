@@ -66,11 +66,7 @@ const FormSelectModal = ({
             selectAllMode: 'page',
             showCheckBoxesMode: 'always',
           }}
-          scrolling={{
-            mode: 'infinite',
-            showScrollbar: 'onHover',
-          }}
-          pager={{ visible: false }}
+          pager={{ visible: true }}
           onSelectionChanged={(e) => {
             editData.rows = e.selectedRowsData;
           }}
@@ -170,11 +166,7 @@ const FormSelectModal = ({
             selectAllMode: 'page',
             showCheckBoxesMode: 'always',
           }}
-          scrolling={{
-            mode: 'infinite',
-            showScrollbar: 'onHover',
-          }}
-          pager={{ visible: false }}
+          pager={{ visible: true }}
           onSelectionChanged={(e) => {
             editData.rows = e.selectedRowsData;
           }}
