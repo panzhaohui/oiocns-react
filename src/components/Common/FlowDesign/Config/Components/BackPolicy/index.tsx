@@ -13,7 +13,9 @@ interface IProps {
 
 const BackPolicy: React.FC<IProps> = (props) => {
   const [radioValue, setRadioValue] = useState<number>(
-    props.currentNode.backPolicy?.destCode != '' ? 2 : 1,
+    props.currentNode.backPolicy?.destCode && props.currentNode.backPolicy?.destCode != ''
+      ? 2
+      : 1,
   );
   const [backDestId, setBackDestId] = useState<string>(
     props.currentNode.backPolicy.destCode,

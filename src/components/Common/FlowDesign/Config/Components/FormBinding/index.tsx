@@ -20,15 +20,11 @@ interface IProps {
   current: WorkNodeDisplayModel;
 }
 
-const BackPolicy: React.FC<IProps> = (props) => {
+const FormBinding: React.FC<IProps> = (props) => {
   const [open, setOpen] = useState<boolean>(false);
   const [forms, setForms] = useState<FormInfo[]>([]);
   useEffect(() => {
-    if (props.formType == '主表') {
-      setForms(props.current.primaryForms);
-    } else {
-      setForms(props.current.detailForms);
-    }
+    setForms(props.current.forms.filter((a) => a.typeName == props.formType));
   }, [props.current]);
   const [formLoaded, allForms] = useAsyncLoad(async () => {
     return await props.work.application.loadAllForms();
@@ -64,14 +60,17 @@ const BackPolicy: React.FC<IProps> = (props) => {
           <span>
             <ShareShowComp
               key={'表单'}
-              departData={forms}
+              departData={props.current.primaryForms}
               onClick={formViewer}
               deleteFuc={(id: string) => {
-                props.current.primaryForms = forms.filter((a) => a.id != id);
-                setForms(props.current.primaryForms);
+                props.current.primaryForms = props.current.primaryForms.filter(
+                  (a) => a.id != id,
+                );
+                props.current.forms = props.current.forms.filter((a) => a.id != id);
+                setForms(props.current.forms.filter((a) => a.typeName == props.formType));
               }}
               tags={(id) => {
-                const info = props.current.primaryForms.find((a) => a.id == id);
+                const info = props.current.forms.find((a) => a.id == id);
                 if (info) {
                   return (
                     <FormOption work={props.work} operateRule={info} typeName="主表" />
@@ -90,24 +89,27 @@ const BackPolicy: React.FC<IProps> = (props) => {
             rootKey={props.work.application.key}
             accepts={['表单', '报表']}
             fileContents={allForms}
-            excludeIds={forms.map((i) => i.id)}
+            excludeIds={props.current.primaryForms.map((i) => i.id)}
             leftShow={false}
             rightShow={false}
             onCancel={() => setOpen(false)}
             onOk={(files) => {
               if (files.length > 0) {
                 const forms = (files as unknown[] as IForm[]).map((i) => i.metadata);
-                props.current.primaryForms.push(
-                  ...forms.map((a) => {
+                props.current.primaryForms.push(...forms);
+                props.current.forms = [
+                  ...(props.current.forms ?? []),
+                  ...forms.map((item) => {
                     return {
-                      ...a,
+                      id: item.id,
+                      typeName: props.formType,
                       allowAdd: false,
                       allowEdit: false,
                       allowSelect: false,
                     };
                   }),
-                );
-                setForms(props.current.primaryForms);
+                ];
+                setForms(props.current.forms.filter((a) => a.typeName == props.formType));
               }
               setOpen(false);
             }}
@@ -117,4 +119,4 @@ const BackPolicy: React.FC<IProps> = (props) => {
     </>
   );
 };
-export default BackPolicy;
+export default FormBinding;

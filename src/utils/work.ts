@@ -316,6 +316,7 @@ const convertNode = (
       name: resource.name,
       num: resource.num ?? 1,
       destType: resource.destType ?? '身份',
+      forms: resource.forms ?? [],
       primaryForms: resource.primaryForms ?? [],
       primaryPrints: resource.primaryPrints ?? [],
       detailForms: resource.detailForms ?? [],
@@ -330,8 +331,6 @@ const convertNode = (
       children: convertNode(resource.children, validation),
       branches: resource.branches?.map((a) => convertBranch(a, validation)),
       resource: JSON.stringify({
-        primaryForms: resource.primaryForms ?? [],
-        detailForms: resource.detailForms ?? [],
         executors: resource.executors ?? [],
         formRules: resource.formRules ?? [],
         printData: resource.printData ?? {},
@@ -341,6 +340,7 @@ const convertNode = (
         backPolicy: resource.backPolicy,
         authoritys: resource.authoritys ?? [],
         containCompany: resource.containCompany,
+        forms: resource.forms ?? [],
       }),
     };
   }

@@ -548,8 +548,8 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
         node.formRules = [];
         node.executors = [];
       } else {
-        node.primaryForms = resource.primaryForms;
-        node.detailForms = resource.detailForms;
+        node.primaryForms = resource.primaryForms ?? [];
+        node.detailForms = resource.detailForms ?? [];
         node.forms = resource.forms ?? [];
         node.print = resource.print;
         node.formRules = resource.formRules;
@@ -567,14 +567,15 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
               .map((s: any) => s.id),
           );
         } else {
-          node.forms = [...resource.primaryForms, ...resource.detailForms];
+          resource.primaryForms && node.forms.push(...resource.primaryForms);
+          resource.detailForms && node.forms.push(...resource.detailForms);
         }
       }
     }
     const formMap = node.forms.reduce<Dictionary<FormInfo>>((a, v) => {
       a[v.id] = v;
       return a;
-    }, {}); 
+    }, {});
     node.detailForms = _.orderBy(node.detailForms, (a) => formMap[a.id].order);
     node.primaryForms = _.orderBy(node.primaryForms, (a) => formMap[a.id].order);
     node.primaryPrints = await this.directory.resource.printColl.find(
