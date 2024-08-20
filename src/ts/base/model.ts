@@ -1043,6 +1043,8 @@ export type FormInfo = {
   allowSelectFile?: boolean;
   // 选择单位空间
   selectBelong?: boolean;
+  // 允许新生成
+  allowGenerate?: boolean;
   // 仅显示变更数据
   allowShowChangeData?: boolean;
   // 显示变更数据
@@ -1051,7 +1053,7 @@ export type FormInfo = {
   operationButton?: operationButtonInfo[];
   // 排序
   order?: number;
-}; 
+};
 
 export type RuleType =
   | 'show'

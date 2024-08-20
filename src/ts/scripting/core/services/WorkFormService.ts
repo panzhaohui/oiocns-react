@@ -339,10 +339,12 @@ export default class WorkFormService extends mixins(
         for (const row of rows) {
           this.formData.detail[formId][row.id] = row;
         }
+        break;
       case 'remove':
         for (const row of rows) {
           delete this.formData.detail[formId][row.id];
         }
+        break;
       case 'all':
         this.updateDetailData(formId, rows);
         break;
