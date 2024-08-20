@@ -503,8 +503,7 @@ const DealGatewayFields = (apply: IWorkApply): model.FieldModel[] => {
       });
     }
   }
-  apply.gatewayData = [];
-  debugger;
+  apply.gatewayData = []; 
   for (const node of nodes) {
     if (node.destId != '') {
       var value = apply.instanceData.primary[node.destId];

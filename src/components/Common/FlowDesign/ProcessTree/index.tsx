@@ -129,8 +129,9 @@ const ProcessTree: React.FC<IProps> = ({
       formRules: [],
       authoritys: [],
       containCompany: true,
+      forms: [],
       backPolicy: {
-        destCode: '0',
+        destCode: '',
         skipBetween: false,
       },
     };

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Card, Col, Divider, Radio } from 'antd';
 import cls from './index.module.less';
 import { loadParentApprovalNode, WorkNodeDisplayModel } from '@/utils/work';
@@ -12,14 +12,17 @@ interface IProps {
 }
 
 const BackPolicy: React.FC<IProps> = (props) => {
-  const [radioValue, setRadioValue] = useState<number>(
-    props.currentNode.backPolicy?.destCode && props.currentNode.backPolicy?.destCode != ''
-      ? 2
-      : 1,
-  );
-  const [backDestId, setBackDestId] = useState<string>(
-    props.currentNode.backPolicy.destCode,
-  );
+  const [radioValue, setRadioValue] = useState<number>();
+  const [backDestCode, setBackDestCode] = useState<string>();
+  useEffect(() => {
+    setRadioValue(
+      props.currentNode.backPolicy?.destCode &&
+        props.currentNode.backPolicy?.destCode != ''
+        ? 2
+        : 1,
+    );
+    setBackDestCode(props.currentNode.backPolicy.destCode);
+  }, [props.currentNode]);
   return (
     <Card
       type="inner"
@@ -63,10 +66,10 @@ const BackPolicy: React.FC<IProps> = (props) => {
               labelMode="static"
               valueExpr={'value'}
               displayExpr={'text'}
-              defaultValue={backDestId}
+              defaultValue={backDestCode}
               onValueChanged={(e) => {
                 props.currentNode.backPolicy.destCode = e.value;
-                setBackDestId(e.value);
+                setBackDestCode(e.value);
               }}
               dataSource={loadParentApprovalNode(props.currentNode.code, props.rootNode)
                 .filter((a) => a.code !== props.currentNode.code)
