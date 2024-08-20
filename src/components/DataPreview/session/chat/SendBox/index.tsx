@@ -11,6 +11,9 @@ import { CreateTaskModal } from '../Task/CreateTaskModal';
 import 'lodash';
 import HistoryMessage from '../HistoryMessage';
 import { MemberList } from '@/components/Common/SelectMember/memberSelector';
+import EditorText from './editorText';
+import orgCtrl from '@/ts/controller';
+
 const TextArea = Input.TextArea;
 /**
  * @description: 输入区域
@@ -129,7 +132,37 @@ const GroupInputBox = (props: IProps) => {
               trigger={['click', 'contextMenu']}
               onOpenChange={setAtShow}></Popover>
           )}
-          <TextArea
+          <div style={{ display: 'block', height: 'auto', maxWidth: '200px' }}>
+            <EditorText
+              onSelected={async (file) => {
+                let msgType = MessageType.File;
+                if (file.groupTags.includes('图片')) {
+                  msgType = MessageType.Image;
+                } else if (file.groupTags.includes('视频')) {
+                  msgType = MessageType.Video;
+                }
+                console.log('file', file);
+                // let files = await orgCtrl.user.directory.createFile(file.name, file)
+                // console.log('msgType',msgType,files);
+                // await props.chat.sendMessage(msgType, JSON.stringify(files.shareInfo()), []);
+              }}
+              onChange={(e) => {
+                const value = e;
+                console.log('value', value);
+                // if (!value.endsWith('\n')) {
+                //   if (value.endsWith('@')) {
+                //     setMessage(value);
+                //     setAtShow(true);
+                //   } else {
+                //     setMessage(value);
+                //   }
+                // } else {
+                //   setMessage(value);
+                // }
+              }}
+            />
+          </div>
+          {/* <TextArea
             value={message}
             autoSize={{ minRows: 1, maxRows: 5 }}
             allowClear={true}
@@ -156,7 +189,7 @@ const GroupInputBox = (props: IProps) => {
                 sendMessage();
               }
             }}
-          />
+          /> */}
         </div>
         <OrgIcons type="/toolbar/setFull" size={22} notAvatar />
         <Divider type="vertical" style={{ margin: '0' }} />
