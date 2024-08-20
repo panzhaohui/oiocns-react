@@ -283,6 +283,9 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
       if (attrsObj.valueType === '描述型' && attrsObj.id === '222') {
         return <span>{attrsObj.status < 200 ? '通过' : '拒绝'}</span>;
       }
+      if (attrsObj.valueType === '时间型' && attrsObj.id === '888') {
+        return <span>{attrsObj.name}</span>;
+      }
       return <span>{fieldValue}</span>;
     }
     if (type == '日期型') {

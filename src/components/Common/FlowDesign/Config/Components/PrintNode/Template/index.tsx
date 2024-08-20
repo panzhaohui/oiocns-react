@@ -8,6 +8,7 @@ import { Field } from 'devextreme/ui/filter_builder';
 import { Form } from '@/ts/core/thing/standard/form';
 import { isSnowflakeId } from '@/ts/base/common';
 import orgCtrl from '@/ts/controller';
+import { formatZhDate } from '@/utils/tools';
 
 interface IProps {
   work: IWork | IWorkTask;
@@ -121,7 +122,19 @@ const Templates: FC<IProps> = ({
         }),
       );
     }
-
+    if (type == 'work') {
+      fields.push({
+        id: '888',
+        name: formatZhDate(work.updateTime, 'YYYY年MM月DD日 HH:mm:ss'),
+        valueType: '时间型',
+        xfield: {
+          name: '888-888',
+          caption: '办事流程时间',
+          dataField: '888-888',
+          dataType: 'datetime',
+        },
+      });
+    }
     if (
       type == 'work' &&
       (work as IWorkTask).instance &&
