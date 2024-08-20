@@ -74,6 +74,7 @@ export default abstract class FormServiceBase extends ScriptEnv implements IForm
   }
 
   private complete(node: model.WorkNodeModel) {
+    node.forms = node.forms ?? [];
     node.formRules = node.formRules ?? [];
     node.executors = node.executors ?? [];
     node.buttons = node.buttons ?? [];

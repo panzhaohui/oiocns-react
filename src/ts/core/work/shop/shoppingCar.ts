@@ -1,4 +1,4 @@
-import { List, schema } from '@/ts/base';
+import { schema } from '@/ts/base';
 import { Emitter } from '@/ts/base/common';
 import { ITarget } from '../..';
 import { XCollection } from '../../public/collection';
@@ -22,8 +22,6 @@ export interface IShoppingCar extends Emitter {
   batchRemove(items: schema.XProduct[]): Promise<boolean>;
   /** 加载购物车 */
   loadProducts(reload?: boolean): Promise<schema.XProduct[]>;
-  /** 发起订单 */
-  ordering(items: schema.XProduct[]): Promise<boolean>;
 }
 
 export class ShoppingCar extends Emitter implements IShoppingCar {
@@ -66,23 +64,6 @@ export class ShoppingCar extends Emitter implements IShoppingCar {
       await this.coll.notity({ operate: 'removeMany', data: items });
     }
     return result;
-  }
-  async ordering(items: schema.XProduct[]): Promise<boolean> {
-    const groups = new List(items).GroupBy((item) => item.belongId);
-    for (const belongId of Object.keys(groups)) {
-      const products = groups[belongId] ?? [];
-      const result = await this.space.orderManager?.create({
-        platform: this.target.id,
-        seller: belongId,
-        buyer: this.space.id,
-        totalPrice: products.reduce((f, s) => f + (s.price ?? 0), 0),
-        products,
-      } as schema.XOrder);
-      if (result) {
-        await this.batchRemove(products);
-      }
-    }
-    return true;
   }
   async loadProducts(reload?: boolean): Promise<schema.XProduct[]> {
     if (!this.loaded || reload) {

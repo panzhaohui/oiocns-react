@@ -75,69 +75,20 @@ export async function setDefaultField(
         break;
       case '文本框':
         switch (conditions) {
-          case 'allnew':
-            if (field.options?.asyncGeneateConditions?.length) {
-              let ret = '';
-              for (const rule of field.options.asyncGeneateConditions.sort(
-                (pre: { order: any }, next: { order: any }) =>
-                  Number(pre.order) - Number(next.order),
-              )) {
-                switch (rule.encodeType.label) {
-                  case '常量':
-                    ret += rule.encodeValue;
-                    break;
-                  case '时间':
-                    ret += getAsyncTime(rule.dimensionalAccuracy.label);
-                    break;
-                  case '流水':
-                    var se = await new Sequence(
-                      rule.sequence,
-                      belong.directory,
-                    ).genValue();
-                    if (se == '') {
-                      console.error('生成序号失败!');
-                    }
-                    ret += se;
-                    break;
-                  default:
-                    break;
-                }
-              }
-              thing[field.id] = ret;
-              onChange(field.id, ret);
+          case 'allnew': {
+            let result = await genCode(field, belong);
+            if (result) {
+              thing[field.id] = result;
+              onChange(field.id, result);
             }
             break;
+          }
           case 'partnew':
             if (!thing[field.id]) {
-              if (field.options?.asyncGeneateConditions?.length) {
-                let ret = '';
-                for (const rule of field.options.asyncGeneateConditions.sort(
-                  (pre: { order: any }, next: { order: any }) =>
-                    Number(pre.order) - Number(next.order),
-                )) {
-                  switch (rule.encodeType.label) {
-                    case '常量':
-                      ret += rule.encodeValue;
-                      break;
-                    case '时间':
-                      ret += getAsyncTime(rule.dimensionalAccuracy.label);
-                      break;
-                    case '流水':
-                      var se = await new Sequence(
-                        rule.sequence,
-                        belong.directory,
-                      ).genValue();
-                      if (se == '') {
-                        console.error('生成序号失败!');
-                      }
-                      ret += se;
-                      break;
-                    default:
-                      break;
-                  }
-                }
-                thing[field.id] = ret;
-                onChange(field.id, ret);
+              let result = await genCode(field, belong);
+              if (result) {
+                thing[field.id] = result;
+                onChange(field.id, result);
               }
             }
             break;
@@ -148,6 +99,35 @@ export async function setDefaultField(
     }
   }
   return changes;
+}
+
+export async function genCode(field: model.FieldModel, belong: IBelong) {
+  if (field.options?.asyncGeneateConditions?.length) {
+    let ret = '';
+    for (const rule of field.options.asyncGeneateConditions.sort(
+      (pre: { order: any }, next: { order: any }) =>
+        Number(pre.order) - Number(next.order),
+    )) {
+      switch (rule.encodeType.label) {
+        case '常量':
+          ret += rule.encodeValue;
+          break;
+        case '时间':
+          ret += getAsyncTime(rule.dimensionalAccuracy.label);
+          break;
+        case '流水':
+          var se = await new Sequence(rule.sequence, belong.directory).genValue();
+          if (se == '') {
+            console.error('生成序号失败!');
+          }
+          ret += se;
+          break;
+        default:
+          break;
+      }
+    }
+    return ret;
+  }
 }
 
 export default class FormService {
