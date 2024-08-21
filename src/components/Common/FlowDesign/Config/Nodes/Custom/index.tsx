@@ -216,7 +216,12 @@ const CustomNode: React.FC<IProps> = (props) => {
           }>
           {destType && rednerSelectedFC(destType as '身份')}
         </Card>
-        <FormBinding {...props} title="主表配置" formType="主表" />
+        <FormBinding
+          {...props}
+          title="主表配置"
+          formType="主表"
+          xforms={props.current.primaryForms}
+        />
         <BackPolicy
           currentNode={props.current}
           work={props.work}

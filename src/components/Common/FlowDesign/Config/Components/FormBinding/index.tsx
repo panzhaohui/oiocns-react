@@ -18,6 +18,7 @@ interface IProps {
   belong: IBelong;
   formType: '主表' | '子表';
   current: WorkNodeDisplayModel;
+  xforms: schema.XForm[];
 }
 
 const FormBinding: React.FC<IProps> = (props) => {
@@ -60,12 +61,10 @@ const FormBinding: React.FC<IProps> = (props) => {
           <span>
             <ShareShowComp
               key={'表单'}
-              departData={props.current.primaryForms}
+              departData={props.xforms}
               onClick={formViewer}
               deleteFuc={(id: string) => {
-                props.current.primaryForms = props.current.primaryForms.filter(
-                  (a) => a.id != id,
-                );
+                props.xforms = props.xforms.filter((a) => a.id != id);
                 props.current.forms = props.current.forms.filter((a) => a.id != id);
                 setForms(props.current.forms.filter((a) => a.typeName == props.formType));
               }}
@@ -89,14 +88,14 @@ const FormBinding: React.FC<IProps> = (props) => {
             rootKey={props.work.application.key}
             accepts={['表单', '报表']}
             fileContents={allForms}
-            excludeIds={props.current.primaryForms.map((i) => i.id)}
+            excludeIds={props.xforms.map((i) => i.id)}
             leftShow={false}
             rightShow={false}
             onCancel={() => setOpen(false)}
             onOk={(files) => {
               if (files.length > 0) {
                 const forms = (files as unknown[] as IForm[]).map((i) => i.metadata);
-                props.current.primaryForms.push(...forms);
+                props.xforms.push(...forms);
                 props.current.forms = [
                   ...(props.current.forms ?? []),
                   ...forms.map((item) => {

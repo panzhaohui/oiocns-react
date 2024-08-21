@@ -558,13 +558,13 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
         if (resource.forms) {
           node.detailForms = await this.directory.resource.formColl.find(
             resource.forms
-              ?.filter((a: any) => a.typeName == '子表')
-              .map((s: any) => s.id),
+              .filter((a) => 'typeName' in a && a.typeName == '子表')
+              .map((s) => s.id),
           );
           node.primaryForms = await this.directory.resource.formColl.find(
             resource.forms
-              ?.filter((a: any) => a.typeName == '主表')
-              .map((s: any) => s.id),
+              .filter((a) => 'typeName' in a && a.typeName == '主表')
+              .map((s) => s.id),
           );
         } else {
           resource.primaryForms && node.forms.push(...resource.primaryForms);

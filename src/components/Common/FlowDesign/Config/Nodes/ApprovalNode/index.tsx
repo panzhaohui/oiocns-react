@@ -475,7 +475,12 @@ const ApprovalNode: React.FC<IProps> = (props) => {
           }>
           {loadDestType()}
         </Card>
-        <FormBinding {...props} title="主表配置" formType="主表" />
+        <FormBinding
+          {...props}
+          title="主表配置"
+          formType="主表"
+          xforms={props.current.primaryForms}
+        />
         <BackPolicy
           currentNode={props.current}
           work={props.work}

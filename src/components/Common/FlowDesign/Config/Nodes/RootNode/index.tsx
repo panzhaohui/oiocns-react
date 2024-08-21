@@ -99,8 +99,18 @@ const RootNode: React.FC<IProps> = (props) => {
   return (
     <div className={cls[`app-roval-node`]}>
       <div className={cls[`roval-node`]}>
-        <FormBinding {...props} title="主表配置" formType="主表" />
-        <FormBinding {...props} title="子表配置" formType="子表" />
+        <FormBinding
+          {...props}
+          title="主表配置"
+          formType="主表"
+          xforms={props.current.primaryForms}
+        />
+        <FormBinding
+          {...props}
+          title="子表配置"
+          formType="子表"
+          xforms={props.current.detailForms}
+        />
         <Card
           type="inner"
           title={

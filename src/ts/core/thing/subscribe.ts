@@ -126,6 +126,8 @@ export abstract class Syncing<T extends XSyncing> implements ISyncing<T> {
       const matched = await kernel.queryWorkDefine({
         id: define.applicationId,
         shareId: define.shareId,
+        belongId: define.belongId,
+        page: PageAll,
       });
       this.worksCache[define.applicationId] = matched?.data.result ?? [];
     }
@@ -171,6 +173,11 @@ export abstract class Syncing<T extends XSyncing> implements ISyncing<T> {
             hasGateway: define.hasGateway,
             allowInitiate: define.allowInitiate,
             belongId: define.belongId,
+            rule: JSON.stringify({
+              applyType: define.applyType,
+              hasGateway: define.hasGateway,
+              allowInitiate: define.allowInitiate,
+            }),
           });
         }
         break;
