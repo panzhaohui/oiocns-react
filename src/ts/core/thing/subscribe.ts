@@ -91,6 +91,8 @@ export abstract class Syncing<T extends XSyncing> implements ISyncing<T> {
         for (const item of res.data) {
           switch (item.data.typeName) {
             case '办事':
+            case '普通办事':
+            case '集群办事':
               await this.handlingWork(item);
               break;
             default: {
@@ -125,14 +127,18 @@ export abstract class Syncing<T extends XSyncing> implements ISyncing<T> {
     if (!this.worksCache[define.applicationId]) {
       const matched = await kernel.queryWorkDefine({
         id: define.applicationId,
-        belongId: this.target.targetMetadata.belongId,
+        shareId: define.shareId,
+        belongId: define.belongId,
         page: PageAll,
       });
       this.worksCache[define.applicationId] = matched?.data.result ?? [];
     }
     switch (revision.operate) {
       case 'insert': {
-        const result = await kernel.queryWorkNodes({ id: define.id });
+        const result = await kernel.queryWorkNodes({
+          id: define.id,
+          shareId: define.shareId,
+        });
         if (result) {
           let node = result.data;
           let entNode = getEndNode(node);
@@ -165,6 +171,15 @@ export abstract class Syncing<T extends XSyncing> implements ISyncing<T> {
             applyAuth: '0',
             sourceId: define.id,
             resource: node,
+            applyType: define.applyType,
+            hasGateway: define.hasGateway,
+            allowInitiate: define.allowInitiate,
+            belongId: define.belongId,
+            rule: JSON.stringify({
+              applyType: define.applyType,
+              hasGateway: define.hasGateway,
+              allowInitiate: define.allowInitiate,
+            }),
           });
         }
         break;
@@ -176,7 +191,7 @@ export abstract class Syncing<T extends XSyncing> implements ISyncing<T> {
         const works = this.worksCache[define.applicationId] ?? [];
         const work = works.find((item) => item.sourceId == define.id);
         if (work) {
-          await kernel.deleteWorkDefine({ id: work.id });
+          await kernel.deleteWorkDefine({ id: work.id, shareId: work.shareId });
         }
         break;
       }

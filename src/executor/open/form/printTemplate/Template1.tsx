@@ -4,6 +4,7 @@ import css from './designer.module.less';
 import orgCtrl from '@/ts/controller';
 import { schema } from '@/ts/base';
 import QrCode from 'qrcode.react';
+import { formatZhDate } from '@/utils/tools';
 
 interface IProps {
   printData: any;
@@ -14,7 +15,7 @@ interface IProps {
 }
 
 const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, print }) => {
-  const [sameRenderType] = useState<string[]>(['货币型', '日期型', '描述型', '时间型']);
+  const [sameRenderType] = useState<string[]>(['货币型', '描述型', '时间型']);
   const [items, setItems] = useState<any[]>([]);
   const [attributes, setAttributes] = useState<{ [key: string]: any }>({});
   useEffect(() => {
@@ -55,7 +56,7 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
       });
   }, []);
   const formatNumber = (num: Number) => {
-    return Number(num.toFixed(2));
+    return Number(Number(num).toFixed(2));
   };
   const Tab: FC<any> = ({ value, index }) => {
     const attrsObj = attributes[value];
@@ -77,7 +78,7 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
     if (type === '数值型') {
       return (
         <span>
-          {current[index][attrsObj['id']]
+          {current[index][attrsObj['id']] !== undefined
             ? formatNumber(current[index][attrsObj['id']])
             : ''}
         </span>
@@ -86,7 +87,15 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
     if (~sameRenderType.indexOf(type)) {
       return <span>{current[index][attrsObj['id']]}</span>;
     }
-    if (type === '引用型') {
+    if (type == '日期型') {
+      return (
+        <span>
+          {current[index][attrsObj['id']]
+            ? formatZhDate(current[index][attrsObj['id']], 'YYYY年MM月DD日')
+            : ''}
+        </span>
+      );
+    } else if (type === '引用型') {
       const parentObj = JSON.parse(current[index][attrsObj['id']]);
       const newParentObj = parentObj.map((item: any) => {
         return item.name;
@@ -172,9 +181,10 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
                   })}
                 {item.title && item.title.flag && (
                   <div className={'head'}>
-                    <div className={'Table-title'} style={item.title.style}>
-                      {item.title.name}
-                    </div>
+                    <div
+                      className={'Table-title'}
+                      style={item.title.style}
+                      dangerouslySetInnerHTML={{ __html: item.title.name }}></div>
                   </div>
                 )}
                 {item.subtitle && item.subtitle.flag && (

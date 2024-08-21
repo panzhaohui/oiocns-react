@@ -28,8 +28,12 @@ interface NodesContext {
   belongIds: string[];
 }
 
-const loadColumns = (index: NodeDict): Column<schema.XPeriod>[] => {
-  return [
+const loadColumns = (
+  index: NodeDict,
+  target?: ITarget,
+  onRemove?: (item: schema.XPeriod) => void,
+): Column<schema.XPeriod>[] => {
+  const columns: Column<schema.XPeriod>[] = [
     {
       title: '期间',
       dataIndex: 'period',
@@ -77,6 +81,27 @@ const loadColumns = (index: NodeDict): Column<schema.XPeriod>[] => {
       },
     },
   ];
+  if (target?.hasRelationAuth()) {
+    columns.push({
+      title: '操作',
+      dataIndex: 'action',
+      render: (item) => {
+        const periods = target?.resource.genColl<schema.XPeriod>('-financial-period');
+        return (
+          <Space>
+            <a
+              onClick={() => {
+                periods?.remove(item);
+                onRemove?.(item);
+              }}>
+              删除
+            </a>
+          </Space>
+        );
+      },
+    });
+  }
+  return columns;
 };
 
 const loadCount = async (resource: DataResource, period: string, belongIds: string[]) => {
@@ -103,13 +128,13 @@ const loadCount = async (resource: DataResource, period: string, belongIds: stri
 };
 
 const loadGeneratedData = async (
-  resource: DataResource,
+  target: ITarget,
   period: string,
   page: number,
   size: number,
   belongIds: string[],
 ) => {
-  const periods = resource.genColl<schema.XPeriod>('-financial-period');
+  const periods = target.resource.genColl<schema.XPeriod>('-financial-period');
   return await periods.loadResult({
     requireTotalCount: true,
     options: {
@@ -124,25 +149,35 @@ const loadGeneratedData = async (
 };
 
 const loadNotGenerated = async (target: ITarget, period: string, belongIds: string[]) => {
-  const result = await kernel.collectionAggregate(
-    target.id,
-    target.space.id,
-    target.relations,
-    '-financial-period',
-    [
-      {
-        match: {
-          period,
-          belongId: {
-            _in_: belongIds,
+  let data: any[] = [];
+  let success = true;
+  while (success) {
+    const result = await kernel.collectionAggregate(
+      target.id,
+      target.space.id,
+      target.relations,
+      '-financial-period',
+      [
+        {
+          match: {
+            period,
+            belongId: {
+              _in_: belongIds,
+            },
           },
         },
-      },
-      { group: { key: ['belongId'] } },
-      { limit: 3000 },
-    ],
-  );
-  const exists = (result?.data ?? []).map((item: any) => item.belongId);
+        { group: { key: ['belongId'] } },
+        { skip: data.length },
+        { limit: belongIds.length },
+      ],
+    );
+    if ((result?.data ?? []).length > 0) {
+      data.push(...result.data);
+    } else {
+      success = false;
+    }
+  }
+  const exists = data.map((item: any) => item.belongId);
   const notExists = [...belongIds].filter((belongId) => !exists.includes(belongId));
   return notExists.map((belongId) => {
     return {
@@ -289,7 +324,7 @@ const ClosingPreview: React.FC<IProps> = (props) => {
                     let target = props.distribution.target;
                     while (pass) {
                       const result = await loadGeneratedData(
-                        target.directory.resource,
+                        target,
                         period,
                         page,
                         size,
@@ -344,24 +379,24 @@ interface GenerateProps extends IProps {
 }
 
 const Generated: React.FC<GenerateProps> = (props) => {
+  const target = props.distribution.task.directory.target;
   const [loading, setLoading] = useState(false);
   const [data, setData] = useState<schema.XPeriod[]>([]);
   const [total, setTotal] = useState<number>(0);
   const [page, setPage] = useState<number>(1);
   const [size, setSize] = useState<number>(12);
-  useEffect(() => {
+  const loadData = () => {
     setLoading(true);
-    loadGeneratedData(
-      props.distribution.task.directory.resource,
-      props.period,
-      page,
-      size,
-      props.belongIds,
-    ).then((result) => {
-      setData(result.data);
-      setTotal(result.totalCount);
-      setLoading(false);
-    });
+    loadGeneratedData(target, props.period, page, size, props.belongIds).then(
+      (result) => {
+        setData(result.data);
+        setTotal(result.totalCount);
+        setLoading(false);
+      },
+    );
+  };
+  useEffect(() => {
+    loadData();
   }, [page, size, props.period, props.belongIds]);
   return (
     <ProTable<schema.XPeriod>
@@ -381,7 +416,7 @@ const Generated: React.FC<GenerateProps> = (props) => {
           setSize(size);
         },
       }}
-      columns={loadColumns({}).map((column) => {
+      columns={loadColumns({}, target, () => loadData()).map((column) => {
         return {
           ...column,
           render: (_, item) => {
@@ -394,19 +429,19 @@ const Generated: React.FC<GenerateProps> = (props) => {
 };
 
 const NotGenerated: React.FC<GenerateProps> = (props) => {
+  const target = props.distribution.task.directory.target;
   const [loading, setLoading] = useState(false);
   const [page, setPage] = useState<number>(1);
   const [size, setSize] = useState<number>(12);
   const [periods, setPeriods] = useState<schema.XPeriod[]>([]);
-  const loadData = async (period: string, belongIds: string[]) => {
+  const loadData = async () => {
     setLoading(true);
-    const target = props.distribution.task.directory.target;
-    setPeriods(await loadNotGenerated(target, period, belongIds));
+    setPeriods(await loadNotGenerated(target, props.period, props.belongIds));
     setLoading(false);
   };
   useEffect(() => {
-    loadData(props.period, props.belongIds);
-  }, [props.belongIds]);
+    loadData();
+  }, [props.period, props.belongIds]);
   return (
     <ProTable<schema.XPeriod>
       rowKey="id"
@@ -425,7 +460,7 @@ const NotGenerated: React.FC<GenerateProps> = (props) => {
           setSize(size);
         },
       }}
-      columns={loadColumns({}).map((column) => {
+      columns={loadColumns({}, target, () => loadData()).map((column) => {
         return {
           ...column,
           render: (_, item) => {

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import cls from './index.module.less';
 import { WorkNodeDisplayModel } from '@/utils/work';
 import { IBelong, IWork } from '@/ts/core';
@@ -10,6 +10,8 @@ import useAsyncLoad from '@/hooks/useAsyncLoad';
 import message from '@/utils/message';
 import useObjectUpdate from '@/hooks/useObjectUpdate';
 import { Card, Divider } from 'antd';
+import { SelectBox } from 'devextreme-react';
+
 interface IProps {
   current: WorkNodeDisplayModel;
   define: IWork;
@@ -24,9 +26,32 @@ interface IProps {
 
 const GatewayNode: React.FC<IProps> = (props) => {
   const [tkey, tforceUpdate] = useObjectUpdate(props.current);
+  const [destId, setDestId] = useState<string>(props.current.destId);
   const [loaded, nodeInfo] = useAsyncLoad(async () => {
     await props.define.loadGatewayInfo();
     return props.define.gatewayInfo.filter((a) => a.nodeId == props.current.id);
+  });
+  const [loadField, fields] = useAsyncLoad(async () => {
+    const fields: { text: string; value: string }[] = [];
+    for (const xform of props.define.primaryForms) {
+      const xfields = await xform.loadFields();
+      fields.push(
+        ...xfields
+          .filter(
+            (a) =>
+              a.valueType == '用户型' &&
+              a.widget == '成员选择框' &&
+              a.options?.teamId == props.define.directory.target.id,
+          )
+          .map((a) => {
+            return {
+              text: `[${xform.name}] ${a.name}`,
+              value: a.id,
+            };
+          }),
+      );
+    }
+    return fields;
   });
   /** 分流网关信息列 */
   const GatewayColumns: ProColumns<schema.XWorkGateway>[] = [
@@ -69,6 +94,36 @@ const GatewayNode: React.FC<IProps> = (props) => {
   return (
     <div className={cls[`app-roval-node`]}>
       <div className={cls[`roval-node`]}>
+        {loadField && (
+          <Card
+            className={cls[`card-info`]}
+            type="inner"
+            style={{ border: 'none' }}
+            headStyle={{
+              backgroundColor: '#FCFCFC',
+              padding: '0px 12px',
+              borderBottom: 'none',
+            }}
+            title={
+              <div>
+                <Divider type="vertical" className={cls['divider']} />
+                <span>网关设置</span>
+              </div>
+            }>
+            <SelectBox
+              label="默认值"
+              labelMode="static"
+              valueExpr={'value'}
+              displayExpr={'text'}
+              defaultValue={destId}
+              onValueChanged={(e) => {
+                props.current.destId = e.value;
+                setDestId(e.value);
+              }}
+              dataSource={fields}
+            />
+          </Card>
+        )}
         {loaded && (
           <Card
             className={cls[`card-info`]}

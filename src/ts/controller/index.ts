@@ -104,10 +104,13 @@ class IndexController extends Controller {
           (item) =>
             !item.groupTags.includes('已删除') && item.name.includes('预算一体化'),
         );
-        const defaultPrintContent = defaultPrint[0].children.filter((item) =>
-          item.name.includes('打印模板'),
-        );
-        ids.push(defaultPrint[0].id, defaultPrintContent[0].id);
+        if (defaultPrint.length > 0) {
+          const defaultPrintContent = defaultPrint[0].children?.filter((item) =>
+            item.name.includes('打印模板'),
+          );
+          defaultPrintContent.length > 0 &&
+            ids.push(defaultPrint[0].id, defaultPrintContent[0].id);
+        }
       }
     }
     return ids && ids;

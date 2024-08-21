@@ -1,6 +1,6 @@
 import { ProFormColumnsType, ProFormInstance } from '@ant-design/pro-components';
 import React, { useState, useRef } from 'react';
-import { IApplication, IAuthority, IWork } from '@/ts/core';
+import { IApplication, IAuthority, IWork, TargetType } from '@/ts/core';
 import { model } from '@/ts/base';
 import SchemaForm from '@/components/SchemaForm';
 import { WorkDefineModel } from '@/ts/base/model';
@@ -61,6 +61,10 @@ const WorkForm = ({ finished, formType, current }: Iprops) => {
       ]);
     }
   });
+  const workTypes = ['普通办事'];
+  if (TargetType.Group == current.directory.target.typeName) {
+    workTypes.push('集群办事');
+  }
   if (!loaded) return <></>;
   switch (formType) {
     case 'newWork':
@@ -112,6 +116,44 @@ const WorkForm = ({ finished, formType, current }: Iprops) => {
       },
     },
     {
+      title: '事项类型',
+      dataIndex: 'typeName',
+      valueType: 'select',
+      initialValue: '普通办事',
+      readonly: readonly,
+      fieldProps: {
+        options: workTypes.map((i) => {
+          return {
+            value: i,
+            label: i,
+          };
+        }),
+      },
+      formItemProps: {
+        rules: [{ required: true, message: '事项类型为必填项' }],
+      },
+    },
+    {
+      title: '发起方式',
+      dataIndex: 'applyType',
+      valueType: 'select',
+      initialValue: '默认',
+      readonly: readonly,
+      fieldProps: {
+        options: [
+          { text: '默认', value: '默认' },
+          { text: '选择', value: '选择' },
+          { text: '列表', value: '列表' },
+          { text: '财务', value: '财务' },
+          { text: '总账', value: '总账' },
+          { text: '组合办事', value: '组合办事' },
+        ],
+      },
+      formItemProps: {
+        rules: [{ required: true, message: '事项类型为必填项' }],
+      },
+    },
+    {
       title: '选择发起权限',
       readonly: readonly,
       colProps: { span: 24 },
@@ -124,6 +166,28 @@ const WorkForm = ({ finished, formType, current }: Iprops) => {
         changeOnSelect: true,
         options: treeData,
         displayRender: (labels: string[]) => labels[labels.length - 1],
+      },
+    },
+    {
+      title: '是否允许直接发起',
+      dataIndex: 'allowInitiate',
+      valueType: 'select',
+      initialValue: true,
+      readonly: readonly,
+      fieldProps: {
+        options: [
+          {
+            value: true,
+            label: '允许',
+          },
+          {
+            value: false,
+            label: '不允许',
+          },
+        ],
+      },
+      formItemProps: {
+        rules: [{ required: true, message: '事项类型为必填项' }],
       },
     },
     {

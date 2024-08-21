@@ -210,7 +210,9 @@ export class Period extends Entity<schema.XPeriod> implements IPeriod {
     await this.update({ ...this.metadata, closed: false });
   }
   async remove(): Promise<void> {
-    if (await this.financial.periodColl.remove(this.metadata)) {
+    const success = await this.financial.periodColl.remove(this.metadata);
+    await this.financial.reporting({ ...this.metadata, isDeleted: true });
+    if (success) {
       await this.financial.periodColl.notity({ operate: 'remove', data: this.metadata });
     }
   }

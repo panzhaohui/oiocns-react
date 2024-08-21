@@ -4,11 +4,16 @@ import FormItem from '@/components/DataStandard/WorkForm/Viewer/formItem';
 import Confirm from '@/executor/open/reconfirm';
 import WorkForm from '@/executor/tools/workForm';
 import { command } from '@/ts/base';
-import { NodeCodeRule, NodeValidateRule, WorkNodeButton } from '@/ts/base/model';
+import {
+  FieldModel,
+  NodeCodeRule,
+  NodeValidateRule,
+  WorkNodeButton,
+} from '@/ts/base/model';
 import { NodeType } from '@/ts/base/enum';
 import orgCtrl from '@/ts/controller';
 import { IWork, IWorkApply, IWorkTask } from '@/ts/core';
-import { loadGatewayFields } from '@/utils/work';
+import { DealGatewayFields } from '@/utils/work';
 import { Button, Input, Modal, Spin, message } from 'antd';
 import 'lodash';
 import React, {
@@ -56,9 +61,9 @@ const DefaultWayStart: React.FC<IProps> = ({
   splitDetailFormId,
 }) => {
   const gatewayData = useRef(new Map<string, string[]>());
-  const [open, setOpen] = React.useState<boolean>(false);
+  const [openGatewayModal, setOpenGatewayModal] = useState<boolean>();
+  const [gatewayFields, setGatewayFields] = useState<FieldModel[]>([]);
   const info: { content: string } = { content };
-  const gatewayFields = loadGatewayFields(apply.instanceData.node, apply.target);
   const [isModalOpen, setIsModalOpen] = useState(false); //二次确认框
   const [loading, setLoading] = useState(false);
   const [printLoaded, setPrintLoaded] = useState<boolean>(false);
@@ -227,6 +232,26 @@ const DefaultWayStart: React.FC<IProps> = ({
       removePrintIframe();
     };
   }, []);
+  const loadRecallApply = () => {
+    if (
+      'recallApply' in work &&
+      work.instance &&
+      work.taskdata.approveType == '重新发起'
+    ) {
+      if (work.instance.createUser === work.belong.userId) {
+        return (
+          <Button
+            type="primary"
+            onClick={async () => {
+              await work.recallApply();
+            }}>
+            撤回
+          </Button>
+        );
+      }
+    }
+    return <></>;
+  };
   return (
     <div className="workstart-default">
       <div className="workstart--toolbar">
@@ -443,6 +468,7 @@ const DefaultWayStart: React.FC<IProps> = ({
             校验
           </Button>
         )}
+        {loadRecallApply()}
         <Button
           type="primary"
           onClick={async () => {
@@ -456,8 +482,10 @@ const DefaultWayStart: React.FC<IProps> = ({
               if (hasMerge.length > 0) {
                 await service.current.assetMerge();
               }
-              if (gatewayFields.length > 0) {
-                setOpen(true);
+              var gateways = DealGatewayFields(apply);
+              if (gateways.length > 0) {
+                setGatewayFields(gateways);
+                setOpenGatewayModal(true);
               } else {
                 setIsModalOpen(true);
               }
@@ -508,12 +536,12 @@ const DefaultWayStart: React.FC<IProps> = ({
       <Modal
         width={400}
         title="请选择审批人"
-        open={open}
+        open={openGatewayModal}
         onOk={() => {
-          setOpen(false);
+          setOpenGatewayModal(false);
           setIsModalOpen(true);
         }}
-        onCancel={() => setOpen(false)}>
+        onCancel={() => setOpenGatewayModal(false)}>
         {gatewayFields.map((field) => (
           <FormItem
             rules={[]}
@@ -523,7 +551,11 @@ const DefaultWayStart: React.FC<IProps> = ({
             field={field}
             belong={work.directory.target.space}
             onValuesChange={(fieldId, data) => {
-              gatewayData.current.set(fieldId, Array.isArray(data) ? data : [data]);
+              if (fieldId == '1') {
+                apply.metadata.groupId = data;
+              } else {
+                gatewayData.current.set(fieldId, Array.isArray(data) ? data : [data]);
+              }
             }}
           />
         ))}

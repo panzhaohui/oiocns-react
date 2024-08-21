@@ -272,10 +272,6 @@ export type XForm = {
   options: XFormProps | undefined;
   // 表单的特性
   attributes: XAttribute[];
-  // 使用表单的流程节点
-  bindNodes: XWorkNode[] | undefined;
-  // 表单的目录
-  directory: XDirectory | undefined;
   // 报表的填报周期
   cycle?: string | undefined;
   // 报表的内容
@@ -716,16 +712,18 @@ export type XThingProp = {
 export type XWorkDefine = {
   // 规则
   rule: string;
-  // 应用ID
-  applicationId: string;
+  // 主办事ID
+  masterId: string;
   // 共享用户ID
   shareId: string;
   // 允许补充办事
   hasGateway: boolean;
   // 发起权限
   applyAuth: string;
+  // 应用ID
+  applicationId: string;
   // 来源Id
-  sourceId: string | undefined;
+  sourceId: string;
   // 办事定义节点
   nodes: XWorkNode[] | undefined;
   // 办事的实例
@@ -975,6 +973,8 @@ export type XPeriod = {
   closed: boolean;
   // 操作日志
   operationId: string;
+  // 是否已删除
+  isDeleted: boolean;
 } & XEntity;
 
 // 报表树节点

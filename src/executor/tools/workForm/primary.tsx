@@ -74,8 +74,6 @@ const PrimaryForms: React.FC<IProps> = (props) => {
   const loadItems = () => {
     const items = [];
     for (const form of props.node.primaryForms) {
-      let info =
-        props.node.forms.find((item) => item.id == form.id) ?? ({} as model.FormInfo);
       if (
         props.service.model.rules?.find(
           (a) => a.destId == form.id && a.typeName == 'visible' && !a.value,
@@ -90,7 +88,7 @@ const PrimaryForms: React.FC<IProps> = (props) => {
         children: (
           <PrimaryForm
             allowEdit={props.service.allowEdit}
-            info={info}
+            info={form}
             form={form}
             service={props.service}
             node={props.node}

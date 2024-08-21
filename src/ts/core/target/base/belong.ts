@@ -15,8 +15,6 @@ import { Financial, IFinancial } from '../../work/financial';
 import { ISubscriptionManager, SubscriptionManager } from '../../thing/subscribe';
 import { IReception, Reception } from '../../work/assign/reception';
 import { ReportReception } from '../../work/assign/reception/report';
-import type { IOrderManager } from '@/ts/core/work/shop/order'
-import { OrderManager } from '@/ts/core/work/shop/order'
 
 /** 自归属用户接口类 */
 export interface IBelong extends ITarget {
@@ -44,8 +42,6 @@ export interface IBelong extends ITarget {
   tasks: IReception[];
   /** 常用文件 */
   commons: schema.XCommon[];
-   /** 订单管理 */
-  orderManager: IOrderManager
   /** 获取存储占用情况 */
   getDiskInfo(): Promise<model.DiskInfoType | undefined>;
   /** 加载超管权限 */
@@ -80,9 +76,7 @@ export abstract class Belong extends Target implements IBelong {
       [this.key],
     );
     this.lajidaima(_metadata);
-    this.orderManager = new OrderManager (this)
   }
-  orderManager: IOrderManager;
   financial: IFinancial;
   manager: ISubscriptionManager;
   workStagging: XCollection<schema.XWorkInstance>;

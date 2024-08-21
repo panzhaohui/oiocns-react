@@ -16,10 +16,7 @@ import RenderHandler from '../rule/RenderHandler';
 import SplitHandler from '../rule/SplitHandler';
 import { Form } from '@/ts/core/thing/standard/form';
 
-export default abstract class FormServiceBase
-  extends ScriptEnv
-  implements IFormDataHost, IService
-{
+export default abstract class FormServiceBase extends ScriptEnv implements IFormDataHost, IService {
   readonly belong: IBelong;
   readonly target: ITarget;
   readonly model: model.InstanceDataModel;

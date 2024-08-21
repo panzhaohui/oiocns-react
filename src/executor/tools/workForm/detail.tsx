@@ -42,35 +42,38 @@ const DetailTable: React.FC<FormProps> = (props) => {
     allowSelect: info?.allowSelect ?? true,
     allowSelectFile: info?.allowSelectFile ?? false,
   };
-  const [formData, setFormData] = useState(
-    props.service.getFormData(props.form, props.node.id, '子表'),
-  );
+  const formData = useRef(props.service.getFormData(props.form, props.node.id, '子表'));
+  const [data, setData] = useState(formData.current);
   const [selectKeys, setSelectKeys] = useState<string[]>([]);
   const [differences, setDifferences] = useState<any[]>([]);
   const [center, setCenter] = useState(<></>);
 
   useEffect(() => {
-    var after = formData?.after.at(-1);
+    var after = formData?.current.after.at(-1);
     if (after) {
       after.name = props.form.name;
     }
     const model = props.service.model;
     const formId = props.form.id;
     if (model.data[formId]) {
-      const temp = model.data[formId]?.filter((a) => a.nodeId != formData.nodeId) ?? {};
-      model.data[formId] = [...temp, formData];
+      const temp =
+        model.data[formId]?.filter((a) => a.nodeId != formData?.current.nodeId) ?? {};
+      model.data[formId] = [...temp, formData.current];
     } else {
-      model.data[formId] = [formData];
+      model.data[formId] = [formData.current];
     }
     props.service.onDetailDataChanged(props.form.id, 'all', model.data[formId][0].after);
     if (info?.allowShowChangeData) {
       if (
-        (formData.after as any[])?.length > 0 &&
-        (formData.before as any[])?.length > 0
+        (formData.current.after as any[])?.length > 0 &&
+        (formData.current.before as any[])?.length > 0
       ) {
         let arr: any[] = [
           ...differences,
-          ...findDifferentValues(formData.after as any[], formData.before as any[]),
+          ...findDifferentValues(
+            formData.current.after as any[],
+            formData.current.before as any[],
+          ),
         ];
         if (arr.length > 0) {
           let newArr = info.showChangeData?.map((item: any) => item.id) ?? [];
@@ -81,7 +84,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
         setDifferences(arr);
       }
     }
-  }, [formData]);
+  }, [data]);
 
   useEffect(() => {
     const id = props.service?.command.subscribe((type, cmd, args) => {
@@ -92,33 +95,30 @@ const DetailTable: React.FC<FormProps> = (props) => {
               case 'result':
                 switch (args.type) {
                   case 'add':
-                    formData.after.push(args.value);
-                    setFormData({ ...formData });
+                    formData.current.after.push(args.value);
                     break;
                   case 'update':
-                    formData.after = formData.after.map((item) => {
+                    formData.current.after = formData.current.after.map((item) => {
                       if (item.id === args.destId) {
                         return args.value;
                       } else {
                         return item;
                       }
                     });
-                    setFormData({ ...formData });
                     break;
                 }
                 break;
               case 'combination':
-                formData.after = args.data;
-                setFormData({ ...formData });
+                formData.current.after = args.data;
                 break;
               case 'assignment':
-                formData.after = args.data;
-                formData.before = args.data;
-                setFormData({ ...formData });
+                formData.current.after = args.data;
+                formData.current.before = args.data;
                 break;
             }
             break;
         }
+        setData({ ...formData.current });
       }
     });
     return () => {
@@ -162,13 +162,13 @@ const DetailTable: React.FC<FormProps> = (props) => {
       });
 
       if (type === 'update') {
-        const index = formData.after.findIndex((a) => a.id == values.id);
+        const index = formData.current.after.findIndex((a) => a.id == values.id);
         console.assert(index >= 0, '找不到修改前的数据 ' + values.id);
-        formData.after[index] = values;
+        formData.current.after[index] = values;
       } else {
-        formData.after.push(values);
+        formData.current.after.push(values);
       }
-      setFormData({ ...formData });
+      setData({ ...formData.current });
     } catch (error) {
       if (error != 'close') {
         console.error(error);
@@ -252,9 +252,9 @@ const DetailTable: React.FC<FormProps> = (props) => {
           const res = await kernel.createThing(data?.belongId, [], data.name, num);
           res.data.forEach(async (item: XThing) => {
             await setCopyData(item, fields, props.service.belong);
-            formData.before.unshift({ ...data, ...item });
-            formData.after.unshift({ ...data, ...item });
-            setFormData({ ...formData });
+            formData.current.before.unshift({ ...data, ...item });
+            formData.current.after.unshift({ ...data, ...item });
+            setData({ ...formData.current });
           });
           num = 0;
         }
@@ -271,14 +271,14 @@ const DetailTable: React.FC<FormProps> = (props) => {
       belong: props.service.belong,
       onSave: (values: schema.XThing[]) => {
         values.forEach((item) => {
-          if (formData.after.every((i) => i.id !== item.id)) {
-            formData.after.unshift(item);
+          if (formData.current.after.every((i) => i.id !== item.id)) {
+            formData.current.after.unshift(item);
           }
-          if (formData.before.every((i) => i.id !== item.id)) {
-            formData.before.unshift({ ...item });
+          if (formData.current.before.every((i) => i.id !== item.id)) {
+            formData.current.before.unshift({ ...item });
           }
         });
-        setFormData({ ...formData });
+        setData({ ...formData.current });
       },
     };
     if (info.type === 'choice') {
@@ -346,10 +346,14 @@ const DetailTable: React.FC<FormProps> = (props) => {
               copyModal(data);
               break;
             case 'remove':
-              formData.before = formData.before.filter((i) => i.id != data.id);
-              formData.after = formData.after.filter((i) => i.id != data.id);
+              formData.current.before = formData.current.before.filter(
+                (i) => i.id != data.id,
+              );
+              formData.current.after = formData.current.after.filter(
+                (i) => i.id != data.id,
+              );
               setSelectKeys([]);
-              setFormData({ ...formData });
+              setData({ ...formData.current });
               break;
           }
         },
@@ -542,9 +546,9 @@ const DetailTable: React.FC<FormProps> = (props) => {
                             props.service.belong,
                             form,
                             excel.handlers[0].sheet.data,
-                            formData,
+                            formData.current,
                             fields,
-                            () => setFormData({ ...formData }),
+                            () => setData({ ...formData.current }),
                           );
                         }}
                       />
@@ -573,7 +577,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
                       onOk={(files) => {
                         files.forEach((item) => {
                           let thing = item.metadata as any as schema.XThing;
-                          if (formData.after.every((i) => i.id !== item.id)) {
+                          if (formData.current.after.every((i) => i.id !== item.id)) {
                             thing = { ...thing };
                             let avatar = parseAvatar(thing.icon);
                             if (avatar) {
@@ -584,11 +588,10 @@ const DetailTable: React.FC<FormProps> = (props) => {
                                 thing[key] = undefined;
                               }
                             }
-                            console.log(thing);
-                            formData.after.unshift({ ...thing });
+                            formData.current.after.unshift({ ...thing });
                           }
                         });
-                        setFormData({ ...formData });
+                        setData({ ...formData.current });
                         setCenter(<></>);
                       }}
                       onCancel={() => setCenter(<></>)}
@@ -641,8 +644,8 @@ const DetailTable: React.FC<FormProps> = (props) => {
                             form.name,
                             fields,
                             excel.handlers[0].sheet.data,
-                            formData,
-                            () => setFormData({ ...formData }),
+                            formData.current,
+                            () => setData({ ...formData.current }),
                             conditions,
                           );
                         }}
@@ -669,7 +672,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
                     create: false,
                   });
 
-                  formData.after = formData.after.map((item) => {
+                  formData.current.after = formData.current.after.map((item) => {
                     if (selectKeys.includes(item.id)) {
                       Object.keys(values).forEach((k) => {
                         item[k] = values[k];
@@ -677,7 +680,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
                     }
                     return item;
                   });
-                  setFormData({ ...formData });
+                  setData({ ...formData.current });
                 },
               },
               visible:
@@ -695,16 +698,35 @@ const DetailTable: React.FC<FormProps> = (props) => {
                     form: form,
                     fields: fields,
                     belong: props.service.belong,
-                    onSave: (values) => {
-                      values.forEach((item) => {
-                        if (formData.after.every((i) => i.id !== item.id)) {
-                          formData.after.unshift(item);
+                    onSave: async (values) => {
+                      if (props.info.allowGenerate) {
+                        const result = await kernel.createThing(
+                          props.service.belong.id,
+                          [props.service.belong.id],
+                          form.name,
+                          values.length,
+                        );
+                        for (let index = 0; index < values.length; index++) {
+                          const value = values[index];
+                          const thing = result.data[index];
+                          for (const key of Object.keys(value)) {
+                            if (!thing[key]) {
+                              thing[key] = value[key];
+                            }
+                          }
+                          formData.current.after.push(thing);
                         }
-                        if (formData.before.every((i) => i.id !== item.id)) {
-                          formData.before.unshift({ ...item });
-                        }
-                      });
-                      setFormData({ ...formData });
+                      } else {
+                        values.forEach((item) => {
+                          if (formData.current.after.every((i) => i.id !== item.id)) {
+                            formData.current.after.unshift(item);
+                          }
+                          if (formData.current.before.every((i) => i.id !== item.id)) {
+                            formData.current.before.unshift({ ...item });
+                          }
+                        });
+                      }
+                      setData({ ...formData.current });
                     },
                   });
                 },
@@ -719,14 +741,14 @@ const DetailTable: React.FC<FormProps> = (props) => {
                 text: '移除',
                 icon: 'remove',
                 onClick: () => {
-                  formData.before = formData.before.filter(
+                  formData.current.before = formData.current.before.filter(
                     (i) => !selectKeys.includes(i.id),
                   );
-                  formData.after = formData.after.filter(
+                  formData.current.after = formData.current.after.filter(
                     (i) => !selectKeys.includes(i.id),
                   );
                   setSelectKeys([]);
-                  setFormData({ ...formData });
+                  setData({ ...formData.current });
                 },
               },
               visible: props.allowEdit && selectKeys.length > 0,
@@ -747,14 +769,14 @@ const DetailTable: React.FC<FormProps> = (props) => {
                 icon: 'print',
                 onClick: () => {
                   if (!form.print) return message.error('请先配置打印模板');
-                  if (formData.after.length === 0)
+                  if (formData.current.after.length === 0)
                     return message.error('请选择需要打印的数据');
                   command.emitter(
                     'executor',
                     'printEntity',
                     { metadata: form, fields },
                     'multiple',
-                    formData.after,
+                    formData.current.after,
                   );
                 },
               },
@@ -770,8 +792,8 @@ const DetailTable: React.FC<FormProps> = (props) => {
           ],
         }}
         dataMenus={loadMenus()}
-        dataSource={formData.after}
-        beforeSource={formData.before}
+        dataSource={data.after}
+        beforeSource={data.before}
       />
       {center}
     </>

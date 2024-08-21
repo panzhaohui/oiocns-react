@@ -98,7 +98,7 @@ export default ({ command, mode }: ConfigEnv): UserConfig => {
               'html2canvas',
               '@wangeditor/editor',
               '@wangeditor/editor-for-react',
-            ], 
+            ],
             'xlsx-vendor': ['xlsx'],
             'play-vendor': ['jol-player'],
             'dev-vendor': ['devextreme-react'],

@@ -459,6 +459,7 @@ export class Application extends Container<schema.XApplication> implements IAppl
     if (!this._worksLoaded || reload) {
       const res = await kernel.queryWorkDefine({
         id: this.id,
+        shareId: this.target.id,
         belongId: this.target.belongId,
         page: PageAll,
       });
@@ -480,6 +481,7 @@ export class Application extends Container<schema.XApplication> implements IAppl
   async createWork(data: model.WorkDefineModel): Promise<IWork | undefined> {
     data.applicationId = this.id;
     data.shareId = this.directory.target.id;
+    data.belongId = data.belongId ?? this.directory.belongId;
     const res = await kernel.createWorkDefine(data);
     if (res.success && res.data.id) {
       await this.recorder.creating({
@@ -594,18 +596,17 @@ export class Application extends Container<schema.XApplication> implements IAppl
     return true;
   }
   override operates(): model.OperateModel[] {
-    const operates: model.OperateModel[] = [
-      directoryOperates.Refesh,
-      workOperates.Distribute,
-      ...super.operates(),
-    ];
+    const operates: model.OperateModel[] = [];
     if (this.directory.target.hasRelationAuth()) {
       operates.push(applicationNew);
       if (this.directory.target.user.copyFiles.size > 0) {
         operates.push(fileOperates.Parse);
       }
     }
-    operates.push(fileOperates.SetPageTab);
+    operates.push(
+      ...[directoryOperates.Refesh, workOperates.Distribute, ...super.operates()],
+      fileOperates.SetPageTab,
+    ); 
     return operates.filter((a) => a !== fileOperates.Download);
   }
   private loadChildren(applications?: schema.XApplication[]) {
@@ -700,6 +701,8 @@ export class Application extends Container<schema.XApplication> implements IAppl
       } else if ('applicationId' in data && data.applicationId === this.id) {
         switch (data.typeName) {
           case '办事':
+          case '普通办事':
+          case '集群办事':
             this.workReceive(operate, data);
             break;
           case '打印模板':

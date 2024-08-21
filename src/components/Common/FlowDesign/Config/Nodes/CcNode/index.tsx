@@ -3,14 +3,16 @@ import { Card, Divider } from 'antd';
 import cls from './index.module.less';
 import { WorkNodeDisplayModel } from '@/utils/work';
 import ShareShowComp from '@/components/Common/ShareShowComp';
-import { IBelong, IWork } from '@/ts/core';
+import { IAuthority, IBelong, IWork } from '@/ts/core';
 import SelectIdentity from '@/components/Common/SelectIdentity';
 import { SelectBox } from 'devextreme-react';
 import OpenFileDialog from '@/components/OpenFileDialog';
+import SelectAuth from '@/components/Common/SelectAuth';
 
 interface IProps {
   work: IWork;
   current: WorkNodeDisplayModel;
+  isGroupWork: boolean;
   belong: IBelong;
   refresh: () => void;
 }
@@ -23,17 +25,92 @@ const CcNode: React.FC<IProps> = (props) => {
   const [destType, setDestType] = useState<string>();
   const [openType, setOpenType] = useState<string>(''); // 打开弹窗
   const [currentData, setCurrentData] = useState<{ id: string; name: string }>();
+  const [destTypeSource, setDestTypeSource] = useState<
+    {
+      label: string;
+      value: string;
+    }[]
+  >();
 
   useEffect(() => {
+    if (props.isGroupWork) {
+      setDestTypeSource([{ value: '角色', label: '指定角色' }]);
+      setDestType('角色');
+    } else {
+      setDestTypeSource([
+        { value: '身份', label: '指定角色' },
+        { value: '其他办事', label: '其他办事' },
+        { value: '发起人', label: '发起人' },
+      ]);
+      setDestType(props.current.destType ?? '身份');
+    }
     props.current.primaryForms = props.current.primaryForms || [];
     props.current.executors = props.current.executors || [];
-    setDestType(props.current.destType ?? '身份');
     setCurrentData({
       id: props.current.destId,
       name: props.current.destName,
     });
   }, [props.current]);
-
+  const loadDestType = () => {
+    switch (destType) {
+      case '身份': {
+        return (
+          <>
+            {currentData && (
+              <ShareShowComp
+                key={'审批对象'}
+                departData={[currentData]}
+                deleteFuc={(_) => {
+                  props.current.destId = '';
+                  props.current.destName = '';
+                  setCurrentData(undefined);
+                  props.refresh();
+                }}
+              />
+            )}
+          </>
+        );
+      }
+      case '角色':
+        return (
+          <SelectAuth
+            excludeAll
+            disableExp={(auth: IAuthority) => {
+              return auth.metadata.shareId != props.work.metadata.shareId;
+            }}
+            space={props.belong}
+            value={props.current.destId}
+            onChange={(value, label) => {
+              if (props.current.destId !== value) {
+                props.current.destType = '角色';
+                props.current.destName = '角色: ' + label;
+                props.current.destId = value;
+                props.refresh();
+              }
+            }}
+          />
+        );
+      case '发起人':
+        return <a>发起人</a>;
+      default:
+        return (
+          <>
+            {currentData && (
+              <ShareShowComp
+                key={'审批对象'}
+                departData={[currentData]}
+                deleteFuc={(_) => {
+                  props.current.destId = '';
+                  props.current.destName = '';
+                  setCurrentData(undefined);
+                  props.refresh();
+                }}
+              />
+            )}
+          </>
+        );
+    }
+  };
   const loadDialog = () => {
     switch (openType) {
       case '身份':
@@ -59,9 +136,9 @@ const CcNode: React.FC<IProps> = (props) => {
       case '其他办事':
         return (
           <OpenFileDialog
-            title={'选中其它办事'}
+            title={'选择其它办事'}
             rootKey={'disk'}
-            accepts={['办事']}
+            accepts={['办事', '普通办事', '集群办事']}
             allowInherited
             excludeIds={[props.work.id]}
             onCancel={() => setOpenType('')}
@@ -71,6 +148,7 @@ const CcNode: React.FC<IProps> = (props) => {
                 let name = `${work.name} [${work.directory.target.name}]`;
                 props.current.destId = work.id;
                 props.current.destName = name;
+                props.current.destShareId = work.metadata.shareId;
                 setCurrentData({ id: work.id, name: name });
               } else {
                 setCurrentData({
@@ -112,6 +190,11 @@ const CcNode: React.FC<IProps> = (props) => {
                       props.current.destType = '身份';
                       setCurrentData(undefined);
                       break;
+                    case '角色':
+                      props.current.num = 1;
+                      props.current.destType = '角色';
+                      setCurrentData(undefined);
+                      break;
                     case '其他办事':
                       props.current.destType = '其他办事';
                       setCurrentData(undefined);
@@ -131,35 +214,22 @@ const CcNode: React.FC<IProps> = (props) => {
                     props.refresh();
                   }
                 }}
-                dataSource={[
-                  { value: '身份', label: '指定角色' },
-                  { value: '其他办事', label: '其他办事' },
-                  { value: '发起人', label: '发起人' },
-                ]}
+                dataSource={destTypeSource}
               />
-              {destType && destType !== '发起人' && (
-                <a
-                  style={{ paddingLeft: 10, display: 'inline-block' }}
-                  onClick={() => {
-                    setOpenType(destType);
-                  }}>
-                  {`+ 选择${destType}`}
-                </a>
+              {!['发起人', '角色', undefined].includes(destType) && (
+                <>
+                  <a
+                    style={{ paddingLeft: 10, display: 'inline-block' }}
+                    onClick={() => {
+                      setOpenType(destType!);
+                    }}>
+                    {`+ 选择${destType === '身份' ? '角色' : destType}`}
+                  </a>
+                </>
               )}
             </>
           }>
-          {currentData && currentData.id != '1' && (
-            <ShareShowComp
-              key={'审批对象'}
-              departData={[currentData]}
-              deleteFuc={(_) => {
-                props.current.destId = '';
-                props.current.destName = '';
-                setCurrentData(undefined);
-                props.refresh();
-              }}
-            />
-          )}
+          {loadDestType()}
         </Card>
         {loadDialog()}
       </div>

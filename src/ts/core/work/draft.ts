@@ -2,15 +2,16 @@ import { IWork } from '.';
 import { schema, model, kernel, common } from '../../base';
 import { PageAll, entityOperates } from '../public';
 import { IBelong } from '../target/base/belong';
-import { UserProvider } from '../user';
+import { DataProvider } from '@/ts/core/provider';
 import { IWorkApply } from './apply';
 import { FileInfo, IFile } from '../thing/fileinfo';
+import { ITarget } from '../target/base/target';
 
 export interface IWorkDarft extends IFile {
   /** 内容 */
   comment: string;
   /** 当前用户 */
-  user: UserProvider;
+  user: DataProvider;
   /** 归属空间 */
   belong: IBelong;
   /** 任务元数据 */
@@ -30,14 +31,12 @@ export interface IWorkDarft extends IFile {
     taskId?: string,
     pdata?: model.InstanceDataModel,
   ): Promise<IWorkApply | undefined>;
-  /** 获取办事 */
-  findWorkById(wrokId: string): Promise<IWork | undefined>;
 }
 
 export class WorkDarft extends FileInfo<schema.XEntity> implements IWorkDarft {
   constructor(
     _metadata: schema.XWorkInstance,
-    _user: UserProvider,
+    _user: DataProvider,
     _notity: common.Emitter,
   ) {
     super(
@@ -55,7 +54,7 @@ export class WorkDarft extends FileInfo<schema.XEntity> implements IWorkDarft {
     this.user = _user;
     this.notity = _notity;
   }
-  user: UserProvider;
+  user: DataProvider;
   cacheFlag: string = 'worktask';
   draftData: schema.XWorkInstance;
   instance: schema.XWorkInstance | undefined;
@@ -126,21 +125,30 @@ export class WorkDarft extends FileInfo<schema.XEntity> implements IWorkDarft {
 
   async createApply(): Promise<IWorkApply | undefined> {
     await this.loadInstance();
-    var define = await this.findWorkById(this.draftData.defineId);
+    var define = await this.findWorkById(
+      this.draftData.defineId,
+      this.draftData.shareId,
+      this.draftData.belongId,
+    );
     if (define) {
       return await define.createApply('0', this.instanceData);
     }
   }
 
-  async findWorkById(wrokId: string): Promise<IWork | undefined> {
+  async findWorkById(
+    wrokId: string,
+    shareId: string,
+    belongId: string,
+  ): Promise<IWork | undefined> {
     const res = await kernel.queryWorkDefine({
       id: wrokId,
-      belongId: '0',
+      shareId: shareId,
+      belongId: belongId,
       page: PageAll,
     });
     if (res.success && res.data && res.data.result && res.data.result.length > 0) {
       var define = res.data.result[0];
-      var target = this.user.targets.find((i) => i.id === define.shareId);
+      var target = this.user.targets.find((i: ITarget) => i.id === define.shareId);
       if (target) {
         for (var app of await target.directory.loadAllApplication()) {
           const work = await app.findWork(wrokId, define.applicationId);

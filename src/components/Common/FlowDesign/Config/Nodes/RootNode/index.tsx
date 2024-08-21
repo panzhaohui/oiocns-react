@@ -2,21 +2,20 @@ import React, { useEffect, useState } from 'react';
 import { Card, Divider } from 'antd';
 import cls from './index.module.less';
 import { WorkNodeDisplayModel } from '@/utils/work';
-import ShareShowComp, { FormOption } from '@/components/Common/ShareShowComp';
-import { IBelong, IForm, IPrint, IWork } from '@/ts/core';
+import { IBelong, IPrint, IWork } from '@/ts/core';
 import OpenFileDialog from '@/components/OpenFileDialog';
-import { command, model, schema } from '@/ts/base';
-import { Form } from '@/ts/core/thing/standard/form';
+import { model } from '@/ts/base';
 import { SelectBox } from 'devextreme-react';
 import { getUuid } from '@/utils/tools';
-import Rule from '../../Rule';
+import Rule from '../../Components/Rule';
 import ExecutorShowComp from '@/components/Common/ExecutorShowComp';
 import ExecutorConfigModal from '../ApprovalNode/configModal';
-import ButtonConfig from '../../Button';
-import PrintConfigModal from '../PrintNode/PrintModal';
+import ButtonConfig from '../../Components/Button';
+import PrintConfigModal from '../../Components/PrintNode/PrintModal';
 import { CloseOutlined } from '@ant-design/icons';
 import useAsyncLoad from '@/hooks/useAsyncLoad';
 import orgCtrl from '@/ts/controller';
+import FormBinding from '../../Components/FormBinding';
 
 interface IProps {
   work: IWork;
@@ -30,38 +29,19 @@ interface IProps {
  */
 
 const RootNode: React.FC<IProps> = (props) => {
-  const rule = JSON.parse(props.work.metadata.rule ?? '{}');
-  const [formModel, setFormModel] = useState<string>('');
   props.current.primaryForms = props.current.primaryForms || [];
   props.current.detailForms = props.current.detailForms || [];
   props.current.buttons = props.current.buttons || [];
-  const [primaryForms, setPrimaryForms] = useState(props.current.primaryForms);
   const [primaryPrints, setPrimaryPrints] = useState(props.current.print);
-  const [detailForms, setDetailForms] = useState(props.current.detailForms);
-  const [allowInitiate, setAllowInitiate] = useState<boolean>(
-    props.work.metadata.allowInitiate,
-  );
-  const [applyType, setApplyType] = useState<string>(rule.applyType ?? '默认');
   const [executors, setExecutors] = useState<model.Executor[]>(
     props.current.executors ?? [],
   );
   const [executorModal, setExecutorModal] = useState(false);
   const [printModalCreate, setPrintModalCreate] = useState(false);
   const [printModal, setPrintModal] = useState(false);
-  const formViewer = React.useCallback((form: schema.XForm) => {
-    command.emitter(
-      'executor',
-      'open',
-      new Form({ ...form, id: '_' + form.id }, props.belong.directory),
-      'preview',
-    );
-  }, []);
   const [printType, setPrintType] = useState<string>(
     props.current.printData.type ?? '默认无',
   );
-  const [formLoaded, forms] = useAsyncLoad(async () => {
-    return await props.work.application.loadAllForms();
-  });
   const [printLoaded, prints] = useAsyncLoad(async () => {
     return await props.work.application.loadAllPrint();
   });
@@ -119,154 +99,18 @@ const RootNode: React.FC<IProps> = (props) => {
   return (
     <div className={cls[`app-roval-node`]}>
       <div className={cls[`roval-node`]}>
-        <Card
-          type="inner"
-          title={
-            <div>
-              <Divider type="vertical" className={cls['divider']} />
-              <span>打开方式</span>
-            </div>
-          }
-          className={cls['card-info']}
-          extra={<></>}>
-          <SelectBox
-            showClearButton
-            value={applyType}
-            dataSource={[
-              { text: '默认', value: '默认' },
-              { text: '选择', value: '选择' },
-              { text: '列表', value: '列表' },
-              { text: '财务', value: '财务' },
-              { text: '总账', value: '总账' },
-              { text: '组合办事', value: '组合办事' },
-            ]}
-            displayExpr={'text'}
-            valueExpr={'value'}
-            onValueChange={(e) => {
-              rule.applyType = e;
-              props.work.metadata.rule = JSON.stringify(rule);
-              setApplyType(e);
-            }}
-          />
-        </Card>
-        <Card
-          type="inner"
-          title={
-            <div>
-              <Divider type="vertical" className={cls['divider']} />
-              <span>是否允许直接发起</span>
-            </div>
-          }
-          className={cls['card-info']}
-          extra={<></>}>
-          <SelectBox
-            showClearButton
-            value={allowInitiate}
-            dataSource={[
-              { text: '是', value: true },
-              { text: '否', value: false },
-            ]}
-            displayExpr={'text'}
-            valueExpr={'value'}
-            onValueChange={(e) => {
-              rule.allowInitiate = e;
-              props.work.metadata.rule = JSON.stringify(rule);
-              setAllowInitiate(e);
-            }}
-          />
-        </Card>
-        <Card
-          type="inner"
-          title={
-            <div>
-              <Divider type="vertical" className={cls['divider']} />
-              <span>主表配置</span>
-            </div>
-          }
-          className={cls['card-info']}
-          bodyStyle={{ padding: '12px' }}
-          extra={
-            <a
-              onClick={() => {
-                setFormModel('主表');
-              }}>
-              添加
-            </a>
-          }
-          actions={[<>当进行选择操作时，新增创建新的物，变更修改旧的物。</>]}>
-          {primaryForms && primaryForms.length > 0 && (
-            <span>
-              <ShareShowComp
-                departData={primaryForms}
-                onClick={formViewer}
-                deleteFuc={(id: string) => {
-                  props.current.primaryForms = primaryForms?.filter((a) => a.id != id);
-                  props.current.forms = props.current.forms.filter((a) => {
-                    return !(a.typeName == '主表' && a.id == id);
-                  });
-                  setPrimaryForms(props.current.primaryForms);
-                }}
-                tags={(id) => {
-                  const info = props.current.forms.find(
-                    (a) => a.typeName == '主表' && a.id == id,
-                  );
-                  if (info) {
-                    return <FormOption operateRule={info} typeName="主表" />;
-                  }
-                }}
-              />
-            </span>
-          )}
-        </Card>
-        <Card
-          type="inner"
-          title={
-            <div>
-              <Divider type="vertical" className={cls['divider']} />
-              <span>子表配置</span>
-            </div>
-          }
-          className={cls[`card-info`]}
-          bodyStyle={{ padding: detailForms.length ? '12px' : '0' }}
-          extra={
-            <a
-              onClick={() => {
-                setFormModel('子表');
-              }}>
-              添加
-            </a>
-          }>
-          {detailForms.length > 0 && (
-            <span>
-              <ShareShowComp
-                departData={detailForms}
-                onClick={formViewer}
-                deleteFuc={(id: string) => {
-                  props.current.detailForms = detailForms?.filter((a) => a.id != id);
-                  props.current.forms = props.current.forms.filter((a) => {
-                    return !(a.typeName == '子表' && a.id == id);
-                  });
-                  setDetailForms(props.current.detailForms);
-                }}
-                tags={(id) => {
-                  const info = props.current.forms.find(
-                    (a) => a.typeName == '子表' && a.id == id,
-                  );
-                  if (info) {
-                    return (
-                      <FormOption
-                        operateRule={info}
-                        typeName="子表"
-                        work={props.work}
-                        departData={detailForms}
-                      />
-                    );
-                  }
-                }}
-              />
-            </span>
-          )}
-        </Card>
+        <FormBinding
+          {...props}
+          title="主表配置"
+          formType="主表"
+          xforms={props.current.primaryForms}
+        />
+        <FormBinding
+          {...props}
+          title="子表配置"
+          formType="子表"
+          xforms={props.current.detailForms}
+        />
         <Card
           type="inner"
           title={
@@ -305,8 +149,8 @@ const RootNode: React.FC<IProps> = (props) => {
         <Rule
           work={props.work}
           current={props.current}
-          primaryForms={primaryForms}
-          detailForms={detailForms}
+          primaryForms={props.current.primaryForms}
+          detailForms={props.current.detailForms}
         />
         <Card
           type="inner"
@@ -372,51 +216,6 @@ const RootNode: React.FC<IProps> = (props) => {
             )}
           />
         </Card>
-        {formModel != '' && formLoaded && (
-          <OpenFileDialog
-            multiple
-            title={`选择${formModel}表单`}
-            rootKey={props.work.application.key}
-            currentKey={props.work.application.key}
-            accepts={['表单', '报表']}
-            fileContents={forms}
-            excludeIds={(formModel === '子表' ? detailForms : primaryForms).map(
-              (i) => i.id,
-            )}
-            leftShow={false}
-            rightShow={false}
-            onCancel={() => setFormModel('')}
-            onOk={(files) => {
-              if (files.length > 0) {
-                const forms = (files as unknown[] as IForm[]).map((i) => i.metadata);
-                const setFormInfos = (bool: boolean) => {
-                  props.current.forms = [
-                    ...(props.current.forms ?? []),
-                    ...forms.map((item) => {
-                      return {
-                        id: item.id,
-                        typeName: formModel,
-                        allowAdd: true,
-                        allowEdit: bool,
-                        allowSelect: bool,
-                      };
-                    }),
-                  ];
-                };
-                if (formModel === '子表') {
-                  props.current.detailForms = [...props.current.detailForms, ...forms];
-                  setFormInfos(true);
-                  setDetailForms(props.current.detailForms);
-                } else {
-                  props.current.primaryForms = [...props.current.primaryForms, ...forms];
-                  setFormInfos(false);
-                  setPrimaryForms(props.current.primaryForms);
-                }
-              }
-              setFormModel('');
-            }}
-          />
-        )}
         {executorModal ? (
           <ExecutorConfigModal
             refresh={(param) => {
@@ -447,8 +246,8 @@ const RootNode: React.FC<IProps> = (props) => {
             resource={props.current}
             work={props.work}
             printType={props.current.printData.type}
-            primaryForms={primaryForms}
-            detailForms={detailForms}
+            primaryForms={props.current.primaryForms}
+            detailForms={props.current.detailForms}
           />
         )}
         {printModalCreate && printLoaded && (

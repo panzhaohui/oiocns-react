@@ -2,10 +2,11 @@ import { Modal } from 'antd';
 import React from 'react';
 import { kernel, model, schema } from '@/ts/base';
 import { IBelong } from '@/ts/core';
-import WorkFormViewer from '@/components/DataStandard/WorkForm/Viewer';
-import FormService, { setDefaultField } from '@/ts/scripting/core/services/FormService';
+import { setDefaultField } from '@/ts/scripting/core/services/FormService';
 import WorkFormService from '@/ts/scripting/core/services/WorkFormService';
 import { XThing } from '@/ts/base/schema';
+import WorkForm from '../workForm';
+import { formatDate } from '@/ts/base/common';
 
 interface IFormEditProps {
   form: schema.XForm;
@@ -31,8 +32,19 @@ const FormEditModal = async ({
     }
   }
   const editData = { ...initialValues } as XThing;
-  const work = WorkFormService.createStandalone(belong, form, fields, true);
-  const server = new FormService(form, work);
+  const work = WorkFormService.createStandalone(belong, form, fields, true, {
+    [form.id]: [
+      {
+        before: [],
+        after: [editData],
+        nodeId: 'nodeId',
+        formName: form.name,
+        creator: belong.userId,
+        createTime: formatDate(new Date(), 'yyyy-MM-dd HH:mm:ss.S'),
+        rules: [],
+      },
+    ],
+  });
 
   return await new Promise<XThing>((s, e) => {
     function close() {
@@ -58,14 +70,19 @@ const FormEditModal = async ({
             overflowY: 'scroll',
             minHeight: 600,
           }}>
-          <WorkFormViewer allowEdit={true} data={editData} service={server} />
+          <WorkForm
+            allowEdit={true}
+            belong={belong}
+            nodeId={work.model.node.id}
+            data={work.model}
+          />
         </div>
       ),
       onOk: async () => {
         let errors = work.validateAll();
         if (errors.length === 0) {
           close();
-          s(editData);
+          s(work.model.data[form.id][0].after.at(-1)!);
         } else {
           throw new Error('校验失败');
         }

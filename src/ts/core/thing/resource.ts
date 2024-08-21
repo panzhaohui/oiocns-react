@@ -236,9 +236,17 @@ export class DataResource {
         res = await this.templateColl.find([id]);
         break;
       case '办事':
+      case '普通办事':
+      case '集群办事':
         res =
-          (await kernel.queryWorkDefine({ id, belongId: '0', page: PageAll })).data
-            ?.result ?? [];
+          (
+            await kernel.queryWorkDefine({
+              id,
+              belongId: '0',
+              shareId: '0',
+              page: PageAll,
+            })
+          ).data?.result ?? [];
         break;
     }
     return res[0] as T;
