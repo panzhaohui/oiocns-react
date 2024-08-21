@@ -611,7 +611,6 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
   notify(operate: string, data: any): void {
     this.application.notify(operate, {
       ...data,
-      typeName: '办事',
       applicationId: this.application.metadata.id,
       directoryId: this.application.metadata.directoryId,
     });

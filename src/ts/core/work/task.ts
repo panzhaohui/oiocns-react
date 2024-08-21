@@ -219,7 +219,8 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
       await this.loadInstance();
       var define = await this.findWorkById(this.taskdata.defineId);
       if (define) {
-        return await define.createApply(this.id, this.instanceData);
+        var taskId = this.taskdata.approveType !== '重新发起' ? this.id : '0';
+        return await define.createApply(taskId, this.instanceData);
       }
     }
   }
