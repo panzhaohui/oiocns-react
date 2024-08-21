@@ -236,6 +236,8 @@ export class DataResource {
         res = await this.templateColl.find([id]);
         break;
       case '办事':
+      case '普通办事':
+      case '集群办事':
         res =
           (
             await kernel.queryWorkDefine({

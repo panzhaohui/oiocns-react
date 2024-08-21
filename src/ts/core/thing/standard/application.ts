@@ -701,6 +701,8 @@ export class Application extends Container<schema.XApplication> implements IAppl
       } else if ('applicationId' in data && data.applicationId === this.id) {
         switch (data.typeName) {
           case '办事':
+          case '普通办事':
+          case '集群办事':
             this.workReceive(operate, data);
             break;
           case '打印模板':

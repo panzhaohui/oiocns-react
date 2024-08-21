@@ -3,7 +3,7 @@ import { generateUuid } from '@/ts/base/common';
 import { SelectBox, DropDownBox } from 'devextreme-react';
 import { ISelectBoxOptions } from 'devextreme-react/select-box';
 import React, { useEffect, useState, createRef, useCallback } from 'react';
-import TreeView, { TreeViewTypes } from 'devextreme-react/tree-view';
+import TreeView from 'devextreme-react/tree-view';
 import { DropDownBoxTypes } from 'devextreme-react/drop-down-box';
 import { DisplayType } from '@/utils/work';
 import { Button as AntButton } from 'antd';

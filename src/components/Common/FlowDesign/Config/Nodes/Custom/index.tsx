@@ -147,12 +147,15 @@ const CustomNode: React.FC<IProps> = (props) => {
               readOnly={false}
               flexWrap={'nowrap'}
               label={'组织选择'}
-              defaultValue={props.current.destId}
+              isSelectLastLevel={true}
               speciesItems={dataSource}
+              value={props.current.destId}
               onValueChanged={(e) => {
-                props.current.destId = e.value;
-                props.current.destName =
-                  '角色:' + dataSource.find((a) => a.id == e.value)?.text;
+                if (e.value) {
+                  props.current.destId = e.value;
+                  props.current.destName =
+                    '角色:' + dataSource.find((a) => a.id == e.value)?.text;
+                }
               }}
             />
           </Space>
