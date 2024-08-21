@@ -24,6 +24,7 @@ import GroupDynamics from './groupdynamics';
 import Print from './print';
 import DistributionTask from './distributiontask';
 import Distribution from './distribution';
+import ReportTreeModal from '@/executor/design/reportTreeModal';
 import { IDirectory } from '@/ts/core';
 import DictFormView from './form/dictFormView';
 import ViewView from './view';
@@ -146,6 +147,14 @@ const ExecutorOpen: React.FC<IOpenProps> = (props: IOpenProps) => {
         );
       case '分发任务':
         return <Distribution current={props.entity as any} finished={props.finished} />;
+      case '报表树':
+        return (
+          <ReportTreeModal
+            current={props.entity as any}
+            readonly
+            finished={props.finished}
+          />
+        );
       case '打印模板':
         return (
           <Print

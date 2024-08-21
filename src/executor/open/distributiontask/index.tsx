@@ -184,7 +184,7 @@ const DistributionTaskModal: React.FC<IProps> = ({ current, finished }) => {
             },
             {
               key: `editTaskTree`,
-              label: `维护任务树形`,
+              label: `查看任务树形`,
               onClick: async () => {
                 const dist = new ReportDistribution(current, item);
                 const tree = await dist.holder.loadTree();
@@ -259,7 +259,7 @@ const DistributionTaskModal: React.FC<IProps> = ({ current, finished }) => {
       onCancel={() => finished()}
       footer={[]}>
       <div className={cls['main-wrapper']}>
-        {loading && <Spin spinning={loading} className={cls['loading-spin']}/>}
+        {loading && <Spin spinning={loading} className={cls['loading-spin']} />}
         <div className={cls['right-content']}>
           <EntityInfo
             entity={current as any}
@@ -323,6 +323,7 @@ const DistributionTaskModal: React.FC<IProps> = ({ current, finished }) => {
           {taskTreeVisible && (
             <ReportTreeModal
               current={taskTree!}
+              readonly
               finished={() => setTaskTreeVisible(false)}
             />
           )}

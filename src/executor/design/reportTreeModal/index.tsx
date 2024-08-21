@@ -39,6 +39,7 @@ import { MergeModal } from './MergeModal';
 
 type IProps = {
   current: IReportTree;
+  readonly?: boolean;
   finished: () => void;
 };
 
@@ -154,7 +155,7 @@ export const ReportTreeNodeColumn = (
 /*
   弹出框表格查询
 */
-const ReportTreeModal: React.FC<IProps> = ({ current, finished }) => {
+const ReportTreeModal: React.FC<IProps> = ({ current, finished, readonly }) => {
   const [activeModel, setActiveModel] = useState<string>('');
   const [item, setItem] = useState<schema.XReportTreeNode>();
 
@@ -233,6 +234,11 @@ const ReportTreeModal: React.FC<IProps> = ({ current, finished }) => {
   }
 
   const renderBtns = () => {
+    if (readonly) {
+      if (readonly) {
+        return <></>;
+      }
+    }
     return (
       <>
         <Button type="link" onClick={() => setCollapsed(!collapsed)}>
@@ -260,6 +266,9 @@ const ReportTreeModal: React.FC<IProps> = ({ current, finished }) => {
 
   // 操作内容渲染函数
   const renderOperate = (item: schema.XReportTreeNode) => {
+    if (readonly) {
+      return [];
+    }
     const operates = [
       {
         key: `编辑节点`,
