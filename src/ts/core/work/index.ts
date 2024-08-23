@@ -342,7 +342,7 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
   ): Promise<schema.XWorkGateway | undefined> {
     const res = await kernel.createWorkGeteway({
       nodeId: nodeId,
-      defineId: define.masterId,
+      defineId: define.id,
       defineName: define.name,
       defineShareId: define.shareId,
       identityId: identity.id,
