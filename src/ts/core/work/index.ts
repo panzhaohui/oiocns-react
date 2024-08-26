@@ -52,6 +52,7 @@ export interface IWork extends IFileInfo<schema.XWorkDefine> {
   createApply(
     taskId?: string,
     pdata?: model.InstanceDataModel,
+    instanceId?: string,
     reload?: boolean,
   ): Promise<IWorkApply | undefined>;
   /** 创建默认物 */
@@ -374,6 +375,7 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
   async createApply(
     taskId: string = '0',
     pdata?: model.InstanceDataModel,
+    instanceId: string = '0',
     _reload: boolean = true,
   ): Promise<IWorkApply | undefined> {
     await this.loadNode(_reload);
@@ -403,6 +405,7 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
       await this.createThing(data);
       return new WorkApply(
         {
+          id: instanceId,
           hook: '',
           taskId: taskId,
           title: this.name,

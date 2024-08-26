@@ -694,6 +694,8 @@ export type WorkDefineModel = {
 };
 
 export type WorkInstanceModel = {
+  // 流程实例Id
+  id: string;
   // 流程定义Id
   defineId: string;
   // 展示内容
