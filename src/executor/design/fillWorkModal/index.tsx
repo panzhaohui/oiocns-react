@@ -77,7 +77,7 @@ const GatewayInfo: React.FC<IGprops> = ({ current, node }) => {
         <OpenFileDialog
           title={'选择办事'}
           rootKey={'disk'}
-          accepts={['办事', '普通办事', '集群办事']}
+          accepts={['办事', '集群模板']}
           allowInherited
           excludeIds={[current.id]}
           onCancel={() => setOpenType(undefined)}

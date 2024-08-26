@@ -61,9 +61,9 @@ const WorkForm = ({ finished, formType, current }: Iprops) => {
       ]);
     }
   });
-  const workTypes = ['普通办事'];
+  const workTypes = ['办事'];
   if (TargetType.Group == current.directory.target.typeName) {
-    workTypes.push('集群办事');
+    workTypes.push('集群模板');
   }
   if (!loaded) return <></>;
   switch (formType) {
@@ -119,7 +119,7 @@ const WorkForm = ({ finished, formType, current }: Iprops) => {
       title: '事项类型',
       dataIndex: 'typeName',
       valueType: 'select',
-      initialValue: '普通办事',
+      initialValue: '办事',
       readonly: readonly,
       fieldProps: {
         options: workTypes.map((i) => {

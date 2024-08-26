@@ -91,8 +91,7 @@ export abstract class Syncing<T extends XSyncing> implements ISyncing<T> {
         for (const item of res.data) {
           switch (item.data.typeName) {
             case '办事':
-            case '普通办事':
-            case '集群办事':
+            case '集群模板':
               await this.handlingWork(item);
               break;
             default: {

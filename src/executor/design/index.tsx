@@ -30,8 +30,7 @@ const OperateModal: React.FC<IProps> = ({ cmd, entity, finished }) => {
     case '商城模板':
       return <MallTemplateModal finished={finished} current={entity as any} />;
     case '办事':
-    case '普通办事':
-    case '集群办事':
+    case '集群模板':
       if (cmd == 'fillWork') {
         return <FillWorkModal finished={finished} current={entity as any} />;
       }

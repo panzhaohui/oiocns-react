@@ -121,18 +121,18 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
       : true;
   }
   allowCopy(destination: IDirectory): boolean {
-    return this.typeName != '集群办事' && ['应用', '模块'].includes(destination.typeName);
+    return this.typeName != '集群模板' && ['应用', '模块'].includes(destination.typeName);
   }
   allowDistribute(destination: IDirectory): boolean {
     return (
-      this.typeName != '集群办事' &&
+      this.typeName != '集群模板' &&
       ['应用', '模块'].includes(destination.typeName) &&
       this.directory.target.id !== destination.target.id
     );
   }
   allowMove(destination: IDirectory): boolean {
     return (
-      this.typeName != '集群办事' &&
+      this.typeName != '集群模板' &&
       ['应用', '模块'].includes(destination.typeName) &&
       destination.id !== this.metadata.applicationId &&
       destination.target.belongId == this.target.belongId
@@ -515,7 +515,7 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
     } else {
       operates.unshift(fileOperates.SetCommon);
     }
-    if (this.typeName == '集群办事') {
+    if (this.typeName == '集群模板') {
       operates = operates.filter(
         (a) =>
           ![fileOperates.Copy, fileOperates.Move, workOperates.Distribute].includes(a),

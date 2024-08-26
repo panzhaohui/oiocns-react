@@ -475,7 +475,7 @@ const DealGatewayFields = (apply: IWorkApply): model.FieldModel[] => {
   var result: model.FieldModel[] = [];
   if (
     ('groups' in apply.target.space &&
-      apply.typeName == '集群办事' &&
+      apply.typeName == '集群模板' &&
       apply.metadata.taskId == '0') ||
     apply.metadata.id != '0'
   ) {
