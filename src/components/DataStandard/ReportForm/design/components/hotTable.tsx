@@ -11,21 +11,16 @@ import OpenFileDialog from '@/components/OpenFileDialog';
 import { Emitter } from '@/ts/base/common';
 import { HyperFormula } from 'hyperformula';
 import {
-  generateSequence,
-  generateArrayByLength,
-  contrast,
-  replaceRules,
-  // parsingFormula,
-} from './utils';
-import { numberToLetters } from './../../Utils';
-import { CellInfo, ReportSettingInfo } from '../../types';
+  numberToLetters,
+  getRanges,
+  isPointInRange,
+  getSelected,
+  generateProperties,
+} from './../../Utils';
+import { CellInfo, XFloatRowsInfo, XRowsInfo } from '../../types';
 import Handsontable from 'handsontable';
-import { message, Modal } from 'antd';
+import { message } from 'antd';
 import { XAttribute } from '@/ts/base/schema';
-import _ from 'lodash';
-import * as el from '@/utils/excel';
-import { Uploader } from './uploadTemplate';
-import { CellSettings } from 'handsontable/settings';
 interface IProps {
   current: IForm;
   sheetList: any;
@@ -36,6 +31,7 @@ interface IProps {
   notityEmitter: Emitter;
   handEcho: (cellStyle: any) => void;
   selectCellItem: (cell: any) => void;
+  selectRow: (rowInfo: XFloatRowsInfo | undefined) => void;
 }
 
 const HotTableView: React.FC<IProps> = ({
@@ -48,6 +44,7 @@ const HotTableView: React.FC<IProps> = ({
   notityEmitter,
   handEcho,
   selectCellItem,
+  selectRow,
 }) => {
   const [modalType, setModalType] = useState<string>('');
   const [cells, setCells] = useState<CellInfo[]>([]);
@@ -56,16 +53,13 @@ const HotTableView: React.FC<IProps> = ({
   const [customBorders, setCustomBorders] = useState<any>([]);
   const [copySelected, setCopySelected] = useState<any>();
   const [selectAttr, setSelectAttr] = useState<CellInfo>();
-  const [beforeCols, setBeforeCols] = useState<any>([]);
-  const [beforeRows, setBeforeRows] = useState<any>([]);
   const [grdatr, setGrdatr] = useState<any>({});
-  const initRowCount: number = 30;
-  const initColCount: number = 4;
-  const defaultRowHeight: number = 26;
+  const [floatRowsInfos, setFloatRowsInfos] = useState<XFloatRowsInfo[]>([]);
+  const initRowCount: number = 60;
+  const initColCount: number = 8;
+  const defaultRowHeight: number = 23;
+  const defaultColWidth: number = 50;
   const hotRef = useRef<{ hotInstance: Handsontable }>(null!); // ref
-  const reportFormView = useRef<HTMLDivElement>(null);
-  const [importData, setImportData] = useState<ReportSettingInfo>();
-  const [defaultColWidth, setDefaultColWidth] = useState<number>(100);
 
   const hyperformulaInstance = HyperFormula.buildEmpty({
     licenseKey: 'internal-use-in-handsontable',
@@ -85,9 +79,7 @@ const HotTableView: React.FC<IProps> = ({
     const selectItem: any = Object.values(sheetListData)[0];
     const setting = selectItem?.data?.setting || {};
     const datas = selectItem?.data?.data || [[]];
-    if (reportFormView.current) {
-      setDefaultColWidth(Math.floor(reportFormView.current?.offsetWidth / 4));
-    }
+    setFloatRowsInfos(setting.floatRowsSetting || []);
     updateHot(setting, datas);
   }, [current]);
 
@@ -96,6 +88,10 @@ const HotTableView: React.FC<IProps> = ({
     const id = notityEmitter.subscribe((_, type, data) => {
       if (type === 'attr') {
         updateCells(data, cells);
+      } else if (type === 'row') {
+        updateFloatRow(data);
+      } else if (type === 'isFloatRows') {
+        whetherFloatRows(data);
       }
     });
     return () => {
@@ -104,72 +100,10 @@ const HotTableView: React.FC<IProps> = ({
   }, [cells]);
 
   useEffect(() => {
-    const cells: CellSettings[] = [];
-    function getCellSetting(row: number, col: number) {
-      let cell = cells.find((c) => c.col == col && c.row == row);
-      if (!cell) {
-        cell = { col, row };
-        cells.push(cell);
-      }
-      return cell;
-    }
-    if (importData) {
-      const hot = hotRef.current.hotInstance;
-      setStyleList(importData?.styleList || []);
-      setClassList(importData?.classList || []);
-      hot.updateSettings({
-        minCols: importData?.col_w.length,
-        minRows: importData?.row_h.length,
-        rowHeights: importData?.row_h,
-        colWidths: importData?.col_w,
-        data: importData?.datas,
-        mergeCells: importData?.mergeCells || [],
-      });
-      importData?.styleList.forEach((item: any) => {
-        const cell = getCellSetting(item.row, item.col);
-        cell.renderer = (
-          instance: Handsontable.Core,
-          TD: HTMLTableCellElement,
-          row: number,
-          col: number,
-          prop: string | number,
-          value: any,
-          cellProperties: Handsontable.CellProperties,
-        ) => {
-          textRenderer(instance, TD, row, col, prop, value, cellProperties);
-          if (item.styles) {
-            for (let key in item.styles) {
-              if (key === 'paddingLeft') {
-                TD.style[key] = item.styles[key] + 'px';
-              } else {
-                TD.style[key as any] = item.styles[key];
-              }
-            }
-          }
-        };
-      });
-      importData?.classList?.forEach((item: any) => {
-        const cell = getCellSetting(item.row, item.col);
-        let arr = [];
-        for (let k in item.class) {
-          arr.push(item.class[k]);
-        }
-        cell.className = arr.join(' ');
-      });
-      hot.updateSettings({
-        cell: cells,
-      });
-    }
-  }, [importData]);
-
-  useEffect(() => {
     /** 根据工具栏类型进行操作 */
     switch (changeType) {
       case 'onSave':
         saveClickCallback();
-        break;
-      case 'importTemplate':
-        importTemplate();
         break;
       case 'copyStyle':
         copyStyle();
@@ -191,7 +125,7 @@ const HotTableView: React.FC<IProps> = ({
   function setCellRender(meta: Handsontable.CellProperties, item: CellInfo) {
     meta.renderer = 'customStylesRenderer';
     const prop = attrMap[item.prop.id];
-    if ((prop.rule && JSON.parse(prop.rule).id) || prop.options?.isComputed) {
+    if ((prop?.rule && JSON.parse(prop.rule).id) || prop?.options?.isComputed) {
       meta.renderType = 'computed';
     } else {
       meta.renderType = 'input';
@@ -204,7 +138,6 @@ const HotTableView: React.FC<IProps> = ({
   const updateHot = (setting: any, data: any) => {
     const hot = hotRef.current.hotInstance;
     const mergeCells = setting?.mergeCells || [];
-
     /** 初始化行高和列宽 */
     const row_h = [];
     for (let i = 0; i < initRowCount; i += 1) {
@@ -229,16 +162,9 @@ const HotTableView: React.FC<IProps> = ({
       }
     }
     setCells(allCells);
-
     setStyleList(setting?.styleList || []);
     setClassList(setting?.classList || []);
     setCustomBorders(setting?.customBorders || []);
-    setBeforeCols(
-      generateSequence(setting?.col_w ? setting?.col_w.length : initColCount),
-    );
-    setBeforeRows(
-      generateArrayByLength(setting?.row_h ? setting?.row_h.length : initRowCount),
-    );
     /** 更新报表 */
     hot.updateSettings({
       minCols: setting?.col_w ? setting?.col_w.length : initColCount,
@@ -264,48 +190,26 @@ const HotTableView: React.FC<IProps> = ({
       for (let k in item.class) {
         arr.push(item.class[k]);
       }
-      hotRef.current.hotInstance.setCellMeta(
-        item.row,
-        item.col,
-        'className',
-        arr.join(' '),
-      );
+      hot.setCellMeta(item.row, item.col, 'className', arr.join(' '));
     });
 
     /** 渲染单元格颜色 */
     hot.batch(() => {
       setting?.cells?.forEach((item: CellInfo) => {
-        const meta = hotRef.current.hotInstance.getCellMeta(item.row, item.col);
-        setCellRender(meta, item);
+        if (!item.isFloatRow) {
+          const meta = hot.getCellMeta(item.row, item.col);
+          setCellRender(meta, item);
+        }
       });
-    });
-  };
-
-  /** 导入模板 */
-  const importTemplate = () => {
-    const excel = new el.Excel(
-      current.directory.target.space,
-      el.getStandardSheets(current.directory),
-    );
-    const modal = Modal.info({
-      icon: <></>,
-      okText: '关闭',
-      width: 610,
-      className: 'uploader-model',
-      title: '导入',
-      maskClosable: true,
-      content: (
-        <Uploader
-          templateName={current.name}
-          excel={excel}
-          finished={(data: ReportSettingInfo) => {
-            if (data) {
-              setImportData(data);
-              modal.destroy();
-            }
-          }}
-        />
-      ),
+      setting?.floatRowsSetting?.forEach((setting: XFloatRowsInfo) => {
+        if (setting.isFloatRows) {
+          const cellsRanges = getRanges(setting.mergeCells);
+          cellsRanges.forEach((range) => {
+            hot.getCellMeta(range[0], range[1]).readOnly = true;
+            hot.getCellMeta(range[0], range[1]).renderer = 'floatRowsRenderer';
+          });
+        }
+      });
     });
   };
 
@@ -398,7 +302,9 @@ const HotTableView: React.FC<IProps> = ({
   /** 设置边框 */
   const setBorder = (border: string, { width = 1, color = '#000000' } = {}) => {
     const customBordersPlugin = hotRef.current.hotInstance.getPlugin('customBorders');
-    const { xMin, xMax, yMin, yMax } = getSelected();
+    const { xMin, xMax, yMin, yMax } = getSelected(
+      hotRef.current.hotInstance.getSelectedLast(),
+    );
     const range: any = [];
     let customBorder: any = {};
     switch (border) {
@@ -471,32 +377,28 @@ const HotTableView: React.FC<IProps> = ({
   //     });
   //   }
   // };
-
-  /** 格式化所选, 返回从左上到右下的坐标，只返回最后一个 */
-  const getSelected = () => {
-    const selected = hotRef.current.hotInstance.getSelectedLast(); // [startRow, startCol, endRow, endCol]
-    /** 没有选择区域，返回左上角，并标记 */
-    if (!selected) {
-      return {
-        xMin: 0,
-        yMin: 0,
-        xMax: 0,
-        yMax: 0,
-        unselected: true,
-      };
-    }
-    /** 因为会从不同的方向选择，需要重新排序 */
-    const xMin = Math.min(selected[0], selected[2]);
-    const xMax = Math.max(selected[0], selected[2]);
-    const yMin = Math.min(selected[1], selected[3]);
-    const yMax = Math.max(selected[1], selected[3]);
-    return {
-      xMin,
-      xMax,
-      yMin,
-      yMax,
-    };
-  };
+  //   const selected = hotRef.current.hotInstance.getSelectedLast(); // [startRow, startCol, endRow, endCol]
+  //   if (!selected) {
+  //     return {
+  //       xMin: 0,
+  //       yMin: 0,
+  //       xMax: 0,
+  //       yMax: 0,
+  //       unselected: true,
+  //     };
+  //   }
+  //   /** 因为会从不同的方向选择，需要重新排序 */
+  //   const xMin = Math.min(selected[0], selected[2]);
+  //   const xMax = Math.max(selected[0], selected[2]);
+  //   const yMin = Math.min(selected[1], selected[3]);
+  //   const yMax = Math.max(selected[1], selected[3]);
+  //   return {
+  //     xMin,
+  //     xMax,
+  //     yMin,
+  //     yMax,
+  //   };
+  // };
 
   /** 工具栏按钮点击 */
   const buttonClickCallback = () => {
@@ -593,6 +495,7 @@ const HotTableView: React.FC<IProps> = ({
 
     // 缩小保存数据大小
     // cells.forEach(c => c.prop = _.pick(c.prop as XAttribute, ['id', 'propId']));
+
     let json = {
       data: hot.getData(),
       setting: {
@@ -604,25 +507,27 @@ const HotTableView: React.FC<IProps> = ({
         row_h: row_h,
         col_w: col_w,
         grdatr: grdatr,
+        floatRowsSetting: floatRowsInfos,
       },
     };
+
     sheetList[0].data = json;
     const newData = Object.assign({}, sheetList);
-
-    let matchArray: string[] = [];
-    cells.forEach((cell: any) => {
-      current.metadata.attributes.forEach((attr) => {
-        if (cell.prop.id === attr.id) {
-          matchArray.push(attr.id);
-        }
-      });
-    });
-    current.metadata.attributes = current.metadata.attributes.filter((attr) => {
-      return matchArray.includes(attr.id);
-    });
-
     current.metadata.reportDatas = JSON.stringify(newData);
 
+    if (floatRowsInfos.length === 0) {
+      let matchArray: string[] = [];
+      cells.forEach((cell) => {
+        current.metadata.attributes.forEach((attr) => {
+          if (cell.prop.id === attr.id) {
+            matchArray.push(attr.id);
+          }
+        });
+      });
+      current.metadata.attributes = current.metadata.attributes.filter((attr) => {
+        return matchArray.includes(attr.id);
+      });
+    }
     await current.save();
     message.success('保存成功');
   };
@@ -645,10 +550,18 @@ const HotTableView: React.FC<IProps> = ({
         (it: any) => it.row === coords.row && it.col === coords.col,
       );
       if (cellItem) {
+        selectRow(undefined);
         setSelectAttr(cellItem);
         selectCellItem(cellItem);
       } else {
         setSelectAttr(undefined);
+      }
+      for (var i = 0; i < floatRowsInfos.length; i++) {
+        if (isPointInRange(coords, floatRowsInfos[i].mergeCells)) {
+          selectRow(floatRowsInfos[i]);
+          selectCellItem(undefined);
+          return;
+        }
       }
       handEcho(classJson);
     }
@@ -661,7 +574,6 @@ const HotTableView: React.FC<IProps> = ({
       changedDatas.forEach((item: CellInfo) => {
         if (prop.id === item.prop.id) {
           item.prop = prop;
-
           Object.keys(prop.options!).map((key) => {
             switch (key) {
               case 'readOnly':
@@ -718,6 +630,62 @@ const HotTableView: React.FC<IProps> = ({
     setCells(changedDatas);
   };
 
+  const updateFloatRow = async (floatRowsInfo: XFloatRowsInfo) => {
+    if (floatRowsInfo.isFloatRows) {
+      let tempCells: any[] = [];
+      let subData: any[] = [];
+      const results = await generateProperties(current, floatRowsInfo, tempCells);
+      if (results) {
+        results.arrs?.forEach((arr) => {
+          current.metadata.attributes.push(arr);
+          attrMap[arr.id] = arr;
+        });
+        tempCells = [...tempCells, ...results.cells];
+        subData = [...subData, ...results.subData];
+      }
+      floatRowsInfo.subData = subData;
+      floatRowsInfo.cells = tempCells;
+      message.success(`批量生成成功`);
+      setFloatRowsInfos([...floatRowsInfos, floatRowsInfo]);
+    }
+  };
+
+  const whetherFloatRows = async (floatRowsInfo: XFloatRowsInfo) => {
+    const hot = hotRef.current.hotInstance;
+    const cellsRanges = getRanges(floatRowsInfo.mergeCells);
+    if (!floatRowsInfo.isFloatRows) {
+      setFloatRowsInfos(
+        floatRowsInfos.filter((info) => info.coords !== floatRowsInfo.coords),
+      );
+      current.metadata.attributes = current.metadata.attributes.filter(
+        (attr) => attr.options?.reportTemporaryCoord === floatRowsInfo.coords,
+      );
+      hot.batch(() => {
+        cellsRanges.forEach((range) => {
+          hotRef.current.hotInstance.getCellMeta(range[0], range[1]).readOnly = false;
+          hotRef.current.hotInstance.getCellMeta(range[0], range[1]).renderer =
+            'delStylesRenderer';
+        });
+      });
+    } else {
+      let infos = floatRowsInfos;
+      let index = infos.findIndex((info) => info.coords === floatRowsInfo.coords);
+      if (index != -1) {
+        infos[index] = floatRowsInfo;
+      } else {
+        infos.push(floatRowsInfo);
+      }
+      setFloatRowsInfos(infos);
+      hot.batch(() => {
+        cellsRanges.forEach((range) => {
+          hotRef.current.hotInstance.getCellMeta(range[0], range[1]).readOnly = true;
+          hotRef.current.hotInstance.getCellMeta(range[0], range[1]).renderer =
+            'floatRowsRenderer';
+        });
+      });
+    }
+  };
+
   /** 删除属性背景色 **/
   registerRenderer('delStylesRenderer', (hotInstance: any, TD: any, ...rest) => {
     textRenderer(hotInstance, TD, ...rest);
@@ -740,11 +708,11 @@ const HotTableView: React.FC<IProps> = ({
     }
   });
 
-  /** 渲染只读背景色 **/
-  // registerRenderer('readOnlyStylesRenderer', (hotInstance: any, TD: any, ...rest) => {
-  //   textRenderer(hotInstance, TD, ...rest);
-  //   TD.style.background = '#F0FAF0';
-  // });
+  /** 渲染浮动行背景色 **/
+  registerRenderer('floatRowsRenderer', (hotInstance: any, TD: any, ...rest) => {
+    textRenderer(hotInstance, TD, ...rest);
+    TD.style.background = '#50B450';
+  });
 
   /** 插入属性 */
   const setAttributes = (attribute: IProperty) => {
@@ -917,59 +885,58 @@ const HotTableView: React.FC<IProps> = ({
     return newMenu;
   };
 
-  /** 插入行列后更新数据 */
-  const updateData = async (index: number, amount: number, source: any) => {
-    styleList?.forEach((items: any) => {
-      if (source === 'ContextMenu.rowAbove' || source === 'ContextMenu.rowBelow') {
-        if (items.row >= index) {
-          items.row = Number(items.row) + amount;
-        }
-      } else {
-        if (items.col >= index) {
-          items.col = Number(items.col) + amount;
-        }
-      }
-    });
-    cells?.forEach((items: any) => {
-      if (source === 'ContextMenu.rowAbove' || source === 'ContextMenu.rowBelow') {
-        if (items.row >= index) {
-          items.row = Number(items.row) + amount;
-        }
-      } else {
-        if (items.col >= index) {
-          items.col = Number(items.col) + amount;
-        }
-      }
-    });
-    classList?.forEach((items: any) => {
-      if (source === 'ContextMenu.rowAbove' || source === 'ContextMenu.rowBelow') {
-        if (items.row >= index) {
-          items.row = Number(items.row) + amount;
-        }
-      } else {
-        if (items.col >= index) {
-          items.col = Number(items.col) + amount;
+  const afterSelectionEnd = (
+    row: number,
+    column: number,
+    row2: number,
+    column2: number,
+    _selectionLayerLevel: number,
+  ) => {
+    if (row === row2 && column2 - column >= 1) {
+      const hot = hotRef.current.hotInstance;
+      const newRow = row + 1;
+      let newColumn = column == -1 ? 0 : column;
+      let arr: XRowsInfo[] = [];
+      for (let i = 0; i < column2 + 1; i++) {
+        if (i >= newColumn) {
+          arr.push({
+            name: numberToLetters(i + 1),
+            index: i + 1,
+            type: '数字框',
+            isOnlyRead: false,
+          });
         }
       }
-    });
-    let sequence: any = [];
-    let contrastArray = {};
-    if (source === 'ContextMenu.columnLeft' || source === 'ContextMenu.columnRight') {
-      const countCols = hotRef.current.hotInstance.countCols();
-      sequence = generateSequence(countCols);
-      contrastArray = await contrast(beforeCols, sequence, index, amount);
-      setBeforeCols(sequence);
+      let colWidths: any = [];
+      for (var colIndex = column; colIndex <= column2; colIndex++) {
+        colWidths.push(hot.getColWidth(colIndex));
+      }
+      let floatRowsInfo: XFloatRowsInfo = {
+        coords:
+          numberToLetters(newColumn + 1) +
+          newRow +
+          ':' +
+          numberToLetters(column2 + 1) +
+          newRow,
+        floatStartLine: newRow,
+        isFloatRows: false,
+        floatRowNumber: 20,
+        rowsInfo: arr,
+        startColumn: newColumn,
+        mergeCells: getSelected(hot.getSelectedLast()),
+        colWidths: colWidths,
+        cells: [],
+        subData: [],
+      };
+      selectRow(floatRowsInfo);
+      selectCellItem(undefined);
     } else {
-      const countRows = hotRef.current.hotInstance.countRows();
-      sequence = generateArrayByLength(countRows);
-      contrastArray = await contrast(beforeRows, sequence, index, amount);
-      setBeforeRows(sequence);
+      console.log('选中了多行或者没有选中任何行');
     }
-    replaceRules(contrastArray, current.metadata.rule);
   };
 
   return (
-    <div className="report-form-viewer" ref={reportFormView}>
+    <div className="report-form-viewer">
       <HotTable
         ref={hotRef}
         formulas={{
@@ -988,14 +955,18 @@ const HotTableView: React.FC<IProps> = ({
         multiColumnSorting={true}
         filters={true}
         manualRowMove={true}
-        afterCreateRow={updateData}
-        afterCreateCol={updateData}
         contextMenu={{
           items: getMenu(),
         }}
         outsideClickDeselects={false}
         licenseKey="non-commercial-and-evaluation" // for non-commercial use only
         afterOnCellMouseDown={afterOnCellMouseDown} //鼠标点击单元格边角后被调用
+        // beforeOnCellMouseDown={(_event, coords, _TD) => {
+        //   if (coords.col == -1) {
+        //     getFloatingRowsInfo(coords.row + 1);
+        //   }
+        // }}
+        afterSelectionEnd={afterSelectionEnd}
       />
 
       {modalType.includes('新增属性') && (

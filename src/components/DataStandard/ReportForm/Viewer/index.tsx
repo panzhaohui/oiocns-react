@@ -1,14 +1,12 @@
 import { ReceptionContext } from '@/components/DataPreview/task';
 import { kernel, model, schema } from '@/ts/base';
-import { NodeType } from '@/ts/base/enum';
 import { IBelong } from '@/ts/core';
 import { FormChangeEvent } from '@/ts/scripting/core/types/rule';
 import { HotTable } from '@handsontable/react';
-import Handsontable from 'handsontable';
+import Handsontable from 'handsontable/base';
 import 'handsontable/dist/handsontable.min.css';
 import { registerLanguageDictionary, zhCN } from 'handsontable/i18n';
 import { registerAllModules } from 'handsontable/registry';
-import { textRenderer } from 'handsontable/renderers';
 import { CellSettings } from 'handsontable/settings';
 import React, {
   ReactNode,
@@ -19,23 +17,38 @@ import React, {
   useState,
 } from 'react';
 import { getWidget, isDirectEditable } from '../../../DataStandard/WorkForm/Utils';
-import { CellInfo, ReportInfo, ReportSettingInfo, stagDataInfo } from '../types';
+import {
+  CellInfo,
+  ReportInfo,
+  ReportSettingInfo,
+  XFloatRowsInfo,
+  XRowsInfo,
+  stagDataInfo,
+} from '../types';
 import CellItem from './cellItem';
 import WorkFormService from '@/ts/scripting/core/services/WorkFormService';
 import Toolbar, { Item } from 'devextreme-react/toolbar';
 import { EditModal } from '@/executor/tools/editModal';
-import { XAttribute, XThing } from '@/ts/base/schema';
+import { XAttribute } from '@/ts/base/schema';
 import { CellChange, ChangeSource } from 'handsontable/common';
+import { Form } from '@/ts/core/thing/standard/form';
+import {
+  updataCells,
+  refreshFormData,
+  isSelectWidget,
+  generateProperties,
+} from './../Utils';
 import { ReportReception } from '@/ts/core/work/assign/reception/report';
 import { useFixedCallback } from '@/hooks/useFixedCallback';
 import { ReportStatus } from '@/ts/base/model';
 import { Modal, Table, Tag, message } from 'antd';
 import { formatNumber } from '@/utils';
+import { NodeType } from '@/ts/base/enum';
 registerLanguageDictionary(zhCN);
 registerAllModules();
 
 const WorkReportViewer: React.FC<{
-  data: XThing;
+  data: { [key: string]: any };
   allowEdit: boolean;
   belong: IBelong;
   form: schema.XForm;
@@ -45,10 +58,13 @@ const WorkReportViewer: React.FC<{
   fields: model.FieldModel[];
   rules: model.RenderRule[];
   formData?: model.FormEditData;
+  primary: {
+    [id: string]: any;
+  };
   onValuesChange?: (fieldId: string, value: any, data: any, coord?: any) => void;
   activeTabKey?: string;
   height?: string;
-  service: WorkFormService;
+  service?: WorkFormService;
 }> = (props) => {
   props.data.name = props.form.name;
   const [editMode, setEditMode] = useState<boolean>(false);
@@ -58,9 +74,10 @@ const WorkReportViewer: React.FC<{
   const [selectValue, setSelectValue] = useState<any>();
   const [cells, setCells] = useState<CellInfo[]>([]);
   const hotRef = useRef<{ hotInstance: Handsontable }>(null!);
+  const [floatCoord, setFloatCoord] = useState<any>();
 
   const [ready, setReady] = useState(false);
-
+  let metaForm = new Form(props.form, props.belong.directory);
   const [currentCell, setCurrentCell] = useState<CellInfo | null>(null);
 
   const attrMap = useMemo(() => {
@@ -87,11 +104,15 @@ const WorkReportViewer: React.FC<{
   const isSummary = reportStatus?.treeNode.nodeType == NodeType.Summary;
 
   const onValueChange = (fieldId: string, value: any) => {
+    const hot = hotRef.current.hotInstance;
     if (coordinate?.row) {
-      setStagData([
-        ...stagData,
-        { row: coordinate.row, col: coordinate.col, fieldId: fieldId, value: value },
-      ]);
+      const cellMeta = hot.getCellMeta(coordinate.row, coordinate.col);
+      if (!cellMeta.subTable) {
+        setStagData([
+          ...stagData,
+          { row: coordinate.row, col: coordinate.col, fieldId: fieldId, value: value },
+        ]);
+      }
     }
     const checkHasChanged = (fieldId: string, value: any) => {
       if (value instanceof Object) {
@@ -115,83 +136,41 @@ const WorkReportViewer: React.FC<{
   };
   const writeData = (text: string) => {
     const hot = hotRef.current.hotInstance;
-    hot.setDataAtCell(coordinate.row, coordinate.col, text, 'writeData');
-    const coordinateId = [coordinate.row, coordinate.col].toString();
-    props.onValuesChange?.apply(this, [coordinateId, text, props.data]);
-  };
-
-  function isAllDigits(str: string) {
-    return /^\d+$/.test(str);
-  }
-
-  async function refreshFormData(cellList: CellInfo[]) {
-    const data: [number, number, any][] = [];
-    if (props.formData?.after) {
-      for (let key in props.formData.after[0]) {
-        for (let item of cellList) {
-          let value = props.formData?.after[0][key];
-          let pass = false;
-          if (key === item.prop?.propId) {
-            pass = true;
-          } else if (key.includes(',')) {
-            const coords = key.split(',').map((v) => parseInt(v));
-            if (coords[0] == item.row && coords[1] == item.col) {
-              pass = true;
-            }
-          }
-          if (pass) {
-            const prop = attrMap[item.prop.id];
-            switch (getWidget(prop.valueType, prop.widget)) {
-              case '操作人':
-              case '操作组织':
-                if (value) {
-                  if (isAllDigits(value)) {
-                    let result = await kernel.queryEntityById({ id: value });
-                    if (result.success && result.data) {
-                      value = result.data.name;
-                    }
-                  }
-                }
-                break;
-            }
-            data.push([item.row, item.col, value]);
-          }
-        }
-      }
+    const cellMeta = hot.getCellMeta(coordinate.row, coordinate.col);
+    if (cellMeta.subTable) {
+      const coordinateId =
+        cellMeta.floatSetting.coords + '.' + [floatCoord.row, floatCoord.col].toString();
+      props.onValuesChange?.apply(this, [coordinateId, text, props.data]);
+    } else {
+      hot.setDataAtCell(coordinate.row, coordinate.col, text, 'writeData');
+      const coordinateId = [coordinate.row, coordinate.col].toString();
+      props.onValuesChange?.apply(this, [coordinateId, text, props.data]);
     }
-    return data;
-  }
+  };
 
   const onBatchUpdate = useFixedCallback(async (changeEvents: FormChangeEvent[]) => {
     const hot = hotRef.current.hotInstance;
     let changeArray: [number, number, any][] = [];
     for (const item of changeEvents) {
-      let change: [number, number, any] | null = null;
-      let needText = false;
-
-      let prop = cells.find((value) => {
+      props.primary[item.destId] = item.value;
+    }
+    for (const item of changeEvents) {
+      let prop = cells.find((value: any) => {
         return value.prop.id === item.destId;
       });
-      if (!prop) {
-        continue;
-      }
-
-      if (item.value || item.value == 0) {
+      if (prop && (item.value || item.value == 0)) {
         const field = fieldMap[prop.prop.id];
         switch (field?.valueType) {
           case '选择型':
           case '分类型': {
             const value = field.lookups?.find((lookup) => lookup.value === item.value);
-            change = [prop.row, prop.col, value?.text];
-            needText = true;
+            changeArray.push([prop.row, prop.col, value?.text]);
             break;
           }
           case '用户型':
             switch (field.widget) {
               case '操作人':
               case '操作组织':
-                // 自动生成的，不赋值
-                continue;
               case '人员搜索框':
               case '单位搜索框':
               case '群组搜索框':
@@ -199,33 +178,18 @@ const WorkReportViewer: React.FC<{
               case '成员选择框':
               case '内部机构选择框': {
                 const result = await kernel.queryEntityById({ id: item.value });
-                change = [prop.row, prop.col, result.data?.name];
-                needText = true;
+                changeArray.push([prop.row, prop.col, result.data?.name]);
                 break;
               }
             }
             break;
           default:
-            change = [prop.row, prop.col, item.value];
+            changeArray.push([prop.row, prop.col, item.value]);
             break;
         }
       }
-
-      // 给表单赋值
-      props.data[item.destId] = item.value;
-      // 居然没有地方通知更新，依赖Bug运行？？？
-      onValueChange(item.destId, item.value);
-
-      if (change) {
-        changeArray.push(change);
-        if (needText) {
-          const coordinateId = [prop.row, prop.col].join(',');
-          props.data[coordinateId] = change[2];
-        }
-      }
     }
-    // 更新handsontable并阻止afterChange事件
-    hot.setDataAtCell(changeArray, 'writeData');
+    hot.setDataAtCell(changeArray);
   });
 
   useEffect(() => {
@@ -240,7 +204,7 @@ const WorkReportViewer: React.FC<{
     const selectItem = Object.values(sheetListData)[0] as ReportInfo;
     const setting = selectItem?.data?.setting || {};
     const datas = selectItem?.data?.data || [[]];
-    updateHot(setting, datas);
+    updateHot(setting, datas, setting.floatRowsSetting || []);
 
     return () => {
       handles.forEach((dispose) => dispose());
@@ -249,7 +213,7 @@ const WorkReportViewer: React.FC<{
 
   async function onCellsChange() {
     const hot = hotRef.current.hotInstance;
-    const changes = await refreshFormData(cells);
+    const changes = await refreshFormData(props.formData, attrMap, cells, 'primary');
     hot.setDataAtCell(changes);
   }
 
@@ -260,146 +224,37 @@ const WorkReportViewer: React.FC<{
     onCellsChange();
   }, [cells]);
 
-  const updateHot = async (setting: ReportSettingInfo, data: any[][]) => {
+  const updateHot = async (
+    setting: ReportSettingInfo,
+    data: any[][],
+    floatRowsSetting: XFloatRowsInfo[],
+  ) => {
     const hot = hotRef.current.hotInstance;
-    const cells: CellSettings[] = [];
+    const result = updataCells(
+      setting,
+      data,
+      attrMap,
+      props.fields,
+      props.readonly,
+      reportStatus,
+    );
+    const cells: CellSettings[] = result.cells;
+    data = result.data;
 
-    function getCellSetting(row: number, col: number) {
-      let cell = cells.find((c) => c.col == col && c.row == row);
-      if (!cell) {
-        cell = { col, row };
-        cells.push(cell);
+    floatRowsSetting.forEach((infos) => {
+      if (infos.isFloatRows) {
+        const mergeCells = infos.mergeCells;
+        setting.mergeCells?.push({
+          row: mergeCells.xMin,
+          col: mergeCells.yMin,
+          rowspan: 1,
+          colspan:
+            mergeCells.yMin > 0
+              ? mergeCells.yMax - mergeCells.yMin + 1
+              : mergeCells.yMax + 1,
+          removed: false,
+        });
       }
-      return cell;
-    }
-
-    function setData(row: number, col: number, value: any) {
-      if (!data[row]) {
-        data[row] = [];
-      }
-      data[row][col] = value;
-    }
-
-    const styleList: any[] = setting.styleList || [];
-    const classList: any[] = setting.classList || [];
-
-    styleList.forEach((item: any) => {
-      const cell = getCellSetting(item.row, item.col);
-      cell.renderer = (
-        instance: Handsontable.Core,
-        TD: HTMLTableCellElement,
-        row: number,
-        col: number,
-        prop: string | number,
-        value: any,
-        cellProperties: Handsontable.CellProperties,
-      ) => {
-        textRenderer(instance, TD, row, col, prop, value, cellProperties);
-        const items = setting.styleList.find(
-          (it: any) => it.row === row && it.col === col,
-        );
-        if (items) {
-          for (let key in items.styles) {
-            if (key === 'paddingLeft') {
-              TD.style[key] = items.styles[key] + 'px';
-            } else {
-              TD.style[key as any] = items.styles[key];
-            }
-          }
-        }
-      };
-    });
-    classList.forEach((item: any) => {
-      const cell = getCellSetting(item.row, item.col);
-      let arr = [];
-      for (let k in item.class) {
-        arr.push(item.class[k]);
-      }
-      cell.className = arr.join(' ');
-    });
-
-    setting.cells?.forEach((item: CellInfo) => {
-      const cell = getCellSetting(item.row, item.col);
-      const prop = attrMap[item.prop.id];
-
-      if (!props.readonly) {
-        cell.readOnly = prop.options?.readOnly;
-      }
-      cell.renderer = 'customStylesRenderer';
-      if ((prop.rule && JSON.parse(prop.rule).id) || prop.options?.isComputed) {
-        cell.renderType = 'computed';
-      } else {
-        cell.renderType = 'input';
-      }
-      switch (getWidget(prop.valueType, prop.widget)) {
-        case '数字框':
-          cell.type = 'numeric';
-          cell.numericFormat = {
-            pattern: {
-              // 传undefined也会报错，逆天
-              // mantissa: prop.options?.accuracy,
-              thousandSeparated: true,
-            },
-            culture: 'zh-CN',
-          };
-          if (typeof prop.options?.accuracy === 'number') {
-            (cell.numericFormat.pattern as any).mantissa = prop.options?.accuracy;
-          }
-      }
-      switch (prop.valueType) {
-        case '选择型':
-        case '分类型':
-        case '用户型':
-          cell.validator = function (text, callback) {
-            const value = props.data[prop.id];
-            if (!value && !text) {
-              return callback(true);
-            } else if (!value && text) {
-              if (prop.widget == '操作人' || prop.widget == '操作组织') {
-                return callback(true);
-              }
-              // 没有值但有中文，说明是手填的脏数据
-              return callback(false);
-            }
-            if (typeof value !== 'string') {
-              return callback(false);
-            }
-            if (['选择型', '分类型'].includes(prop.valueType!) && /^S\d+$/.test(value)) {
-              return callback(true);
-            } else if (prop.valueType == '用户型' && /^\d+$/.test(value)) {
-              return callback(true);
-            }
-            // 手填的脏数据
-            return callback(false);
-          };
-          break;
-        default:
-          break;
-      }
-      props.fields.forEach((field) => {
-        if (prop.id === field.id) {
-          if (field.options!.readOnly && props.readonly) {
-            cell.readOnly = true;
-          }
-          if (field.options!.defaultValue) {
-            if (field.lookups!.length > 0) {
-              const items = field.lookups!.find(
-                (it: any) => it.value === field.options!.defaultValue,
-              );
-              setData(item.row, item.col, items?.text);
-            } else {
-              setData(item.row, item.col, field.options!.defaultValue);
-            }
-          }
-
-          if (isSummary && field.options?.isSummary) {
-            cell.readOnly = true;
-            cell.className = 'is-readonly';
-          }
-        }
-      });
-
-      cells.push(cell);
     });
     setCells(setting?.cells || []);
 
@@ -413,22 +268,246 @@ const WorkReportViewer: React.FC<{
       colWidths: setting.col_w,
     });
 
-    const changes = await refreshFormData(setting?.cells || []);
+    hot.updateSettings({
+      cell: cells,
+    });
+
+    const changes = await refreshFormData(
+      props.formData,
+      attrMap,
+      setting?.cells || [],
+      'primary',
+    );
     // 这种写法会报错，但下面的不会？？
     // hot.setDataAtCell(changes);
     hot.batch(() => {
       for (const change of changes) {
         hot.setDataAtCell(...change);
       }
+      floatRowsSetting.forEach((infos) => {
+        if (infos.isFloatRows) {
+          const mergeCells = infos.mergeCells;
+          hot.getCellMeta(mergeCells.xMin, mergeCells.yMin).floatSetting = infos;
+          hot.getCellMeta(mergeCells.xMin, mergeCells.yMin).renderer = customRenderer;
+        }
+      });
     });
 
-    hot.updateSettings({
-      cell: cells,
-    });
-
+    // console.log(floatRowsSetting, 'floatRowsSettingfloatRowsSetting');
     setTimeout(() => {
       setReady(true);
     }, 20);
+  };
+
+  const customRenderer = async (
+    _instance: Handsontable.Core,
+    TD: HTMLTableCellElement,
+    _row: number,
+    _col: number,
+    _prop: string | number,
+    value: any,
+    cellProperties: Handsontable.CellProperties,
+  ) => {
+    const floatSetting = cellProperties.floatSetting;
+    TD.style.padding = '0';
+    let fields = await metaForm.loadFields();
+    while (TD.firstChild) {
+      TD.removeChild(TD.firstChild);
+    }
+    // 如果value不是一个Handsontable实例，则创建一个新的
+    if (!cellProperties.subTableInstance) {
+      let subData: any[] = [];
+      if (props.readonly) {
+        subData = floatSetting.subData;
+      } else {
+        if (floatSetting.subData.length > 10) {
+          subData = floatSetting.subData;
+        } else {
+          for (var i = 0; i < 10; i++) {
+            let rowData: any[] = [];
+            floatSetting.rowsInfo.forEach((info: XRowsInfo) => {
+              if (info.isLineNumber) {
+                rowData.push(i + 1);
+              } else {
+                rowData.push(undefined);
+              }
+            });
+            subData.push(rowData);
+          }
+        }
+      }
+      let subContainer = document.createElement('div');
+      subContainer.style.width = '100%';
+      subContainer.style.height = '231px';
+      TD.appendChild(subContainer);
+      value = new Handsontable(subContainer, {
+        data: subData,
+        width: '100%',
+        stretchH: 'all',
+        colWidths: floatSetting.colWidths,
+        licenseKey: 'non-commercial-and-evaluation',
+      });
+      const updataValueData = () => {
+        const result = updataCells(
+          floatSetting,
+          [],
+          attrMap,
+          fields,
+          props.readonly,
+          reportStatus,
+        );
+        const cells: CellSettings[] = result.cells;
+        value.updateSettings({
+          cell: cells,
+        });
+      };
+      const changes = await refreshFormData(
+        props.formData,
+        attrMap,
+        floatSetting.cells,
+        floatSetting.coords,
+      );
+      value.batch(async () => {
+        if (!props.readonly) {
+          value.updateSettings({
+            contextMenu: {
+              items: {
+                custom_item: {
+                  name: '增加行',
+                  callback: function (_key: any, _options: any) {
+                    insertRows();
+                  },
+                },
+              },
+            },
+          });
+        }
+        for (const change of changes) {
+          value.setDataAtCell(...change);
+        }
+        updataValueData();
+      });
+      const insertRows = async () => {
+        let tempCells = [...floatSetting.cells];
+        const subDataLength = subData.length;
+        const results = await generateProperties(
+          metaForm,
+          floatSetting,
+          tempCells,
+          subDataLength,
+        );
+        if (results) {
+          results.arrs?.forEach((arr) => {
+            metaForm.metadata.attributes.push(arr);
+            attrMap[arr.id] = arr;
+          });
+          fields = await metaForm.loadFields(true);
+          tempCells = results.cells;
+          subData = [...subData, ...results.subData];
+        }
+        floatSetting.cells = tempCells;
+        floatSetting.subData = subData;
+        const sheetListData: any = JSON.parse(metaForm.metadata?.reportDatas);
+        const selectItem = Object.values(sheetListData)[0] as ReportInfo;
+        const setting = selectItem?.data?.setting || {};
+        setting.floatRowsSetting.forEach((settingInfo: XFloatRowsInfo) => {
+          if (settingInfo.coords == floatSetting.coords) {
+            settingInfo.subData = subData;
+            settingInfo.cells = tempCells;
+          }
+        });
+        metaForm.metadata.reportDatas = JSON.stringify(sheetListData);
+        await metaForm.save();
+        updataValueData();
+        message.success('插入成功');
+        value.updateSettings({
+          data: subData,
+        });
+      };
+      value.addHook(
+        'afterChange',
+        function (changes: CellChange[] | null, source: ChangeSource) {
+          if (
+            (source === 'edit' ||
+              source === 'CopyPaste.paste' ||
+              source === 'Autofill.fill') &&
+            !props.readonly
+          ) {
+            changes?.forEach((change: CellChange) => {
+              var row = change[0];
+              var col = change[1];
+              var newValue = change[3];
+              for (var i = 0; i < floatSetting.cells.length; i++) {
+                const cell = floatSetting.cells[i];
+                if (cell.row == row && cell.col == col) {
+                  const prop = attrMap[cell.prop.id];
+
+                  let canChange = false;
+                  if (isDirectEditable(prop) || source === 'edit') {
+                    if (prop.widget == '数字框' && typeof newValue === 'string') {
+                      newValue = parseFloat(newValue);
+                      if (!isNaN(newValue)) {
+                        canChange = true;
+                      }
+                    } else {
+                      canChange = true;
+                    }
+                  }
+                  console.log(prop.propId, canChange, newValue, 'klala23999');
+
+                  if (canChange) {
+                    onValueChange(prop.propId, newValue);
+                  } else {
+                    // 阻止粘贴和自动填充分类型与用户型，还原值
+                    const key = `${row},${col}`;
+                    value.setDataAtCell(
+                      row,
+                      col as number,
+                      props.formData?.after[0]?.[key],
+                    );
+                  }
+                  return;
+                }
+              }
+            });
+          }
+        },
+      );
+      value.addHook(
+        'afterOnCellMouseDown',
+        function (_event: MouseEvent, coords: Handsontable.CellCoords) {
+          if (!props.readonly) {
+            floatSetting.cells.forEach(async (item: CellInfo) => {
+              if (item.col === coords.col && item.row === coords.row) {
+                const prop = attrMap[item.prop.id];
+                if (isSelectWidget(getWidget(prop.valueType, prop.widget))) {
+                  setCoordinate({
+                    col: floatSetting.mergeCells.yMin,
+                    row: floatSetting.mergeCells.xMin,
+                  });
+                  setFloatCoord({ col: item.col, row: item.row });
+                  setEditMode(true);
+                  setSelectValue(undefined);
+                  stagData.forEach((items: stagDataInfo) => {
+                    if (items.col === item.col && items.row === item.row) {
+                      setSelectValue(items.value);
+                    }
+                  });
+                  fields.map((it) => {
+                    if (it.id == prop.id) {
+                      setField(it);
+                    }
+                  });
+                }
+              }
+            });
+          }
+        },
+      );
+      cellProperties.subTable = {
+        instance: value,
+      };
+    }
   };
 
   const afterOnCellMouseDown = (_event: MouseEvent, coords: Handsontable.CellCoords) => {
@@ -436,40 +515,27 @@ const WorkReportViewer: React.FC<{
       cells.forEach((item: CellInfo) => {
         const prop = attrMap[item.prop.id];
         if (item.col === coords.col && item.row === coords.row) {
-          switch (getWidget(prop.valueType, prop.widget)) {
-            case '选择框':
-            case '单选框':
-            case '引用选择框':
-            case '多级选择框':
-            case '人员搜索框':
-            case '单位搜索框':
-            case '群组搜索框':
-            case '组织群搜索框':
-            case '成员选择框':
-            case '内部机构选择框':
-            case '日期选择框':
-            case '时间选择框':
-              setCoordinate({ col: item.col, row: item.row });
-              setEditMode(true);
-              setSelectValue(undefined);
-              stagData.forEach((items: stagDataInfo) => {
-                if (items.col === item.col && items.row === item.row) {
-                  setSelectValue(items.value);
-                }
-              });
-              props.fields.map((it) => {
-                if (it.id == prop.id) {
-                  setField(it);
-                }
-              });
-              break;
+          if (isSelectWidget(getWidget(prop.valueType, prop.widget))) {
+            setCoordinate({ col: item.col, row: item.row });
+            setEditMode(true);
+            setSelectValue(undefined);
+            stagData.forEach((items: stagDataInfo) => {
+              if (items.col === item.col && items.row === item.row) {
+                setSelectValue(items.value);
+              }
+            });
+            props.fields.map((it) => {
+              if (it.id == prop.id) {
+                setField(it);
+              }
+            });
           }
         }
       });
     }
   };
 
-  function afterSelection(row: number, col: number, row2: number, col2: number) {
+  function afterSelection(row: number, col: number, _row2: number, _col2: number) {
     const cell = cells.find((c) => c.col == col && c.row == row);
     if (cell) {
       setCurrentCell(cell);
@@ -498,12 +564,6 @@ const WorkReportViewer: React.FC<{
 
             let canChange = false;
             if (isDirectEditable(prop) || source === 'edit') {
-              // 错误把数字格式化成了字符串，而且FormService已经处理过了
-              // if (prop.options?.accuracy && prop.widget === '数字框') {
-              //   if (newValue != null) {
-              //     newValue = Number(newValue).toFixed(Number(prop.options?.accuracy));
-              //   }
-              // }
               if (prop.widget == '数字框' && typeof newValue === 'string') {
                 newValue = parseFloat(newValue);
                 if (!isNaN(newValue)) {
@@ -614,9 +674,7 @@ const WorkReportViewer: React.FC<{
             EditModal.showFormSelect({
               form: props.form,
               fields: props.fields,
-              belong: props.info?.selectBelong
-                ? props.service.target.space
-                : props.service.target,
+              belong: props.belong,
               multiple: false,
               onSave: (values) => {
                 if (values.length > 0) {

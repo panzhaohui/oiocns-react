@@ -4,10 +4,13 @@ import { Emitter } from '@/ts/base/common';
 import { Tabs } from 'antd';
 import AttributeConfig from '../../WorkForm/Design/config/attribute';
 import FormConfig from '../../WorkForm/Design/config/form';
+import FloatRowsConfig from './floatRows';
+import { XFloatRowsInfo } from '../types';
 
 interface IAttributeProps {
   current: IForm;
   index: number;
+  rowInfo: XFloatRowsInfo | undefined;
   notifyEmitter: Emitter;
 }
 
@@ -33,6 +36,14 @@ const Config: React.FC<IAttributeProps> = (props) => {
         label: '属性参数',
         forceRender: true,
         children: <AttributeConfig {...props} />,
+      });
+    }
+    if (props.rowInfo) {
+      items.unshift({
+        key: 'rowInfo',
+        label: '浮动行配置',
+        forceRender: true,
+        children: <FloatRowsConfig {...props} />,
       });
     }
     return items;

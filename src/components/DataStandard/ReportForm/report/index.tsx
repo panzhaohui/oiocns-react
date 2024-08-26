@@ -3,12 +3,14 @@ import React from 'react';
 import Toolbar, { Item } from 'devextreme-react/toolbar';
 import { Emitter } from '@/ts/base/common';
 import ReportDesign from '../design/index';
+import { XFloatRowsInfo } from '../types';
 
 const ReportRender: React.FC<{
   current: IForm;
   notityEmitter: Emitter;
   onItemSelected: (index: number) => void;
-}> = ({ current, notityEmitter, onItemSelected }) => {
+  onRowSelected: (rowInfo: XFloatRowsInfo | undefined) => void;
+}> = ({ current, notityEmitter, onItemSelected, onRowSelected }) => {
   if (current.metadata.attributes === undefined) {
     current.metadata.attributes = [];
   }
@@ -39,6 +41,9 @@ const ReportRender: React.FC<{
               return;
             }
           }
+        }}
+        selectRow={(rowInfo: XFloatRowsInfo | undefined) => {
+          onRowSelected(rowInfo);
         }}></ReportDesign>
     </div>
   );

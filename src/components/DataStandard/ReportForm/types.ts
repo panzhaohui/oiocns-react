@@ -4,6 +4,7 @@ export interface CellInfo {
   col: number;
   row: number;
   prop: Pick<XAttribute, 'id' | 'propId'>;
+  isFloatRow?: boolean;
 }
 export interface ReportInfo {
   name: string;
@@ -24,6 +25,7 @@ export interface ReportSettingInfo {
   grdatr?: any;
   mergeCells?: any[];
   datas?: any[];
+  floatRowsSetting: [];
 }
 
 interface cell {
@@ -46,3 +48,45 @@ declare module 'handsontable/settings' {
     renderType?: 'text' | 'input' | 'computed';
   }
 }
+
+export type XFloatRowsInfo = {
+  // 坐标
+  coords: string;
+  // 是否浮动行
+  isFloatRows: boolean;
+  // 浮动行起始行
+  floatStartLine: number;
+  // 浮动行数
+  floatRowNumber: number;
+  // 列字段
+  rowsInfo: XRowsInfo[];
+  // 起始列
+  startColumn: number;
+  // 需要合并的单元格
+  mergeCells: any;
+  // 子表的单元格宽度集合
+  colWidths: any;
+  // 子表的单元格属性
+  cells: CellInfo[];
+  // 子表的数据
+  subData: any[][];
+};
+
+export type XRowsInfo = {
+  // 字段名
+  name: string;
+  // 单元格列数
+  index: number;
+  // 单元格类型
+  type: string;
+  // 单元格引用数据
+  applicationData?: any;
+  // 精度
+  accuracy?: number;
+  // 是否只读
+  isOnlyRead: boolean;
+  // 行次
+  isLineNumber?: boolean;
+  // 起始行次
+  startLineNumber?: number;
+};
