@@ -20,7 +20,10 @@ const Config: React.FC<IAttributeProps> = (props) => {
     if (props.index > -1) {
       setActiveTabKey('property');
     }
-  }, [props.index]);
+    if (props.rowInfo) {
+      setActiveTabKey('rowInfo');
+    }
+  }, [props]);
   const loadItems = () => {
     const items = [
       {

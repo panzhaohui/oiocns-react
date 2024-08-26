@@ -29,7 +29,7 @@ import CellItem from './cellItem';
 import WorkFormService from '@/ts/scripting/core/services/WorkFormService';
 import Toolbar, { Item } from 'devextreme-react/toolbar';
 import { EditModal } from '@/executor/tools/editModal';
-import { XAttribute } from '@/ts/base/schema';
+import { XAttribute, XThing } from '@/ts/base/schema';
 import { CellChange, ChangeSource } from 'handsontable/common';
 import { Form } from '@/ts/core/thing/standard/form';
 import {
@@ -64,7 +64,7 @@ const WorkReportViewer: React.FC<{
   onValuesChange?: (fieldId: string, value: any, data: any, coord?: any) => void;
   activeTabKey?: string;
   height?: string;
-  service?: WorkFormService;
+  service: WorkFormService;
 }> = (props) => {
   props.data.name = props.form.name;
   const [editMode, setEditMode] = useState<boolean>(false);
@@ -152,25 +152,32 @@ const WorkReportViewer: React.FC<{
     const hot = hotRef.current.hotInstance;
     let changeArray: [number, number, any][] = [];
     for (const item of changeEvents) {
-      props.primary[item.destId] = item.value;
-    }
-    for (const item of changeEvents) {
-      let prop = cells.find((value: any) => {
+      let change: [number, number, any] | null = null;
+      let needText = false;
+
+      let prop = cells.find((value) => {
         return value.prop.id === item.destId;
       });
-      if (prop && (item.value || item.value == 0)) {
+      if (!prop) {
+        continue;
+      }
+
+      if (item.value || item.value == 0) {
         const field = fieldMap[prop.prop.id];
         switch (field?.valueType) {
           case '选择型':
           case '分类型': {
             const value = field.lookups?.find((lookup) => lookup.value === item.value);
-            changeArray.push([prop.row, prop.col, value?.text]);
+            change = [prop.row, prop.col, value?.text];
+            needText = true;
             break;
           }
           case '用户型':
             switch (field.widget) {
               case '操作人':
               case '操作组织':
+                // 自动生成的，不赋值
+                continue;
               case '人员搜索框':
               case '单位搜索框':
               case '群组搜索框':
@@ -178,18 +185,33 @@ const WorkReportViewer: React.FC<{
               case '成员选择框':
               case '内部机构选择框': {
                 const result = await kernel.queryEntityById({ id: item.value });
-                changeArray.push([prop.row, prop.col, result.data?.name]);
+                change = [prop.row, prop.col, result.data?.name];
+                needText = true;
                 break;
               }
             }
             break;
           default:
-            changeArray.push([prop.row, prop.col, item.value]);
+            change = [prop.row, prop.col, item.value];
             break;
         }
       }
+
+      // 给表单赋值
+      props.data[item.destId] = item.value;
+      // 居然没有地方通知更新，依赖Bug运行？？？
+      onValueChange(item.destId, item.value);
+
+      if (change) {
+        changeArray.push(change);
+        if (needText) {
+          const coordinateId = [prop.row, prop.col].join(',');
+          props.data[coordinateId] = change[2];
+        }
+      }
     }
-    hot.setDataAtCell(changeArray);
+    // 更新handsontable并阻止afterChange事件
+    hot.setDataAtCell(changeArray, 'writeData');
   });
 
   useEffect(() => {
@@ -293,7 +315,6 @@ const WorkReportViewer: React.FC<{
       });
     });
 
-    // console.log(floatRowsSetting, 'floatRowsSettingfloatRowsSetting');
     setTimeout(() => {
       setReady(true);
     }, 20);
@@ -453,7 +474,6 @@ const WorkReportViewer: React.FC<{
                       canChange = true;
                     }
                   }
-                  console.log(prop.propId, canChange, newValue, 'klala23999');
 
                   if (canChange) {
                     onValueChange(prop.propId, newValue);
@@ -607,7 +627,6 @@ const WorkReportViewer: React.FC<{
     let res: model.ReportSummaryTreeNodeView;
     try {
       res = await reception!.propertySummaryTree(attr, props.form);
-      console.log(res);
     } catch (error) {
       console.error(error);
       message.error(error instanceof Error ? error.message : String(error));
@@ -674,7 +693,9 @@ const WorkReportViewer: React.FC<{
             EditModal.showFormSelect({
               form: props.form,
               fields: props.fields,
-              belong: props.belong,
+              belong: props.info?.selectBelong
+                ? props.service.target.space
+                : props.service.target,
               multiple: false,
               onSave: (values) => {
                 if (values.length > 0) {

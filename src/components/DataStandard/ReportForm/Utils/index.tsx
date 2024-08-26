@@ -278,6 +278,10 @@ export const updataCells = (
   };
 };
 
+function isAllDigits(str: string) {
+  return /^\d+$/.test(str);
+}
+
 export const refreshFormData = async (
   formData: model.FormEditData | undefined,
   attrMap: Dictionary<schema.XAttribute>,
@@ -312,9 +316,11 @@ export const refreshFormData = async (
             case '操作人':
             case '操作组织':
               if (value) {
-                let result = await kernel.queryEntityById({ id: value });
-                if (result.success && result.data) {
-                  value = result.data.name;
+                if (isAllDigits(value)) {
+                  let result = await kernel.queryEntityById({ id: value });
+                  if (result.success && result.data) {
+                    value = result.data.name;
+                  }
                 }
               }
               break;

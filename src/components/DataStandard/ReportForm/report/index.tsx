@@ -32,7 +32,7 @@ const ReportRender: React.FC<{
         current={current}
         notityEmitter={notityEmitter}
         selectCellItem={(cell: any) => {
-          if (cell.prop) {
+          if (cell && cell.prop) {
             const index = current.metadata.attributes.findIndex(
               (i) => i.id === cell.prop?.id,
             );

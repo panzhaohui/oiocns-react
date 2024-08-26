@@ -17,10 +17,14 @@ import {
   getSelected,
   generateProperties,
 } from './../../Utils';
-import { CellInfo, XFloatRowsInfo, XRowsInfo } from '../../types';
+import { CellInfo, ReportSettingInfo, XFloatRowsInfo, XRowsInfo } from '../../types';
 import Handsontable from 'handsontable';
-import { message } from 'antd';
+import { message, Modal } from 'antd';
 import { XAttribute } from '@/ts/base/schema';
+import _ from 'lodash';
+import * as el from '@/utils/excel';
+import { Uploader } from './uploadTemplate';
+import { CellSettings } from 'handsontable/settings';
 interface IProps {
   current: IForm;
   sheetList: any;
@@ -53,13 +57,17 @@ const HotTableView: React.FC<IProps> = ({
   const [customBorders, setCustomBorders] = useState<any>([]);
   const [copySelected, setCopySelected] = useState<any>();
   const [selectAttr, setSelectAttr] = useState<CellInfo>();
+  // const [beforeCols, setBeforeCols] = useState<any>([]);
+  // const [beforeRows, setBeforeRows] = useState<any>([]);
   const [grdatr, setGrdatr] = useState<any>({});
   const [floatRowsInfos, setFloatRowsInfos] = useState<XFloatRowsInfo[]>([]);
-  const initRowCount: number = 60;
-  const initColCount: number = 8;
-  const defaultRowHeight: number = 23;
-  const defaultColWidth: number = 50;
+  const initRowCount: number = 30;
+  const initColCount: number = 4;
+  const defaultRowHeight: number = 26;
   const hotRef = useRef<{ hotInstance: Handsontable }>(null!); // ref
+  const reportFormView = useRef<HTMLDivElement>(null);
+  const [importData, setImportData] = useState<ReportSettingInfo>();
+  const [defaultColWidth, setDefaultColWidth] = useState<number>(100);
 
   const hyperformulaInstance = HyperFormula.buildEmpty({
     licenseKey: 'internal-use-in-handsontable',
@@ -80,6 +88,9 @@ const HotTableView: React.FC<IProps> = ({
     const setting = selectItem?.data?.setting || {};
     const datas = selectItem?.data?.data || [[]];
     setFloatRowsInfos(setting.floatRowsSetting || []);
+    if (reportFormView.current) {
+      setDefaultColWidth(Math.floor(reportFormView.current?.offsetWidth / 4));
+    }
     updateHot(setting, datas);
   }, [current]);
 
@@ -100,10 +111,72 @@ const HotTableView: React.FC<IProps> = ({
   }, [cells]);
 
   useEffect(() => {
+    const cells: CellSettings[] = [];
+    function getCellSetting(row: number, col: number) {
+      let cell = cells.find((c) => c.col == col && c.row == row);
+      if (!cell) {
+        cell = { col, row };
+        cells.push(cell);
+      }
+      return cell;
+    }
+    if (importData) {
+      const hot = hotRef.current.hotInstance;
+      setStyleList(importData?.styleList || []);
+      setClassList(importData?.classList || []);
+      hot.updateSettings({
+        minCols: importData?.col_w.length,
+        minRows: importData?.row_h.length,
+        rowHeights: importData?.row_h,
+        colWidths: importData?.col_w,
+        data: importData?.datas,
+        mergeCells: importData?.mergeCells || [],
+      });
+      importData?.styleList.forEach((item: any) => {
+        const cell = getCellSetting(item.row, item.col);
+        cell.renderer = (
+          instance: Handsontable.Core,
+          TD: HTMLTableCellElement,
+          row: number,
+          col: number,
+          prop: string | number,
+          value: any,
+          cellProperties: Handsontable.CellProperties,
+        ) => {
+          textRenderer(instance, TD, row, col, prop, value, cellProperties);
+          if (item.styles) {
+            for (let key in item.styles) {
+              if (key === 'paddingLeft') {
+                TD.style[key] = item.styles[key] + 'px';
+              } else {
+                TD.style[key as any] = item.styles[key];
+              }
+            }
+          }
+        };
+      });
+      importData?.classList?.forEach((item: any) => {
+        const cell = getCellSetting(item.row, item.col);
+        let arr = [];
+        for (let k in item.class) {
+          arr.push(item.class[k]);
+        }
+        cell.className = arr.join(' ');
+      });
+      hot.updateSettings({
+        cell: cells,
+      });
+    }
+  }, [importData]);
+
+  useEffect(() => {
     /** 根据工具栏类型进行操作 */
     switch (changeType) {
       case 'onSave':
         saveClickCallback();
+        break;
+      case 'importTemplate':
+        importTemplate();
         break;
       case 'copyStyle':
         copyStyle();
@@ -165,6 +238,12 @@ const HotTableView: React.FC<IProps> = ({
     setStyleList(setting?.styleList || []);
     setClassList(setting?.classList || []);
     setCustomBorders(setting?.customBorders || []);
+    // setBeforeCols(
+    //   generateSequence(setting?.col_w ? setting?.col_w.length : initColCount),
+    // );
+    // setBeforeRows(
+    //   generateArrayByLength(setting?.row_h ? setting?.row_h.length : initRowCount),
+    // );
     /** 更新报表 */
     hot.updateSettings({
       minCols: setting?.col_w ? setting?.col_w.length : initColCount,
@@ -210,6 +289,34 @@ const HotTableView: React.FC<IProps> = ({
           });
         }
       });
+    });
+  };
+
+  /** 导入模板 */
+  const importTemplate = () => {
+    const excel = new el.Excel(
+      current.directory.target.space,
+      el.getStandardSheets(current.directory),
+    );
+    const modal = Modal.info({
+      icon: <></>,
+      okText: '关闭',
+      width: 610,
+      className: 'uploader-model',
+      title: '导入',
+      maskClosable: true,
+      content: (
+        <Uploader
+          templateName={current.name}
+          excel={excel}
+          finished={(data: ReportSettingInfo) => {
+            if (data) {
+              setImportData(data);
+              modal.destroy();
+            }
+          }}
+        />
+      ),
     });
   };
 
@@ -961,11 +1068,6 @@ const HotTableView: React.FC<IProps> = ({
         outsideClickDeselects={false}
         licenseKey="non-commercial-and-evaluation" // for non-commercial use only
         afterOnCellMouseDown={afterOnCellMouseDown} //鼠标点击单元格边角后被调用
-        // beforeOnCellMouseDown={(_event, coords, _TD) => {
-        //   if (coords.col == -1) {
-        //     getFloatingRowsInfo(coords.row + 1);
-        //   }
-        // }}
         afterSelectionEnd={afterSelectionEnd}
       />
 
