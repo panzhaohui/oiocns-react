@@ -2,22 +2,22 @@ import React, { useEffect, useMemo, useState, useCallback } from 'react';
 import { ITarget } from '@/ts/core';
 import { Input, Popover, Switch, Tree } from 'antd';
 import cls from './index.module.less';
-import { deptItemType, getTreeDatas } from './treeDataUtils';
+import { DeptItemType, getTreeDatas } from './treeDataUtils';
 import useAsyncLoad from '@/hooks/useAsyncLoad';
 import { MemberList } from '@/components/Common/SelectMember/memberSelector';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
 import { CaretDownOutlined } from '@ant-design/icons';
-interface InnerTreeType<T> {
+interface MemberTreeType<T> {
   target: ITarget;
   onSelectChanged(items: T[]): void;
 }
 
 const { Search } = Input;
 
-const InnerTree = <T extends deptItemType>({
+const MemberTree = <T extends DeptItemType>({
   target,
   onSelectChanged,
-}: InnerTreeType<T>) => {
+}: MemberTreeType<T>) => {
   const [selectedTarget, setSelectedTarget] = useState<T>();
   const [isLinkChildren, setIsLinkChildren] = useState(false);
   const [selectedKeys, setSelectedKeys] = useState<React.Key[]>([]);
@@ -28,6 +28,7 @@ const InnerTree = <T extends deptItemType>({
   });
 
   useEffect(() => {
+    //默认选中
     if (dataSource && dataSource.length > 0) {
       setSelectedTarget(dataSource[0]);
       onSelectChanged([dataSource[0]]);
@@ -77,6 +78,7 @@ const InnerTree = <T extends deptItemType>({
     loop(dataSource as T[]);
     return result;
   }, [dataSource, searchValue]);
+
   const departList = () => (
     <div className={cls['tree-box']}>
       <div className="flex justify-between" style={{ paddingBottom: '10px' }}>
@@ -141,4 +143,4 @@ const InnerTree = <T extends deptItemType>({
   );
 };
 
-export default React.memo(InnerTree);
+export default React.memo(MemberTree);

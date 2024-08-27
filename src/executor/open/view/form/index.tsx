@@ -7,29 +7,28 @@ import { command, model, schema } from '@/ts/base';
 import { IDirectory, TargetType } from '@/ts/core';
 import { Spin, message, Layout, Empty } from 'antd';
 import CustomStore from 'devextreme/data/custom_store';
-import React, { useRef, useState, createRef, useEffect, useCallback } from 'react';
+import React, { useRef, useState, useEffect, useCallback } from 'react';
 import { ImCopy, ImHistory, ImProfile, ImShuffle, ImTicket } from 'react-icons/im';
 import { MdPrint, MdOutlinePrint } from 'react-icons/md';
 import { formatNumber } from '@/utils';
-import { DataGrid, TreeView } from 'devextreme-react';
+import { DataGrid } from 'devextreme-react';
 import { IForm } from '@/ts/core';
 import { Form } from '@/ts/core/thing/standard/form';
 import Sider from 'antd/lib/layout/Sider';
-import { TreeViewTypes } from 'devextreme-react/cjs/tree-view';
 import { HistoryFlowView } from '../../form/history/flow';
 import { HistoryFileView } from '../../form/history/file';
 import ThingView from '../../form/detail';
-import InnerTree from './innerTree';
+import MemberTree from './memberTree';
+import SpeciesMenu from './speciesMenu';
 import '../../form/index.less';
-import { deptItemType } from './treeDataUtils';
+import { DeptItemType } from './treeDataUtils';
 import orgCtrl from '@/ts/controller';
 import { TableModel } from '@/ts/base/model';
 import { createRoot } from 'react-dom/client';
 import PrintTemplate from '../../form/printTemplate';
-import { ReportTree } from '@/ts/core/thing/standard/reporttree';
 import _ from 'lodash';
 interface IProps {
-  form: schema.XForm;
+  form: schema.XForm & { options?: { organizationTree: string } };
   directory: IDirectory;
   finished: () => void;
 }
@@ -68,13 +67,11 @@ const DictFormView: React.FC<IProps> = ({ form, directory, finished }) => {
   const [select, setSelcet] = useState();
   const editData: { rows: schema.XThing[] } = { rows: [] };
   let ref = useRef<DataGrid<schema.XThing, string>>(null);
-  const treeViewRef = createRef<TreeView<any>>();
   metaForm.fields = fields;
   const FormBrower: React.FC = () => {
     const searchType =
       form.cmdType == 'openMember' && form.options?.organizationTree ? 'tree' : 'members';
-    const [treeData, setTreeData] = useState<any>([]);
-    const [selectMenu, setSelcetMenu] = useState<any[]>([]);
+    const [selectMenu, setSelectMenu] = useState<any[]>([]);
     const [treeMatchs, setTreeMatchs] = useState<Record<string, any>>({});
     if (
       directory.spaceId !== directory.target.belongId &&
@@ -90,69 +87,8 @@ const DictFormView: React.FC<IProps> = ({ form, directory, finished }) => {
         />
       );
     }
-    const loadSpeciesItemMenu = () => {
-      const speciesFields = fields.filter((i) => i.options?.species);
-      const result: any[] = [];
-      for (const filed of speciesFields) {
-        const newFiled = filed;
-        result.push({
-          key: filed.id,
-          item: newFiled,
-          label: filed.name,
-          hasItems: true,
-          rootCode: filed.code,
-          typeName: filed.valueType,
-          children: [],
-        });
-      }
-      return result;
-    };
-    const treeItemMenu = async () => {
-      let rootCode: string = '';
-      const loopData = (arr: any[]): any[] => {
-        return arr.map((item: any) => {
-          item.value = item.targetId;
-          return {
-            key: item.id,
-            label: item.name,
-            rootCode,
-            hasItems: item.children.length > 0,
-            typeName: '组织树',
-            children: loopData(item.children),
-            value: item.targetId,
-            item: item,
-          };
-        });
-      };
-      let result = [];
-      if (searchType === 'tree' && form.options.organizationTree) {
-        const res = await directory.resource.reportTreeColl.find([
-          form.options.organizationTree,
-        ]);
-        if (Array.isArray(res) && res.length > 0) {
-          const _field = res[0];
-          const tree = new ReportTree(_field, directory);
-          let nodes = _.cloneDeep(await tree.loadNodes(true));
-          const root = nodes.find((n) => n.id == _field.rootNodeId);
-          if (!root) {
-            return [];
-          }
-          rootCode = root.code;
-          let subTree = await tree.loadSubTree(root);
-          result = loopData(subTree);
-        }
-      }
-      return result;
-    };
-
-    useEffect(() => {
-      const result = loadSpeciesItemMenu();
-      setTreeData(result);
-      setSelcetMenu([]);
-    }, []);
-
     const [center, setCenter] = useState(<></>);
-    if (!selectMenu.length && !treeData) return <></>;
+    if (!loaded) return <></>;
 
     const loadDeatil = () => {
       if (select) {
@@ -216,8 +152,7 @@ const DictFormView: React.FC<IProps> = ({ form, directory, finished }) => {
         selectMenu.forEach((sel) => {
           const item = sel.itemData?.item;
           if (!item) return;
-
-          if (item.value && ['分类项', '分类型'].includes(item.typeName)) {
+          if (item.value && ['分类项', '分类型'].includes(sel.itemData.typeName)) {
             loadOptions.userData.push(item.value);
           } else if (searchType === 'tree' && sel.itemData?.typeName === '组织树') {
             loadOptions.belongId = directory.target.belongId;
@@ -275,7 +210,9 @@ const DictFormView: React.FC<IProps> = ({ form, directory, finished }) => {
                 location: 'before',
                 html:
                   selectMenu.length > 0
-                    ? `<span style="font-size: 16px;margin-left:20px"> 当前条件(${selectMenu.length}) </span> `
+                    ? `<span style="font-size: 16px;margin-left:20px"> 当前条件(${selectMenu.map(
+                        (v, idx) => v.text + (idx === selectMenu.length - 1 ? '' : ','),
+                      )}) </span> `
                     : '',
               },
               {
@@ -472,162 +409,7 @@ const DictFormView: React.FC<IProps> = ({ form, directory, finished }) => {
       );
     };
 
-    const customTreeView = () => {
-      const getItem = async (node: TreeViewTypes.Node, fileds: any) => {
-        const arr = fileds.map((filed: any) => {
-          return filed.id;
-        });
-        const children = await metaForm.loadItemsByParentId(
-          [node.itemData?.item.speciesId],
-          arr,
-        );
-        return children;
-      };
-
-      const getSpeciesChildren = async (node: TreeViewTypes.Node) => {
-        let result: any[] = [],
-          children: any[] = [],
-          items: any[] = [];
-        if (node.parent) {
-          children = await metaForm.loadItemsByParentId(
-            [node.itemData?.item.speciesId],
-            [node.key],
-          );
-          items = await getItem(node, children);
-        } else {
-          children = await metaForm.loadItemsByParentId(
-            [node.itemData?.item.speciesId],
-            [undefined],
-          );
-          items = await getItem(node, children);
-        }
-        for (const filed of children) {
-          let arr: any[] = [];
-          items.forEach((item: any) => {
-            if (item.parentId === filed.id) {
-              const newFiled: any = item;
-              newFiled.value = 'S' + newFiled.id;
-              arr.push({
-                key: item.id,
-                item: newFiled,
-                label: item.name,
-                parentId: item.parentId,
-                hasItems: false,
-                rootCode: item.code,
-                typeName: '分类型',
-                children: [],
-              });
-            }
-          });
-          const newFiled = filed;
-          newFiled.value = 'S' + newFiled.id;
-          result.push({
-            key: filed.id,
-            item: newFiled,
-            label: filed.name,
-            parentId: node.key,
-            rootCode: node.itemData?.rootCode,
-            hasItems: arr.length > 0 ? true : false,
-            typeName: '分类型',
-            children: arr,
-          });
-        }
-        return result;
-      };
-
-      const getOrganizationChildren = async (node: TreeViewTypes.Node) => {
-        const loopData = (arr: any[], pid?: string): any[] => {
-          return arr.map((item: any) => {
-            return {
-              key: item.id,
-              label: item.name,
-              parentId: pid,
-              rootCode: node.itemData?.rootCode,
-              hasItems: item.children.length > 0,
-              typeName: '组织树',
-              value: item.targetId,
-              children: loopData(item.children, item.id),
-              item: item,
-            };
-          });
-        };
-
-        if (node.itemData?.item) {
-          if (node.itemData.children) {
-            return node.itemData.children.map((v: { [x: string]: any }) => {
-              v['parentId'] = node.key;
-              return v;
-            });
-          }
-          const tree = new ReportTree(node.itemData.item, directory);
-          let nodes = _.cloneDeep(await tree.loadNodes(true));
-          const root = nodes.find((n) => n.id == node.itemData?.item.rootNodeId);
-          if (!root) {
-            return [];
-          }
-          let subTree = await tree.loadSubTree(root);
-          return loopData(subTree);
-        }
-
-        return [];
-      };
-
-      const createChildren = async (node: TreeViewTypes.Node) => {
-        let result: any[] = [];
-        if (node) {
-          switch (node.itemData!.typeName) {
-            case '组织树':
-              result = await getOrganizationChildren(node);
-              break;
-            case '分类型':
-            case '分类项':
-              result = await getSpeciesChildren(node);
-              break;
-            default:
-              console.log('暂不支持类型：', node);
-              result = [];
-              break;
-          }
-        } else {
-          result = [...(await treeItemMenu()), ...loadSpeciesItemMenu()];
-        }
-        return result;
-      };
-
-      return (
-        <div style={{ height: 'calc(100vh - 150px)', overflow: 'auto' }}>
-          <TreeView
-            ref={treeViewRef}
-            dataStructure="plain"
-            dataSource={treeData}
-            expandNodesRecursive={false}
-            createChildren={createChildren}
-            keyExpr="id"
-            parentIdExpr="parentId"
-            selectionMode="multiple"
-            selectNodesRecursive={false}
-            displayExpr="label"
-            selectByClick={true}
-            searchEnabled
-            onItemSelectionChanged={(e) => {
-              const currentItem = e.node;
-              const allSelecteds = e.component.getSelectedNodes();
-              if (currentItem?.selected) {
-                const oldSelectKey = allSelecteds.find(
-                  (v) =>
-                    v.itemData?.rootCode === currentItem?.itemData?.rootCode &&
-                    v.itemData?.key !== currentItem?.itemData?.key,
-                );
-                oldSelectKey &&
-                  treeViewRef.current?.instance.unselectItem(oldSelectKey.itemData);
-              }
-              setSelcetMenu(allSelecteds.filter((v) => v.selected));
-            }}
-          />
-        </div>
-      );
-    };
-    const creatFilterMatchs = (items: deptItemType[]) => {
+    const creatFilterMatchs = (items: DeptItemType[]) => {
       const viewDataRange: any = form.options?.viewDataRange || { company: 'belongId' };
       const result: any[] = [];
       const filterData: Record<string, any> = {};
@@ -671,13 +453,19 @@ const DictFormView: React.FC<IProps> = ({ form, directory, finished }) => {
             <Layout className={'body'}>
               <Sider className={'sider'} width={250}>
                 {searchType === 'members' && (
-                  <InnerTree
+                  <MemberTree
                     target={directory.target}
                     onSelectChanged={creatFilterMatchs}
                   />
                 )}
                 <div className={'container'} id="templateMenu">
-                  {customTreeView()}
+                  <SpeciesMenu
+                    form={form}
+                    metaForm={metaForm}
+                    directory={directory}
+                    searchType={searchType}
+                    setSelectMenu={setSelectMenu}
+                  />
                 </div>
               </Sider>
               <div className={'content'}>{loadContent()}</div>
