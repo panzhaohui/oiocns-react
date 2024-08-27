@@ -208,12 +208,7 @@ const DictFormView: React.FC<IProps> = ({ form, directory, finished }) => {
               {
                 name: 'title',
                 location: 'before',
-                html:
-                  selectMenu.length > 0
-                    ? `<span style="font-size: 16px;margin-left:20px"> 当前条件(${selectMenu.map(
-                        (v, idx) => v.text + (idx === selectMenu.length - 1 ? '' : ','),
-                      )}) </span> `
-                    : '',
+                html: selectMenu.length ? `<span style="font-size: 16px;margin-left:20px"> 当前条件(${selectMenu.map((v) => v.text )}) </span> ` : '',
               },
               {
                 name: 'print',
