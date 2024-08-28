@@ -317,7 +317,8 @@ export const Closing: React.FC<IProps> = ({ financial, current }) => {
                 title: '对账状态',
                 align: 'center',
                 dataIndex: 'balanced',
-                render: (value) => {
+                render: (value, row) => {
+                  value= row.assetEndAmount === row.financialAmount
                   return value ? (
                     <Tag color="green">平</Tag>
                   ) : (
