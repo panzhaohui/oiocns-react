@@ -937,6 +937,8 @@ export interface WorkNodeButton {
   ruleId?: string;
   /** 执行器ID */
   executorId?: string;
+  /** 业务场景 */
+  scene?: string;
 }
 
 /* 节点网关 */
@@ -2124,7 +2126,7 @@ export interface NoticeContent extends TaskContentBase<TaskContentType.Notice> {
   message: string;
 }
 
-export interface ClosingContent extends TaskContentBase<TaskContentType.Closing> {}
+export interface ClosingContent extends TaskContentBase<TaskContentType.Closing> { }
 
 export type TaskContent = ReportContent | NoticeContent | ClosingContent;
 
@@ -2158,7 +2160,7 @@ export interface ReportStatus extends ReceptionContentBase<TaskContentType.Repor
 }
 
 export interface FinancialContent
-  extends ReceptionContentBase<TaskContentType.Financial> {}
+  extends ReceptionContentBase<TaskContentType.Financial> { }
 
 export type ReceptionContent = ReportStatus | FinancialContent;
 
