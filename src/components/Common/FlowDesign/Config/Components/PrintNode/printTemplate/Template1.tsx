@@ -260,7 +260,10 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
     const type = attrsObj['valueType'];
     const curData = current.instanceData?.data || [];
     const attrXfieldId: string = attrsObj['xfield']?.name.split('-')[0];
-    const fieldAfter = curData[attrXfieldId] ? curData[attrXfieldId][0]?.after : [];
+    const fieldAfter = curData[attrXfieldId]
+      ? curData[attrXfieldId].filter((i) => i.nodeId == current.instanceData?.node.id)[0]
+          ?.after
+      : [];
     const fieldValue = fieldAfter[0]?.[attrsObj['id']];
     useEffect(() => {
       if (type === '用户型') {
