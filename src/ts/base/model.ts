@@ -1,5 +1,4 @@
-import { StreamInvocationMessage } from '@microsoft/signalr';
-import { model, schema } from '.';
+import { model } from '.';
 import { WithChildren } from './common/tree';
 import {
   XApplication,
@@ -20,6 +19,7 @@ import {
   XReportTreeNode,
   XPrint,
   XReportTaskTreeNode,
+  XDocumentTemplate,
 } from './schema';
 // 请求类型定义
 export type ReqestType = {
@@ -753,6 +753,8 @@ export type FieldModel = {
   [key: string]: any;
   /** 标识(特性标识) */
   id: string;
+  /** 属性id */
+  propId: string;
   /** 名称(特性名称) */
   name: string;
   /** 代码(属性代码) */
@@ -1012,7 +1014,7 @@ export type WorkNodeModel = {
   //退回策略
   backPolicy: BackPolicy;
   //打印的html数据
-  print: any[];
+  print: XPrint[];
   //打印的数据源数据
   printData: { attributes: any[]; type: string };
   //审批的权限
@@ -1021,6 +1023,7 @@ export type WorkNodeModel = {
   containCompany: boolean;
   /** 自定义按钮 */
   buttons?: WorkNodeButton[];
+  documentConfig: WorkDocumentConfig;
 };
 
 export type BackPolicy = {
@@ -1029,6 +1032,19 @@ export type BackPolicy = {
   // 重新编辑后，是否跳过中间已审批节点
   skipBetween: boolean;
 };
+
+
+export interface DocumentPropertyMapping {
+  propId: string;
+  formId: string;
+}
+
+export interface WorkDocumentConfig {
+  propMapping: {
+    [templateId: string]: DocumentPropertyMapping[];
+  };
+  templates: XDocumentTemplate[];
+}
 
 export type FormInfo = {
   // 表单Id

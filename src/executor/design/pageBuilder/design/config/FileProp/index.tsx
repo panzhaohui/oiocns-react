@@ -1,15 +1,15 @@
 import OpenFileDialog, { IFileDialogProps } from '@/components/OpenFileDialog';
-import { schema } from '@/ts/base';
 import { Tooltip } from 'antd';
 import React, { ReactNode, useContext, useState } from 'react';
-import { PageContext } from '../../../render/PageContext';
+import { PageContext } from '@/components/PageElement/render/PageContext';
 import { IExistTypeProps } from '../IExistTypeEditor';
 import cls from './index.module.less';
 import { CloseCircleOutlined } from '@ant-design/icons';
 import { IFile } from '@/ts/core';
 import { pick } from 'lodash';
+import { SEntity } from '@/ts/element/standard';
 
-export interface SEntity extends Pick<schema.XEntity, 'id' | 'name'> {}
+export type { SEntity }from '@/ts/element/standard';
 
 export interface SProperty extends SEntity {
   valueType: string;
@@ -152,7 +152,7 @@ export const Form: React.FC<IExistTypeProps<SEntity>> = (props) => {
   return (
     <BaseFile
       {...props}
-      accepts={['表单']}
+      accepts={['表单', '报表']}
       showName={
         props.value?.length > 0
           ? `已选择${props.value!.length}个`
@@ -183,12 +183,12 @@ export const Species: React.FC<IExistTypeProps<SEntity>> = (props) => {
 };
 
 export const Property: React.FC<IExistTypeProps<SEntity> & {
-  propType?: string;
+  propType?: string[];
 }> = (props) => {
   return (
     <BaseFile
       {...props}
-      accepts={props.propType ? [props.propType] : ['属性']}
+      accepts={props.propType ? props.propType : ['属性']}
       showName={props.value?.name ?? '绑定属性'}
       onOk={(fs) => props.onChange(pick(fs[0].metadata, 'id', 'name'))}
     />

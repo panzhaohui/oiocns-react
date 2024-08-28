@@ -11,6 +11,7 @@ import { DataResource } from '../resource';
 import { ITarget } from '../..';
 import { Recorder } from '../recorder';
 import { Container, IContainer } from '../container';
+import { DocumentTemplate, IDocumentTemplate } from './document';
 
 /** 应用/模块接口类 */
 export interface IApplication extends IContainer<schema.XApplication> {
@@ -50,6 +51,10 @@ export interface IApplication extends IContainer<schema.XApplication> {
   loadPrint(reload?: boolean): Promise<IPrint[]>;
   /** 加载所有打印模板 */
   loadAllPrint(reload?: boolean): Promise<IPrint[]>;
+  /** 加载打印模板 */
+  loadDocuments(reload?: boolean): Promise<IDocumentTemplate[]>;
+  /** 加载所有打印模板 */
+  loadAllDocuments(reload?: boolean): Promise<IDocumentTemplate[]>;
   /**新建表单 */
   createForm(data: schema.XForm): Promise<schema.XForm | undefined>;
   /** 新建模块 */
@@ -90,6 +95,7 @@ export class Application extends Container<schema.XApplication> implements IAppl
   /** 表单 */
   forms: IForm[] = [];
   prints: IPrint[] = [];
+  documents: IDocumentTemplate[] = [];
   works: IWork[] = [];
   sequences: ISequence[] = [];
   children: IApplication[] = [];
@@ -99,7 +105,8 @@ export class Application extends Container<schema.XApplication> implements IAppl
   private _sequencesLoaded: boolean = false;
   private _formsLoaded: boolean = false;
   private _printsLoaded: boolean = false;
-  accepts: string[] = ['办事', '模块', '表单', '序列', '报表', '打印模板'];
+  private _docsLoaded: boolean = false;
+  accepts: string[] = ['办事', '模块', '表单', '序列', '报表', '打印模板', '文档模板'];
   get locationKey(): string {
     return this.key;
   }
@@ -145,6 +152,7 @@ export class Application extends Container<schema.XApplication> implements IAppl
       ...this.forms,
       ...this.sequences,
       ...this.prints,
+      ...this.documents,
     ];
     if (this.metadata.sorts) {
       const map = new Map(this.metadata.sorts.map((sort) => [sort.id, sort.sort]));
@@ -339,6 +347,18 @@ export class Application extends Container<schema.XApplication> implements IAppl
               return { ...a, directoryId: directory.id };
             }),
           );
+          const documents = await directory.resource.documentColl.loadSpace({
+            options: {
+              match: {
+                applicationId: { _in_: applications.map((a) => a.id) },
+              },
+            },
+          });
+          await directory.resource.documentColl.replaceMany(
+            documents.map((a) => {
+              return { ...a, directoryId: directory.id };
+            }),
+          );
           await this.notify('remove', this.metadata);
           await destination.notify('reload', {
             ...destination.metadata,
@@ -381,11 +401,13 @@ export class Application extends Container<schema.XApplication> implements IAppl
     var works = await app.loadWorks();
     var forms = await app.loadForms();
     var prints = await app.loadPrint();
+    var documents = await app.loadDocuments();
     var sequences = await app.loadSequences();
     if (spanBelong) {
       var existWorks = await dest.loadWorks(true);
       var existForms = await dest.loadForms(true);
       var existPrints = await dest.loadPrint(true);
+      var existDocuments = await dest.loadDocuments(true);
       var existSequences = await dest.loadSequences(true);
       works = works.filter((a) =>
         existWorks.every((s) => s.metadata.sourceId != a.metadata.sourceId),
@@ -395,6 +417,9 @@ export class Application extends Container<schema.XApplication> implements IAppl
       );
       prints = prints.filter((a) =>
         existPrints.every((s) => s.metadata.sourceId != a.metadata.sourceId),
+      );
+      documents = documents.filter((a) =>
+        existDocuments.every((s) => s.metadata.sourceId != a.metadata.sourceId),
       );
       sequences = sequences.filter((a) =>
         existSequences.every((s) => s.metadata.sourceId != a.metadata.sourceId),
@@ -415,6 +440,9 @@ export class Application extends Container<schema.XApplication> implements IAppl
     }
     for (const print of prints.filter((a) => a.metadata.isDeleted !== true)) {
       await print.copy(dest as unknown as IDirectory);
+    }
+    for (const document of documents.filter((a) => a.metadata.isDeleted !== true)) {
+      await document.copy(dest as unknown as IDirectory);
     }
     for (const sequence of sequences.filter((a) => a.metadata.isDeleted !== true)) {
       await sequence.copy(dest as unknown as IDirectory);
@@ -588,10 +616,29 @@ export class Application extends Container<schema.XApplication> implements IAppl
     }
     return allPrints;
   }
+  async loadDocuments(reload?: boolean | undefined): Promise<IDocumentTemplate[]> {
+    if (this._docsLoaded === false || reload) {
+      this._docsLoaded = true;
+      const data = await this.resource.documentColl.loadSpace({
+        options: { match: { applicationId: this.id } },
+      });
+      this.documents = data.map((i) => new DocumentTemplate(i, this.directory));
+    }
+    return this.documents;
+  }
+  async loadAllDocuments(reload?: boolean | undefined): Promise<IDocumentTemplate[]> {
+    await this.loadDocuments(reload);
+    var allDocuments = [...this.documents];
+    for (const child of this.children) {
+      allDocuments.push(...(await child.loadDocuments(reload)));
+    }
+    return allDocuments;
+  }
   async loadContent(reload: boolean = false): Promise<boolean> {
     await this.loadWorks(reload);
     await this.loadForms(reload);
     await this.loadPrint(reload);
+    await this.loadDocuments(reload);
     await this.loadSequences(reload);
     return true;
   }
@@ -707,6 +754,9 @@ export class Application extends Container<schema.XApplication> implements IAppl
           case '打印模板':
             this.printReceive(operate, data as unknown as schema.XPrint);
             break;
+          case '文档模板':
+            this.documentReceive(operate, data as unknown as schema.XDocumentTemplate);
+            break;
           case '表单':
           case '报表':
             this.formReceive(operate, data as unknown as schema.XForm);
@@ -793,6 +843,33 @@ export class Application extends Container<schema.XApplication> implements IAppl
             data = { ...data, isDeleted: true } as unknown as schema.XPrint;
           }
           print.setMetadata(data);
+        }
+        break;
+      default:
+        break;
+    }
+    return true;
+  }
+  documentReceive(operate: string, data: schema.XDocumentTemplate): boolean {
+    switch (operate) {
+      case 'insert':
+        {
+          this.resource.documentColl.cache.push(data);
+          this.documents.push(new DocumentTemplate(data, this.directory));
+        }
+        break;
+      case 'remove':
+        this.resource.documentColl.removeCache((i) => i.id !== data.id);
+        this.documents = this.documents.filter((a) => a.id !== data.id);
+        break;
+      case 'delete':
+      case 'replace':
+        var document = this.documents.find((a) => a.id === data.id);
+        if (data && document) {
+          if (operate === 'delete') {
+            data = { ...data, isDeleted: true } as unknown as schema.XDocumentTemplate;
+          }
+          document.setMetadata(data);
         }
         break;
       default:

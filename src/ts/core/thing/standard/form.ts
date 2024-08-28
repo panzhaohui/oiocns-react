@@ -241,6 +241,7 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
             remark: attr.remark,
             speciesId: attr.property?.speciesId,
             lookups: [],
+            propId: attr.propId,
             valueType: attr.property!.valueType,
             isChangeTarget: attr.property?.isChangeTarget,
             isChangeSource: attr.property?.isChangeSource,

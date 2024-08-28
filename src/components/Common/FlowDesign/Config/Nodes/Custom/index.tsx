@@ -18,6 +18,7 @@ import PrintConfigModal from '../../Components/PrintNode/PrintModal';
 import orgCtrl from '@/ts/controller';
 import BackPolicy from '../../Components/BackPolicy';
 import FormBinding from '../../Components/FormBinding';
+import DocumentConfig from '../../Components/Document';
 
 interface IProps {
   work: IWork;
@@ -270,6 +271,7 @@ const CustomNode: React.FC<IProps> = (props) => {
           primaryForms={props.current.primaryForms}
           detailForms={[]}
         />
+        <DocumentConfig work={props.work} current={props.current} />
         <Card
           type="inner"
           title={

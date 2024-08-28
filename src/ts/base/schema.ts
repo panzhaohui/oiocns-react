@@ -1,5 +1,8 @@
 import { model } from '.';
-import { ReceptionStatus, ReportTaskTreeSummary } from '../core/work/assign/reception/status';
+import {
+  ReceptionStatus,
+  ReportTaskTreeSummary,
+} from '../core/work/assign/reception/status';
 import { NodeType, PeriodType, ReportTreeNodeTypes, ReportTreeTypes } from './enum';
 
 export type Xbase = {
@@ -293,6 +296,13 @@ export type XPrint = {
   //模版名称
   name: string;
 } & XStandard;
+
+export interface XDocumentTemplate extends XStandard {
+  typeName: '文档模板';
+  // 应用内的打印模板id
+  applicationId?: string;
+}
+
 // 用户自定义集合
 export type XDefinedColl = {
   // 别名

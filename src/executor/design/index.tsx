@@ -10,6 +10,7 @@ import TemplateModal from './templateModal';
 import MallTemplateModal from './mallTemplateModal';
 import ReportModal from './reportModal';
 import ReportTreeModal from './reportTreeModal';
+import DocumentModal from './documentModal';
 interface IProps {
   cmd: string;
   entity: IEntity<schema.XEntity>;
@@ -29,6 +30,8 @@ const OperateModal: React.FC<IProps> = ({ cmd, entity, finished }) => {
       return <TemplateModal finished={finished} current={entity as any} />;
     case '商城模板':
       return <MallTemplateModal finished={finished} current={entity as any} />;
+    case '文档模板':
+      return <DocumentModal finished={finished} current={entity as any} />;
     case '办事':
     case '集群模板':
       if (cmd == 'fillWork') {

@@ -17,6 +17,7 @@ import ReportTreeForm from './ReportTreeForm';
 import DistributionTaskForm from './distributionTaskForm';
 import PrintConfigModalCreate from './printConfigModalCreate';
 import DocFileForm from './docFileForm';
+import DocumentTemplateForm from './DocumentTemplateForm';
 interface IProps {
   cmd: string;
   entity: IEntity<schema.XEntity>;
@@ -129,6 +130,15 @@ const EntityForm: React.FC<IProps> = ({ cmd, entity, finished }) => {
         <PrintConfigModalCreate
           formType={cmd}
           typeName={'打印模板'}
+          current={entity as any}
+          finished={reloadFinish}
+        />
+      );
+    case 'newDocumentTemplate':
+    case 'updateDocumentTemplate':
+      return (
+        <DocumentTemplateForm
+          formType={cmd}
           current={entity as any}
           finished={reloadFinish}
         />

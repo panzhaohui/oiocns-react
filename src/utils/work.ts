@@ -336,6 +336,10 @@ const convertNode = (
         printData: resource.printData ?? {},
         print: resource.print ?? [],
         buttons: resource.buttons ?? [],
+        documentConfig: resource.documentConfig || {
+          propMapping: {},
+          templates: [],
+        },
         primaryPrints: resource.primaryPrints ?? [],
         backPolicy: resource.backPolicy,
         authoritys: resource.authoritys ?? [],
@@ -414,6 +418,10 @@ const loadResource = (resource: any, parentCode: string = ''): any => {
         skipBetween: false,
       },
       buttons: nodeResource.buttons,
+      documentConfig: nodeResource.documentConfig || {
+        propMapping: {},
+        templates: [],
+      },
       print: nodeResource.print ?? [],
       primaryPrints: nodeResource.primaryPrints ?? [],
       authoritys: nodeResource.authoritys ?? [],
@@ -464,6 +472,10 @@ const loadNilResouce = () => {
     detailForms: [],
     printData: { attributes: [], type: '' },
     print: [],
+    documentConfig: {
+      propMapping: {},
+      templates: [],
+    },
   };
 };
 

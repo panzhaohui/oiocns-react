@@ -1,8 +1,8 @@
 import FullScreenModal from '@/components/Common/fullScreen';
 import SchemaForm from '@/components/SchemaForm';
-import staticContext from '@/executor/design/pageBuilder';
-import ElementFactory from '@/executor/design/pageBuilder/core/ElementFactory';
-import ElementTreeManager from '@/executor/design/pageBuilder/core/ElementTreeManager';
+import staticContext from '@/components/PageElement';
+import ElementFactory from '@/ts/element/ElementFactory';
+import ElementTreeManager from '@/ts/element/ElementTreeManager';
 import UploadItem from '@/executor/tools/uploadItem';
 import { schema } from '@/ts/base';
 import { IDirectory } from '@/ts/core';

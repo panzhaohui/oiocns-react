@@ -33,6 +33,9 @@ import { SelectBox } from 'devextreme-react';
 import OpenFileDialog from '@/components/OpenFileDialog';
 import { CloseOutlined } from '@ant-design/icons';
 import InfiniteScroll from 'react-infinite-scroll-component';
+import { DocumentContent } from './document';
+import { useRefInit } from '@/hooks/useRefInit';
+import WorkFormService from '@/ts/scripting/core/services/WorkFormService';
 export interface TaskDetailType {
   current: IWorkTask;
   finished: () => void;
@@ -44,6 +47,17 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
   const [loaded] = useAsyncLoad(() => current.loadInstance());
   const formData = new Map<string, model.FormEditData>();
   const command = useRef(new Controller('TaskContent'));
+
+  const service = useRefInit(() => {
+    if (!current.instanceData) {
+      return null;
+    }
+    
+    const svc = new WorkFormService(current.belong, current.instanceData, false);
+    svc.init();
+    return svc;
+  });
+
   const [printType, setPrintType] = useState<string>('');
   const [print, setPrint] = useState<any>([]);
   const [printModal, setPrintModal] = useState(false);
@@ -190,6 +204,9 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
                   </div>
                   <div style={{ ...stylePaddding }}>{current.instance.content}</div>
                 </div>
+                {current.instanceData && (
+                  <DocumentContent current={current} service={service.current!} />
+                )}
                 {((printLoaded && resource.print?.length > 0) ||
                   resource.print?.length == 0) && (
                   <a
@@ -286,6 +303,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
                     nodeId={current.instanceData.node.id}
                     data={current.instanceData}
                     isDone={current.metadata.status >= 100}
+                    service={service.current!}
                   />
                 )}
               </Collapse>

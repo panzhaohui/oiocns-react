@@ -25,6 +25,7 @@ import {
   XReception,
   XDistribution,
   XProduct,
+  XDocumentTemplate,
 } from '../../base/schema';
 import { BucketOpreates, ChatMessageType, Transfer } from '@/ts/base/model';
 import { kernel, model } from '@/ts/base';
@@ -52,6 +53,7 @@ export class DataResource {
     this.applicationColl = this.genTargetColl<XApplication>('standard-application');
     this.speciesItemColl = this.genTargetColl<XSpeciesItem>('standard-species-item');
     this.templateColl = this.genTargetColl<XPageTemplate>('standard-page-template');
+    this.documentColl = this.genTargetColl<XDocumentTemplate>('standard-document');
     this.reportTreeColl = this.genTargetColl<XReportTree>('standard-report-tree');
     this.reportTreeNodeColl = this.genTargetColl<XReportTreeNode>(
       'standard-report-tree-node',
@@ -93,6 +95,8 @@ export class DataResource {
   transferColl: XCollection<Transfer>;
   /** 页面模板集合 */
   templateColl: XCollection<XPageTemplate>;
+  /** 文档模板集合 */
+  documentColl: XCollection<XDocumentTemplate>;
   /** 报表树集合 */
   reportTreeColl: XCollection<XReportTree>;
   /** 报表树节点集合 */
@@ -234,6 +238,9 @@ export class DataResource {
       case '模板':
       case '商城模板':
         res = await this.templateColl.find([id]);
+        break;
+      case '文档模板':
+        res = await this.documentColl.find([id]);
         break;
       case '办事':
       case '集群模板':
