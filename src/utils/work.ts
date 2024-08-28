@@ -474,10 +474,9 @@ const DealGatewayFields = (apply: IWorkApply): model.FieldModel[] => {
   }
   var result: model.FieldModel[] = [];
   if (
-    ('groups' in apply.target.space &&
-      apply.typeName == '集群模板' &&
-      apply.metadata.taskId == '0') ||
-    apply.metadata.id != '0'
+    'groups' in apply.target.space &&
+    apply.typeName == '集群模板' &&
+    (apply.metadata.taskId == '0' || apply.metadata.id != '0')
   ) {
     var groups = apply.target.targets.filter((a) =>
       (apply.target.space as ICompany).groups.some((s) => s.id == a.id),
