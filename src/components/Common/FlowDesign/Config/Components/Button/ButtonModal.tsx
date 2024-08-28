@@ -1,11 +1,11 @@
 import OpenFileDialog from '@/components/OpenFileDialog';
-import { model, schema } from '@/ts/base';
+import { model } from '@/ts/base';
 import { Executor, Rule, WorkNodeButton } from '@/ts/base/model';
-import { XAttribute } from '@/ts/base/schema';
 import { IWork } from '@/ts/core';
-import { Button, Form, Input, Modal, Radio, Select, Space } from 'antd';
+import { Button, Form, Input, Modal, Radio, Select } from 'antd';
 import React, { useEffect, useMemo, useState } from 'react';
 import { FieldChangeTable } from '@/components/Common/ExecutorShowComp';
+import { FullEntityColumns } from '@/config/column';
 
 interface IProps {
   current: WorkNodeButton;
@@ -19,10 +19,16 @@ interface IProps {
 const ButtonModal: React.FC<IProps> = (props) => {
   const [form] = Form.useForm();
   const [center, setCenter] = useState(<></>);
-  const [formName, setFormName] = useState('');
-  const [fields, setFields] = useState<XAttribute[]>([]);
-  const [fieldChanges, setFieldChanges] = useState<model.FieldChange[]>([]);
-  const [scene, setScene] = useState('');
+  const [formName, setFormName] = useState(props.current.form?.name);
+  const [fields, setFields] = useState<model.FieldModel[]>(
+    FullEntityColumns(
+      (props.current.form?.metadata.attributes as model.FieldModel[]) || [],
+    ),
+  );
+  const [fieldChanges, setFieldChanges] = useState<model.FieldChange[]>(
+    props.current?.fieldChanges || [],
+  );
+  const [scene, setScene] = useState(props.current.scene);
 
   const rules = useMemo(() => {
     return props.rules.filter((r) => r.isManual);
@@ -40,7 +46,7 @@ const ButtonModal: React.FC<IProps> = (props) => {
   const getFormFields = () => {
     const formInfo = form.getFieldValue('form');
     if (formInfo) {
-      setFields(formInfo.metadata.attributes ?? []);
+      setFields(FullEntityColumns(formInfo.metadata.attributes ?? []));
     }
   };
 
@@ -109,7 +115,7 @@ const ButtonModal: React.FC<IProps> = (props) => {
             {formName}
           </div>
         </Form.Item>
-        {formName && scene === 'mobile' && (
+        {formName && scene === 'mobile' ? (
           <>
             <Form.Item
               label="关联表单字段"
@@ -139,10 +145,7 @@ const ButtonModal: React.FC<IProps> = (props) => {
                       finished={(e: model.FieldChange[]) => {
                         setFieldChanges(e);
                         if (fieldChanges.length) {
-                          form.setFieldValue('fieldChanges', {
-                            ...form.getFieldValue('form'),
-                            fieldChanges: fieldChanges,
-                          });
+                          form.setFieldValue('fieldChanges', fieldChanges);
                         } else {
                           form.setFieldValue('fieldChanges', undefined);
                         }
@@ -160,34 +163,37 @@ const ButtonModal: React.FC<IProps> = (props) => {
               </Button>
             </Form.Item>
           </>
-        )}
-        <Form.Item label="操作目标" name="type" required>
-          <Select
-            options={[
-              { label: '手动规则', value: 'rule' },
-              { label: '手动执行器', value: 'executor' },
-            ]}
-            onSelect={setType}
-          />
-        </Form.Item>
-        {type == 'rule' ? (
-          <Form.Item label="规则" name="ruleId" required>
-            <Select
-              options={rules.map((r) => ({
-                label: r.name,
-                value: r.id,
-              }))}
-            />
-          </Form.Item>
         ) : (
-          <Form.Item label="执行器" name="executorId" required>
-            <Select
-              options={executors.map((r) => ({
-                label: r.funcName,
-                value: r.id,
-              }))}
-            />
-          </Form.Item>
+          <>
+            <Form.Item label="操作目标" name="type" required>
+              <Select
+                options={[
+                  { label: '手动规则', value: 'rule' },
+                  { label: '手动执行器', value: 'executor' },
+                ]}
+                onSelect={setType}
+              />
+            </Form.Item>
+            {type == 'rule' ? (
+              <Form.Item label="规则" name="ruleId" required>
+                <Select
+                  options={rules.map((r) => ({
+                    label: r.name,
+                    value: r.id,
+                  }))}
+                />
+              </Form.Item>
+            ) : (
+              <Form.Item label="执行器" name="executorId" required>
+                <Select
+                  options={executors.map((r) => ({
+                    label: r.funcName,
+                    value: r.id,
+                  }))}
+                />
+              </Form.Item>
+            )}
+          </>
         )}
       </Form>
       {center}
