@@ -475,8 +475,8 @@ const DealGatewayFields = (apply: IWorkApply): model.FieldModel[] => {
   var result: model.FieldModel[] = [];
   if (
     'groups' in apply.target.space &&
-    apply.typeName == '集群办事' &&
-    apply.metadata.taskId == '0'
+    apply.typeName == '集群模板' &&
+    (apply.metadata.taskId == '0' || apply.metadata.id != '0')
   ) {
     var groups = apply.target.targets.filter((a) =>
       (apply.target.space as ICompany).groups.some((s) => s.id == a.id),
@@ -503,7 +503,7 @@ const DealGatewayFields = (apply: IWorkApply): model.FieldModel[] => {
       });
     }
   }
-  apply.gatewayData = []; 
+  apply.gatewayData = [];
   for (const node of nodes) {
     if (node.destId != '') {
       var value = apply.instanceData.primary[node.destId];

@@ -246,7 +246,9 @@ const Template1: FC<IProps> = ({
     const type = attrsObj['valueType'];
     const curData = instanceData?.data || [];
     const attrXfieldId: string = attrsObj['xfield']?.name.split('-')[0];
-    const fieldAfter = curData[attrXfieldId] ? curData[attrXfieldId][0]?.after : [];
+    const fieldAfter = curData[attrXfieldId]
+      ? curData[attrXfieldId].filter((i) => i.nodeId == instanceData?.node.id)[0]?.after
+      : [];
     const fieldValue = fieldAfter[0]?.[attrsObj['id']];
 
     useEffect(() => {

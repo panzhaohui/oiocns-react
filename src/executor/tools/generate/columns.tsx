@@ -136,7 +136,7 @@ export const GenerateColumn = (
         if (data.value) {
           const ids = Array.isArray(data.value) ? data.value : [data.value];
           return (
-            <div style={{display: 'flex', flexWrap: 'wrap', flexDirection: 'row', gap: 6}}>
+            <div style={{display: 'flex', flexWrap: 'wrap', flexDirection: 'row', gap: 2}}>
               {ids.map((id: string) => {
                 if (isSnowflakeId(id)) {
                   return <EntityIcon entityId={id} size={14} showName />;
@@ -185,7 +185,7 @@ export const GenerateColumn = (
         if (before) {
           const beforeValue = before[data.column.dataField];
           if (!equals(beforeValue, data.value)) {
-            let beforeText = '';
+            let beforeText = <></>;
             switch (field.valueType) {
               case '日期型':
               case '时间型':
@@ -201,7 +201,7 @@ export const GenerateColumn = (
                 break;
             }
             return (
-              <span>
+              <span style={{display: 'flex', flexWrap: 'wrap', flexDirection: 'row', gap: 2}}>
                 <span style={{ marginRight: 6 }}>{beforeText}</span>
                 <a>{text}</a>
               </span>

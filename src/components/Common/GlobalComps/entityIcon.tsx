@@ -7,7 +7,6 @@ import TypeIcon from './typeIcon';
 import useAsyncLoad from '@/hooks/useAsyncLoad';
 import { ImInfo } from 'react-icons/im';
 import { IBelong } from '@/ts/core';
-import { TemplateType } from '@/ts/core/public/enums';
 import { isSnowflakeId } from '@/ts/base/common';
 
 interface teamTypeInfo {

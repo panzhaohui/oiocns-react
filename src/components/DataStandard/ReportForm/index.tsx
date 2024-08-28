@@ -6,6 +6,7 @@ import { Layout } from 'antd';
 import ReportRender from './report';
 import { Emitter } from '@/ts/base/common';
 import useCtrlUpdate from '@/hooks/useCtrlUpdate';
+import { XFloatRowsInfo } from './types';
 
 import './register';
 
@@ -17,6 +18,7 @@ interface IFormDesignProps {
 const WorkFormDesign: React.FC<IFormDesignProps> = ({ current }) => {
   const [key] = useCtrlUpdate(current);
   const [selectIndex, setSelectIndex] = React.useState<number>(-1);
+  const [selectRow, setSelectRow] = React.useState<XFloatRowsInfo | undefined>();
   const [mainWidth, setMainWidth] = React.useState<number>(400);
   const [notifyEmitter] = useState(new Emitter());
   return (
@@ -27,6 +29,7 @@ const WorkFormDesign: React.FC<IFormDesignProps> = ({ current }) => {
             <ReportRender
               current={current}
               onItemSelected={setSelectIndex}
+              onRowSelected={setSelectRow}
               notityEmitter={notifyEmitter}
             />
           ),
@@ -45,10 +48,11 @@ const WorkFormDesign: React.FC<IFormDesignProps> = ({ current }) => {
               <Config
                 current={current}
                 index={selectIndex}
+                rowInfo={selectRow}
                 notifyEmitter={notifyEmitter}
               />
             ),
-            [current, selectIndex],
+            [current, selectIndex, selectRow],
           )}
         </Layout.Sider>
       </Resizable>

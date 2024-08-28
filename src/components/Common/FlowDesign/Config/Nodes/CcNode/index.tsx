@@ -138,7 +138,7 @@ const CcNode: React.FC<IProps> = (props) => {
           <OpenFileDialog
             title={'选择其它办事'}
             rootKey={'disk'}
-            accepts={['办事', '普通办事', '集群办事']}
+            accepts={['办事', '集群模板']}
             allowInherited
             excludeIds={[props.work.id]}
             onCancel={() => setOpenType('')}

@@ -4,13 +4,20 @@ import ToolBar from './components/tool';
 import cls from './index.module.less';
 import { IForm } from '@/ts/core';
 import { Emitter } from '@/ts/base/common';
+import { XFloatRowsInfo } from '../types';
 interface IProps {
   current: IForm;
   notityEmitter: Emitter;
   selectCellItem: (cell: any) => void;
+  selectRow: (rowInfo: XFloatRowsInfo | undefined) => void;
 }
 
-const ReportDesign: React.FC<IProps> = ({ current, notityEmitter, selectCellItem }) => {
+const ReportDesign: React.FC<IProps> = ({
+  current,
+  notityEmitter,
+  selectCellItem,
+  selectRow,
+}) => {
   const [reportChange, setReportChange] = useState<any>();
   const [changeType, setChangeType] = useState<string>('');
   const [classType, setClassType] = useState<string | undefined>('');
@@ -50,6 +57,9 @@ const ReportDesign: React.FC<IProps> = ({ current, notityEmitter, selectCellItem
           }}
           selectCellItem={(cell: any) => {
             selectCellItem(cell);
+          }}
+          selectRow={(rowInfo: XFloatRowsInfo | undefined) => {
+            selectRow(rowInfo);
           }}
           sheetList={sheetList}
           reportChange={reportChange}

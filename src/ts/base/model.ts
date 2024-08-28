@@ -694,6 +694,8 @@ export type WorkDefineModel = {
 };
 
 export type WorkInstanceModel = {
+  // 流程实例Id
+  id: string;
   // 流程定义Id
   defineId: string;
   // 展示内容
@@ -710,7 +712,7 @@ export type WorkInstanceModel = {
   taskId: string;
   // 发起用户ID
   applyId: string;
-  // 集群办事 起始集群
+  // 集群模板 起始集群
   groupId: string;
   // 网关节点信息
   gateways: string;

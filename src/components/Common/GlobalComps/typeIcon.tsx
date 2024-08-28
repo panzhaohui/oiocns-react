@@ -107,8 +107,7 @@ const TypeIcon = (info: TypeIconInfo) => {
       case '序列':
         return renderImage('types/sequence', config);
       case '办事':
-      case '集群办事':
-      case '普通办事':
+      case '集群模板':
         return renderImage('types/work', config);
       case '视图':
         return renderImage('types/viewData', config);

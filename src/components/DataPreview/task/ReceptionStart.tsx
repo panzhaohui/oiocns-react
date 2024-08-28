@@ -56,7 +56,7 @@ export function ReceptionStart({ reception, children, finished }: IProps) {
       }
     }
 
-    const apply = await work.createApply(undefined, instance, false);
+    const apply = await work.createApply(undefined, instance, '0', false);
     if (!apply) {
       return;
     }

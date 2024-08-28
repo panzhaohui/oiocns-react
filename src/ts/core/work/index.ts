@@ -52,6 +52,7 @@ export interface IWork extends IFileInfo<schema.XWorkDefine> {
   createApply(
     taskId?: string,
     pdata?: model.InstanceDataModel,
+    instanceId?: string,
     reload?: boolean,
   ): Promise<IWorkApply | undefined>;
   /** 创建默认物 */
@@ -120,18 +121,18 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
       : true;
   }
   allowCopy(destination: IDirectory): boolean {
-    return this.typeName != '集群办事' && ['应用', '模块'].includes(destination.typeName);
+    return this.typeName != '集群模板' && ['应用', '模块'].includes(destination.typeName);
   }
   allowDistribute(destination: IDirectory): boolean {
     return (
-      this.typeName != '集群办事' &&
+      this.typeName != '集群模板' &&
       ['应用', '模块'].includes(destination.typeName) &&
       this.directory.target.id !== destination.target.id
     );
   }
   allowMove(destination: IDirectory): boolean {
     return (
-      this.typeName != '集群办事' &&
+      this.typeName != '集群模板' &&
       ['应用', '模块'].includes(destination.typeName) &&
       destination.id !== this.metadata.applicationId &&
       destination.target.belongId == this.target.belongId
@@ -374,6 +375,7 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
   async createApply(
     taskId: string = '0',
     pdata?: model.InstanceDataModel,
+    instanceId: string = '0',
     _reload: boolean = true,
   ): Promise<IWorkApply | undefined> {
     await this.loadNode(_reload);
@@ -403,6 +405,7 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
       await this.createThing(data);
       return new WorkApply(
         {
+          id: instanceId,
           hook: '',
           taskId: taskId,
           title: this.name,
@@ -512,7 +515,7 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
     } else {
       operates.unshift(fileOperates.SetCommon);
     }
-    if (this.typeName == '集群办事') {
+    if (this.typeName == '集群模板') {
       operates = operates.filter(
         (a) =>
           ![fileOperates.Copy, fileOperates.Move, workOperates.Distribute].includes(a),
@@ -558,13 +561,13 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
         if (resource.forms) {
           node.detailForms = await this.directory.resource.formColl.find(
             resource.forms
-              .filter((a) => 'typeName' in a && a.typeName == '子表')
-              .map((s) => s.id),
+              .filter((a: schema.XForm) => 'typeName' in a && a.typeName == '子表')
+              .map((s: schema.XForm) => s.id),
           );
           node.primaryForms = await this.directory.resource.formColl.find(
             resource.forms
-              .filter((a) => 'typeName' in a && a.typeName == '主表')
-              .map((s) => s.id),
+              .filter((a: schema.XForm) => 'typeName' in a && a.typeName == '主表')
+              .map((s: schema.XForm) => s.id),
           );
         } else {
           resource.primaryForms && node.forms.push(...resource.primaryForms);
@@ -575,7 +578,7 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
     const formMap = node.forms.reduce<Dictionary<FormInfo>>((a, v) => {
       a[v.id] = v;
       return a;
-    }, {});
+    }, {}) ?? {};
     node.detailForms = _.orderBy(node.detailForms, (a) => formMap[a.id].order);
     node.primaryForms = _.orderBy(node.primaryForms, (a) => formMap[a.id].order);
     node.primaryPrints = await this.directory.resource.printColl.find(
