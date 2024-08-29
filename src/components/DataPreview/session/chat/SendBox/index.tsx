@@ -31,12 +31,15 @@ const GroupInputBox = (props: IProps) => {
   const [openEmoji, setOpenEmoji] = useState(false);
   const [atShow, setAtShow] = useState<boolean>(false);
   const [message, setMessage] = useState(props.chat.inputContent.message);
+  const [htmlMessage, setHtmlMessage] = useState<string>(
+    props.chat.inputContent.htmlMessage,
+  );
   const [openMore, setOpenMore] = useState(false);
   const [openType, setOpenType] = useState<string>();
   const [createTask, setCreateTask] = useState<boolean>(false);
   const [historyMessageModal, setHistoryMessageModal] = useState<boolean>(false);
   const [task, setTask] = useState<IDistributionTask | null>(null);
-
+  const [sending,setSending] = useState<boolean>(false)
   useEffect(() => {
     if (props.writeContent) {
       setMessage(props.writeContent);
@@ -44,24 +47,109 @@ const GroupInputBox = (props: IProps) => {
   }, [props.writeContent]);
 
   useEffect(() => {
-    props.chat.inputContent.message = message;
-  }, [message]);
+    props.chat.inputContent.message = processHTML(
+      htmlMessage.replace(/<br\s*\/?>/gi, ''),
+    );
+    props.chat.inputContent.htmlMessage = htmlMessage;
+  }, [htmlMessage]);
 
-  /** 发送消息 */
-  const sendMessage = () => {
-    if (message.length > 0) {
-      const vaildMentions: string[] = [];
-      for (const mention of props.chat.inputContent.mentions) {
-        if (message.includes(mention.text) && !vaildMentions.includes(mention.id)) {
-          vaildMentions.push(mention.id);
-        }
+  //获取输入框中的本地图片数据
+  const extractSrcsFromHtml = (htmlString: string) => {
+    let srcMatch = htmlString.match(/src="([^"]*)"/);
+    for (const element of props.chat.inputContent.imgList) {
+      if (srcMatch && element.imgUrl == srcMatch[1]) {
+        return element; // 返回匹配到的图片数据
       }
-      props.chat.sendMessage(MessageType.Text, message, vaildMentions, props.citeText);
-      setMessage('');
-      props.closeCite();
     }
+    return null;
   };
 
+  //html转化成普通文本
+  const processHTML = (html: string) => {
+    let tempDiv = document.createElement('div');
+    tempDiv.innerHTML = html;
+
+    let result = '';
+    tempDiv.querySelectorAll('p').forEach((p) => {
+      p.childNodes.forEach((node) => {
+        if (node && node.nodeType === Node.TEXT_NODE) {
+          result += node?.textContent?.trim() + '\n';
+        } else if (node.nodeType === Node.ELEMENT_NODE) {
+          result += (node as Element)?.outerHTML;
+        }
+      });
+    });
+    if (result.endsWith('\n')) {
+      result = result.slice(0, -1);
+    }
+    if (result.endsWith('@')) {
+      setAtShow(true);
+    }
+    return result;
+  };
+
+  //拆分发送的消息类型 文本和图片
+  const splitTextAndImages = (str: string) => {
+    const imgRegex = /<img\s+[^>]*>/gi;
+    const images = [...str.matchAll(imgRegex)].map((match) => match[0]);
+
+    const imgIndices = images.map((img) => {
+      const match = str.match(
+        new RegExp(img.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'),
+      );
+      return match?.index;
+    });
+
+    let result = [];
+    let lastIndex = 0;
+    imgIndices.forEach((index, i) => {
+      if (index && index > lastIndex) {
+        result.push(str.substring(lastIndex, index).trim());
+      }
+      result.push(images[i]);
+      lastIndex = (index as number) + images[i].length;
+    });
+
+    if (lastIndex < str.length) {
+      result.push(str.substring(lastIndex).trim());
+    }
+    return result;
+  };
+
+  /** 发送消息 */
+  const sendMessage = async (html: string) => {
+    if(sending) return;
+    setSending(true);
+    const messageList = splitTextAndImages(processHTML(html.replace(/<br\s*\/?>/gi, '')));
+    for (const item of messageList) {
+      if (item.startsWith('<img')) {
+        let msgType = MessageType.Image;
+        let imgs = extractSrcsFromHtml(item);
+        if (imgs) {
+          let file = await orgCtrl.user.directory.createFile(imgs.file.name, imgs.file);
+          file &&
+            (await props.chat.sendMessage(msgType, JSON.stringify(file.shareInfo()), []));
+        }
+      } else {
+        const vaildMentions: string[] = [];
+        for (const mention of props.chat.inputContent.mentions) {
+          if (item.includes(mention.text) && !vaildMentions.includes(mention.id)) {
+            vaildMentions.push(mention.id);
+          }
+        }
+        await props.chat.sendMessage(
+          MessageType.Text,
+          item,
+          vaildMentions,
+          props.citeText,
+        );
+      }
+    }
+    setMessage('');
+    setHtmlMessage('');
+    props.closeCite();
+    setSending(false);
+  };
   /** 引用展示 */
   const citeShowText = (val: IMessage) => {
     return (
@@ -124,7 +212,13 @@ const GroupInputBox = (props: IProps) => {
                       text: `@${item.name} `,
                     });
                     setAtShow(false);
-                    setMessage((message) => message + item.name + ' ');
+                    let lastAtIndex = htmlMessage.lastIndexOf('@');
+                    setHtmlMessage(
+                      htmlMessage.slice(0, lastAtIndex + 1) +
+                        item.name +
+                        ' ' +
+                        htmlMessage.slice(lastAtIndex + 1),
+                    );
                   }}
                 />
               }
@@ -132,33 +226,15 @@ const GroupInputBox = (props: IProps) => {
               trigger={['click', 'contextMenu']}
               onOpenChange={setAtShow}></Popover>
           )}
-          <div style={{ display: 'block', height: 'auto', maxWidth: '200px' }}>
+          <div style={{ display: 'block', height: 'auto' }}>
             <EditorText
-              onSelected={async (file) => {
-                let msgType = MessageType.File;
-                if (file.groupTags.includes('图片')) {
-                  msgType = MessageType.Image;
-                } else if (file.groupTags.includes('视频')) {
-                  msgType = MessageType.Video;
-                }
-                console.log('file', file);
-                // let files = await orgCtrl.user.directory.createFile(file.name, file)
-                // console.log('msgType',msgType,files);
-                // await props.chat.sendMessage(msgType, JSON.stringify(files.shareInfo()), []);
+              chat={props.chat}
+              onSendMessage={(html: string) => {
+                sendMessage(html);
               }}
-              onChange={(e) => {
-                const value = e;
-                console.log('value', value);
-                // if (!value.endsWith('\n')) {
-                //   if (value.endsWith('@')) {
-                //     setMessage(value);
-                //     setAtShow(true);
-                //   } else {
-                //     setMessage(value);
-                //   }
-                // } else {
-                //   setMessage(value);
-                // }
+              htmlMessage={htmlMessage}
+              onChange={(e: string) => {
+                setHtmlMessage(e);
               }}
             />
           </div>
@@ -254,13 +330,13 @@ const GroupInputBox = (props: IProps) => {
         </Popover>
         <Divider type="vertical" style={{ margin: '0' }} />
         <Button
-          disabled={!message.length}
+          disabled={!htmlMessage.length}
           size="middle"
-          onClick={() => sendMessage()}
+          onClick={() => sendMessage(htmlMessage)}
           style={{
             padding: '2px 14px 2px 6px',
           }}
-          type={message.length > 0 ? 'primary' : 'default'}
+          type={htmlMessage.length > 0 ? 'primary' : 'default'}
           icon={<OrgIcons type="/toolbar/send" size={20} notAvatar />}>
           <span style={{ fontSize: '14px', lineHeight: '20px', color: '#fff' }}>
             &nbsp;&nbsp;发送
