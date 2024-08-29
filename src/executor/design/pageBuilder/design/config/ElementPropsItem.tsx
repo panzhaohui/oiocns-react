@@ -1,7 +1,7 @@
 import { DatePicker, Input, InputNumber, Select, Switch } from 'antd';
 import React, { useEffect, useState } from 'react';
 import editors from '.';
-import { ExistTypeMeta, TypeMeta } from '../../core/ElementMeta';
+import { ExistTypeMeta, TypeMeta } from '@/ts/element/ElementMeta';
 
 interface Props {
   target: any;
@@ -56,6 +56,16 @@ export default function ElementPropsItem(props: Props) {
   function renderComponent(meta: TypeMeta) {
     switch (meta.type) {
       case 'string':
+        if (meta.inputType == 'textarea') {
+          return (
+            <Input.TextArea
+              readOnly={meta.readonly}
+              value={value}
+              rows={5}
+              onChange={(e) => onValueChange(e.target.value)}
+            />
+          );
+        }
         return (
           <Input
             readOnly={meta.readonly}
@@ -70,16 +80,12 @@ export default function ElementPropsItem(props: Props) {
             readOnly={meta.readonly}
             value={value}
             onChange={(e) => onValueChange(e)}
+            min={meta.min}
+            max={meta.max}
           />
         );
       case 'boolean':
-        return (
-          <Switch
-            style={{ width: '100%' }}
-            checked={value}
-            onChange={(e) => onValueChange(e)}
-          />
-        );
+        return <Switch checked={value} onChange={(e) => onValueChange(e)} />;
       case 'date':
         return (
           <DatePicker

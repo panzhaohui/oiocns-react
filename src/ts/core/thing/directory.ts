@@ -12,6 +12,7 @@ import { ISysFileInfo, SysDirectoryInfo, SysFileInfo } from './systemfile';
 import { IPageTemplate } from './standard/page';
 import { Recorder } from './recorder';
 import { Container, IContainer } from './container';
+import { IDocumentTemplate } from './standard/document';
 
 /** 可为空的进度回调 */
 export type OnProgress = (p: number) => void;
@@ -52,6 +53,8 @@ export interface IDirectory extends IContainer<schema.XDirectory> {
   loadAllApplication(): Promise<IApplication[]>;
   /** 加载全部应用 */
   loadAllPrints(): Promise<IPrint[]>;
+  /** 加载全部文档模板 */
+  loadAllDocument(): Promise<IDocumentTemplate[]>;
   /** 加载全部目录 */
   loadAllDirectory(): Promise<IDirectory[]>;
   /** 加载目录资源 */
@@ -109,6 +112,7 @@ export class Directory extends Container<schema.XDirectory> implements IDirector
     '分类',
     '报表',
     '打印模板',
+    '文档模板',
     '报表树',
     '迁移',
     '任务',
@@ -182,6 +186,7 @@ export class Directory extends Container<schema.XDirectory> implements IDirector
     cnt.push(...this.standard.specieses);
     cnt.push(...this.standard.transfers);
     cnt.push(...this.standard.templates);
+    cnt.push(...this.standard.documents);
     cnt.push(...this.standard.reportTrees);
     cnt.push(...this.standard.distributionTasks);
     if (this.files.length > 0) {
@@ -319,6 +324,13 @@ export class Directory extends Container<schema.XDirectory> implements IDirector
     const prints = [];
     for (const item of await this.loadAllDirectory()) {
       prints.push(...(await item.standard.loadPrints()));
+    }
+    return prints;
+  }
+  async loadAllDocument(): Promise<IDocumentTemplate[]> {
+    const prints = [];
+    for (const item of await this.loadAllDirectory()) {
+      prints.push(...(await item.standard.loadDocuments()));
     }
     return prints;
   }

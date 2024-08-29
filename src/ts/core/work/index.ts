@@ -273,6 +273,10 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
         containCompany: true,
         backPolicy: { destCode: '', skipBetween: false },
         printData: { attributes: [], type: '' },
+        documentConfig: {
+          propMapping: {},
+          templates: [],
+        },
       };
       const data = {
         ...this.metadata,
@@ -558,6 +562,10 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
         node.formRules = resource.formRules;
         node.executors = resource.executors;
         node.buttons = resource.buttons;
+        node.documentConfig = resource.documentConfig || {
+          propMapping: {},
+          templates: [],
+        };
         if (resource.forms) {
           node.detailForms = await this.directory.resource.formColl.find(
             resource.forms

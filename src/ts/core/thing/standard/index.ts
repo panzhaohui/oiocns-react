@@ -13,6 +13,7 @@ import { DistributionTask, IDistributionTask } from './distributiontask';
 import { IReportTree, ReportTree } from './reporttree';
 import { MallTemplate } from './page/mallTemplate';
 import { View } from './view';
+import { DocumentTemplate, IDocumentTemplate } from './document';
 
 export class StandardFiles {
   /** 目录对象 */
@@ -35,6 +36,8 @@ export class StandardFiles {
   xApplications: schema.XApplication[] = [];
   /** 页面模板 */
   templates: IPageTemplate[] = [];
+  /** 打印模板 */
+  documents: IDocumentTemplate[] = [];
   /** 报表树 */
   reportTrees: IReportTree[] = [];
   /** 分发任务 */
@@ -49,6 +52,8 @@ export class StandardFiles {
   applicationLoaded: boolean = false;
   /** 模板加载完成标志 */
   TemplateLoaded: boolean = false;
+  /** 文档模板加载完成标志 */
+  documentsLoaded: boolean = false;
   /** 迁移配置加载完成标志 */
   transfersLoaded: boolean = false;
   /** 分类字典加载完成标志 */
@@ -83,6 +88,7 @@ export class StandardFiles {
       ...this.directorys,
       ...this.applications,
       ...this.templates,
+      ...this.documents,
       ...this.reportTrees,
       ...this.distributionTasks,
     ];
@@ -94,6 +100,7 @@ export class StandardFiles {
       this.loadPropertys(reload),
       this.loadSpecieses(reload),
       this.loadTemplates(reload),
+      this.loadDocuments(reload),
       this.loadReportTrees(reload),
       this.loadPrints(reload),
       this.loadTransfers(reload),
@@ -203,6 +210,16 @@ export class StandardFiles {
       });
     }
     return this.templates;
+  }
+  async loadDocuments(reload: boolean = false): Promise<IDocumentTemplate[]> {
+    if (this.documentsLoaded === false || reload) {
+      this.documentsLoaded = true;
+      const data = await this.resource.documentColl.loadSpace({
+        options: { match: { directoryId: this.id } },
+      });
+      this.documents = data.map((i) => new DocumentTemplate(i, this.directory));
+    }
+    return this.documents;
   }
   async loadReportTrees(reload: boolean = false): Promise<IReportTree[]> {
     if (this.reportTreesLoaded === false || reload) {
@@ -327,6 +344,22 @@ export class StandardFiles {
       return result;
     }
   }
+  async createDocumentTemplate(
+    data: schema.XDocumentTemplate,
+  ): Promise<schema.XDocumentTemplate | undefined> {
+    const result = await this.resource.documentColl.insert({
+      ...data,
+      directoryId: this.id,
+    });
+    if (result) {
+      await this.directory.recorder.creating({
+        coll: this.resource.documentColl,
+        next: result,
+      });
+      await this.resource.documentColl.notity({ data: result, operate: 'insert' });
+      return result;
+    }
+  }
   async createReportTree(
     data: schema.XReportTree,
   ): Promise<schema.XReportTree | undefined> {
@@ -377,6 +410,7 @@ export class StandardFiles {
     await resource.speciesColl.replaceMany(this.specieses.map((a) => a.metadata));
     await resource.propertyColl.replaceMany(this.propertys.map((a) => a.metadata));
     await resource.reportTreeColl.replaceMany(this.reportTrees.map((a) => a.metadata));
+    await resource.documentColl.replaceMany(this.documents.map((a) => a.metadata));
   }
   async copyStandradFile(
     to: DataResource,
@@ -411,6 +445,11 @@ export class StandardFiles {
     );
     await to.reportTreeColl.replaceMany(
       this.reportTrees.map((a) => {
+        return { ...a.metadata, id: isSameBelong ? 'snowId()' : a.id, directoryId };
+      }),
+    );
+    await to.documentColl.replaceMany(
+      this.documents.map((a) => {
         return { ...a.metadata, id: isSameBelong ? 'snowId()' : a.id, directoryId };
       }),
     );
@@ -459,6 +498,9 @@ const subscribeNotity = (directory: IDirectory) => {
   });
   directory.resource.templateColl.subscribe([directory.key], (data) => {
     subscribeCallback<schema.XPageTemplate>(directory, '模板', data);
+  });
+  directory.resource.documentColl.subscribe([directory.key], (data) => {
+    subscribeCallback<schema.XDocumentTemplate>(directory, '文档模板', data);
   });
   directory.resource.sequenceColl.subscribe([directory.key], (data) => {
     subscribeCallback<schema.XPageTemplate>(directory, '序列', data);
@@ -607,6 +649,14 @@ function standardFilesChanged(
               return new PageTemplate(data, directory);
           }
         },
+      );
+      break;
+    case '文档模板':
+      directory.standard.documents = ArrayChanged(
+        directory.standard.documents,
+        operate,
+        data,
+        () => new DocumentTemplate(data, directory),
       );
       break;
     case '目录':

@@ -1,12 +1,10 @@
 import { Command, schema } from '@/ts/base';
 import { IWork } from '../../../work';
 import { IDirectory } from '../../directory';
-import { IStandardFileInfo, StandardFileInfo } from '../../fileinfo';
+import { StandardFileInfo } from '../../fileinfo';
+import { IElementHost } from '@/ts/element/standard';
 
-export interface IPageTemplate<T = any>
-  extends IStandardFileInfo<schema.XPageTemplate<T>> {
-  /** 触发器 */
-  command: Command;
+export interface IPageTemplate<T = any> extends IElementHost<schema.XPageTemplate<T>> {
   /** 自定义参数 */
   params: T;
   /** 模板类型 */

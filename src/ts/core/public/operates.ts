@@ -316,6 +316,12 @@ export const directoryOperates = {
     label: '新建打印模板',
     iconType: 'newDict',
   },
+  NewDocumentTemplate: {
+    sort: 13,
+    cmd: 'newDocumentTemplate',
+    label: '新建文档模板',
+    iconType: 'newDict',
+  },
   NewDoc: {
     sort: 14,
     cmd: 'newDoc',
@@ -365,6 +371,7 @@ export const directoryNew = {
     directoryOperates.NewReportTree,
     directoryOperates.NewTransferConfig,
     directoryOperates.NewPageTemplate,
+    directoryOperates.NewDocumentTemplate,
     directoryOperates.NewDoc,
   ],
 };
@@ -381,6 +388,7 @@ export const applicationNew = {
     directoryOperates.NewForm,
     directoryOperates.NewSequences,
     directoryOperates.NewPrint,
+    directoryOperates.NewDocumentTemplate,
   ],
 };
 

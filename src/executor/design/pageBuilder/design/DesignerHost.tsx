@@ -10,7 +10,7 @@ import { Layout, Menu, message } from 'antd';
 import React, { ReactNode, useContext, useState } from 'react';
 import { ViewerHost } from '../../../open/page/view/ViewerHost';
 import ViewerManager from '../../../open/page/view/ViewerManager';
-import { DesignContext, PageContext } from '../render/PageContext';
+import { DesignContext, PageContext } from '@/components/PageElement/render/PageContext';
 import TreeManager from './TreeManager';
 import ElementProps from './config/ElementProps';
 import css from './designer.module.less';

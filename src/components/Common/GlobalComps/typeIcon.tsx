@@ -130,6 +130,7 @@ const TypeIcon = (info: TypeIconInfo) => {
       case '商城模板-实体':
         return renderImage('types/mallPhysical', config);
       case '打印模板':
+      case '文档模板':
         return renderImage('types/print', config);
       case '报表树':
         return renderImage('types/reportTree', config);

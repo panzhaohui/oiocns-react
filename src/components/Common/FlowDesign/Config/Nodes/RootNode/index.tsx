@@ -16,6 +16,7 @@ import { CloseOutlined } from '@ant-design/icons';
 import useAsyncLoad from '@/hooks/useAsyncLoad';
 import orgCtrl from '@/ts/controller';
 import FormBinding from '../../Components/FormBinding';
+import DocumentConfig from '../../Components/Document';
 
 interface IProps {
   work: IWork;
@@ -32,6 +33,10 @@ const RootNode: React.FC<IProps> = (props) => {
   props.current.primaryForms = props.current.primaryForms || [];
   props.current.detailForms = props.current.detailForms || [];
   props.current.buttons = props.current.buttons || [];
+  props.current.documentConfig = props.current.documentConfig || {
+    propMapping: {},
+    templates: [],
+  };
   const [primaryPrints, setPrimaryPrints] = useState(props.current.print);
   const [executors, setExecutors] = useState<model.Executor[]>(
     props.current.executors ?? [],
@@ -152,6 +157,7 @@ const RootNode: React.FC<IProps> = (props) => {
           primaryForms={props.current.primaryForms}
           detailForms={props.current.detailForms}
         />
+        <DocumentConfig work={props.work} current={props.current} />
         <Card
           type="inner"
           title={
