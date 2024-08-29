@@ -311,7 +311,7 @@ export class Session extends Entity<schema.XEntity> implements ISession {
       return false;
     }
     this.inputContent = {
-      imgList:[],
+      imgList:this.inputContent.imgList,
       htmlMessage:'',
       message: '',
       mentions: [],
