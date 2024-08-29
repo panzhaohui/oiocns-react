@@ -109,71 +109,33 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
     current.instanceData!.node.resource = updatedResourceString;
     setPrint(newPrintData);
   };
-  const loadWillApprovalMems = async (
-    iden: IIdentity,
-  ): Promise<schema.XTarget[] | undefined> => {
-    if (iden && iden.loadMembers) {
-      const mems = await iden.loadMembers();
-      return mems;
-    }
-    return;
-  };
   /** 加载时间条 */
   const LoadTimeline: React.FC<{ current: IWorkTask }> = ({ current }) => {
-    console.log(current.instance);
     if (!current.instance) return <></>;
-    const [notApprovalTasksNodeMems, setNotApprovalTasksNodeMems] = useState<{
-      [key: string]: any;
-    }>({});
-    const [isScrolling, setIsScrolling] = useState(false);
-    const notApprovalTasks = current.instance.tasks
-      ?.filter((a) => a.status < 100)
-      ?.sort((a, b) => (a.createTime < b.createTime ? -1 : 1));
-    useEffect(() => {
-      notApprovalTasks?.forEach(async (task) => {
-        const identitys = orgCtrl.user.identitys;
-        const givedIdentitys = [...identitys];
-        orgCtrl.user.companys.forEach((companys) => {
-          if (companys.identitys) {
-            givedIdentitys.push(...companys.identitys);
-          }
-        });
-        const lastIden = givedIdentitys.find((ide) => ide.id === task.identityId);
-        if (!lastIden) return;
-        const mems = await loadWillApprovalMems(lastIden);
-        const res = current.directory.target.findMetadata<IIdentity>(task.identityId);
-        if (res?.typeName === '角色' && mems) {
-          setNotApprovalTasksNodeMems({
-            ...notApprovalTasksNodeMems,
-            [task.identityId]: [...mems],
-          });
-        }
-      });
-    }, []);
     const styleDisplay = { display: 'flex', alignItems: 'center' };
     const stylePaddding = { paddingRight: '24px' };
-    const loadMoreData = () => {
-      if (!isScrolling) {
-        return;
+    const loadNodes = (node?: model.WorkNodeModel) => {
+      var wNodes: model.WorkNodeModel[] = [];
+      if (node) {
+        wNodes.push(node);
+        if (node.children) {
+          wNodes.push(...loadNodes(node.children));
+        }
+        for (var branch of node.branches ?? []) {
+          if (branch.children) {
+            wNodes.push(...loadNodes(branch.children));
+          }
+        }
       }
+      return wNodes;
     };
-    const loader = (content: string | any[]) => {
-      if (
-        content == undefined ||
-        content.length % 20 !== 0 ||
-        content.length === 0 ||
-        !isScrolling
-      ) {
-        return <></>;
-      } else {
-        return <Skeleton avatar paragraph={{ rows: 1 }} active />;
-      }
-    };
-    if (current.instance) {
-      const resource = JSON.parse(current.instanceData?.node.resource ?? '{}');
-      return (
-        <Timeline>
-          <Timeline.Item color={'green'}>
+    const nodes = loadNodes(current.instanceData?.node);
+    const loadTaskRecordInfo = (task: schema.XWorkTask, record: schema.XWorkRecord) => {
+      if (record && current.instance) {
+        var recordData = eval(`(${record.data})`) ?? current.instanceData;
+        if (task.approveType == '起始') {
+          const resource = JSON.parse(current.instanceData?.node.resource ?? '{}');
+          return (
             <Card>
               <div style={{ justifyContent: 'space-between', ...styleDisplay }}>
                 <div style={{ display: 'flex' }}>
@@ -283,203 +245,287 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
                   <WorkForm
                     allowEdit={false}
                     belong={current.belong}
-                    nodeId={current.instanceData.node.id}
-                    data={current.instanceData}
+                    nodeId={task.nodeId}
+                    data={recordData}
                     isDone={current.metadata.status >= 100}
                   />
                 )}
               </Collapse>
             </Card>
-          </Timeline.Item>
-          {current.instance.tasks
-            ?.filter((a) => a.status >= 100)
+          );
+        }
+        return (
+          <Card>
+            <div style={{ display: 'flex' }}>
+              <div style={{ ...stylePaddding }}>{task.node?.nodeType}</div>
+              <div style={{ ...stylePaddding }}>
+                {record.updateTime.substring(0, record.updateTime.length - 4)}
+              </div>
+              <div style={{ ...stylePaddding }}>{task.title}</div>
+              <div style={{ ...stylePaddding }}>
+                审批人：
+                <EntityIcon entityId={record.createUser} showName />
+              </div>
+              <div
+                style={{
+                  ...stylePaddding,
+                  color: `${record.status < 200 ? '' : 'red'}`,
+                }}>
+                审批结果：{loadWorkStatus(record.status)}
+              </div>
+              <div>{record.comment && <div>审批意见：{record.comment}</div>}</div>
+            </div>
+            <Collapse ghost>
+              {current.instanceData && (
+                <WorkForm
+                  allowEdit={false}
+                  belong={current.belong}
+                  nodeId={task.nodeId}
+                  data={recordData}
+                />
+              )}
+            </Collapse>
+            <Executors
+              nodeId={task.nodeId}
+              trigger={'after'}
+              current={current}
+              formData={formData}
+              command={command.current}
+            />
+          </Card>
+        );
+      }
+      return <></>;
+    };
+    const loadTaskInfo = () => {
+      return current
+        .instance!.tasks?.filter((a) => a.status >= 100)
+        .map((a) => {
+          return a.records
             ?.sort((a, b) => (a.createTime < b.createTime ? -1 : 1))
-            .map((item, index) => {
+            .map((record) => {
               return (
-                <div key={`${item.id}_100_${index}`}>
-                  {item.records?.map((record) => {
+                <Timeline.Item color={'green'}>
+                  {loadTaskRecordInfo(a, record)}
+                </Timeline.Item>
+              );
+            });
+        });
+    };
+    const loadTodoTaskInfo = () => {
+      return current
+        .instance!.tasks!.filter((a) => a.status < 100)
+        .sort((a, b) => (a.createTime < b.createTime ? -1 : 1))
+        .map((task) => {
+          var node = nodes.find((a) => a.id == task.nodeId);
+          return (
+            <Timeline.Item color={'red'}>
+              <Card>
+                <div style={{ display: 'flex', alignItems: 'center' }}>
+                  <div style={{ ...stylePaddding }}>{task.approveType}</div>
+                  <div style={{ ...stylePaddding }}>
+                    {task.createTime.substring(0, task.createTime.length - 4)}
+                  </div>
+                  <div style={{ color: 'red', ...stylePaddding }}>待审批</div>
+                  <div style={{ ...stylePaddding }}>审核对象：{node?.destName}</div>
+                </div>
+                {task.records
+                  ?.sort((a, b) => (a.createTime < b.createTime ? -1 : 1))
+                  .map((record) => {
                     return (
-                      <Timeline.Item key={`${record.id}_${index}`} color={'green'}>
-                        <Card>
-                          <div style={{ display: 'flex' }}>
-                            <div style={{ ...stylePaddding }}>{item.node?.nodeType}</div>
-                            <div style={{ ...stylePaddding }}>
-                              {item.updateTime.substring(0, item.updateTime.length - 4)}
-                            </div>
-                            <div style={{ ...stylePaddding }}>{item.title}</div>
-                            <div style={{ ...stylePaddding }}>
-                              审批人：
-                              <EntityIcon entityId={record.createUser} showName />
-                            </div>
-                            <div
-                              style={{
-                                ...stylePaddding,
-                                color: `${record.status < 200 ? '' : 'red'}`,
-                              }}>
-                              审批结果：{loadWorkStatus(record.status)}
-                            </div>
-                            <div>
-                              {record.comment && <div>审批意见：{record.comment}</div>}
-                            </div>
-                          </div>
-                          <Collapse ghost>
-                            {current.instanceData && (
-                              <WorkForm
-                                allowEdit={false}
-                                belong={current.belong}
-                                nodeId={item.nodeId}
-                                data={current.instanceData}
-                              />
-                            )}
-                          </Collapse>
-                          <Executors
-                            nodeId={item.nodeId}
-                            trigger={'after'}
-                            current={current}
-                            formData={formData}
-                            command={command.current}
-                          />
-                        </Card>
-                      </Timeline.Item>
+                      <div style={{ padding: 10 }}>
+                        {loadTaskRecordInfo(task, record)}
+                      </div>
                     );
                   })}
+                <Executors
+                  nodeId={task.nodeId}
+                  trigger={'before'}
+                  current={current}
+                  formData={formData}
+                  command={command.current}
+                />
+              </Card>
+            </Timeline.Item>
+          );
+        });
+    };
+    const loadBeginInfo = () => {
+      if (
+        !current.instance ||
+        current.instance!.tasks?.find((a) => a.approveType == '起始')
+      ) {
+        return <></>;
+      }
+      const resource = JSON.parse(current.instanceData?.node.resource ?? '{}');
+      return (
+        <Timeline.Item color={'green'}>
+          <Card>
+            <div style={{ justifyContent: 'space-between', ...styleDisplay }}>
+              <div style={{ display: 'flex' }}>
+                <div style={{ ...stylePaddding }}>起始</div>
+                <div style={{ ...stylePaddding }}>
+                  {current.instance.createTime.substring(
+                    0,
+                    current.instance.createTime.length - 4,
+                  )}
                 </div>
-              );
-            })}
-          {notApprovalTasks?.map((item, index) => {
-            const res = current.directory.target.findMetadata<IIdentity>(item.identityId);
-            return (
-              <div key={`${item.id}_1_${index}`}>
-                <Timeline.Item color={'red'}>
-                  <Card>
-                    <div style={{ display: 'flex', alignItems: 'center' }}>
-                      <div style={{ ...stylePaddding }}>{item.node?.nodeType}</div>
-                      <div style={{ ...stylePaddding }}>
-                        {item.createTime.substring(0, item.createTime.length - 4)}
-                      </div>
-                      <div style={{ color: 'red', ...stylePaddding }}>待审批</div>
-                      <div style={{ ...stylePaddding }}>审核节点：{item.approveType}</div>
-                      {res?.typeName === '人员' && (
-                        <div style={{ ...styleDisplay }}>
-                          <div style={{ ...styleDisplay }}>
-                            <div style={{ ...stylePaddding }}>{item.title}</div>
-                            审批人：{<EntityIcon entityId={res?.id} showName />}
-                          </div>
-                          <div style={{ marginLeft: '10px' }}>
-                            {res?.code ? `联系方式：${res.code}` : ''}
-                          </div>
-                        </div>
-                      )}
-                      {res?.typeName === '角色' && (
-                        <div>
-                          <Popover
-                            title="角色人员"
-                            content={() => {
-                              return (
-                                <div
-                                  id="scrollableDiv"
-                                  style={{
-                                    height: 300,
-                                    overflow: 'auto',
-                                    padding: '10px 16px',
-                                  }}>
-                                  <InfiniteScroll
-                                    dataLength={notApprovalTasksNodeMems[item.identityId]}
-                                    next={loadMoreData}
-                                    hasMore={
-                                      notApprovalTasksNodeMems[item.identityId]?.length <
-                                      20
-                                    }
-                                    loader={loader(
-                                      notApprovalTasksNodeMems[item.identityId],
-                                    )}
-                                    endMessage={<></>}
-                                    scrollableTarget="scrollableDiv">
-                                    <List
-                                      itemLayout="horizontal"
-                                      dataSource={
-                                        notApprovalTasksNodeMems[item.identityId]
-                                      }
-                                      renderItem={(mem: any) => (
-                                        <List.Item>
-                                          <div>
-                                            {<EntityIcon entityId={mem?.id} showName />}
-                                          </div>
-                                          <div style={{ marginLeft: '10px' }}>
-                                            {mem?.code ? `联系方式：${mem.code}` : ''}
-                                          </div>
-                                        </List.Item>
-                                      )}
-                                    />
-                                  </InfiniteScroll>
-                                </div>
-                              );
-                            }}>
-                            <Button style={{ padding: 0 }} type="link">
-                              审批角色：{res.name}
-                            </Button>
-                          </Popover>
-                        </div>
-                      )}
-                    </div>
-                    <Executors
-                      nodeId={item.nodeId}
-                      trigger={'before'}
-                      current={current}
-                      formData={formData}
-                      command={command.current}
-                    />
-                  </Card>
-                </Timeline.Item>
+                <div style={{ ...stylePaddding }}>
+                  发起人：
+                  <EntityIcon entityId={current.instance.createUser} showName />
+                </div>
+                <div style={{ ...stylePaddding }}>{current.instance.content}</div>
               </div>
-            )
-          })}
-          {printModalCreate && (
-            <OpenFileDialog
-              multiple
-              title={`选择打印模板`}
-              accepts={['打印模板']}
-              rootKey={''}
-              excludeIds={print.filter((i: any) => i.id).map((file: any) => file.id)}
-              onCancel={() => setPrintModalCreate(false)}
-              onOk={(files) => {
-                //保存到办事上
-                setPrint([...print, ...files]);
-                //保存
-                /* const parsedResource = JSON.parse(current.instanceData!.node.resource);
-                let newAttributes = [...parsedResource.printData.attributes];
-                let newPrints = [...parsedResource.print];
-                files.map((file) => {
-                  newAttributes.push({ title: file.id });
-                  newPrints.push(file);
-                });
-                const updatedPrintData = {
-                  ...parsedResource.printData,
-                  attributes: newAttributes,
-                }; */
-                setPrintModalCreate(false);
-              }}
-            />
-          )}
-          {printModal && (
-            <PrintConfigModal
-              refresh={(cur) => {
-                current.instanceData!.node.resource = JSON.stringify(cur);
-                setPrintModal(false);
-              }}
-              resource={JSON.parse(current.instanceData!.node.resource)}
-              printType={printType}
-              print={print}
-              work={current}
-              primaryForms={current.instanceData!.node.primaryForms}
-              detailForms={current.instanceData!.node.detailForms}
-              type={'work'}
-            />
-          )}
-        </Timeline>
+              {((printLoaded && resource.print?.length > 0) ||
+                resource.print?.length == 0) && (
+                <a
+                  onClick={() => {
+                    setPrintModalCreate(true);
+                  }}>
+                  添加打印模板
+                </a>
+              )}
+              {((printLoaded && resource.print?.length > 0) ||
+                resource.print?.length == 0) && (
+                <SelectBox
+                  showClearButton
+                  value={printType}
+                  placeholder="请选择打印模板"
+                  dataSource={print}
+                  displayExpr={'name'}
+                  valueExpr={'id'}
+                  onFocusIn={() => {
+                    setPrintType('');
+                  }}
+                  onValueChange={(e) => {
+                    if (!e) return false;
+                    setPrintType(e);
+                    //保存
+                    const parsedResource = JSON.parse(
+                      current.instanceData!.node.resource,
+                    );
+                    parsedResource.printData.type = e;
+                    const updatedResourceString = JSON.stringify(parsedResource);
+                    current.instanceData!.node.resource = updatedResourceString;
+                    setPrintModal(true);
+                    //e是拿到的id，放到一个数据里，保存掉。然后进入模版页面
+                  }}
+                  itemRender={(data) => (
+                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                      <span
+                        style={{
+                          whiteSpace: 'pre-wrap',
+                          wordBreak: 'break-all',
+                          wordWrap: 'break-word',
+                        }}>
+                        {data.name}
+                      </span>
+                      <CloseOutlined onClick={(e) => handleRemoveItem(e, data)} />
+                    </div>
+                  )}
+                />
+              )}
+              {((printLoaded && resource.print?.length > 0) ||
+                resource.print?.length == 0) && (
+                <Button
+                  onClick={() => {
+                    removePrintIframe();
+                    const iframe = document.createElement('IFRAME') as HTMLIFrameElement;
+                    iframe.setAttribute(
+                      'style',
+                      'position:fixed;width:100%;height:100%;left:0px;top:0px; z-index: 1000; background: rgba(0, 0, 0, 0); display: none;',
+                    );
+                    iframe.setAttribute('id', 'printedIframe');
+                    iframe.onload = () => {
+                      let doc = iframe.contentWindow?.document;
+                      const loading = () => {
+                        setTimeout(() => {
+                          iframe.contentWindow?.focus();
+                          iframe.contentWindow?.print();
+                        }, 1000);
+                        if (navigator.userAgent.indexOf('MSIE') > 0) {
+                          document.body.removeChild(iframe);
+                        }
+                      };
+                      createRoot(doc as unknown as Element | DocumentFragment).render(
+                        <PrintTemplate
+                          printData={resource.printData}
+                          print={print}
+                          current={current}
+                          loading={loading}
+                        />,
+                      );
+                    };
+                    document.body.appendChild(iframe);
+                  }}>
+                  打印
+                </Button>
+              )}
+            </div>
+            <Collapse ghost>
+              {current.instanceData && (
+                <WorkForm
+                  allowEdit={false}
+                  belong={current.belong}
+                  nodeId={current.instanceData.node.id}
+                  data={current.instanceData}
+                  isDone={current.metadata.status >= 100}
+                />
+              )}
+            </Collapse>
+          </Card>
+        </Timeline.Item>
       );
-    }
-    return <></>;
+    };
+    return (
+      <Timeline>
+        {loadBeginInfo()}
+        {loadTaskInfo()}
+        {loadTodoTaskInfo()}
+        {printModalCreate && (
+          <OpenFileDialog
+            multiple
+            title={`选择打印模板`}
+            accepts={['打印模板']}
+            rootKey={''}
+            excludeIds={print.filter((i: any) => i.id).map((file: any) => file.id)}
+            onCancel={() => setPrintModalCreate(false)}
+            onOk={(files) => {
+              //保存到办事上
+              setPrint([...print, ...files]);
+              //保存
+              /* const parsedResource = JSON.parse(current.instanceData!.node.resource);
+              let newAttributes = [...parsedResource.printData.attributes];
+              let newPrints = [...parsedResource.print];
+              files.map((file) => {
+                newAttributes.push({ title: file.id });
+                newPrints.push(file);
+              });
+              const updatedPrintData = {
+                ...parsedResource.printData,
+                attributes: newAttributes,
+              }; */
+              setPrintModalCreate(false);
+            }}
+          />
+        )}
+        {printModal && (
+          <PrintConfigModal
+            refresh={(cur) => {
+              current.instanceData!.node.resource = JSON.stringify(cur);
+              setPrintModal(false);
+            }}
+            resource={JSON.parse(current.instanceData!.node.resource)}
+            printType={printType}
+            print={print}
+            work={current}
+            primaryForms={current.instanceData!.node.primaryForms}
+            detailForms={current.instanceData!.node.detailForms}
+            type={'work'}
+          />
+        )}
+      </Timeline>
+    );
   };
 
   const loadItems = () => {
