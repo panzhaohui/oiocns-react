@@ -137,14 +137,14 @@ export const FormOption = (props: {
       {loadOperateRule('生成', props.operateRule, 'allowGenerate')}
       {loadOperateRule('选择文件', props.operateRule, 'allowSelectFile')}
       {loadOperateRule('单位空间', props.operateRule, 'selectBelong')}
-      {props.typeName === '子表' &&
+      {props.operateRule.typeName === '子表' &&
         loadOperateRule(
           '仅显示变更数据',
           props.operateRule,
           'allowShowChangeData',
           props.departData,
         )}
-      {props.typeName === '子表' && (
+      {props.operateRule.typeName === '子表' && (
         <Space>
           <Button
             size="small"
