@@ -120,7 +120,6 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
   };
   /** 加载时间条 */
   const LoadTimeline: React.FC<{ current: IWorkTask }> = ({ current }) => {
-    console.log(current.instance);
     if (!current.instance) return <></>;
     const [notApprovalTasksNodeMems, setNotApprovalTasksNodeMems] = useState<{
       [key: string]: any;

@@ -74,6 +74,9 @@ export default class WorkFormService extends mixins(
    */
   async calculateAll() {
     let changes = await this.executable.calculateAll();
+    for (const change of changes) {
+      this.model.primary[change.destId] = change.value;
+    }
     this.dispatchEvent('afterCalculate', changes);
     return changes;
   }
