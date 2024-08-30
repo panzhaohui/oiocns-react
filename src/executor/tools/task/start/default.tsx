@@ -135,11 +135,13 @@ const DefaultWayStart: React.FC<IProps> = ({
   const renderNodeButtons = () => {
     const buttons = apply.instanceData.node.buttons || [];
     return buttons.map((button) => {
-      return (
-        <Button key={button.code} onClick={() => handleClick(button)}>
-          {button.name}
-        </Button>
-      );
+      if (button.scene === 'pc') {
+        return (
+          <Button key={button.code} onClick={() => handleClick(button)}>
+            {button.name}
+          </Button>
+        );
+      }
     });
   };
   const removePrintIframe = () => {
