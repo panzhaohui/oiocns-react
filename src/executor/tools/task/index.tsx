@@ -36,6 +36,7 @@ import InfiniteScroll from 'react-infinite-scroll-component';
 import { DocumentContent } from './document';
 import { useRefInit } from '@/hooks/useRefInit';
 import WorkFormService from '@/ts/scripting/core/services/WorkFormService';
+import { Task } from '@/ts/core/thing/standard/transfer/task';
 export interface TaskDetailType {
   current: IWorkTask;
   finished: () => void;
@@ -52,7 +53,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
     if (!current.instanceData) {
       return null;
     }
-    
+
     const svc = new WorkFormService(current.belong, current.instanceData, false);
     svc.init();
     return svc;
@@ -144,11 +145,15 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
       return wNodes;
     };
     const nodes = loadNodes(current.instanceData?.node);
-    const loadTaskRecordInfo = (task: schema.XWorkTask, record: schema.XWorkRecord) => {
+    const loadTaskRecordInfo = (
+      task: schema.XWorkTask,
+      node: model.WorkNodeModel,
+      record: schema.XWorkRecord,
+    ) => {
       if (record && current.instance) {
         var recordData = eval(`(${record.data})`) ?? current.instanceData;
         if (task.approveType == '起始') {
-          const resource = JSON.parse(current.instanceData?.node.resource ?? '{}');
+          const resource = JSON.parse(node.resource ?? '{}');
           return (
             <Card>
               <div style={{ justifyContent: 'space-between', ...styleDisplay }}>
@@ -258,14 +263,13 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
                 )}
               </div>
               <Collapse ghost>
-                {current.instanceData && (
+                {recordData && (
                   <WorkForm
                     allowEdit={false}
                     belong={current.belong}
                     nodeId={task.nodeId}
                     data={recordData}
                     isDone={current.metadata.status >= 100}
-                    service={service.current!}
                   />
                 )}
               </Collapse>
@@ -275,7 +279,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
         return (
           <Card>
             <div style={{ display: 'flex' }}>
-              <div style={{ ...stylePaddding }}>{task.node?.nodeType}</div>
+              <div style={{ ...stylePaddding }}>{node.type}</div>
               <div style={{ ...stylePaddding }}>
                 {record.updateTime.substring(0, record.updateTime.length - 4)}
               </div>
@@ -294,7 +298,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
               <div>{record.comment && <div>审批意见：{record.comment}</div>}</div>
             </div>
             <Collapse ghost>
-              {current.instanceData && (
+              {recordData && (
                 <WorkForm
                   allowEdit={false}
                   belong={current.belong}
@@ -322,9 +326,10 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
           return a.records
             ?.sort((a, b) => (a.createTime < b.createTime ? -1 : 1))
             .map((record) => {
+              var node = nodes.find((s) => s.id == a.nodeId);
               return (
-                <Timeline.Item color={'green'}>
-                  {loadTaskRecordInfo(a, record)}
+                <Timeline.Item color={'green'} key={record.id}>
+                  {loadTaskRecordInfo(a, node, record)}
                 </Timeline.Item>
               );
             });
@@ -352,7 +357,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
                   .map((record) => {
                     return (
                       <div style={{ padding: 10 }}>
-                        {loadTaskRecordInfo(task, record)}
+                        {loadTaskRecordInfo(task, node, record)}
                       </div>
                     );
                   })}
@@ -495,24 +500,56 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
         </Timeline.Item>
       );
     };
+    const loadCurrentFormInfo = () => {
+      if (!current.instance) {
+        return <></>;
+      }
+      return (
+        <Card
+          style={{ margin: 20 }}
+          title={
+            <div style={{ justifyContent: 'space-between', ...styleDisplay }}>
+              <div style={{ display: 'flex' }}>
+                <div style={{ ...stylePaddding }}>当前单据</div>
+                <div style={{ ...stylePaddding }}></div>
+                <div style={{ ...stylePaddding }}>{current.instance.content}</div>
+              </div>
+            </div>
+          }>
+          <Collapse ghost>
+            {current.instanceData && (
+              <WorkForm
+                allowEdit={false}
+                belong={current.belong}
+                nodeId={current.instanceData.node.id}
+                data={current.instanceData}
+                isDone={current.metadata.status >= 100}
+              />
+            )}
+          </Collapse>
+        </Card>
+      );
+    };
     return (
-      <Timeline>
-        {loadBeginInfo()}
-        {loadTaskInfo()}
-        {loadTodoTaskInfo()}
-        {printModalCreate && (
-          <OpenFileDialog
-            multiple
-            title={`选择打印模板`}
-            accepts={['打印模板']}
-            rootKey={''}
-            excludeIds={print.filter((i: any) => i.id).map((file: any) => file.id)}
-            onCancel={() => setPrintModalCreate(false)}
-            onOk={(files) => {
-              //保存到办事上
-              setPrint([...print, ...files]);
-              //保存
-              /* const parsedResource = JSON.parse(current.instanceData!.node.resource);
+      <>
+        {loadCurrentFormInfo()}
+        <Timeline>
+          {loadBeginInfo()}
+          {loadTaskInfo()}
+          {loadTodoTaskInfo()}
+          {printModalCreate && (
+            <OpenFileDialog
+              multiple
+              title={`选择打印模板`}
+              accepts={['打印模板']}
+              rootKey={''}
+              excludeIds={print.filter((i: any) => i.id).map((file: any) => file.id)}
+              onCancel={() => setPrintModalCreate(false)}
+              onOk={(files) => {
+                //保存到办事上
+                setPrint([...print, ...files]);
+                //保存
+                /* const parsedResource = JSON.parse(current.instanceData!.node.resource);
               let newAttributes = [...parsedResource.printData.attributes];
               let newPrints = [...parsedResource.print];
               files.map((file) => {
@@ -523,26 +560,27 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
                 ...parsedResource.printData,
                 attributes: newAttributes,
               }; */
-              setPrintModalCreate(false);
-            }}
-          />
-        )}
-        {printModal && (
-          <PrintConfigModal
-            refresh={(cur) => {
-              current.instanceData!.node.resource = JSON.stringify(cur);
-              setPrintModal(false);
-            }}
-            resource={JSON.parse(current.instanceData!.node.resource)}
-            printType={printType}
-            print={print}
-            work={current}
-            primaryForms={current.instanceData!.node.primaryForms}
-            detailForms={current.instanceData!.node.detailForms}
-            type={'work'}
-          />
-        )}
-      </Timeline>
+                setPrintModalCreate(false);
+              }}
+            />
+          )}
+          {printModal && (
+            <PrintConfigModal
+              refresh={(cur) => {
+                current.instanceData!.node.resource = JSON.stringify(cur);
+                setPrintModal(false);
+              }}
+              resource={JSON.parse(current.instanceData!.node.resource)}
+              printType={printType}
+              print={print}
+              work={current}
+              primaryForms={current.instanceData!.node.primaryForms}
+              detailForms={current.instanceData!.node.detailForms}
+              type={'work'}
+            />
+          )}
+        </Timeline>
+      </>
     );
   };
 
