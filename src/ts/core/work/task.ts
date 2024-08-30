@@ -206,9 +206,11 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
   async recallApply(): Promise<boolean> {
     if ((await this.loadInstance()) && this.instance) {
       if (this.instance.createUser === this.belong.userId) {
-        if (await kernel.recallWorkInstance({ id: this.instance.id })) {
-          return true;
-        }
+       var recallId =
+         this.taskdata.approveType == '重新发起' ? this.taskdata.id : this.instance.id;
+       if (await kernel.recallWorkInstance({ id: recallId })) {
+         return true;
+       }
       }
     }
     return false;
