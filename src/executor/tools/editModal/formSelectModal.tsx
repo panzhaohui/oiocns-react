@@ -1,6 +1,6 @@
-import { Modal } from 'antd';
-import React from 'react';
-import { command, model, schema } from '@/ts/base';
+import { Button, Modal, Spin } from 'antd';
+import React, { useState } from 'react';
+import { command, kernel, model, schema } from '@/ts/base';
 import { ITarget } from '@/ts/core';
 import GenerateThingTable from '../generate/thingTable';
 import CustomStore from 'devextreme/data/custom_store';
@@ -13,6 +13,7 @@ import { Controller } from '@/ts/controller';
 import * as config from '../../open/form/config';
 import { MenuItemType } from 'typings/globelType';
 import { userFormatFilter } from '@/utils/tools';
+import { ArchiveItem } from '@/executor/open/form/detail/archive';
 interface IFormSelectProps {
   form: schema.XForm;
   fields: model.FieldModel[];
@@ -48,6 +49,49 @@ const FormSelectModal = ({
   const metaForm = new Form(form, belong.directory);
   metaForm.fields = fields;
 
+  const onCellPrepared = (e: any) => {
+    if (e.column.type == 'selection' && e.rowType == 'data' && e.data?.locks?.exclusion) {
+      e.cellElement.style.pointerEvents = 'none';
+      e.cellElement.style.whiteSpace = 'nowrap';
+      e.cellElement.style.overflow = 'hidden';
+      e.cellElement.style.textOverflow = 'ellipsis';
+      e.cellElement.innerHTML = '';
+    }
+  };
+
+  const onLockCell = (row: any) => {
+    const [loading, setLoading] = useState(false);
+    if (row.data?.locks?.exclusion) {
+      return (
+        <Button
+          type="link"
+          loading={loading}
+          onClick={async () => {
+            setLoading(true);
+            const instance = await kernel.findInstance(
+              belong.id,
+              belong.id,
+              row.data.locks.exclusion.id,
+            );
+            if (instance) {
+              Modal.info({
+                icon: <></>,
+                title: '办事详情',
+                width: '80vw',
+                content: (
+                  <div style={{ height: '70vh', overflow: 'scroll' }}>
+                    <ArchiveItem instance={instance} />
+                  </div>
+                ),
+              });
+            }
+            setLoading(false);
+          }}>{`锁定 （${row.data.locks.exclusion.name}）`}</Button>
+      );
+    }
+    return <></>;
+  };
+
   const FormBrower: React.FC<IProps> = ({ form }) => {
     const [, rootMenu, selectMenu, setSelectMenu] = useMenuUpdate(
       () => config.loadSpeciesItemMenu(form),
@@ -66,6 +110,8 @@ const FormSelectModal = ({
             selectAllMode: 'page',
             showCheckBoxesMode: 'always',
           }}
+          onCellPrepared={onCellPrepared}
+          onLockCell={onLockCell}
           pager={{ visible: true }}
           onSelectionChanged={(e) => {
             editData.rows = e.selectedRowsData;
@@ -170,6 +216,8 @@ const FormSelectModal = ({
           onSelectionChanged={(e) => {
             editData.rows = e.selectedRowsData;
           }}
+          onCellPrepared={onCellPrepared}
+          onLockCell={onLockCell}
           dataSource={
             new CustomStore({
               key: 'id',

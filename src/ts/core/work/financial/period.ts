@@ -179,9 +179,16 @@ export class Period extends Entity<schema.XPeriod> implements IPeriod {
     if (closings.filter((item) => !item.balanced).length > 0) {
       throw new Error('存在不平项！');
     }
+    await this.unlockThings();
     await this.financial.createSnapshots(this.period);
     await this.update({ ...this.metadata, closed: true });
     await this.financial.createPeriod(this.getNextPeriod());
+  }
+  private async unlockThings(): Promise<boolean> {
+    return await this.space.resource.thingColl.updateMatch(
+      { 'locks.exclusion.id': this.metadata.id },
+      { _unset_: { locks: '' } },
+    );
   }
   async reverseSettlement(): Promise<void> {
     if (this.closed) {

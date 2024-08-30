@@ -431,46 +431,30 @@ const DetailTable: React.FC<FormProps> = (props) => {
           try {
             if (e.format === 'xlsx') {
               e.component.beginCustomLoading('正在导出数据...');
-              const options = e.component.getDataSource().loadOptions();
               const workbook = new Workbook();
               const worksheet = workbook.addWorksheet(form.name);
               const columns = e.component.getVisibleColumns();
-              const filter = e.component.getCombinedFilter();
-              worksheet.columns = e.component.getVisibleColumns().filter((it) => it.name !== '操作').map((column) => {
-                return { header: column.caption, key: column.dataField };
-              });
-              let skip = 0;
-              let take = 500;
-              let pass = true;
-              while (pass) {
-                const result: model.LoadResult<any> = (await e.component
-                  .getDataSource()
-                  .store()
-                  .load({ skip, take, options, filter })) as any;
-                if (!Array.isArray(result) || result.length == 0) {
-                  pass = false;
-                  break;
-                } else {
-                  let data: any = result;
-                  if (e.selectedRowsOnly) {
-                    const selectedRowKeys: string[] = e.component.getSelectedRowKeys();
-                    data = data.filter((item) => selectedRowKeys.includes(item.id));
-                  }
-                  data.forEach((item: any) => {
-                    for (const column of columns) {
-                      const valueMap = (column.lookup as any)?.valueMap;
-                      if (valueMap && column.dataField) {
-                        item[column.dataField] = valueMap[item[column.dataField]];
-                      }
-                    }
-                    worksheet.addRow(item);
-                  });
-                  skip += data.length;
-                  if (data.length < take) {
-                    pass = false;
+              worksheet.columns = e.component
+                .getVisibleColumns()
+                .filter((it) => it.name !== '操作')
+                .map((column) => {
+                  return { header: column.caption, key: column.dataField };
+                });
+              let result = await e.component.getDataSource().store().load();
+              let data = deepClone(result) as schema.XThing[];
+              if (e.selectedRowsOnly) {
+                const selectedRowKeys: string[] = e.component.getSelectedRowKeys();
+                data = data.filter((item) => selectedRowKeys.includes(item.id));
+              }
+              data.forEach((item) => {
+                for (const column of columns) {
+                  const valueMap = (column.lookup as any)?.valueMap;
+                  if (valueMap && column.dataField) {
+                    item[column.dataField] = valueMap[item[column.dataField]];
                   }
                 }
-              }
+                worksheet.addRow(item);
+              });
               workbook.xlsx.writeBuffer().then((buffer) => {
                 saveAs(
                   new Blob([buffer], { type: 'application/octet-stream' }),

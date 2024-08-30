@@ -1063,6 +1063,8 @@ export type FormInfo = {
   selectBelong?: boolean;
   // 允许新生成
   allowGenerate?: boolean;
+  // 关闭业务锁
+  closeLock?: boolean;
   // 仅显示变更数据
   allowShowChangeData?: boolean;
   // 显示变更数据
@@ -1343,8 +1345,6 @@ export interface ExecutorBase<T extends string> {
 }
 
 export interface AcquireExecutor extends ExecutorBase<'数据申领'> {
-  // 数据源空间（数据申领）
-  belongId: string;
   // 数据申领
   acquires: Acquire[];
 }

@@ -1,4 +1,4 @@
-import React, { MutableRefObject, useRef } from 'react';
+import React, { MutableRefObject, ReactNode, useRef } from 'react';
 import { model, schema } from '@/ts/base';
 import { GenerateColumn } from './columns';
 import {
@@ -30,6 +30,7 @@ interface IProps extends IDataGridOptions {
   select?: boolean;
   differences?: any[];
   reference?: MutableRefObject<DataGrid<schema.XThing, string> | null>;
+  onLockCell?: (params: any) => ReactNode;
 }
 
 /** 使用form生成表单 */
@@ -46,13 +47,6 @@ const GenerateThingTable = (props: IProps) => {
     }
   });
 
-  // 整行渲染设置
-  const onRowPrepared = (e: any) => {
-    if (e.data?.redRowFlag) {
-      // 整行字体标红
-      e.rowElement.style.color = 'red';
-    }
-  };
   return (
     <DataGrid<schema.XThing, string>
       keyExpr="id"
@@ -65,7 +59,14 @@ const GenerateThingTable = (props: IProps) => {
       allowColumnResizing
       columnAutoWidth
       showColumnLines
-      onRowPrepared={onRowPrepared}
+      onRowPrepared={(e) => {
+        if (e.data?.redRowFlag) {
+          e.rowElement.style.color = 'red';
+        }
+        if (e.data?.locks?.exclusion) {
+          e.rowElement.style.backgroundColor = '#FFFFE0';
+        }
+      }}
       showRowLines
       rowAlternationEnabled
       hoverStateEnabled
@@ -81,16 +82,30 @@ const GenerateThingTable = (props: IProps) => {
           if (e.format === 'xlsx') {
             e.component.beginCustomLoading('正在导出数据...');
             const options = e.component.getDataSource().loadOptions();
-            const workbook = new Workbook();
-            const worksheet = workbook.addWorksheet(props.form?.name);
             const columns = e.component.getVisibleColumns();
             const filter = e.component.getCombinedFilter();
-            worksheet.columns =e.component.getVisibleColumns().filter((it) => it.name !== '操作').map((column) => {
-              return { header: column.caption, key: column.dataField };
-            });
             let skip = 0;
             let take = 500;
             let pass = true;
+            let page = 1;
+            let buffer: any[] = [];
+            let generate = (buffer: any[]) => {
+              const workbook = new Workbook();
+              const worksheet = workbook.addWorksheet(props.form?.name + '-' + page++);
+              worksheet.columns = e.component
+                .getVisibleColumns()
+                .filter((it) => it.name !== '操作')
+                .map((column) => {
+                  return { header: column.caption, key: column.dataField };
+                });
+              worksheet.addRows(buffer);
+              workbook.xlsx.writeBuffer().then((buffer) => {
+                saveAs(
+                  new Blob([buffer], { type: 'application/octet-stream' }),
+                  (props.form?.name ?? '表单') + '.xlsx',
+                );
+              });
+            };
             while (pass) {
               let result: model.LoadResult<any> = {
                 data: [],
@@ -102,6 +117,7 @@ const GenerateThingTable = (props: IProps) => {
                 code: 0,
               };
               if (!e.selectedRowsOnly) {
+                options.requireTotalCount = false;
                 result = (await e.component
                   .getDataSource()
                   .store()
@@ -115,7 +131,8 @@ const GenerateThingTable = (props: IProps) => {
               } else {
                 let data = result.data;
                 const userTypeList = fields.filter((i) => i.valueType === '用户型');
-                data.forEach((item: any, rowIndex) => {
+                for (let rowIndex = 0; rowIndex < data.length; rowIndex++) {
+                  const item = data[rowIndex];
                   for (const column of columns) {
                     const valueMap = (column.lookup as any)?.valueMap;
                     if (valueMap && column.dataField) {
@@ -126,32 +143,26 @@ const GenerateThingTable = (props: IProps) => {
                       undefined;
                     const regex = /^.*[\u4e00-\u9fa5]+.*$/;
                     if (user && column.dataField && !regex.test(item[user.code])) {
-                      item[user.code] =
-                        orgCtrl.user.findMetadata<schema.XEntity>(item[user.code])
-                          ?.name ?? item[user.code];
+                      let entity = await orgCtrl.user.findEntityAsync(item[user.code]);
+                      item[user.code] = entity?.name ?? item[user.code];
                     }
                   }
-                  worksheet.addRow(item);
-                  if (item.redRowFlag) {
-                    // 在这里添加条件判断并设置字体颜色
-                    for (let colIndex = 0; colIndex < columns.length; colIndex++) {
-                      const cell = worksheet.getCell(rowIndex + 2, colIndex + 1);
-                      cell.font = { color: { argb: 'FF0000' } };
-                    }
-                  }
-                });
+                  buffer.push(item);
+                }
                 skip += result.data.length;
                 if (e.selectedRowsOnly) {
                   pass = false;
                 }
               }
+              if (buffer.length >= 100000) {
+                generate(buffer);
+                buffer = [];
+              }
             }
-            workbook.xlsx.writeBuffer().then((buffer) => {
-              saveAs(
-                new Blob([buffer], { type: 'application/octet-stream' }),
-                (props.form?.name ?? '表单') + '.xlsx',
-              );
-            });
+            if (buffer.length > 0) {
+              generate(buffer);
+              buffer = [];
+            }
             e.component.endCustomLoading();
           }
         } finally {
@@ -225,6 +236,9 @@ const GenerateThingTable = (props: IProps) => {
           return GenerateColumn(field, props.beforeSource, props.dataIndex);
         }
       })}
+      {props.onLockCell && (
+        <Column dataField="业务锁" type={'buttons'} cellRender={props.onLockCell} />
+      )}
       {props.dataMenus && (
         <Column
           dataField="操作"

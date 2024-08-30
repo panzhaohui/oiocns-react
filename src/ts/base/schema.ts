@@ -702,7 +702,27 @@ export type XThing = {
   belong: XTarget | undefined;
   // 标签
   labels: string[];
+  // 业务锁
+  locks?: Locks;
 } & Xbase;
+
+// 锁对象
+export interface Locks {
+  // 全局锁
+  exclusion: Business;
+  // 自定义锁
+  [lock: string]: Business;
+}
+
+// 导致锁住的实例业务
+export interface Business {
+  // 实例 ID
+  id: string;
+  // 类型
+  type: string;
+  // 实例名称
+  name: string;
+}
 
 //物的属性值
 export type XThingProp = {
@@ -1126,6 +1146,8 @@ export interface XConfiguration extends Xbase {
   curDimension: XProperty;
   // 折旧方式
   depreciationMethod: XProperty;
+  //折旧方式二
+  depreciationMethod2: XProperty;
   // 平均年限法
   yearAverageMethod: string;
   // 计提状态
@@ -1156,6 +1178,10 @@ export interface XConfiguration extends Xbase {
   excludes: XProperty[];
   // 新增字段
   customFields: XProperty[];
+  //净残值
+  residualVal: XProperty;
+  //净残值率
+  residualRate: XProperty;
 }
 
 // 抽取配置的属性字段

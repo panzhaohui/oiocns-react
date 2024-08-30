@@ -54,6 +54,7 @@ export async function setDefaultField(
 
     switch (field.options?.defaultType) {
       case 'currentPeriod':
+        await belong.financial.loadContent();
         thing[field.id] = belong?.financial.current;
         onChange(field.id, belong?.financial.current);
         break;
