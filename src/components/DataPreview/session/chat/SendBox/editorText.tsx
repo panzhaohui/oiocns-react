@@ -25,6 +25,11 @@ const EditorText: React.FC<IProps> = ({ htmlMessage, onChange, onSendMessage, ch
   // 编辑器配置
   const editorConfig: Partial<IEditorConfig> = {
     placeholder: 'Enter键发送, Alt+Enter键换行。',
+    hoverbarKeys: {
+      image: {
+        menuKeys: [],
+      },
+    },
     customPaste(editor, e) {
       let items = e.clipboardData?.items;
       if (items && items.length > 0) {
