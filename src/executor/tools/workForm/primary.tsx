@@ -3,7 +3,7 @@ import WorkFormViewer from '@/components/DataStandard/WorkForm/Viewer';
 import FormService from '@/ts/scripting/core/services/FormService';
 import WorkFormService from '@/ts/scripting/core/services/WorkFormService';
 import { Empty, Tabs } from 'antd';
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { model, schema } from '../../../ts/base';
 import { useRefInit } from '@/hooks/useRefInit';
 

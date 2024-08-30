@@ -64,7 +64,10 @@ const FormBinding: React.FC<IProps> = (props) => {
               departData={props.xforms}
               onClick={formViewer}
               deleteFuc={(id: string) => {
-                props.xforms = props.xforms.filter((a) => a.id != id);
+                props.xforms.splice(
+                  props.xforms.findIndex((a) => a.id != id),
+                  1,
+                );
                 props.current.forms = props.current.forms.filter((a) => a.id != id);
                 setForms(props.current.forms.filter((a) => a.typeName == props.formType));
               }}
