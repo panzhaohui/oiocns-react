@@ -2,7 +2,7 @@ import '@wangeditor/editor/dist/css/style.css'; // 引入 css
 import React, { useState, useEffect } from 'react';
 import { Editor } from '@wangeditor/editor-for-react';
 import { DomEditor, IDomEditor, IEditorConfig } from '@wangeditor/editor';
-import {  ISession } from '@/ts/core';
+import { ISession } from '@/ts/core';
 
 interface IProps {
   htmlMessage: string;
@@ -50,11 +50,11 @@ const EditorText: React.FC<IProps> = ({ htmlMessage, onChange, onSendMessage, ch
                 };
                 chat.inputContent.imgList.push(files);
                 editor.dangerouslyInsertHtml(`<img src="${imgUrl}">`);
-              } else {
-                const text = e.clipboardData?.getData('text/plain');
-                text && editor.dangerouslyInsertHtml(text);
               }
             });
+        } else {
+          const text = e.clipboardData?.getData('text/plain');
+          text && editor.dangerouslyInsertHtml(text);
         }
       }
 
