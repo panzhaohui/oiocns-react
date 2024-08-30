@@ -155,11 +155,19 @@ const ErrorLogItem: React.FC<{ belongId: string; data: model.RequestRecord[] }> 
       }
     });
   }, []);
+  const getListItemStyle = (item: model.RequestRecord) => {
+    const baseStyle = { padding: 2, marginBottom: 8, cursor: 'pointer' };
+    if (
+      JSON.stringify(showParamsDetail?.req.params) === JSON.stringify(item?.req.params) &&
+      showParamsDetail?.date === item?.date
+    ) {
+      return { ...baseStyle, backgroundColor: '#f2f3ff' };
+    }
+    return baseStyle;
+  };
   const renderItem = (item: model.RequestRecord) => {
     return (
-      <div
-        style={{ padding: 2, marginBottom: 8 }}
-        onClick={() => setShowParamsDetail(item)}>
+      <div style={getListItemStyle(item)} onClick={() => setShowParamsDetail(item)}>
         <div>
           方法:{item.req.module}/{item.req.action}
         </div>
@@ -176,6 +184,7 @@ const ErrorLogItem: React.FC<{ belongId: string; data: model.RequestRecord[] }> 
       return (
         <>
           <FullScreenModal
+            title={'错误日志'}
             hideMaxed
             width={'65vw'}
             bodyHeight={'70vh'}
@@ -183,8 +192,9 @@ const ErrorLogItem: React.FC<{ belongId: string; data: model.RequestRecord[] }> 
             onCancel={() => setShowDetail(false)}>
             <Layout>
               <Layout.Content>
+                <div style={{ marginLeft: '14px' }}>错误列表</div>
                 <ScrollList
-                  height="calc(70vh - 80px)"
+                  height="calc(70vh - 100px)"
                   data={data.filter(
                     (i) =>
                       i.res.msg.includes(search) ||
@@ -202,7 +212,9 @@ const ErrorLogItem: React.FC<{ belongId: string; data: model.RequestRecord[] }> 
                 width={mainWidth}
                 maxWidth={800}
                 minWidth={600}
+                height="calc(70vh - 40px)"
                 onResize={(e) => setMainWidth(e.width)}>
+                <div>错误详情</div>
                 <Layout.Sider width={'100%'} style={{ height: '100%' }}>
                   <pre style={{ background: '#d8d8d8', height: '100%' }}>
                     <code>{JSON.stringify(showParamsDetail?.req, null, ' ')}</code>
