@@ -1,19 +1,7 @@
-import {
-  Card,
-  Collapse,
-  Empty,
-  Spin,
-  Tabs,
-  Timeline,
-  Button,
-  Popover,
-  List,
-  Skeleton,
-} from 'antd';
+import { Card, Collapse, Empty, Spin, Tabs, Timeline, Button } from 'antd';
 import React, { useEffect, useRef, useState } from 'react';
 import cls from './index.module.less';
-import { IWorkTask, IIdentity, IWork } from '@/ts/core';
-import orgCtrl from '@/ts/controller';
+import { IWorkTask, IWork } from '@/ts/core';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
 import WorkForm from '@/executor/tools/workForm';
 import ProcessTree from '@/components/Common/FlowDesign/ProcessTree';
@@ -32,11 +20,9 @@ import PrintConfigModal from '@/components/Common/FlowDesign/Config/Components/P
 import { SelectBox } from 'devextreme-react';
 import OpenFileDialog from '@/components/OpenFileDialog';
 import { CloseOutlined } from '@ant-design/icons';
-import InfiniteScroll from 'react-infinite-scroll-component';
 import { DocumentContent } from './document';
 import { useRefInit } from '@/hooks/useRefInit';
 import WorkFormService from '@/ts/scripting/core/services/WorkFormService';
-import { Task } from '@/ts/core/thing/standard/transfer/task';
 export interface TaskDetailType {
   current: IWorkTask;
   finished: () => void;
@@ -147,13 +133,13 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
     const nodes = loadNodes(current.instanceData?.node);
     const loadTaskRecordInfo = (
       task: schema.XWorkTask,
-      node: model.WorkNodeModel,
       record: schema.XWorkRecord,
+      node?: model.WorkNodeModel,
     ) => {
       if (record && current.instance) {
         var recordData = eval(`(${record.data})`) ?? current.instanceData;
         if (task.approveType == '起始') {
-          const resource = JSON.parse(node.resource ?? '{}');
+          const resource = JSON.parse(node?.resource ?? '{}');
           return (
             <Card>
               <div style={{ justifyContent: 'space-between', ...styleDisplay }}>
@@ -279,7 +265,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
         return (
           <Card>
             <div style={{ display: 'flex' }}>
-              <div style={{ ...stylePaddding }}>{node.type}</div>
+              <div style={{ ...stylePaddding }}>{task.approveType}</div>
               <div style={{ ...stylePaddding }}>
                 {record.updateTime.substring(0, record.updateTime.length - 4)}
               </div>
@@ -323,13 +309,13 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
       return current
         .instance!.tasks?.filter((a) => a.status >= 100)
         .map((a) => {
+          var node = nodes.find((s) => s.id == a.nodeId);
           return a.records
             ?.sort((a, b) => (a.createTime < b.createTime ? -1 : 1))
             .map((record) => {
-              var node = nodes.find((s) => s.id == a.nodeId);
               return (
                 <Timeline.Item color={'green'} key={record.id}>
-                  {loadTaskRecordInfo(a, node, record)}
+                  {loadTaskRecordInfo(a, record, node)}
                 </Timeline.Item>
               );
             });
@@ -357,7 +343,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
                   .map((record) => {
                     return (
                       <div style={{ padding: 10 }}>
-                        {loadTaskRecordInfo(task, node, record)}
+                        {loadTaskRecordInfo(task, record, node)}
                       </div>
                     );
                   })}
