@@ -174,12 +174,13 @@ const GenerateThingTable = (props: IProps) => {
           enabled: true,
         },
       }}
-      paging={{ pageSize: 20, enabled: true }}
+      paging={{ enabled: true }}
       pager={{
         visible: true,
         showInfo: true,
         showNavigationButtons: true,
-        allowedPageSizes: [10, 30, 40, 50, 200],
+        showPageSizeSelector: true,
+        allowedPageSizes: [ 20, 50, 100, 200],
       }}
       searchPanel={{ width: 300, highlightCaseSensitive: true, visible: true }}
       showBorders={true}
