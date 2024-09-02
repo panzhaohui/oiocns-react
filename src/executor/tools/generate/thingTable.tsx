@@ -135,7 +135,7 @@ const GenerateThingTable = (props: IProps) => {
                   if (item.redRowFlag) {
                     // 在这里添加条件判断并设置字体颜色
                     for (let colIndex = 0; colIndex < columns.length; colIndex++) {
-                      const cell = worksheet.getCell(rowIndex + 2, colIndex + 1);
+                      const cell = worksheet.getCell(rowIndex + skip + 2, colIndex + 1);
                       cell.font = { color: { argb: 'FF0000' } };
                     }
                   }
@@ -174,12 +174,13 @@ const GenerateThingTable = (props: IProps) => {
           enabled: true,
         },
       }}
-      paging={{ pageSize: 20, enabled: true }}
+      paging={{ enabled: true }}
       pager={{
         visible: true,
         showInfo: true,
         showNavigationButtons: true,
-        allowedPageSizes: [10, 30, 40, 50, 200],
+        showPageSizeSelector: true,
+        allowedPageSizes: [ 20, 50, 100, 200],
       }}
       searchPanel={{ width: 300, highlightCaseSensitive: true, visible: true }}
       showBorders={true}
