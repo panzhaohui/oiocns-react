@@ -149,7 +149,7 @@ export const DepreciationTemplate: React.FC<TemplateProps> = (props) => {
                     options={methodItems.map((item) => {
                       return {
                         label: item.name,
-                        value: 'S' + item.id,
+                        value: item.id,
                       };
                     })}
                   />
@@ -177,7 +177,7 @@ export const DepreciationTemplate: React.FC<TemplateProps> = (props) => {
                     options={statusItems.map((item) => {
                       return {
                         label: item.name,
-                        value: 'S' + item.id,
+                        value: item.id,
                       };
                     })}
                   />
@@ -193,7 +193,7 @@ export const DepreciationTemplate: React.FC<TemplateProps> = (props) => {
                     options={statusItems.map((item) => {
                       return {
                         label: item.name,
-                        value: 'S' + item.id,
+                        value: item.id,
                       };
                     })}
                   />
@@ -322,6 +322,275 @@ export const DepreciationTemplate: React.FC<TemplateProps> = (props) => {
                     field="startDate"
                     label="开始计算日期"
                     onSelect={(key) => onSelect(key, '日期型')}
+                    form={form}
+                  />
+                </FormItem>
+              </Space>
+            </Space>
+          </Card>
+        </Card>
+        <Card title="平均年限法（二）">
+          <Card title={'公式定义'}>
+            <Space direction="vertical">
+              <Space>
+                <ValueText value={'统计维度'} />
+                <SymbolText value="=" />
+                <FormItem
+                  name="dimensions"
+                  rules={[{ required: true, message: '请选择统计维度！' }]}>
+                  <FieldText
+                    field="dimensions"
+                    label={form
+                      .getFieldValue('dimensions')
+                      ?.map((item: any) => item.name)
+                      .join(',')}
+                    onSelect={(key) => onMethodSelected(key, true)}
+                    form={form}
+                  />
+                </FormItem>
+              </Space>
+              <Space>
+                <FormItem
+                  name="depreciationMethod"
+                  rules={[{ required: true, message: '请绑定折旧方式！' }]}>
+                  <FieldText
+                    field="depreciationMethod"
+                    label="折旧方式"
+                    onSelect={(key) => onMethodSelected(key, false)}
+                    form={form}
+                  />
+                </FormItem>
+                <SymbolText value="=" />
+                <FormItem
+                  name="yearAverageMethod2"
+                  rules={[{ required: true, message: '请绑定折旧方法！' }]}>
+                  <Select
+                    allowClear
+                    style={{ width: 200 }}
+                    placeholder="选择平均年限法"
+                    options={methodItems.map((item) => {
+                      return {
+                        label: item.name,
+                        value: item.id,
+                      };
+                    })}
+                  />
+                </FormItem>
+              </Space>
+              <Space>
+                <FormItem
+                  name="depreciationStatus"
+                  rules={[{ required: true, message: '请选择折旧状态！' }]}>
+                  <FieldText
+                    field="depreciationStatus"
+                    label="折旧状态"
+                    onSelect={(key) => onMethodSelected(key, false)}
+                    form={form}
+                  />
+                </FormItem>
+                <SymbolText value="=" />
+                <FormItem
+                  name="accruingStatus"
+                  rules={[{ required: true, message: '请选择计提状态中状态！' }]}>
+                  <Select
+                    allowClear
+                    style={{ width: 200 }}
+                    placeholder="计提中状态"
+                    options={statusItems.map((item) => {
+                      return {
+                        label: item.name,
+                        value: item.id,
+                      };
+                    })}
+                  />
+                </FormItem>
+                <SymbolText value="|" />
+                <FormItem
+                  name="accruedStatus"
+                  rules={[{ required: true, message: '请选择计提完成状态！' }]}>
+                  <Select
+                    allowClear
+                    style={{ width: 200 }}
+                    placeholder="完成计提状态"
+                    options={statusItems.map((item) => {
+                      return {
+                        label: item.name,
+                        value: item.id,
+                      };
+                    })}
+                  />
+                </FormItem>
+              </Space>
+              <Space>
+                <FormItem
+                  name="netWorth"
+                  rules={[{ required: true, message: '请绑定净值！' }]}>
+                  <FieldText
+                    field="netWorth"
+                    label="净值"
+                    onSelect={onSelect}
+                    form={form}
+                  />
+                </FormItem>
+                <SymbolText value="=" />
+                <FormItem
+                  name="originalValue"
+                  rules={[{ required: true, message: '请绑定原值！' }]}>
+                  <FieldText
+                    field="originalValue"
+                    label="原值"
+                    onSelect={onSelect}
+                    form={form}
+                  />
+                </FormItem>
+                <SymbolText value="-" />
+                <FormItem
+                  name="accumulatedDepreciation"
+                  rules={[{ required: true, message: '请绑定累计折旧！' }]}>
+                  <FieldText
+                    field="accumulatedDepreciation"
+                    label="累计折旧"
+                    onSelect={onSelect}
+                    form={form}
+                  />
+                </FormItem>
+              </Space>
+              <Space>
+                <FormItem
+                  name="monthlyDepreciationAmount"
+                  rules={[{ required: true, message: '请绑定月折旧额！' }]}>
+                  <FieldText
+                    field="monthlyDepreciationAmount"
+                    label="月折旧额"
+                    onSelect={onSelect}
+                    form={form}
+                  />
+                </FormItem>
+                <SymbolText value="=" />
+                <SymbolText value="(" />
+                <FormItem
+                  name="originalValue"
+                  rules={[{ required: true, message: '请绑定原值！' }]}>
+                  <FieldText
+                    field="originalValue"
+                    label="原值"
+                    onSelect={onSelect}
+                    form={form}
+                  />
+                </FormItem>
+                <SymbolText value="-" />
+                <FormItem
+                  name="residualVal"
+                  rules={[{ required: true, message: '请绑定净残值！' }]}>
+                  <FieldText
+                    field="residualVal"
+                    label="净残值"
+                    onSelect={onSelect}
+                    form={form}
+                  />
+                </FormItem>
+                <SymbolText value=")" />
+                <SymbolText value="/" />
+                <FormItem
+                  name="usefulLife"
+                  rules={[{ required: true, message: '请绑定使用年限！' }]}>
+                  <FieldText
+                    field="usefulLife"
+                    label="使用年限"
+                    onSelect={onSelect}
+                    form={form}
+                  />
+                </FormItem>
+              </Space>
+              <Space>
+                <FormItem
+                  name="accumulatedDepreciation"
+                  rules={[{ required: true, message: '请绑定累计折旧！' }]}>
+                  <FieldText
+                    field="accumulatedDepreciation"
+                    label="累计折旧"
+                    onSelect={onSelect}
+                    form={form}
+                  />
+                </FormItem>
+                <SymbolText value="=" />
+                <FormItem
+                  name="accumulatedDepreciation"
+                  rules={[{ required: true, message: '请绑定累计折旧！' }]}>
+                  <FieldText
+                    field="accumulatedDepreciation"
+                    label="累计折旧"
+                    onSelect={onSelect}
+                    form={form}
+                  />
+                </FormItem>
+                <SymbolText value="+" />
+                <FormItem
+                  name="monthlyDepreciationAmount"
+                  rules={[{ required: true, message: '请绑定月折旧额！' }]}>
+                  <FieldText
+                    field="monthlyDepreciationAmount"
+                    label="月折旧额"
+                    onSelect={onSelect}
+                    form={form}
+                  />
+                </FormItem>
+              </Space>
+              <Space>
+                <FormItem
+                  name="accruedMonths"
+                  rules={[{ required: true, message: '请绑定已计提月份！' }]}>
+                  <FieldText
+                    field="accruedMonths"
+                    label="已计提月份"
+                    onSelect={onSelect}
+                    form={form}
+                  />
+                </FormItem>
+                <SymbolText value="=" />
+                <ValueText value={'当前业务日期'} />
+                <SymbolText value="-" />
+                <FormItem
+                  name="startDate"
+                  rules={[{ required: true, message: '请绑定开始计算日期！' }]}>
+                  <FieldText
+                    field="startDate"
+                    label="开始计算日期"
+                    onSelect={(key) => onSelect(key, '日期型')}
+                    form={form}
+                  />
+                </FormItem>
+              </Space>
+              <Space>
+                <FormItem
+                  name="residualVal"
+                  rules={[{ required: true, message: '请绑定净残值！' }]}>
+                  <FieldText
+                    field="residualVal"
+                    label="净残值"
+                    onSelect={onSelect}
+                    form={form}
+                  />
+                </FormItem>
+                <SymbolText value="=" />
+                <FormItem
+                  name="originalValue"
+                  rules={[{ required: true, message: '请绑定原值！' }]}>
+                  <FieldText
+                    field="originalValue"
+                    label="原值"
+                    onSelect={onSelect}
+                    form={form}
+                  />
+                </FormItem>
+                <SymbolText value="*" />
+                <FormItem
+                  name="residualRate"
+                  rules={[{ required: true, message: '请绑定净残值率！' }]}>
+                  <FieldText
+                    field="residualRate"
+                    label="净残值率"
+                    onSelect={onSelect}
                     form={form}
                   />
                 </FormItem>
