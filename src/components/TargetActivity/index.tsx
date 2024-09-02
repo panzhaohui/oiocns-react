@@ -7,7 +7,6 @@ import dxScrollView from 'devextreme/ui/scroll_view';
 import ActivityMessage from './ActivityMessage';
 import activityEmptyImg from '/img/empty/noactivity.png';
 import { command } from '@/ts/base';
-
 interface ActivityProps {
   height: number | string;
   activity: IActivity;
@@ -67,8 +66,7 @@ const TargetActivity: React.FC<ActivityProps> = ({ height, activity, title }) =>
         ) : (
           <></>
         )
-      }
-      >
+      }>
       <ScrollView
         key={activity.key}
         bounceEnabled

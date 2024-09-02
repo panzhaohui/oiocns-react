@@ -8,8 +8,9 @@ import { ITarget } from '../target/base/target';
 import { IRecorder, Recorder } from './recorder';
 import { changeManager } from '../public/operates';
 import { IBelong } from '../target/base/belong';
+
 /** 默认文件接口 */
-export interface IFile extends IFileInfo<schema.XEntity> {}
+export interface IFile extends IFileInfo<schema.XEntity> { }
 /** 文件类接口 */
 export interface IFileInfo<T extends schema.XEntity> extends IEntity<T> {
   /** 缓存 */
@@ -256,7 +257,7 @@ export interface IStandardFileInfo<T extends schema.XStandard> extends IFileInfo
   createShortcut(newName?: string): Promise<boolean>;
 }
 
-export interface IStandard extends IStandardFileInfo<schema.XStandard> {}
+export interface IStandard extends IStandardFileInfo<schema.XStandard> { }
 export abstract class StandardFileInfo<T extends schema.XStandard>
   extends FileInfo<T>
   implements IStandardFileInfo<T>
@@ -401,6 +402,7 @@ export abstract class StandardFileInfo<T extends schema.XStandard>
           '报表',
           '任务',
           '打印模板',
+          '商城模板'
         ].includes(this.typeName)
       ) {
         if (this.companyCache.tags?.includes('常用')) {
