@@ -1,4 +1,4 @@
-import { kernel, model, parseAvatar, schema, Command } from '@/ts/base';
+import { kernel, model, parseAvatar, schema } from '@/ts/base';
 import { IBelong, Belong } from './base/belong';
 import { ICohort, Cohort } from './outTeam/cohort';
 import { departmentTypes, PageAll } from '../public/consts';
@@ -26,7 +26,7 @@ export interface IPerson extends IBelong {
   /** 根据ID查询共享信息 */
   findShareById(id: string): model.ShareIcon;
   /** 根据Id查询共享信息 */
-  findEntityAsync(id: string): Promise<schema.XEntity | undefined>; 
+  findEntityAsync(id: string): Promise<schema.XEntity | undefined>;
   /** 判断是否拥有某些用户的权限 */
   authenticate(orgIds: string[], authIds: string[]): boolean;
   /** 加载赋予人的身份(角色)实体 */
@@ -254,9 +254,17 @@ export class Person extends Belong implements IPerson {
 
   get cohortChats(): ISession[] {
     const chats: ISession[] = [];
+    const companyChatIds: string[] = [];
     this.companys.forEach((company) => {
-      chats.push(...company.chats);
+      company.cohorts.forEach((item) => {
+        companyChatIds.push(item.session.chatdata.fullId);
+      });
     });
+    for (const item of this.cohorts) {
+      if (!companyChatIds.includes(item.session.chatdata.fullId)) {
+        chats.push(...item.chats);
+      }
+    }
     return chats;
   }
 

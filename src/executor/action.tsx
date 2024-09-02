@@ -93,7 +93,6 @@ export const executeCmd = (cmd: string, entity: any) => {
     case 'companyCommonToggle':
       return commonToggle(entity, true);
     case 'setPageTab':
-      return pageTabChange(entity);
     case 'SetCompanyPageTab':
       return pageTabChange(entity);
     case 'applyFriend':

@@ -100,9 +100,7 @@ const HomeNavTemplate: React.FC = () => {
               <Tag
                 key={item.name}
                 closable={
-                  item.readonly
-                    ? !item.readonly
-                    : orgCtrl.home.current.space.hasSuperAuth()
+                  item.readonly ? !item.readonly : orgCtrl.home.current.hasSuperAuth()
                 }
                 {...props}
                 onClick={onTagClick.bind(this, item, index)}

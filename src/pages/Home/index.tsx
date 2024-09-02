@@ -19,7 +19,7 @@ const Home: React.FC = () => {
   ];
   const [pages, setPages] = useState<any[]>([...allPages]);
   useEffectOnce(() => {
-    if (pages.length > 1) return;
+    if (pages.length > 1) return; 
     orgCtrl.user.loadTeams().then(() => {
       const companys = orgCtrl.user.companys.map((company) => {
         return {

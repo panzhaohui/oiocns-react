@@ -201,10 +201,7 @@ export class Company extends Belong implements ICompany {
     }
     for (const item of this.cohorts) {
       chats.push(...item.chats);
-    }
-    for (const item of this.groups) {
-      chats.push(...item.chats);
-    }
+    } 
     return chats;
   }
   get targets(): ITarget[] {
@@ -218,10 +215,8 @@ export class Company extends Belong implements ICompany {
     for (const item of this.cohorts) {
       targets.push(...item.targets);
     }
-    if (this.hasSuperAuth()) {
-      for (const item of this.storages) {
-        targets.push(...item.targets);
-      }
+    for (const item of this.storages) {
+      targets.push(...item.targets);
     }
     return targets;
   }

@@ -68,10 +68,10 @@ const MatterInfo: React.FC<IProps> = (props) => {
             <span className="title">事项提醒</span>
           </div>
           <div style={{ width: '100%', minHeight: 60 }} className={cls['matter-content']}>
-            {renderCmdBtn('4', '未读', msgCount)}
-            {renderCmdBtn('2', '待办', workCount)}
-            {renderCmdBtn('1', '提醒', 0)}
-            {renderCmdBtn('3', '任务', msgCount)}
+            {renderCmdBtn('4', '集群未读', msgCount)}
+            {renderCmdBtn('2', '单位待办', workCount)}
+            {renderCmdBtn('1', '单位提醒', 0)}
+            {renderCmdBtn('3', '单位任务', msgCount)}
           </div>
           <FullScreenModal
             open={openType > 0}
