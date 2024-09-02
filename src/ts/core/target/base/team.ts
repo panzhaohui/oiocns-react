@@ -51,6 +51,8 @@ export interface ITeam extends IEntity<schema.XTarget> {
   hasDataAuth(): boolean;
   /** 是否有管理关系的权限 */
   hasRelationAuth(): boolean;
+  /** 是否有超管的权限 */
+  hasSuperAuth(): boolean;
   /** 判断是否拥有某些权限 */
   hasAuthoritys(authIds: string[]): boolean;
   /** 发送组织变更消息 */
@@ -93,6 +95,7 @@ export abstract class Team extends Entity<schema.XTarget> implements ITeam {
       this.typeName === TargetType.Group ||
       this.hasDataAuth() ||
       this.hasRelationAuth() ||
+      this.hasSuperAuth() ||
       this.user.hasJoinedTeam(this.id)
     );
   }
@@ -251,6 +254,9 @@ export abstract class Team extends Entity<schema.XTarget> implements ITeam {
   }
   hasRelationAuth(): boolean {
     return this.hasAuthoritys([orgAuth.RelationAuthId]);
+  }
+  hasSuperAuth(): boolean {
+    return this.hasAuthoritys([orgAuth.SuperAuthId]);
   }
   hasAuthoritys(authIds: string[]): boolean {
     authIds = this.space.superAuth?.loadParentAuthIds(authIds) ?? authIds;

@@ -4,7 +4,7 @@ import { GroupActivity } from '@/ts/core';
 import GroupActivityItem from './group';
 
 const NewActivity: React.FC = () => {
-  var activitys = orgCtrl.chats
+  var activitys = orgCtrl.home.current.chats
     .filter(async (a) => {
       await a.target.loadMembers();
       return a.isMyChat && a.isGroup;

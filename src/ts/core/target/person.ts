@@ -1,4 +1,4 @@
-import { kernel, model, parseAvatar, schema } from '@/ts/base';
+import { kernel, model, parseAvatar, schema, Command } from '@/ts/base';
 import { IBelong, Belong } from './base/belong';
 import { ICohort, Cohort } from './outTeam/cohort';
 import { departmentTypes, PageAll } from '../public/consts';
@@ -254,17 +254,9 @@ export class Person extends Belong implements IPerson {
 
   get cohortChats(): ISession[] {
     const chats: ISession[] = [];
-    const companyChatIds: string[] = [];
     this.companys.forEach((company) => {
-      company.cohorts.forEach((item) => {
-        companyChatIds.push(item.session.chatdata.fullId);
-      });
+      chats.push(...company.chats);
     });
-    for (const item of this.cohorts) {
-      if (!companyChatIds.includes(item.session.chatdata.fullId)) {
-        chats.push(...item.chats);
-      }
-    }
     return chats;
   }
 

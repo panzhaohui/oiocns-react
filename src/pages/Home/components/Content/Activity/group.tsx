@@ -11,7 +11,6 @@ import { command } from '@/ts/base';
 import BannerImg from '../../Common/BannerImg';
 import { ICompany, IBelong } from '@/ts/core';
 import orgCtrl from '@/ts/controller';
-import SwitchSpace from '../../Common/switchSpace';
 import { LoadBanner } from '../../Common/bannerDefaultConfig';
 import { FileItemShare } from '@/ts/base/model';
 import './index.less';
@@ -29,6 +28,7 @@ const GroupActivityItem: React.FC<{ activity: IActivity }> = ({ activity }) => {
   const [checkData, setCheckData] = useState<any[]>([]);
   const [bannerImg, setBannerImg] = useState<any[]>([]);
   const [target, setTarget] = useState<IBelong>();
+
   useEffect(() => {
     orgCtrl.user.cacheObj.get('dynamic').then((res: any) => {
       if (res != undefined) {
@@ -176,17 +176,8 @@ const GroupActivityItem: React.FC<{ activity: IActivity }> = ({ activity }) => {
   return (
     <div className={'activityContent'}>
       <Spin tip="加载中,请稍后..." size="large" spinning={!loaded} delay={100}>
-        <div style={{ padding: '12px', marginLeft: 8 }}>
-          <SwitchSpace
-            content={activity.activitys.filter((item) => item.activityList.length > 0)}
-            typeName={'动态'}
-            selectFiles={checkData}
-            searchText={'dynamic'}
-            selectType={2}
-            onChange={(res: ICompany[]) => FileOpen(res)}></SwitchSpace>
-        </div>
         {bannerImg.length > 0 && (
-          <div style={{ width: '100%', marginLeft: 20 }}>
+          <div style={{ width: '100%', padding: '0px 12px' }}>
             <BannerImg
               bannerImg={bannerImg}
               bannerkey="activity"
