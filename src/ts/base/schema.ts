@@ -265,7 +265,11 @@ export type XDirectory = {
   // 目录的结构
   nodes: XDirectory[] | undefined;
 } & XContainer;
-
+export interface XGroups {
+  name: string
+  index: number
+  valueType: '分组型'
+}
 //表单定义
 export type XForm = {
   [key: string]: any;
@@ -285,6 +289,8 @@ export type XForm = {
   applicationId?: string;
   // 导入匹配
   matchImport?: string;
+  // 分组展示
+  groups?: XGroups[]
 } & XStandard;
 //打印模块
 export type XPrint = {

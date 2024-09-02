@@ -1,12 +1,14 @@
 import { EditModal } from '@/executor/tools/editModal';
 import useStorage from '@/hooks/useStorage';
-import { model } from '@/ts/base';
+import { model, schema } from '@/ts/base';
 import FormService from '@/ts/scripting/core/services/FormService';
 import Toolbar, { Item } from 'devextreme-react/toolbar';
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { getItemNums } from '../Utils';
 import FormItem from './formItem';
-import _ from 'lodash';
+import _, { cloneDeep } from 'lodash';
+import { Divider } from 'antd';
+import styles from './index.module.less';
 
 interface IWorkFormProps {
   data: { [key: string]: any };
@@ -17,15 +19,31 @@ interface IWorkFormProps {
 
 const WorkFormViewer: React.FC<IWorkFormProps> = (props) => {
   const [colNum, setColNum] = useStorage('workFormColNum', '一列');
+  const [fields, setFields] = useState<(schema.XGroups | model.FieldModel)[]>(
+    props.service.fields,
+  );
+  useEffect(() => {
+    if (!props.service.fields) return;
+    const attributes: (schema.XGroups | model.FieldModel)[] = cloneDeep(
+      props.service.fields,
+    );
+    if (props.service.form.groups?.length) {
+      props.service.form.groups.forEach((group) => {
+        attributes.splice(group.index, 0, group);
+      });
+    }
+    setFields(attributes);
+  }, []);
+
   return (
-    <div style={{ padding: 16 }}>
-      <Toolbar height={60}>
+    <div>
+      <Toolbar>
         <Item
-          location="center"
+          location="before"
           locateInMenu="never"
           render={() => (
             <div className="toolbar-label">
-              <b style={{ fontSize: 28 }}>{props.service.form.name}</b>
+              <b style={{ fontSize: 18 }}>{props.service.form.name}</b>
             </div>
           )}
         />
@@ -81,7 +99,9 @@ const WorkFormViewer: React.FC<IWorkFormProps> = (props) => {
           }}
         />
       </Toolbar>
-      <div style={{ display: 'flex', width: '100%', flexWrap: 'wrap', gap: 10 }}>
+      <div
+        className={styles.dragList}
+        style={{ display: 'flex', width: '100%', flexWrap: 'wrap', gap: 10 }}>
         <FormItem
           key={'name'}
           data={props.data}
@@ -99,27 +119,36 @@ const WorkFormViewer: React.FC<IWorkFormProps> = (props) => {
           belong={props.service.belong}
           service={props.service}
         />
-        {props.service.fields.map((field) => {
-          return (
-            <FormItem
-              key={field.id}
-              data={props.data}
-              form={props.service.form}
-              numStr={colNum}
-              rules={[
-                ...(props.service.formData?.rules ?? []),
-                ...(props.service.work?.model.rules ?? []),
-              ].filter((a) => a.destId == field.id)}
-              readOnly={!props.allowEdit}
-              field={field}
-              belong={props.service.belong}
-              service={props.service}
-              onValuesChange={(field, value) => {
-                props.service.onValueChange(field, value, props.data);
-              }}
-              setFieldsValue={(data) => props.service.setFieldsValue(data)}
-            />
-          );
+        {fields.map((field) => {
+          if (!('id' in field)) {
+            return (
+              <div className={styles['groups']}>
+                <Divider type="vertical" className={styles['divider']} />
+                <span>{field.name}</span>
+              </div>
+            );
+          } else {
+            return (
+              <FormItem
+                key={field.id}
+                data={props.data}
+                form={props.service.form}
+                numStr={colNum}
+                rules={[
+                  ...(props.service.formData?.rules ?? []),
+                  ...(props.service.work?.model.rules ?? []),
+                ].filter((a) => a.destId == field.id)}
+                readOnly={!props.allowEdit}
+                field={field as model.FieldModel}
+                belong={props.service.belong}
+                service={props.service}
+                onValuesChange={(field, value) => {
+                  props.service.onValueChange(field, value, props.data);
+                }}
+                setFieldsValue={(data) => props.service.setFieldsValue(data)}
+              />
+            );
+          }
         })}
       </div>
     </div>
