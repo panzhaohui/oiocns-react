@@ -343,7 +343,7 @@ const GroupContent = (props: Iprops) => {
         return (
           <div className="left-msg-body con recall">
             {item.msgBody}
-            {item.allowEdit && (
+            {(item.allowEdit && !item.msgSource.includes('shareLink')) && (
               <span
                 className="reWrite"
                 onClick={() => {
