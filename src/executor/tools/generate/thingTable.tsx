@@ -121,6 +121,10 @@ const GenerateThingTable = (props: IProps) => {
                     if (valueMap && column.dataField) {
                       item[column.dataField] = valueMap[item[column.dataField]];
                     }
+                    if (column.dataType === 'date' && column.dataField) {
+                      let date = new Date(item[column.dataField]);
+                      item[column.dataField] = date.toISOString().substring(0, 10);
+                    }
                     const user =
                       userTypeList.find((its) => its.code === column.dataField) ??
                       undefined;
