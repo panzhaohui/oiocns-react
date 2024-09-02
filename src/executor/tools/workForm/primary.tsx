@@ -3,7 +3,7 @@ import WorkFormViewer from '@/components/DataStandard/WorkForm/Viewer';
 import FormService from '@/ts/scripting/core/services/FormService';
 import WorkFormService from '@/ts/scripting/core/services/WorkFormService';
 import { Empty, Tabs } from 'antd';
-import React, { useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { model, schema } from '../../../ts/base';
 import { useRefInit } from '@/hooks/useRefInit';
 
@@ -74,6 +74,8 @@ const PrimaryForms: React.FC<IProps> = (props) => {
   const loadItems = () => {
     const items = [];
     for (const form of props.node.primaryForms) {
+      let info =
+        props.node.forms.find((item) => item.id == form.id) ?? ({} as model.FormInfo);
       if (
         props.service.model.rules?.find(
           (a) => a.destId == form.id && a.typeName == 'visible' && !a.value,
@@ -88,7 +90,7 @@ const PrimaryForms: React.FC<IProps> = (props) => {
         children: (
           <PrimaryForm
             allowEdit={props.service.allowEdit}
-            info={form}
+            info={info}
             form={form}
             service={props.service}
             node={props.node}
