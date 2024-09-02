@@ -135,7 +135,7 @@ const GenerateThingTable = (props: IProps) => {
                   if (item.redRowFlag) {
                     // 在这里添加条件判断并设置字体颜色
                     for (let colIndex = 0; colIndex < columns.length; colIndex++) {
-                      const cell = worksheet.getCell(rowIndex + 2, colIndex + 1);
+                      const cell = worksheet.getCell(rowIndex + skip + 2, colIndex + 1);
                       cell.font = { color: { argb: 'FF0000' } };
                     }
                   }

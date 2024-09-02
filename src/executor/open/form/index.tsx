@@ -25,6 +25,7 @@ import { createRoot } from 'react-dom/client';
 import PrintTemplate from './printTemplate';
 import { TableModel } from '@/ts/base/model';
 import { userFormatFilter } from '@/utils/tools';
+import ArrayStore from 'devextreme/data/array_store';
 
 interface IProps {
   form: IForm;
@@ -53,6 +54,8 @@ const FormView: React.FC<IProps> = ({ form, finished }) => {
   const [select, setSelcet] = useState();
   const editData: { rows: schema.XThing[] } = { rows: [] };
   const [loaded] = useAsyncLoad(() => form.loadContent());
+  const [showHighLight, setShowHlighLight] = useState<boolean>(false);
+  const [hasRedRowRule, setHasRedRowRule] = useState<boolean>(false);
   const removePrintIframe = () => {
     const oldIframe = document.getElementById('printedIframe');
     if (oldIframe) {
@@ -96,8 +99,13 @@ const FormView: React.FC<IProps> = ({ form, finished }) => {
             new CustomStore({
               key: 'id',
               async load(loadOptions: any) {
+                const redRowRule = form.parseRedRow();
+                if (redRowRule) {
+                  setHasRedRowRule(true);
+                }
                 loadOptions.filter = await userFormatFilter(loadOptions.filter, form);
-                loadOptions.filter = form.parseFilter(loadOptions.filter);
+                const filter = showHighLight ? redRowRule : loadOptions.filter;
+                loadOptions.filter = form.parseFilter(filter);
                 const classify = form.parseClassify();
                 if (loadOptions.filter.length == 0 && Object.keys(classify).length == 0) {
                   return { data: [], totalCount: 0 };
@@ -110,7 +118,20 @@ const FormView: React.FC<IProps> = ({ form, finished }) => {
                   loadOptions.options.match = loadOptions.options.match || {};
                   loadOptions.options.match[selectMenu.item.code] = { _exists_: true };
                 }
-                return await form.loadThing(loadOptions);
+                const res = await form.loadThing(loadOptions)
+                const { data = [] } = res;
+                if (data && data.length > 0 && redRowRule) {
+                  const flags = await new ArrayStore({ data }).load({
+                    filter: redRowRule,
+                  });
+                  flags.forEach((item) => {
+                    const index = data.findIndex((j) => j.id === item.id);
+                    if (index > -1) {
+                      data[index]['redRowFlag'] = true;
+                    }
+                  });
+                }
+                return res
               },
             })
           }
@@ -131,6 +152,18 @@ const FormView: React.FC<IProps> = ({ form, finished }) => {
           toolbar={{
             visible: true,
             items: [
+              {
+                name: 'highlightButton',
+                location: 'after',
+                visible: hasRedRowRule,
+                widget: 'dxButton',
+                options: {
+                  text: showHighLight ? '显示全部' : '显示高亮',
+                  onClick: () => {
+                    setShowHlighLight(!showHighLight);
+                  },
+                },
+              },
               {
                 name: 'print',
                 location: 'after',
