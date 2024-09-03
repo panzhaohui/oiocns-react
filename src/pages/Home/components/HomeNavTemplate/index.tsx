@@ -78,7 +78,7 @@ const HomeNavTemplate: React.FC = () => {
           data = <MallTemplate current={item as IMallTemplate} />;
           break;
         case '视图':
-          data = <DictFormView form={item.metadata} directory={item.directory} />;
+          data = <DictFormView form={item.metadata} directory={item.directory} finished={()=>{}} />;
           break;
       }
       headData[index] = item;

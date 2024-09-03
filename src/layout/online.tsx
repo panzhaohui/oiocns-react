@@ -108,7 +108,7 @@ const OnlineInfo: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   return (
     <Drawer
       open
-      width={620}
+      width={650}
       height={'100vh'}
       closable={false}
       placement="right"
