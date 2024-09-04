@@ -119,19 +119,21 @@ export const MemberFilter = {
 
 // 门户的个人快捷操作
 export const PersonQuickOperate = [
-  targetOperates.JoinStorage,
-  targetOperates.NewCohort,
   targetOperates.NewStorage,
+  targetOperates.JoinStorage,
+  targetOperates.JoinFriend,
+  targetOperates.NewCohort,
+  personJoins.menus[1],
   targetOperates.NewCompany,
-  ...personJoins.menus
+  personJoins.menus[2],
 ]
 
 export const CompanyQuickOperate = [
   targetOperates.JoinStorage,
+  targetOperates.NewDepartment,
   targetOperates.JoinDepartment,
+  targetOperates.NewBathDepartment,
+  targetOperates.NewGroup,
   targetOperates.JoinGroup,
   targetOperates.NewCohort,
-  targetOperates.NewGroup,
-  targetOperates.NewDepartment,
-  targetOperates.NewBathDepartment
 ]
