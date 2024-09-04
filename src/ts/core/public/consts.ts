@@ -1,5 +1,6 @@
 import { PageModel } from '../../base/model';
 import { TargetType, ValueType } from './enums';
+import { personJoins, targetOperates } from './operates';
 
 /** 资产共享云模块权限Id */
 export const orgAuth = {
@@ -115,3 +116,22 @@ export const MemberFilter = {
   id: 'unit/cluster',
   label: '本单位/本集群',
 };
+
+// 门户的个人快捷操作
+export const PersonQuickOperate = [
+  targetOperates.JoinStorage,
+  targetOperates.NewCohort,
+  targetOperates.NewStorage,
+  targetOperates.NewCompany,
+  ...personJoins.menus
+]
+
+export const CompanyQuickOperate = [
+  targetOperates.JoinStorage,
+  targetOperates.JoinDepartment,
+  targetOperates.JoinGroup,
+  targetOperates.NewCohort,
+  targetOperates.NewGroup,
+  targetOperates.NewDepartment,
+  targetOperates.NewBathDepartment
+]

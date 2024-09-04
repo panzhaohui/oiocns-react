@@ -2,39 +2,35 @@ import React, { useEffect, useState } from 'react';
 import { Spin } from 'antd';
 import { command } from '@/ts/base';
 import orgCtrl from '@/ts/controller';
-import { IFile, IWorkTask, IWork } from '@/ts/core';
-import { useFlagCmdEmitter } from '@/hooks/useCtrlUpdate';
+import { IFile, IWorkTask } from '@/ts/core';
 import { loadFileMenus } from '@/executor/fileOperate';
 import { cleanMenus } from '@/utils/tools';
-import FullScreenModal from '@/components/Common/fullScreen';
 import DirectoryViewer from '@/components/Directory/views';
 import OrgIcons from '@/components/Common/GlobalComps/orgIcons';
 import AppLayout from '@/components/MainLayout/appLayout';
 import useTimeoutHanlder from '@/hooks/useTimeoutHanlder';
-import SelectWork from '../../../../Work/select';
+import { IReception } from '@/ts/core/work/assign/reception';
 interface IProps {
   item: IFile;
   openType: number;
+  reception?: IReception[];
 }
 // 工作台
-const HomeWork: React.FC<IProps> = ({ item, openType }) => {
-  if (!item || openType !== 2) {
+const HomeWork: React.FC<IProps> = ({ item, openType, reception }) => {
+  if (!item || (openType !== 2 && openType !== 3)) {
     return <></>;
   }
+  const type = openType === 2 ? '待办' : '任务';
   const [loaded, setLoaded] = useState(true);
-  const [selectOpen, setSelectOpen] = useState(false);
-  const [currentTag, setCurrentTag] = useState('待办');
-  const [content, setContent] = useState<IFile[]>([]);
+  const [currentTag, setCurrentTag] = useState(type);
+  const [content, setContent] = useState<IFile[]>(reception || []);
   const [focusFile, setFocusFile] = useState<IFile>();
   const [submitHanlder, clearHanlder] = useTimeoutHanlder();
-  const [, key] = useFlagCmdEmitter('_commons', () => {
-    if (currentTag === '常用') {
-      loadContent('常用');
-    }
-  });
   useEffect(() => {
     const id = orgCtrl.work.notity.subscribe((..._args) => {
-      loadContent('待办');
+      if (type === '待办') {
+        loadContent('待办');
+      }
     });
     return () => {
       orgCtrl.work.notity.unsubscribe(id);
@@ -96,8 +92,21 @@ const HomeWork: React.FC<IProps> = ({ item, openType }) => {
     return 0;
   };
 
+  const loadReceptions = () => {
+    setLoaded(false);
+    orgCtrl.loadReceptions().then((value) => {
+      setLoaded(true);
+      setContent(value);
+    });
+  };
+
   const loadContent = (tag: string) => {
-    loadTasks(tag);
+    if (tag?.length < 2) return;
+    if (tag === '任务') {
+      loadReceptions();
+    } else {
+      loadTasks(tag, []);
+    }
   };
   const loadTasks = (tag: string, args?: IWorkTask[]) => {
     setLoaded(false);
@@ -124,7 +133,7 @@ const HomeWork: React.FC<IProps> = ({ item, openType }) => {
   return (
     <AppLayout previewFlag={'work'}>
       <Spin spinning={!loaded} tip={'加载中...'}>
-        <div key={key} style={{ marginLeft: 10, padding: 2, fontSize: 16 }}>
+        <div style={{ marginLeft: 10, padding: 2, fontSize: 16 }}>
           <OrgIcons type="navbar/work" />
           <span style={{ paddingLeft: 10 }}>办事</span>
         </div>
@@ -138,30 +147,10 @@ const HomeWork: React.FC<IProps> = ({ item, openType }) => {
           content={content}
           badgeCount={getBadgeCount}
           tagChanged={(t) => loadContent(t)}
-          initTags={['待办']}
+          initTags={[type]}
           fileOpen={(entity, dblclick) => clickHanlder(entity as IWorkTask, dblclick)}
           contextMenu={(entity) => contextMenu(entity as IWorkTask)}
         />
-        {selectOpen && (
-          <FullScreenModal
-            open
-            title={'选择办事'}
-            onCancel={() => {
-              setSelectOpen(false);
-            }}
-            destroyOnClose
-            width={1000}
-            bodyHeight={'75vh'}>
-            <SelectWork
-              onSelected={(work: IWork) => {
-                setSelectOpen(false);
-                setTimeout(() => {
-                  setFocusFile(work);
-                }, 500);
-              }}
-            />
-          </FullScreenModal>
-        )}
       </Spin>
     </AppLayout>
   );

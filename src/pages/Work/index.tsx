@@ -64,15 +64,14 @@ const WorkContent: React.FC = () => {
       if (autoApproval && focusFile) {
         message.warn('当前任务需要您手动审批!');
       }
-      command.emitter('preview', 'work', focusFile);
+      if (focusFile === undefined && content.length === 0) {
+        command.emitter('preview', 'work', focusFile);
+        command.emitter('preview', 'guidance', { empty: true, type: currentTag.current });
+      } else {
+        command.emitter('preview', 'work', focusFile);
+      }
     }
-  }, [focusFile, autoApproval]);
-
-  useEffect(() => {
-    if (content.length === 0) {
-      command.emitter('preview', 'guidance', { empty: true, type: currentTag.current });
-    }
-  },[content])
+  }, [focusFile, autoApproval, content]);
 
   const contextMenu = (file?: IFile) => {
     return {

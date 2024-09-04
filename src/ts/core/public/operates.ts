@@ -477,7 +477,7 @@ export const targetOperates = {
   JoinStorage: {
     sort: 43,
     cmd: 'joinStorage',
-    label: '加入存储',
+    label: '申请存储',
     iconType: 'joinStorage',
   },
   JoinDepartment: {

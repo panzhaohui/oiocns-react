@@ -39,11 +39,21 @@ export class HomeProvider {
   }
   async switchSpace(space: IBelong) {
     this.selectSpace = space;
-    this.cacheObj.set('homeLastSpaceId', this.homeConfig);
+    this.cacheObj.set('homeLastSpaceId', space.id);
     this.homeConfig = (await this.current.cacheObj.get('homeConfig')) || { tops: [] };
+  }
+  findLastSpace(lastSpaceId:string): IBelong | undefined {
+    return this.spaces.find(i=>i.id === lastSpaceId)
   }
   async loadConfig(): Promise<void> {
     var cache = await this.cacheObj.get<model.HomeConfig>('homeConfig');
+    const lastSpaceId = await this.cacheObj.get<string>('homeLastSpaceId');
+    if (lastSpaceId) {
+      const lastSpace = this.findLastSpace(lastSpaceId)
+      if (lastSpace) {
+        this.selectSpace = lastSpace
+      }
+    }
     if (cache) {
       this.homeConfig = cache;
     }
@@ -66,7 +76,7 @@ export class HomeProvider {
   async getTops(_homeConfig?: model.HomeConfig): Promise<IFile[]> {
     const commons = this.cacheCommons.get(this.current.id) || [];
     const tops = _homeConfig ? _homeConfig.tops : this.homeConfig.tops;
-    return commons.filter((i) => tops.includes(i.id));
+    return commons.filter((i) => tops?.includes(i.id));
   }
 
   async loadCommons(belong?: IBelong): Promise<IFile[]> {
