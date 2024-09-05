@@ -126,7 +126,7 @@ export const PersonQuickOperate = [
   personJoins.menus[1],
   targetOperates.NewCompany,
   personJoins.menus[2],
-]
+];
 
 export const CompanyQuickOperate = [
   targetOperates.JoinStorage,
@@ -136,4 +136,10 @@ export const CompanyQuickOperate = [
   targetOperates.NewGroup,
   targetOperates.JoinGroup,
   targetOperates.NewCohort,
-]
+];
+
+/** 配置限额规则 - 关联查询集合 - 常量字段 */
+export const deprecitionForm = 'DEPRECITIONFORM';
+
+/** 配置限额规则 - 关联查询集合 - 计算月差值常量字段 */
+export const monthsDifference = 'MONTHSDIFFERENCE';
