@@ -1,5 +1,5 @@
 import { Emitter } from '@/ts/base/common';
-import { IForm } from '@/ts/core';
+import { IForm, TargetType } from '@/ts/core';
 import { Form, DropDownBox, TreeView } from 'devextreme-react';
 import { GroupItem, SimpleItem } from 'devextreme-react/form';
 import React, { useEffect, useState, createRef, useCallback } from 'react';
@@ -20,6 +20,7 @@ import { DropDownBoxTypes } from 'devextreme-react/drop-down-box';
 import { MemberFilter } from '@/ts/core/public/consts';
 import { ValueChangedEvent } from 'devextreme/ui/text_box';
 import { DisplayType, DistplayTypeItems } from '@/utils/work';
+import SearchTargetItem from '../../Viewer/customItem/searchTarget';
 
 interface IAttributeProps {
   index: number;
@@ -389,6 +390,23 @@ const AttributeConfig: React.FC<IAttributeProps> = ({
           />,
         );
         break;
+      case '单位搜索框':
+        options.push(
+          <SimpleItem
+            label={{ text: '默认值' }}
+            render={() => (
+              <SearchTargetItem
+                typeName={TargetType.Company}
+                label="默认值"
+                value={attribute.options?.defaultValue}
+                onValueChanged={(e) => {
+                  attribute.options!['defaultValue'] = e.value;
+                }}
+              />
+            )}
+          />,
+        );
+        break;
       case '多级选择框':
         options.push(
           // <SimpleItem
@@ -644,7 +662,18 @@ const AttributeConfig: React.FC<IAttributeProps> = ({
           }}
         />
         {attribute.widget === '数字框' && (
-          <SimpleItem dataField="options.accuracy" label={{ text: '精度' }} />
+          <SimpleItem
+            dataField="options.accuracy"
+            editorType="dxNumberBox"
+            label={{ text: '精度' }}
+            editorOptions={{
+              min: 0,
+              step: 1,
+              format: '#',
+              showClearButton: true,
+              showSpinButtons: true,
+            }}
+          />
         )}
         <SimpleItem
           dataField="options.defaultWidth"
