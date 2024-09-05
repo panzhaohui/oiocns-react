@@ -1,46 +1,62 @@
-import { Tabs } from 'antd';
+import { Spin, Tabs } from 'antd';
 import React, { useState } from 'react';
 import HomeNavTemplate from './components/HomeNavTemplate/index';
 import cls from './index.module.less';
 import orgCtrl from '@/ts/controller';
-import { useEffectOnce } from 'react-use';
 import { useFlagCmdEmitter } from '@/hooks/useCtrlUpdate';
+import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
 
 const Home: React.FC = () => {
-  const [loaded, key, refresh] = useFlagCmdEmitter('');
-  const allPages = [
-    {
-      key: orgCtrl.user.id,
-      label: '个人空间',
-      type: 'inner',
-      children: <HomeNavTemplate key={key} />,
-      belong: orgCtrl.user,
-    },
-  ];
-  const [pages, setPages] = useState<any[]>([...allPages]);
-  useEffectOnce(() => {
-    if (pages.length > 1) return; 
-    orgCtrl.user.loadTeams().then(() => {
-      const companys = orgCtrl.user.companys.map((company) => {
+  const [pages, setPages] = useState<any[]>([]);
+  const [loaded, key, forceRefresh] = useFlagCmdEmitter('', () => {
+    setPages([
+      ...orgCtrl.home.spaces.map((item) => {
         return {
-          key: company.id,
-          label: company.name,
-          belong: company,
+          key: item.id,
+          label: item.name,
+          belong: item,
           type: 'inner',
-          children: <HomeNavTemplate key={key} />,
         };
-      });
-      setPages([...pages, ...companys]);
-    });
+      }),
+    ]);
   });
   const onChange = (key: string) => {
     const belong = pages.find((item) => item.key === key).belong;
     orgCtrl.home.switchSpace(belong);
-    refresh()
+    forceRefresh();
   };
   return (
     <div className={cls.homepage}>
-      <Tabs type="card" items={pages} activeKey={orgCtrl.home.current.id} onChange={onChange} />
+      <Spin spinning={!loaded}>
+        {loaded && (
+          <Tabs
+            type="card"
+            items={pages.map((item) => {
+              return {
+                label: (
+                  <div style={{display: 'flex', alignItems:'center'}}>
+                    {orgCtrl.home.current.id === item.key && (
+                      <>
+                      <EntityIcon entityId={orgCtrl.home.current.id} size={20} />&nbsp;&nbsp;
+                      </>
+                    )}
+                    <div
+                      style={{
+                        color: orgCtrl.home.current.id === item.key ? '#15181D' : '#424A57',
+                      }}>
+                      {item.label}
+                    </div>
+                  </div>
+                ),
+                key: item.key,
+                children: loaded ? <HomeNavTemplate key={key} /> : <></>,
+              };
+            })}
+            activeKey={orgCtrl.home.current.id}
+            onChange={onChange}
+          />
+        )}
+      </Spin>
     </div>
   );
 };

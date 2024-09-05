@@ -1,34 +1,36 @@
-
-
 :global {
   .ogo-tabs-nav-wrap {
-    padding: 0px 20px!important;
+    padding: 0px 20px !important;
   }
-  .ogo-tabs-content-holder{
+  .ogo-tabs-content-holder {
     width: 100%;
     height: calc(100% - 46px);
     overflow-y: scroll;
   }
   .ogo-tabs-tab-active {
-    color: #366EF4;
+    color: #366ef4;
   }
 }
-.homeNavTemplate{
+.homeNavTemplate {
   width: 100%;
   height: 32px;
   line-height: 32px;
-   border-radius: 10px;
+  border-radius: 10px;
 
-   position: relative;
-   .homeNavTag {
+  position: relative;
+  .homeNavTag {
     width: calc(100% - 100px);
     overflow-x: auto;
     cursor: pointer;
-   }
-   .newHomeNav {
+  }
+  .newHomeNav {
     position: absolute;
     top: 0px;
     right: 20px;
-    background-color: #F7F8FA;
-   }
+  }
+  background-color: #f7f8fa;
+  :global(.ogo-tag) {
+    font-size: 14px;
+    padding: 2px 15px;
+  }
 }

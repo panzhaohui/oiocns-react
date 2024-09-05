@@ -1,24 +1,31 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import orgCtrl from '@/ts/controller';
-import { GroupActivity } from '@/ts/core';
+import { GroupActivity, ICompany, IGroup } from '@/ts/core';
 import GroupActivityItem from './group';
 
 const NewActivity: React.FC = () => {
-  var activitys = orgCtrl.home.current.chats
-    .filter(async (a) => {
-      await a.target.loadMembers();
-      return a.isMyChat && a.isGroup;
-    })
-    .map((i) => i.activity);
-  activitys = activitys.filter((a, i) => activitys.indexOf(a) === i);
-  var friendsActivitys = [
-    orgCtrl.user.session.activity,
-    ...orgCtrl.user.memberChats.map((i) => i.activity),
-  ];
-  var allActivitys = [...activitys, ...friendsActivitys];
-  allActivitys = allActivitys.filter((a, i) => allActivitys.indexOf(a) === i);
-  const cohortActivity = new GroupActivity(orgCtrl.user, allActivitys, true);
-  return <GroupActivityItem activity={cohortActivity} />;
+  const [center, setCenter] = useState(<></>);
+  useEffect(() => {
+    orgCtrl.home.current.loadMembers().then(() => {
+      const sessions = orgCtrl.home.current.chats;
+      if (orgCtrl.home.current.typeName === '单位') { 
+        (orgCtrl.home.current as ICompany).groups.map((item: IGroup) => {
+          sessions.push(...item.chats);
+        });
+      } else {
+        const friendsActivitys = [
+          orgCtrl.user.session,
+          ...orgCtrl.user.memberChats
+        ];
+        sessions.push(...friendsActivitys)
+      }
+      let activitys = sessions.map((i) => i.activity);
+      activitys = activitys.filter((a, i) => activitys.indexOf(a) === i);
+      const cohortActivity = new GroupActivity(orgCtrl.user, activitys, true);
+      setCenter(<GroupActivityItem activity={cohortActivity} />);
+    });
+  }, []);
+  return <>{center}</>;
 };
 
 export default NewActivity;

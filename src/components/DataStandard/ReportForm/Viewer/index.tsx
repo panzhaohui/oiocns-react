@@ -290,10 +290,6 @@ const WorkReportViewer: React.FC<{
       colWidths: setting.col_w,
     });
 
-    hot.updateSettings({
-      cell: cells,
-    });
-
     const changes = await refreshFormData(
       props.formData,
       attrMap,
@@ -313,6 +309,10 @@ const WorkReportViewer: React.FC<{
           hot.getCellMeta(mergeCells.xMin, mergeCells.yMin).renderer = customRenderer;
         }
       });
+    });
+
+    hot.updateSettings({
+      cell: cells,
     });
 
     setTimeout(() => {
