@@ -106,7 +106,7 @@ const LoadGroupCard = (props: { groupName: string; content: IFile[] }) => {
   }, [props.content]);
 
   const addExtraMenus = (file: IFile) => {
-    const homeTops = ['商城模板', '页面模板', '应用'];
+    const homeTops = ['商城模板', '页面模板', '应用', '视图'];
     if (!homeTops.includes(file.typeName)) return;
     const operates = [];
     const isCompany = orgCtrl.home.current.typeName === '单位';

@@ -4,6 +4,7 @@ import HomeNavTemplate from './components/HomeNavTemplate/index';
 import cls from './index.module.less';
 import orgCtrl from '@/ts/controller';
 import { useFlagCmdEmitter } from '@/hooks/useCtrlUpdate';
+import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
 
 const Home: React.FC = () => {
   const [pages, setPages] = useState<any[]>([]);
@@ -31,7 +32,25 @@ const Home: React.FC = () => {
           <Tabs
             type="card"
             items={pages.map((item) => {
-              return {...item, children: loaded ? <HomeNavTemplate key={key} /> : <></>}
+              return {
+                label: (
+                  <div style={{display: 'flex', alignItems:'center'}}>
+                    {orgCtrl.home.current.id === item.key && (
+                      <>
+                      <EntityIcon entityId={orgCtrl.home.current.id} size={20} />&nbsp;&nbsp;
+                      </>
+                    )}
+                    <div
+                      style={{
+                        color: orgCtrl.home.current.id === item.key ? '#15181D' : '#424A57',
+                      }}>
+                      {item.label}
+                    </div>
+                  </div>
+                ),
+                key: item.key,
+                children: loaded ? <HomeNavTemplate key={key} /> : <></>,
+              };
             })}
             activeKey={orgCtrl.home.current.id}
             onChange={onChange}

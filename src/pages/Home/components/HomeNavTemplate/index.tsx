@@ -2,11 +2,12 @@ import React, { useState, useEffect } from 'react';
 import { Tag, Space } from 'antd';
 import orgCtrl from '@/ts/controller';
 import { getResouces } from '@/config/location';
-import './index.less';
+import cls from './index.module.less';
 import { NavigationItem } from '../types';
 import { IMallTemplate } from '@/ts/core/thing/standard/page/mallTemplate';
 import { MallTemplate } from '@/executor/open/mallTemplate/pages';
 import AssetModule from '../Content/AssetModule/index';
+import DictFormView from '@/executor/open/view/form';
 
 const resource = getResouces();
 
@@ -63,12 +64,23 @@ const HomeNavTemplate: React.FC = () => {
   const onTagClick = (item: any, index: number) => {
     const typeName = item.metadata?.typeName;
     if (typeName) {
-      const data =
-        typeName === '应用' ? (
-          <AssetModule key={item.key} onChange={initPage} selectXApp={item}></AssetModule>
-        ) : (
-          <MallTemplate current={item as IMallTemplate} />
-        );
+      let data = <></>
+      switch (typeName) {
+        case '应用':
+          data = (
+            <AssetModule
+              key={item.key}
+              onChange={initPage}
+              selectXApp={item}></AssetModule>
+          );
+          break;
+        case '商城模板':
+          data = <MallTemplate current={item as IMallTemplate} />;
+          break;
+        case '视图':
+          data = <DictFormView form={item.metadata} directory={item.directory} />;
+          break;
+      }
       headData[index] = item;
       setHeadData(headData);
       setActiveNav({
@@ -89,8 +101,8 @@ const HomeNavTemplate: React.FC = () => {
 
   return loading ? (
     <>
-      <div className="homeNavTemplate">
-        <Space size={8} className="homeNavTag">
+      <div className={cls.homeNavTemplate}>
+        <Space size={8} className={cls.homeNavTag}>
           {headData.map((item: NavigationItem, index: number) => {
             const props =
               (!activeNav && index === 0) || item.name === activeNav?.name
