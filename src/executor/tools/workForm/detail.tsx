@@ -21,6 +21,7 @@ import saveAs from 'file-saver';
 import { IBelong } from '@/utils/excel';
 import { Sequence } from '@/ts/core/thing/standard/sequence';
 import { FormChangeEvent } from '@/ts/scripting/core/types/rule';
+const pattern = /^T\d+$/;
 interface FormProps {
   allowEdit: boolean;
   form: schema.XForm;
@@ -41,6 +42,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
     allowEdit: info?.allowEdit ?? true,
     allowSelect: info?.allowSelect ?? true,
     allowSelectFile: info?.allowSelectFile ?? false,
+    autoFill: info?.autoFill ?? false,
   };
   const formData = useRef(props.service.getFormData(props.form, props.node.id, '子表'));
   const [data, setData] = useState(formData.current);
@@ -118,13 +120,40 @@ const DetailTable: React.FC<FormProps> = (props) => {
             }
             break;
         }
-        setData({ ...formData.current });
+        if (!_.isEqual(formData.current.after, data.after)) {
+          setData({ ...formData.current });
+        }
       }
     });
+    loadAutoFillData();
     return () => {
       props.service?.command.unsubscribe(id!);
     };
   }, []);
+
+  const loadAutoFillData = async () => {
+    const metaForm = new Form(form, props.service.belong.directory);
+    const loadOptions = {
+      take: 100,
+      skip: 0,
+      userData: [],
+      filter: metaForm.parseFilter([]),
+      isCountQuery: false,
+      options: {},
+    };
+    let res = await metaForm.loadThing(loadOptions);
+    const resData = res.data.map((item: { [s: string]: any }) => {
+      let newItem: any = {};
+      Object.entries(item).forEach(([_key, value]) => {
+        if (pattern.test(_key)) {
+          _key = _key.replace('T', '');
+        }
+        newItem[_key] = value;
+      });
+      return newItem;
+    });
+    setData({ ...formData.current, after: resData });
+  };
 
   const findDifferentValues = (arr1: any, arr2: any) => {
     const result: any[] = []; // 存储结果的数组
@@ -556,7 +585,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
                     code: 'id',
                     valueType: '描述型',
                     remark: '唯一标识',
-                  });
+                  } as model.FieldModel);
                   const excel = new el.Excel(
                     props.service.belong,
                     el.getAnythingSheets(
@@ -657,7 +686,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
                     code: 'id',
                     valueType: '描述型',
                     remark: '唯一标识',
-                  });
+                  } as model.FieldModel);
                   const excel = new el.Excel(
                     props.service.belong,
                     el.getAnythingSheets(form, values, 'id'),

@@ -1057,6 +1057,8 @@ export type FormInfo = {
   allowEdit: boolean;
   // 允许选择
   allowSelect: boolean;
+  // 自动带出数据
+  autoFill?: boolean;
   // 允许选择文件
   allowSelectFile?: boolean;
   // 选择单位空间
