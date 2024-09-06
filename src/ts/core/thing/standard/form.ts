@@ -630,10 +630,12 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
       this.thingColl.collName,
       options,
     );
-    if (!result.data) {
+
+    if (!result.data || !result.data[0]) {
+      console.log(options, result)
       return;
     }
-    return result.data.length > 0 ? result.data[0] : {};
+    return result.data[0];
   }
 
   async loadAssetClassSummary(

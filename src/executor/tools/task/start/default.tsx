@@ -14,7 +14,7 @@ import { NodeType } from '@/ts/base/enum';
 import orgCtrl from '@/ts/controller';
 import { IWork, IWorkApply, IWorkTask } from '@/ts/core';
 import { DealGatewayFields } from '@/utils/work';
-import { Button, Input, Modal, Spin, message } from 'antd';
+import { Button, Dropdown, Input, Modal, Spin, message } from 'antd';
 import 'lodash';
 import React, {
   ReactElement,
@@ -32,7 +32,7 @@ import { IReportReception } from '@/ts/core/work/assign/reception/report';
 import { delay } from '@/ts/base/common/timer';
 import OpenFileDialog from '@/components/OpenFileDialog';
 import { SelectBox } from 'devextreme-react';
-import { CloseOutlined } from '@ant-design/icons';
+import { CloseOutlined, DownOutlined } from '@ant-design/icons';
 import PrintConfigModal from '@/components/Common/FlowDesign/Config/Components/PrintNode/PrintModal';
 import { createRoot } from 'react-dom/client';
 import PrintTemplate from '@/components/Common/FlowDesign/Config/Components/PrintNode/printTemplate';
@@ -129,6 +129,26 @@ const DefaultWayStart: React.FC<IProps> = ({
       }
     } catch (e) {
       console.error(e);
+    }
+  }
+
+  async function summaryAll(recursive = false) {
+    try {
+      setLoading(true);
+      const changes = await service.current.summaryAll(
+        reception as IReportReception,
+        recursive
+      );
+      if (changes.length > 0) {
+        message.success('汇总成功');
+      } else {
+        message.success('没有可汇总的数据');
+      }
+    } catch (error) {
+      console.error(error);
+      message.error('汇总失败');
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -412,27 +432,30 @@ const DefaultWayStart: React.FC<IProps> = ({
           </Button>
         )}
         {hasReport && reportStatus?.treeNode.nodeType == NodeType.Summary && (
-          <Button
-            onClick={async () => {
-              try {
-                setLoading(true);
-                const changes = await service.current.summaryAll(
-                  reception as IReportReception,
-                );
-                if (changes.length > 0) {
-                  message.success('汇总成功');
-                } else {
-                  message.success('没有可汇总的数据');
-                }
-              } catch (error) {
-                console.error(error);
-                message.error('汇总失败');
-              } finally {
-                setLoading(false);
-              }
+          <Dropdown
+            trigger={['click']}
+            menu={{
+              items: [
+                {
+                  key: 'summary',
+                  label: '汇总',
+                  onClick: () => {
+                    summaryAll(false)
+                  },
+                },
+                {
+                  key: 'summaryAll',
+                  label: '逐级汇总',
+                  onClick: () => {
+                    summaryAll(true)
+                  },
+                },
+              ],
             }}>
-            汇总
-          </Button>
+            <Button>
+              汇总 <DownOutlined />
+            </Button>
+          </Dropdown>
         )}
         {hasReport && (
           <Button
