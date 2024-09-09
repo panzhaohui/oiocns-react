@@ -9,6 +9,7 @@ import { XForm } from '@/ts/base/schema';
 import { is } from '@/ts/base/common/lang/type';
 import { ITarget, XCollection } from '@/ts/core';
 import { nextTick } from '@/ts/base/common/timer';
+import { getAllNodes } from '@/ts/base/common/tree';
 
 export interface NodeReceptionQuery {
   taskId: string;
@@ -32,7 +33,7 @@ export interface IReportReception
   /** 根据tagetId和nodeType获取接收信息 */
   getReception(params: BelongReceptionQuery): Promise<IReportReception[]>;
   /** 全部汇总 */
-  summaryAll(): Promise<Dictionary<Partial<schema.XEntity>>>;
+  summaryAll(recursive?: boolean): Promise<Dictionary<Partial<schema.XEntity>>>;
   /** 返回一个查群公共集合的`IReceptionProvider` */
   getPublicProvider(): IReceptionProvider;
   /** 返回一个查群缓存（私有）集合的`IReceptionProvider` */
@@ -137,7 +138,7 @@ export class ReportReception
     };
   }
 
-  async summaryAll(): Promise<Dictionary<Partial<schema.XEntity>>> {
+  async summaryAll(recursive = false): Promise<Dictionary<Partial<schema.XEntity>>> {
     if (this.data.treeNode.nodeType != NodeType.Summary) {
       throw new Error('当前节点不可汇总');
     }
@@ -147,16 +148,21 @@ export class ReportReception
       const [subTrees] = await this.holder.tree.loadDistributionTree(
         this.data.treeNode,
         this.getPublicProvider(),
-        true,
+        !recursive,
       );
       if (subTrees.length == 0) {
         return result;
       }
-      const children = subTrees[0].children;
+      const children = recursive ? getAllNodes(subTrees[0].children) : subTrees[0].children;
       const forms = [...this.work.primaryForms, ...this.work.detailForms];
       for (const form of forms) {
         const ids = children.flatMap((item) => {
-          return item.reception?.thingId?.[form.id] || [];
+          let id = item.reception?.thingId?.[form.id] || [];
+          // 逐级汇总时跳过汇总节点
+          if (recursive && item.nodeType == NodeType.Summary) {
+            id = [];
+          }
+          return id;
         }, 1);
 
         const loadOptions: LoadOptions<schema.XThing> = {
@@ -172,6 +178,9 @@ export class ReportReception
           },
         };
         const summaries = await form.loadSummary(loadOptions);
+        if (!summaries) {
+          throw new Error(`汇总 ${form.name} 失败`);
+        }
 
         const item: any = {};
         for (const field of form.summaryFields) {

@@ -60,7 +60,7 @@ export interface IForm extends IStandardFileInfo<schema.XForm> {
   /** 查询表数据 */
   loadThing(loadOptions: LoadOptions<XThing>): Promise<LoadResult<XThing[]>>;
   /** 查询表汇总数据 */
-  loadSummary(loadOptions: LoadOptions): Promise<{ [key: string]: number }>;
+  loadSummary(loadOptions: LoadOptions): Promise<{ [key: string]: number } | undefined>;
   /** 查询历史流程 */
   loadHistoryFlows(id: string): Promise<LoadResult<schema.XHistoryFlow[]>>;
   /** 加载历史文件 */
@@ -600,10 +600,10 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
   async filterSummary(loadOptions: any): Promise<any[]> {
     const result = await this.loadSummary(loadOptions);
     return this.summaryFields.map((item) => {
-      return result[item.code] ?? 0;
+      return result?.[item.code] ?? 0;
     });
   }
-  async loadSummary(loadOptions: any): Promise<{ [key: string]: number }> {
+  async loadSummary(loadOptions: any): Promise<{ [key: string]: number } | undefined> {
     const filters = this.summaryFields;
     if (filters.length == 0) {
       return {};
@@ -634,7 +634,12 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
       this.thingColl.collName,
       options,
     );
-    return result.data && result.data.length > 0 ? result.data[0] : {};
+
+    if (!result.data || !result.data[0]) {
+      console.log(options, result)
+      return;
+    }
+    return result.data[0];
   }
 
   async loadAssetClassSummary(
