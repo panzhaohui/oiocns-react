@@ -125,7 +125,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
         }
       }
     });
-    loadAutoFillData();
+    operateRule.autoFill && loadAutoFillData();
     return () => {
       props.service?.command.unsubscribe(id!);
     };
