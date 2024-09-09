@@ -11,7 +11,11 @@ import { XThing } from '@/ts/base/schema';
 import orgCtrl from '@/ts/controller';
 import { ICompany } from '../../target/team/company';
 import { TargetType } from '@/ts/core';
-import { deprecitionForm, monthsDifference } from '@/ts/core/public/consts';
+import {
+  deprecitionForm,
+  monthsDifference,
+  validForDepreciation,
+} from '@/ts/core/public/consts';
 
 /** 表单类接口 */
 export interface IForm extends IStandardFileInfo<schema.XForm> {
@@ -744,11 +748,19 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
       },
     };
 
-    const match: any = {
-      _expr_: {
-        _gte_: [`$${monthsDifference}`, `$${deprecitionForm}`], // 折旧年限
+    const validMonths = {
+      [validForDepreciation]: {
+        $cond: {
+          if: {
+            $gte: [`$${monthsDifference}, $${deprecitionForm}`],
+          },
+          then: `$${this.summaryFields[0].code}`,
+          else: 0,
+        },
       },
     };
+
+    const match: any = {};
     match[speciesCode] = { _in_: selectSpeciesIds };
     const filters = this.summaryFields;
     if (filters.length == 0) {
@@ -756,7 +768,8 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
     }
     const group: { [key: string]: any } = { key: [] };
     for (const field of filters) {
-      group[`T${quotaRule.quotaNumber!.id}`] = { _sum_: `$${field.code}` }; // 可更新数
+      group[field.code] = { _sum_: `$${field.code}` };
+      group[`T${quotaRule.quotaNumber!.id}`] = { _sum_: `$${validForDepreciation}` }; // 可更新数
     }
     group.key = [speciesCode];
     const options = [
@@ -764,6 +777,7 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
       { ...lookup },
       { ...unwind },
       { project },
+      { ...validMonths },
       { match },
       { group },
       { limit: 3000 },
