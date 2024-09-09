@@ -388,7 +388,7 @@ const Assignment: React.FC<Iprops> = ({
         qutoas.quotaNumber !== undefined &&
         qutoas.quotaAcquisitionDate !== undefined &&
         qutoas.quotaDeprecitionDate &&
-        qutoas.quotaDeprecitionForm !== undefined
+        files.length > 0
       ) {
         save();
       } else {
