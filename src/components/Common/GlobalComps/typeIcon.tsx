@@ -268,7 +268,6 @@ const TypeIcon = (info: TypeIconInfo) => {
         return renderImage('operate/setReaded', config);
       case 'setNoReaded':
         return renderImage('operate/setNoReaded', config);
-      case 'setPageTab':
       case 'setCommon':
       case 'setToping':
         return renderImage('operate/setCommon', config);

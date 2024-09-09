@@ -92,9 +92,6 @@ export const executeCmd = (cmd: string, entity: any) => {
       return commonToggle(entity);
     case 'companyCommonToggle':
       return commonToggle(entity, true);
-    case 'setPageTab':
-    case 'SetCompanyPageTab':
-      return pageTabChange(entity);
     case 'applyFriend':
       return applyFriend(entity);
     case 'quit':
@@ -175,13 +172,6 @@ const sessionReadedToggle = (entity: ISession) => {
 /** 常用标签变更 */
 const commonToggle = (entity: IFile, isCompany: boolean = false) => {
   entity.toggleCommon(isCompany).then((success: boolean) => {
-    if (success) {
-      message.info('设置成功');
-    }
-  });
-};
-const pageTabChange = (entity: IFile) => {
-  orgCtrl.home.switchTops(entity.id).then((success: boolean) => {
     if (success) {
       message.info('设置成功');
     }
