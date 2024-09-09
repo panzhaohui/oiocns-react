@@ -262,6 +262,56 @@ const DetailTable: React.FC<FormProps> = (props) => {
     });
   }
 
+  // 限额规则计算可更新数
+  const quotaRuleSummery = async (
+    metaForm: Form,
+    feilds: model.FieldModel[],
+    values: schema.XThing[],
+    quotaRule: model.Rule<model.RuleType>[],
+  ) => {
+    const curSpecies = feilds.filter((field) => field.options?.species)[0];
+    const selectSpeciesIds = values.map((val) => val[curSpecies.id]);
+
+    const loadOptions: any = {};
+    loadOptions.filter = metaForm.parseFilter(loadOptions.filter);
+    const classify = metaForm.parseClassify();
+    if (loadOptions.filter.length == 0 && Object.keys(classify).length == 0) {
+      return { data: [], totalCount: 0 };
+    }
+    loadOptions.userData = [];
+    if (!quotaRule[0].quota) return message.error('请完善配置限额规则');
+    const results: any = await metaForm.loadAssetClassQuotaSummary(
+      loadOptions,
+      curSpecies.code,
+      selectSpeciesIds,
+      quotaRule[0].quota,
+    );
+    if (results && results.length > 0) {
+      results.map((item: any) => {
+        const newItem: any = {};
+        for (let key in item) {
+          if (item.hasOwnProperty(key)) {
+            if (key.startsWith('T')) {
+              const newKey = key.slice(1);
+              newItem[newKey] = item[key];
+            }
+          }
+        }
+        values.forEach((val) => {
+          if (newItem[curSpecies.id] === val[curSpecies.id]) {
+            if (formData.current.after.every((i) => i.id !== val.id)) {
+              formData.current.after.unshift({ ...val, ...newItem });
+            }
+            if (formData.current.before.every((i) => i.id !== val.id)) {
+              formData.current.before.unshift({ ...val, ...newItem });
+            }
+            setData({ ...formData.current });
+          }
+        });
+      });
+    }
+  };
+
   async function updateModal(info: model.operationButtonInfo) {
     const metaForm = new Form(info.form?.metadata, props.service.belong.directory);
     const fields = await metaForm.loadFields();
@@ -270,15 +320,22 @@ const DetailTable: React.FC<FormProps> = (props) => {
       fields: fields,
       belong: props.service.belong,
       onSave: (values: schema.XThing[]) => {
-        values.forEach((item) => {
-          if (formData.current.after.every((i) => i.id !== item.id)) {
-            formData.current.after.unshift(item);
-          }
-          if (formData.current.before.every((i) => i.id !== item.id)) {
-            formData.current.before.unshift({ ...item });
-          }
-        });
-        setData({ ...formData.current });
+        const hasQuotaRule = props.node.formRules.filter(
+          (i) => i.type === 'assignment' && i.ruleType === 'quota',
+        );
+        if (hasQuotaRule.length > 0) {
+          quotaRuleSummery(metaForm, fields, values, hasQuotaRule);
+        } else {
+          values.forEach((item) => {
+            if (formData.current.after.every((i) => i.id !== item.id)) {
+              formData.current.after.unshift(item);
+            }
+            if (formData.current.before.every((i) => i.id !== item.id)) {
+              formData.current.before.unshift({ ...item });
+            }
+          });
+          setData({ ...formData.current });
+        }
       },
     };
     if (info.type === 'choice') {
@@ -431,46 +488,30 @@ const DetailTable: React.FC<FormProps> = (props) => {
           try {
             if (e.format === 'xlsx') {
               e.component.beginCustomLoading('正在导出数据...');
-              const options = e.component.getDataSource().loadOptions();
               const workbook = new Workbook();
               const worksheet = workbook.addWorksheet(form.name);
               const columns = e.component.getVisibleColumns();
-              const filter = e.component.getCombinedFilter();
-              worksheet.columns = e.component.getVisibleColumns().filter((it) => it.name !== '操作').map((column) => {
-                return { header: column.caption, key: column.dataField };
-              });
-              let skip = 0;
-              let take = 500;
-              let pass = true;
-              while (pass) {
-                const result: model.LoadResult<any> = (await e.component
-                  .getDataSource()
-                  .store()
-                  .load({ skip, take, options, filter })) as any;
-                if (!Array.isArray(result) || result.length == 0) {
-                  pass = false;
-                  break;
-                } else {
-                  let data: any = result;
-                  if (e.selectedRowsOnly) {
-                    const selectedRowKeys: string[] = e.component.getSelectedRowKeys();
-                    data = data.filter((item) => selectedRowKeys.includes(item.id));
-                  }
-                  data.forEach((item: any) => {
-                    for (const column of columns) {
-                      const valueMap = (column.lookup as any)?.valueMap;
-                      if (valueMap && column.dataField) {
-                        item[column.dataField] = valueMap[item[column.dataField]];
-                      }
-                    }
-                    worksheet.addRow(item);
-                  });
-                  skip += data.length;
-                  if (data.length < take) {
-                    pass = false;
+              worksheet.columns = e.component
+                .getVisibleColumns()
+                .filter((it) => it.name !== '操作')
+                .map((column) => {
+                  return { header: column.caption, key: column.dataField };
+                });
+              let result = await e.component.getDataSource().store().load();
+              let data = deepClone(result) as schema.XThing[];
+              if (e.selectedRowsOnly) {
+                const selectedRowKeys: string[] = e.component.getSelectedRowKeys();
+                data = data.filter((item) => selectedRowKeys.includes(item.id));
+              }
+              data.forEach((item) => {
+                for (const column of columns) {
+                  const valueMap = (column.lookup as any)?.valueMap;
+                  if (valueMap && column.dataField) {
+                    item[column.dataField] = valueMap[item[column.dataField]];
                   }
                 }
-              }
+                worksheet.addRow(item);
+              });
               workbook.xlsx.writeBuffer().then((buffer) => {
                 saveAs(
                   new Blob([buffer], { type: 'application/octet-stream' }),

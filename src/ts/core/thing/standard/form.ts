@@ -11,6 +11,7 @@ import { XThing } from '@/ts/base/schema';
 import orgCtrl from '@/ts/controller';
 import { ICompany } from '../../target/team/company';
 import { TargetType } from '@/ts/core';
+import { deprecitionForm, monthsDifference } from '@/ts/core/public/consts';
 
 /** 表单类接口 */
 export interface IForm extends IStandardFileInfo<schema.XForm> {
@@ -74,6 +75,13 @@ export interface IForm extends IStandardFileInfo<schema.XForm> {
   loadAssetClassSummary(
     loadOptions: any,
     speciesId: string | undefined,
+  ): Promise<{ [key: string]: number }>;
+  /** 查询资产分类配置限额可更新数汇总 */
+  loadAssetClassQuotaSummary(
+    loadOptions: any,
+    speciesCode: string | undefined,
+    selectSpeciesIds: string[],
+    quotaRule: model.QuotaRuleType,
   ): Promise<{ [key: string]: number }>;
 }
 
@@ -649,6 +657,118 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
     match[speciesId] = { _ne_: null };
     group.key = [speciesId];
     const options = [{ match }, { group }, { limit: 3000 }];
+    const result = await kernel.collectionAggregate(
+      this.target.id,
+      this.target.belongId,
+      this.target.relations,
+      this.thingColl.collName,
+      options,
+    );
+    return result.data;
+  }
+
+  async loadAssetClassQuotaSummary(
+    loadOptions: any,
+    speciesCode: string,
+    selectSpeciesIds: string[],
+    quotaRule: model.QuotaRuleType,
+  ): Promise<{ [key: string]: number }> {
+    loadOptions = loadOptions || {};
+    loadOptions.options = loadOptions.options || {};
+    loadOptions.options.match = loadOptions.options.match || {};
+    loadOptions.options.match.isDeleted = false;
+    loadOptions.options.match = {
+      ...loadOptions.options.match,
+      ...this.parseClassify(),
+    };
+
+    const matchAsset = {
+      ...loadOptions.options?.match,
+      ...common.filterConvert(JSON.stringify(loadOptions.filter ?? '[]')),
+    };
+
+    const lookup = {
+      lookup: {
+        from: quotaRule.quotaDeprecitionForm![0].collName || 'formdata-business',
+        localField: speciesCode,
+        foreignField: speciesCode,
+        as: deprecitionForm,
+      },
+    };
+
+    const unwind: any = {
+      _unwind_: `$${deprecitionForm}`,
+    };
+
+    const resultCode = this.summaryFields.map((i) => {
+      return {
+        [i.code]: 1,
+      };
+    });
+
+    const project: any = {
+      ...resultCode[0],
+      [speciesCode]: 1,
+      [deprecitionForm]: {
+        $first: `$${deprecitionForm}.T${quotaRule.quotaDeprecitionDate!.id}`,
+      },
+      [monthsDifference]: {
+        $divide: [
+          {
+            $subtract: [
+              new Date(quotaRule.quotaExpirationDate!).getTime(),
+              {
+                $toLong: {
+                  $cond: {
+                    if: {
+                      $eq: [
+                        {
+                          $type: `$T${quotaRule.quotaAcquisitionDate!.id}`,
+                        },
+                        'date',
+                      ],
+                    },
+                    then: `$T${quotaRule.quotaAcquisitionDate!.id}`,
+                    else: {
+                      $dateFromString: {
+                        dateString: `$T${quotaRule.quotaAcquisitionDate!.id}`,
+                      },
+                    },
+                  },
+                },
+              },
+            ],
+          },
+          1000 * 60 * 60 * 24 * 30, // 将时间差转化为月份
+        ],
+      },
+    };
+
+    const match: any = {
+      _expr_: {
+        _gte_: [`$${monthsDifference}`, `$${deprecitionForm}`], // 折旧年限
+      },
+    };
+    match[speciesCode] = { _in_: selectSpeciesIds };
+    const filters = this.summaryFields;
+    if (filters.length == 0) {
+      return {};
+    }
+    const group: { [key: string]: any } = { key: [] };
+    for (const field of filters) {
+      group[`T${quotaRule.quotaNumber!.id}`] = { _sum_: `$${field.code}` }; // 可更新数
+    }
+    group.key = [speciesCode];
+    const options = [
+      { match: matchAsset },
+      { ...lookup },
+      { ...unwind },
+      { project },
+      { match },
+      { group },
+      { limit: 3000 },
+    ];
+
     const result = await kernel.collectionAggregate(
       this.target.id,
       this.target.belongId,

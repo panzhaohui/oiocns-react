@@ -157,6 +157,9 @@ export class Reception<C extends Base = Base>
       // 再查自己的
       detail = await kernel.findInstance(belongId, belongId, instanceId);
     }
+    if (detail) {
+      detail.tasks = await kernel.LoadInstanceTask(detail.shareId, belongId, instanceId);
+    }
     return detail;
   }
 

@@ -115,31 +115,35 @@ const GenerateThingTable = (props: IProps) => {
               } else {
                 let data = result.data;
                 const userTypeList = fields.filter((i) => i.valueType === '用户型');
-                data.forEach((item: any, rowIndex) => {
+                for (let rowIndex = 0; rowIndex < data.length; rowIndex++) {
+                  let item = data[rowIndex];
                   for (const column of columns) {
                     const valueMap = (column.lookup as any)?.valueMap;
                     if (valueMap && column.dataField) {
                       item[column.dataField] = valueMap[item[column.dataField]];
+                    }
+                    if (column.dataType === 'date' && column.dataField) {
+                      let date = new Date(item[column.dataField]);
+                      item[column.dataField] = date.toISOString().substring(0, 10);
                     }
                     const user =
                       userTypeList.find((its) => its.code === column.dataField) ??
                       undefined;
                     const regex = /^.*[\u4e00-\u9fa5]+.*$/;
                     if (user && column.dataField && !regex.test(item[user.code])) {
-                      item[user.code] =
-                        orgCtrl.user.findMetadata<schema.XEntity>(item[user.code])
-                          ?.name ?? item[user.code];
+                      let entity = await orgCtrl.user.findEntityAsync(item[user.code]);
+                      item[user.code] = entity?.name ?? item[user.code];
                     }
                   }
                   worksheet.addRow(item);
                   if (item.redRowFlag) {
                     // 在这里添加条件判断并设置字体颜色
                     for (let colIndex = 0; colIndex < columns.length; colIndex++) {
-                      const cell = worksheet.getCell(rowIndex + 2, colIndex + 1);
+                      const cell = worksheet.getCell(rowIndex + skip + 2, colIndex + 1);
                       cell.font = { color: { argb: 'FF0000' } };
                     }
                   }
-                });
+                }
                 skip += result.data.length;
                 if (e.selectedRowsOnly) {
                   pass = false;
@@ -174,12 +178,13 @@ const GenerateThingTable = (props: IProps) => {
           enabled: true,
         },
       }}
-      paging={{ pageSize: 20, enabled: true }}
+      paging={{ enabled: true }}
       pager={{
         visible: true,
         showInfo: true,
         showNavigationButtons: true,
-        allowedPageSizes: [10, 30, 40, 50, 200],
+        showPageSizeSelector: true,
+        allowedPageSizes: [ 20, 50, 100, 200],
       }}
       searchPanel={{ width: 300, highlightCaseSensitive: true, visible: true }}
       showBorders={true}

@@ -1,5 +1,5 @@
 import { Popover, Input, Button, List, Divider } from 'antd';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { IMessage, ISession, ISysFileInfo, MessageType } from '@/ts/core';
 import OpenFileDialog from '@/components/OpenFileDialog';
 import { parseCiteMsg } from '../components/parseMsg';
@@ -30,19 +30,20 @@ interface IProps {
 const GroupInputBox = (props: IProps) => {
   const [openEmoji, setOpenEmoji] = useState(false);
   const [atShow, setAtShow] = useState<boolean>(false);
-  const [message, setMessage] = useState(props.chat.inputContent.message);
   const [htmlMessage, setHtmlMessage] = useState<string>(
     props.chat.inputContent.htmlMessage,
   );
+  const ref = useRef<IMessage>();
+  ref.current = props.citeText;
   const [openMore, setOpenMore] = useState(false);
   const [openType, setOpenType] = useState<string>();
   const [createTask, setCreateTask] = useState<boolean>(false);
   const [historyMessageModal, setHistoryMessageModal] = useState<boolean>(false);
   const [task, setTask] = useState<IDistributionTask | null>(null);
-  const [sending,setSending] = useState<boolean>(false)
+  const [sending, setSending] = useState<boolean>(false);
   useEffect(() => {
     if (props.writeContent) {
-      setMessage(props.writeContent);
+      setHtmlMessage(props.writeContent);
     }
   }, [props.writeContent]);
 
@@ -118,7 +119,7 @@ const GroupInputBox = (props: IProps) => {
 
   /** 发送消息 */
   const sendMessage = async (html: string) => {
-    if(sending) return;
+    if (sending) return;
     setSending(true);
     const messageList = splitTextAndImages(processHTML(html.replace(/<br\s*\/?>/gi, '')));
     for (const item of messageList) {
@@ -137,15 +138,9 @@ const GroupInputBox = (props: IProps) => {
             vaildMentions.push(mention.id);
           }
         }
-        await props.chat.sendMessage(
-          MessageType.Text,
-          item,
-          vaildMentions,
-          props.citeText,
-        );
+        await props.chat.sendMessage(MessageType.Text, item, vaildMentions, ref.current);
       }
     }
-    setMessage('');
     setHtmlMessage('');
     props.closeCite();
     setSending(false);
@@ -275,7 +270,8 @@ const GroupInputBox = (props: IProps) => {
             <Emoji
               onSelect={(emoji: string) => {
                 setOpenEmoji(false);
-                setMessage((message) => message + emoji);
+                let mes = htmlMessage.replace(/<br\s*\/?>/gi, '').replace(/<\/p>$/, emoji +'</p>');
+                setHtmlMessage(mes);
               }}
             />
           }

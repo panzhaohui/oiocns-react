@@ -4,22 +4,34 @@
   height: 100%;
   overflow: hidden;
   // overflow-y: scroll;
-  background-color: @portal-background;
+  background-color: #EDEFFF;
   position: relative;
-    :global {
-      .ogo-tabs-nav {
-        margin: 0;
-      }
-      .ogo-tabs-nav-wrap {
-        padding: 0px 20px!important;
-      }
-      .ogo-tabs-content-holder{
-        width: 100%;
-        height: calc(100% - 46px);
-        overflow-y: scroll;
-      }
-      .ogo-tabs-tab-active {
-        color: #366EF4;
-      }
+  :global {
+    .ogo-tabs-nav {
+      margin: 0;
     }
+    .ogo-tabs-nav-wrap {
+      padding-top: 8px;
+    }
+    .ogo-tabs-content-holder {
+      width: 100%;
+      height: calc(100% - 46px);
+      overflow-y: scroll;
+    }
+   .ogo-tabs-nav-list > .ogo-tabs-tab {
+      background-color: transparent ;
+      border: none;
+    }
+    .ogo-tabs-tab-active {
+      background-color: #F7F8FA !important;
+    }
+    .ogo-tabs-content-holder {
+      background-color:  @portal-background;
+      padding-top: 12px;
+      padding-left: 20px;
+    }
+    .ogo-tabs-top > .ogo-tabs-nav::before {
+      border-bottom: none !important;
+    }
+  }
 }

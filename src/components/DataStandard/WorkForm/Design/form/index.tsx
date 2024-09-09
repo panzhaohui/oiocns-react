@@ -1,8 +1,8 @@
 import { schema } from '@/ts/base';
 import { IForm, IProperty, orgAuth } from '@/ts/core';
 import { List } from 'devextreme-react';
-import { Button, Modal, Select } from 'antd';
-import React, { useState } from 'react';
+import { Button, Divider, Modal, Select } from 'antd';
+import React, { useEffect, useRef, useState } from 'react';
 import OpenFileDialog from '@/components/OpenFileDialog';
 import Toolbar, { Item } from 'devextreme-react/toolbar';
 import FormItem from './formItem';
@@ -12,22 +12,59 @@ import useStorage from '@/hooks/useStorage';
 import { getItemNums, getItemWidth } from '../../Utils';
 import styles from './index.module.less';
 import { FullProperties } from '@/config/column';
+import { cloneDeep } from 'lodash';
 
 const FormRender: React.FC<{
   current: IForm;
   notityEmitter: Emitter;
   onItemSelected: (index: number) => void;
 }> = ({ current, notityEmitter, onItemSelected }) => {
-  if (current.metadata.attributes === undefined) {
-    current.metadata.attributes = [];
-  }
   const [key, setKey] = useState(generateUuid());
   const [openDialog, setDialog] = React.useState(false);
   const [colNum, setColNum] = useStorage('workFormColNum', '一列');
+  const [dataSource, setDataSource] = useState<(schema.XGroups | schema.XAttribute)[]>(
+    [],
+  );
   const showDialog = React.useCallback(() => setDialog(true), []);
-  const onReorder = React.useCallback((e: { fromIndex: number; toIndex: number }) => {
-    const fromAttr = current.metadata.attributes.splice(e.fromIndex, 1);
-    current.metadata.attributes.splice(e.toIndex, 0, ...fromAttr);
+
+  const updateAttributes = () => {
+    const groups: schema.XGroups[] = [];
+    const attributes = dataSource.filter((data, index) => {
+      if (data.valueType === '分组型') {
+        groups.push({
+          name: data.name,
+          index,
+          valueType: '分组型',
+        });
+        return;
+      }
+      return true;
+    });
+    current.metadata.groups = groups;
+    current.metadata.attributes = attributes as schema.XAttribute[];
+  };
+
+  const onReorder = React.useCallback(
+    (e: { fromIndex: number; toIndex: number }) => {
+      const fromAttr = dataSource.splice(e.fromIndex, 1);
+      dataSource.splice(e.toIndex, 0, ...fromAttr);
+      updateAttributes();
+    },
+    [dataSource],
+  );
+  const myRef = useRef(null);
+
+  useEffect(() => {
+    if (!current.metadata.attributes) return;
+    const attributes: (schema.XGroups | schema.XAttribute)[] = cloneDeep(
+      current.metadata.attributes,
+    );
+    if (current.metadata.groups?.length) {
+      current.metadata.groups.forEach((group) => {
+        attributes.splice(group.index, 0, group);
+      });
+    }
+    setDataSource(attributes);
   }, []);
   return (
     <div style={{ padding: 16 }}>
@@ -39,6 +76,48 @@ const FormRender: React.FC<{
             <div className="toolbar-label">
               <b style={{ fontSize: 20 }}>{current.name}</b>
             </div>
+          )}
+        />
+        <Item
+          location="after"
+          locateInMenu="never"
+          render={() => (
+            <Button
+              type="primary"
+              onClick={() => {
+                let value: string;
+                const modal = Modal.confirm({
+                  icon: <></>,
+                  title: '添加分组',
+                  okText: '确认',
+                  cancelText: '取消',
+                  maskClosable: true,
+                  content: (
+                    <input
+                      style={{ width: '100%' }}
+                      onChange={(e) => {
+                        value = e.target.value;
+                      }}
+                    />
+                  ),
+                  onOk: () => {
+                    if (value) {
+                      const data: schema.XGroups = {
+                        name: value,
+                        valueType: '分组型',
+                        index: dataSource.length,
+                      };
+                      dataSource.push(data);
+                      updateAttributes();
+                      setKey(generateUuid());
+                    }
+                    modal.destroy();
+                  },
+                  onCancel: () => modal.destroy(),
+                });
+              }}>
+              + 添加分组
+            </Button>
           )}
         />
         <Item
@@ -78,7 +157,7 @@ const FormRender: React.FC<{
                             .includes(item.id);
                         })
                         .forEach((item) => {
-                          current.metadata.attributes.push({
+                          dataSource.push({
                             propId: item.id,
                             property: item,
                             ...item,
@@ -93,6 +172,7 @@ const FormRender: React.FC<{
                           });
                         });
                       setKey(generateUuid());
+                      updateAttributes()
                     }
                     modal.destroy();
                   },
@@ -126,14 +206,14 @@ const FormRender: React.FC<{
           }}
         />
       </Toolbar>
-      <div className={styles.dragList}>
+      <div className={styles.dragList} ref={myRef}>
         <style>{`:root {
         --primary-dragList: ${getItemWidth(colNum)}
         }`}</style>
-        <List<schema.XAttribute, string>
+        <List<schema.XAttribute | schema.XGroups, string>
           key={key}
           itemKeyFn={(attr: schema.XAttribute) => attr.id}
-          dataSource={current.metadata.attributes}
+          dataSource={dataSource}
           height={'calc(100vh - 175px)'}
           width={'100%'}
           searchEnabled
@@ -147,6 +227,7 @@ const FormRender: React.FC<{
           allowItemDeleting
           onItemClick={(e) => {
             e.event?.stopPropagation();
+            if (e.itemData?.valueType === '分组型') return;
             if (e.itemData) {
               const index = current.metadata.attributes.findIndex(
                 (i) => i.id === e.itemData?.id,
@@ -159,11 +240,26 @@ const FormRender: React.FC<{
             onItemSelected(e.itemIndex as number);
           }}
           onItemReordered={onReorder}
-          onItemDeleted={() => onItemSelected(-1)}
-          itemRender={(attr: schema.XAttribute) => {
-            return (
-              <FormItem attr={attr} current={current} notityEmitter={notityEmitter} />
-            );
+          onItemDeleted={() => {
+            updateAttributes()
+            onItemSelected(-1);
+          }}
+          itemRender={(attr: schema.XAttribute, index) => {
+            if (attr.valueType === '分组型') {
+              document.querySelectorAll(`.${styles.dragList} .dx-list-item`)[
+                index
+              ].style.width = '100%';
+              return (
+                <div className={styles['groups']}>
+                  <Divider type="vertical" className={styles['divider']} />
+                  <span>{attr.name}</span>
+                </div>
+              );
+            } else {
+              return (
+                <FormItem attr={attr} current={current} notityEmitter={notityEmitter} />
+              );
+            }
           }}
           itemDeleteMode="static">
           <ItemDragging
@@ -174,7 +270,7 @@ const FormRender: React.FC<{
             bindingOptions={{
               location: 'before',
             }}
-            data={current.metadata.attributes}
+            data={dataSource}
           />
         </List>
       </div>
@@ -188,7 +284,7 @@ const FormRender: React.FC<{
           onCancel={() => setDialog(false)}
           onOk={(files) => {
             (files as IProperty[]).forEach((item) => {
-              current.metadata.attributes.push({
+              dataSource.push({
                 propId: item.id,
                 property: item.metadata,
                 ...item.metadata,
@@ -201,6 +297,7 @@ const FormRender: React.FC<{
                 authId: orgAuth.SuperAuthId,
               });
             });
+            updateAttributes()
             setDialog(false);
           }}
         />

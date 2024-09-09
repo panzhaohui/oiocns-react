@@ -1,4 +1,4 @@
-import { Card, Collapse, Empty, Spin, Tabs, Timeline, Button, Switch } from 'antd';
+import { Card, Collapse, Empty, Spin, Tabs, Timeline, Button } from 'antd';
 import React, { useEffect, useRef, useState } from 'react';
 import cls from './index.module.less';
 import { IWorkTask, IWork } from '@/ts/core';
@@ -123,8 +123,10 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
       node?: model.WorkNodeModel,
     ) => {
       if (record && current.instance) {
-        var record_data=typeof record.data==='string'?eval(`(${record.data.startsWith('$_$')?record.data.slice(3,record.data.length):record.data})`):record.data
-        var recordData = record_data ?? current.instanceData;
+        var recordData = current.instanceData;
+        if (record.data && record.data[0] !== '$') {
+          recordData = eval(`(${record.data})`);
+        }
         if (task.approveType == '起始') {
           const resource = JSON.parse(node?.resource ?? '{}');
           return (

@@ -6,15 +6,42 @@ import FullScreenModal from '@/components/Common/fullScreen';
 import cls from '../../index.module.less';
 import HomeWork from '../../work';
 import HomeChat from '../../chat';
+import { IReception } from '@/ts/core/work/assign/reception';
 
 interface IProps {
   company: ICompany;
 }
+interface IWorkList {
+  cmd: number;
+  title: string;
+  count: number;
+  content?: IReception[];
+}
 // 事项详情
 const MatterInfo: React.FC<IProps> = (props) => {
-  const [workCount, setWorkCount] = useState(0);
-  const [msgCount, setMsgCount] = useState(0);
-  const [openType, setOpenType] = useState<number>(0);
+  const [openType, setOpenType] = useState<IWorkList | undefined>(undefined);
+  const [workList, setWorkList] = useState<IWorkList[]>([
+    {
+      cmd: 4,
+      title: '集群未读',
+      count: 0,
+    },
+    {
+      cmd: 2,
+      title: '单位待办',
+      count: 0,
+    },
+    {
+      cmd: 1,
+      title: '单位提醒',
+      count: 0,
+    },
+    {
+      cmd: 3,
+      title: '单位任务',
+      count: 0,
+    },
+  ]);
   useFlagCmdEmitter('session', () => {
     setMessageCount();
   });
@@ -33,13 +60,17 @@ const MatterInfo: React.FC<IProps> = (props) => {
       }
       const allMsgChats = chats.filter((i) => i.isMyChat);
       const allMsgCount = allMsgChats.reduce((sum, i) => sum + i.chatdata.noReadCount, 0);
-      setMsgCount(allMsgCount);
+      const _workList = [...workList];
+      _workList[0].count = allMsgCount;
+      setWorkList(_workList);
     });
   };
 
   const setWorkCountFn = () => {
     const workId = orgCtrl.work.notity.subscribe(async () => {
-      setWorkCount(findTodo(orgCtrl.work.todos, props.company.name).length);
+      const _workList = [...workList];
+      _workList[1].count = findTodo(orgCtrl.work.todos, props.company.name).length;
+      setWorkList(_workList);
     });
     orgCtrl.work.notity.unsubscribe(workId);
   };
@@ -47,16 +78,26 @@ const MatterInfo: React.FC<IProps> = (props) => {
   useEffect(() => {
     setMessageCount();
     setWorkCountFn();
+    loadReceptions();
   }, [props.company]);
 
-  const renderCmdBtn = (cmd: string, title: string, number: number) => {
+  const loadReceptions = async () => {
+    const _workList = [...workList];
+    const tasks = await orgCtrl.home.current.loadTasks();
+    _workList[3].content = tasks;
+    _workList[3].count = tasks.length;
+    setWorkList(_workList);
+  };
+
+  const renderCmdBtn = (item: IWorkList) => {
+    const { cmd, title, count } = item;
     return (
-      <div className={cls['matter-item']} onClick={() => setOpenType(Number(cmd))}>
+      <div className={cls['matter-item']} onClick={() => setOpenType(item)}>
         <div>
           <img src={'/img/home/matt-' + cmd + '.png'} alt="" />
           <span>{title}</span>
         </div>
-        <div className={cls['matter-number']}>{number}</div>
+        <div className={cls['matter-number']}>{count}</div>
       </div>
     );
   };
@@ -68,22 +109,27 @@ const MatterInfo: React.FC<IProps> = (props) => {
             <span className="title">事项提醒</span>
           </div>
           <div style={{ width: '100%', minHeight: 60 }} className={cls['matter-content']}>
-            {renderCmdBtn('4', '未读', msgCount)}
-            {renderCmdBtn('2', '待办', workCount)}
-            {renderCmdBtn('1', '提醒', 0)}
-            {renderCmdBtn('3', '任务', msgCount)}
+            {workList.map((item) => {
+              return renderCmdBtn(item);
+            })}
           </div>
           <FullScreenModal
-            open={openType > 0}
-            title={'事项'}
+            open={!!openType}
+            title={openType ? props.company.name + '的' + openType?.title : '事项'}
             width={'80vw'}
             bodyHeight={'70vh'}
-            onCancel={() => setOpenType(0)}>
-            {(openType === 3 || openType === 4) && (
-              <HomeChat item={props.company} openType={openType}></HomeChat>
+            onCancel={() => setOpenType(undefined)}>
+            {openType?.cmd === 4 && (
+              <HomeChat item={props.company} openType={openType.cmd}></HomeChat>
             )}
-            {openType === 2 && (
-              <HomeWork item={props.company} openType={openType}></HomeWork>
+            {openType?.cmd === 2 && (
+              <HomeWork item={props.company} openType={openType.cmd}></HomeWork>
+            )}
+            {openType?.cmd === 3 && (
+              <HomeWork
+                item={props.company}
+                openType={openType.cmd}
+                reception={openType.content}></HomeWork>
             )}
           </FullScreenModal>
         </div>

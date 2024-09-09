@@ -108,18 +108,6 @@ export const fileOperates = {
     label: '移除单位常用',
     iconType: 'delCommon',
   },
-  SetPageTab: {
-    sort: 20,
-    cmd: 'setPageTab',
-    label: '切换置顶展示',
-    iconType: 'setPageTab',
-  },
-  DelPageTab: {
-    sort: 20,
-    cmd: 'setPageTab',
-    label: '取消置顶展示',
-    iconType: 'delPageTab',
-  },
   Download: {
     sort: 20,
     cmd: 'download',
@@ -489,7 +477,7 @@ export const targetOperates = {
   JoinStorage: {
     sort: 43,
     cmd: 'joinStorage',
-    label: '加入存储',
+    label: '申请存储',
     iconType: 'joinStorage',
   },
   JoinDepartment: {
@@ -633,3 +621,31 @@ export const sessionOperates = {
     iconType: 'delete',
   },
 };
+
+/** 门户操作 */
+export const homeOperates = {
+  SetPageTab: {
+    sort: 20,
+    cmd: 'setPageTab',
+    label: '设为个人置顶展示',
+    iconType: 'setPageTab',
+  },
+  DelPageTab: {
+    sort: 20,
+    cmd: 'setPageTab',
+    label: '取消个人置顶展示',
+    iconType: 'delCommon',
+  },
+  SetCompanyPageTab: {
+    sort: 20,
+    cmd: 'SetCompanyPageTab',
+    label: '设为单位置顶展示',
+    iconType: 'setPageTab',
+  },
+  DelCompanyPageTab: {
+    sort: 20,
+    cmd: 'SetCompanyPageTab',
+    label: '删除单位置顶展示',
+    iconType: 'delCommon',
+  },
+}

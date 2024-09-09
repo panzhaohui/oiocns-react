@@ -144,7 +144,11 @@ export class WorkProvider implements IWorkProvider {
     targetId: string,
     belongId: string,
   ): Promise<schema.XWorkInstance | undefined> {
-    return await kernel.findInstance(targetId, belongId, id);
+    const instance = await kernel.findInstance(targetId, belongId, id);
+    if (instance) {
+      instance.tasks = await kernel.LoadInstanceTask(targetId, belongId, id);
+    }
+    return instance;
   }
   async loadDraft(reload: boolean = false) {
     if (!this._draftsLoaded || reload) {
