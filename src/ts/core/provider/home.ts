@@ -46,7 +46,6 @@ export class HomeProvider {
     return this.spaces.find(i=>i.id === lastSpaceId)
   }
   async loadConfig(): Promise<void> {
-    var cache = await this.cacheObj.get<model.HomeConfig>('homeConfig');
     const lastSpaceId = await this.cacheObj.get<string>('homeLastSpaceId');
     if (lastSpaceId) {
       const lastSpace = this.findLastSpace(lastSpaceId)
@@ -54,12 +53,13 @@ export class HomeProvider {
         this.selectSpace = lastSpace
       }
     }
+    const cache = await this.current.cacheObj.get<model.HomeConfig>('homeConfig');
     if (cache) {
       this.homeConfig = cache;
     }
   }
   async switchTops(id: string) {
-    const isSave = this.homeConfig.tops.find((i) => i === id);
+    const isSave = this.homeConfig.tops?.find((i) => i === id);
     if (!!isSave) {
       this.homeConfig.tops = this.homeConfig.tops.filter((i) => i !== id);
     } else {

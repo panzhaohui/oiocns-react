@@ -7,7 +7,7 @@ import { NavigationItem } from '../types';
 import { IMallTemplate } from '@/ts/core/thing/standard/page/mallTemplate';
 import { MallTemplate } from '@/executor/open/mallTemplate/pages';
 import AssetModule from '../Content/AssetModule/index';
-import DictFormView from '@/executor/open/view/form';
+import DictFormView from '@/executor/open/view/form/DictFormView';
 
 const resource = getResouces();
 
@@ -78,7 +78,7 @@ const HomeNavTemplate: React.FC = () => {
           data = <MallTemplate current={item as IMallTemplate} />;
           break;
         case '视图':
-          data = <DictFormView form={item.metadata} directory={item.directory} finished={()=>{}} />;
+          data = <DictFormView form={item.metadata} directory={item.directory} />;
           break;
       }
       headData[index] = item;

@@ -621,31 +621,3 @@ export const sessionOperates = {
     iconType: 'delete',
   },
 };
-
-/** 门户操作 */
-export const homeOperates = {
-  SetPageTab: {
-    sort: 20,
-    cmd: 'setPageTab',
-    label: '设为个人置顶展示',
-    iconType: 'setPageTab',
-  },
-  DelPageTab: {
-    sort: 20,
-    cmd: 'setPageTab',
-    label: '取消个人置顶展示',
-    iconType: 'delCommon',
-  },
-  SetCompanyPageTab: {
-    sort: 20,
-    cmd: 'SetCompanyPageTab',
-    label: '设为单位置顶展示',
-    iconType: 'setPageTab',
-  },
-  DelCompanyPageTab: {
-    sort: 20,
-    cmd: 'SetCompanyPageTab',
-    label: '删除单位置顶展示',
-    iconType: 'delCommon',
-  },
-}
