@@ -49,7 +49,6 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
     if (!current.instanceData) {
       return null;
     }
-
     const svc = new WorkFormService(current.belong, current.instanceData, false);
     svc.init();
     return svc;
@@ -262,6 +261,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
                     nodeId={task.nodeId}
                     data={recordData}
                     isDone={current.metadata.status >= 100}
+                    service={service.current!}
                   />
                 )}
               </Panel>
@@ -534,6 +534,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
                       nodeId={current.instanceData.node.id}
                       data={current.instanceData}
                       isDone={current.metadata.status >= 100}
+                      service={service.current!}
                     />
                   )}
                 </Panel>

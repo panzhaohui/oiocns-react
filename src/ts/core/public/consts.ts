@@ -143,3 +143,6 @@ export const deprecitionForm = 'DEPRECITIONFORM';
 
 /** 配置限额规则 - 关联查询集合 - 计算月差值常量字段 */
 export const monthsDifference = 'MONTHSDIFFERENCE';
+
+/** 配置限额规则 - 校验可更新数值  */
+export const validForDepreciation = 'VALIDFORDEPRECIATION';

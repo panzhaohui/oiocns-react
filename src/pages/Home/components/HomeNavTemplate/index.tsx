@@ -7,7 +7,7 @@ import { NavigationItem } from '../types';
 import { IMallTemplate } from '@/ts/core/thing/standard/page/mallTemplate';
 import { MallTemplate } from '@/executor/open/mallTemplate/pages';
 import AssetModule from '../Content/AssetModule/index';
-import DictFormView from '@/executor/open/view/form';
+import DictFormView from '@/executor/open/view/form/DictFormView';
 
 const resource = getResouces();
 
@@ -64,7 +64,7 @@ const HomeNavTemplate: React.FC = () => {
   const onTagClick = (item: any, index: number) => {
     const typeName = item.metadata?.typeName;
     if (typeName) {
-      let data = <></>
+      let data = <></>;
       switch (typeName) {
         case '应用':
           data = (
@@ -78,7 +78,7 @@ const HomeNavTemplate: React.FC = () => {
           data = <MallTemplate current={item as IMallTemplate} />;
           break;
         case '视图':
-          data = <DictFormView form={item.metadata} directory={item.directory} finished={()=>{}} />;
+          data = <DictFormView form={item.metadata} directory={item.directory} />;
           break;
       }
       headData[index] = item;
@@ -90,12 +90,6 @@ const HomeNavTemplate: React.FC = () => {
       });
     } else {
       setActiveNav(item);
-    }
-  };
-  const onClose = async (item: any) => {
-    await orgCtrl.home.switchTops(item.id);
-    if (activeNav?.id && activeNav?.id === item.metadata.id) {
-      setActiveNav(headData[0]);
     }
   };
 
@@ -111,12 +105,8 @@ const HomeNavTemplate: React.FC = () => {
             return (
               <Tag
                 key={item.name}
-                closable={
-                  item.readonly ? !item.readonly : orgCtrl.home.current.hasSuperAuth()
-                }
                 {...props}
-                onClick={onTagClick.bind(this, item, index)}
-                onClose={onClose.bind(this, item)}>
+                onClick={onTagClick.bind(this, item, index)}>
                 {item.name}
               </Tag>
             );

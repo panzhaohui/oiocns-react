@@ -11,7 +11,11 @@ import { XThing } from '@/ts/base/schema';
 import orgCtrl from '@/ts/controller';
 import { ICompany } from '../../target/team/company';
 import { TargetType } from '@/ts/core';
-import { deprecitionForm, monthsDifference } from '@/ts/core/public/consts';
+import {
+  deprecitionForm,
+  monthsDifference,
+  validForDepreciation,
+} from '@/ts/core/public/consts';
 
 /** 表单类接口 */
 export interface IForm extends IStandardFileInfo<schema.XForm> {
@@ -56,7 +60,7 @@ export interface IForm extends IStandardFileInfo<schema.XForm> {
   /** 查询表数据 */
   loadThing(loadOptions: LoadOptions<XThing>): Promise<LoadResult<XThing[]>>;
   /** 查询表汇总数据 */
-  loadSummary(loadOptions: LoadOptions): Promise<{ [key: string]: number }>;
+  loadSummary(loadOptions: LoadOptions): Promise<{ [key: string]: number } | undefined>;
   /** 查询历史流程 */
   loadHistoryFlows(id: string): Promise<LoadResult<schema.XHistoryFlow[]>>;
   /** 加载历史文件 */
@@ -596,10 +600,10 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
   async filterSummary(loadOptions: any): Promise<any[]> {
     const result = await this.loadSummary(loadOptions);
     return this.summaryFields.map((item) => {
-      return result[item.code] ?? 0;
+      return result?.[item.code] ?? 0;
     });
   }
-  async loadSummary(loadOptions: any): Promise<{ [key: string]: number }> {
+  async loadSummary(loadOptions: any): Promise<{ [key: string]: number } | undefined> {
     const filters = this.summaryFields;
     if (filters.length == 0) {
       return {};
@@ -630,7 +634,12 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
       this.thingColl.collName,
       options,
     );
-    return result.data && result.data.length > 0 ? result.data[0] : {};
+
+    if (!result.data || !result.data[0]) {
+      console.log(options, result)
+      return;
+    }
+    return result.data[0];
   }
 
   async loadAssetClassSummary(
@@ -744,11 +753,19 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
       },
     };
 
-    const match: any = {
-      _expr_: {
-        _gte_: [`$${monthsDifference}`, `$${deprecitionForm}`], // 折旧年限
+    const validMonths = {
+      [validForDepreciation]: {
+        $cond: {
+          if: {
+            $gte: [`$${monthsDifference}, $${deprecitionForm}`],
+          },
+          then: `$${this.summaryFields[0].code}`,
+          else: 0,
+        },
       },
     };
+
+    const match: any = {};
     match[speciesCode] = { _in_: selectSpeciesIds };
     const filters = this.summaryFields;
     if (filters.length == 0) {
@@ -756,7 +773,8 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
     }
     const group: { [key: string]: any } = { key: [] };
     for (const field of filters) {
-      group[`T${quotaRule.quotaNumber!.id}`] = { _sum_: `$${field.code}` }; // 可更新数
+      group[field.code] = { _sum_: `$${field.code}` };
+      group[`T${quotaRule.quotaNumber!.id}`] = { _sum_: `$${validForDepreciation}` }; // 可更新数
     }
     group.key = [speciesCode];
     const options = [
@@ -764,6 +782,7 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
       { ...lookup },
       { ...unwind },
       { project },
+      { ...validMonths },
       { match },
       { group },
       { limit: 3000 },

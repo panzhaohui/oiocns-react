@@ -81,12 +81,13 @@ const ContentCard: React.FC<IProps> = ({ space }) => {
     </div>
   );
 };
-
+const homeTops = ['商城模板', '页面模板', '应用', '视图'];
 const LoadGroupCard = (props: { groupName: string; content: IFile[] }) => {
   const [expanded, setExpanded] = useState<boolean>(false);
   const [editMode, setEditMode] = useState<boolean>(false);
   const [showNum, setShowNum] = useState<number>(14);
   const containerRef = useRef(null);
+  const [isShow, setIsShow] = useState<string>();
   useEffect(() => {
     const resizeObserver = new ResizeObserver((entries) => {
       for (let entry of entries) {
@@ -106,7 +107,6 @@ const LoadGroupCard = (props: { groupName: string; content: IFile[] }) => {
   }, [props.content]);
 
   const addExtraMenus = (file: IFile) => {
-    const homeTops = ['商城模板', '页面模板', '应用', '视图'];
     if (!homeTops.includes(file.typeName)) return;
     const operates = [];
     const isCompany = orgCtrl.home.current.typeName === '单位';
@@ -129,12 +129,11 @@ const LoadGroupCard = (props: { groupName: string; content: IFile[] }) => {
   };
 
   const contextMenu = (file: IFile) => {
-    let menus = loadFileMenus(file)
-    const extraMenus =  addExtraMenus(file);
+    let menus = loadFileMenus(file);
+    const extraMenus = addExtraMenus(file);
     if (extraMenus) {
-      menus = menus?.concat(extraMenus)
+      menus = menus?.concat(extraMenus);
     }
-
     return {
       items: cleanMenus(menus) || [],
       onClick: ({ key }: { key: string }) => {
@@ -142,14 +141,50 @@ const LoadGroupCard = (props: { groupName: string; content: IFile[] }) => {
       },
     };
   };
+
+  const getTopIcon = (file: IFile) => {
+    if (!homeTops.includes(file.typeName)) return;
+    let img = '';
+    const isCompany = orgCtrl.home.current.typeName === '单位';
+    if (isCompany) {
+      if (orgCtrl.home.current.hasAuthoritys([orgAuth.SuperAuthId])) {
+        if (orgCtrl.home.homeConfig.tops?.includes(file.id)) {
+          img = '/public/svg/home/fixed.svg';
+        } else {
+          img = '/public/svg/home/noFixed.svg';
+        }
+      }
+    } else {
+      if (orgCtrl.home.homeConfig.tops?.includes(file.id)) {
+        img = '/public/svg/home/fixed.svg';
+      } else {
+        img = '/public/svg/home/noFixed.svg';
+      }
+    }
+    if (!img) return <></>;
+    return (
+      <div
+        style={{ position: 'absolute', right: '10px', top: '5px' }}
+        onClick={async (e) => {
+          e.stopPropagation();
+          await orgCtrl.home.switchTops(file.id);
+        }}>
+        <img src={img} />
+      </div>
+    );
+  };
   const loadCommonCard = (item: IFile) => (
     <Dropdown key={item.key} menu={contextMenu(item)} trigger={['contextMenu']}>
       <div
         className="appCard"
+        style={{ position: 'relative' }}
+        onMouseOver={() => setIsShow(item.id)}
+        onMouseOut={() => setIsShow(undefined)}
         onClick={() => {
           command.emitter('executor', 'open', item);
         }}>
         <EntityIcon entity={item.metadata} size={35} />
+        {isShow === item.id && getTopIcon(item)}
         <div className="appName">{item.name}</div>
         <div className="teamName">{item.directory.target.name}</div>
       </div>

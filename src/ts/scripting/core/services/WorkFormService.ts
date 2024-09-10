@@ -254,8 +254,8 @@ export default class WorkFormService extends mixins(
    * @param svc 报表实例
    * @returns 变更对象
    */
-  async summaryAll(report: IReportReception) {
-    const sum = await report.summaryAll();
+  async summaryAll(report: IReportReception, recursive = false) {
+    const sum = await report.summaryAll(recursive);
     const changes: FormChangeEvent[] = [];
     for (const [formId, data] of Object.entries(sum)) {
       const form = this.formInfo[formId]?.form;
