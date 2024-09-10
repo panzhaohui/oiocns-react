@@ -64,7 +64,7 @@ const HomeNavTemplate: React.FC = () => {
   const onTagClick = (item: any, index: number) => {
     const typeName = item.metadata?.typeName;
     if (typeName) {
-      let data = <></>
+      let data = <></>;
       switch (typeName) {
         case '应用':
           data = (
@@ -92,12 +92,6 @@ const HomeNavTemplate: React.FC = () => {
       setActiveNav(item);
     }
   };
-  const onClose = async (item: any) => {
-    await orgCtrl.home.switchTops(item.id);
-    if (activeNav?.id && activeNav?.id === item.metadata.id) {
-      setActiveNav(headData[0]);
-    }
-  };
 
   return loading ? (
     <>
@@ -111,12 +105,8 @@ const HomeNavTemplate: React.FC = () => {
             return (
               <Tag
                 key={item.name}
-                closable={
-                  item.readonly ? !item.readonly : orgCtrl.home.current.hasSuperAuth()
-                }
                 {...props}
-                onClick={onTagClick.bind(this, item, index)}
-                onClose={onClose.bind(this, item)}>
+                onClick={onTagClick.bind(this, item, index)}>
                 {item.name}
               </Tag>
             );
