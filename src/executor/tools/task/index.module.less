@@ -1,5 +1,22 @@
-.content1 {
-  height: calc(100% - 120px);
+.content {
+  height: 100%;
+  .examineContent {
+    height: calc(100% - 80px);
+    overflow: auto;
+    .workForm {
+      :global(.ogo-card-body) {
+        padding: 0px 20px;
+      }
+    }
+  }
+}
+.examineProcess {
+  :global(.ogo-card-body) {
+    padding: 12px;
+  }
+  :global(.ogo-collapse-header) {
+    padding: 12px !important;
+  }
 }
 
 .bootom_right {
@@ -14,6 +31,7 @@
 }
 
 .work-content {
+  height: 100%;
   .work-content-card {
     border: none;
   }
@@ -21,5 +39,20 @@
     .ogo-tabs-nav::before {
       border: none !important;
     }
+  }
+}
+.timelineSuccess {
+  :global(.ogo-timeline-item-tail) {
+    border-color: #32bd41;
+  }
+}
+.timelineRefuse {
+  :global(.ogo-timeline-item-tail) {
+    border-color: #e37318;
+  }
+}
+.timelineReview {
+  :global(.ogo-timeline-item-tail) {
+    border-color: #0052d9;
   }
 }

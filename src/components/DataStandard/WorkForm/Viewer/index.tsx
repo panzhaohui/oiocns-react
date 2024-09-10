@@ -37,16 +37,7 @@ const WorkFormViewer: React.FC<IWorkFormProps> = (props) => {
 
   return (
     <div>
-      <Toolbar>
-        <Item
-          location="before"
-          locateInMenu="never"
-          render={() => (
-            <div className="toolbar-label">
-              <b style={{ fontSize: 18 }}>{props.service.form.name}</b>
-            </div>
-          )}
-        />
+      <Toolbar style={{marginBottom: '10px'}}>
         <Item
           location="after"
           locateInMenu="never"
