@@ -106,9 +106,12 @@ const DataPreview: React.FC<{
               <TaskStart key={entity.key} current={entity} finished={finished} />,
             );
           }
-          return renderEntityBody(
-            entity,
-            <TaskBody key={entity.key} current={entity} finished={() => {}} />,
+          return (
+            <TaskBody
+              key={entity.key}
+              current={entity}
+              finished={() => {}}
+            />
           );
         case '加用户':
           return renderEntityBody(

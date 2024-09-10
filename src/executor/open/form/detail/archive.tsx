@@ -91,7 +91,7 @@ const ArchiveItem: React.FC<{ instance: schema.XWorkInstance }> = ({ instance })
                             paddingRight: '24px',
                             color: `${record.status < 200 ? '' : 'red'}`,
                           }}>
-                          审批结果：{loadWorkStatus(record.status)}
+                          审批结果：{loadWorkStatus(record.status).text}
                         </div>
                         <div>
                           {record.comment && <div>审批意见：{record.comment}</div>}

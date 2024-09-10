@@ -65,10 +65,10 @@ const PreviewLayout: React.FC<IProps> = (props) => {
           />
         </List.Item>
         <div
-          style={{
-            height: 'calc(100vh - 89px)',
-            overflowY: 'scroll',
-          }}
+         style={{
+          height: '100%',
+          overflowY: 'scroll',
+        }}
           className={css.groupDetailContent}>
           {props.children && props.children}
         </div>
