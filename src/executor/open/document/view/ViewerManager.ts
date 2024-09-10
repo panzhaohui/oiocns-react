@@ -6,6 +6,7 @@ import { DocumentDataset } from '@/ts/element/standard/document/data';
 import { DocumentExportModel, PaperElement } from '@/ts/element/standard/document/model';
 import WorkFormService from '@/ts/scripting/core/services/WorkFormService';
 import css from '@/components/PageElement/elements/document/style';
+import { PageStyleBuilder, createEmptyDocument } from '@/ts/element/standard/document/dom';
 
 export default class DocumentViewerManager
   extends HostManagerBase<'view', XDocumentTemplate>
@@ -29,39 +30,16 @@ export default class DocumentViewerManager
     }
   }
 
-  private addPaperStyle(doc: Document, paperElement: PaperElement) {
-    const style = doc.createElement('style');
-  
-    paperElement.props.orientation ||= 'portrait';
-    paperElement.props.paperSize ||= 'A4';
-
-    const margin = (
-      paperElement.props.margin || ['25.4mm', '19.1mm', '25.4mm', '19.1mm']
-    ).join(' ');
-    const fullCSS =
-    `
-@page { 
-  margin: ${margin}; 
-  size: ${paperElement.props.paperSize} ${paperElement.props.orientation};
-}
-
-` + css;
-    style.innerHTML = fullCSS;
-    doc.body.prepend(style);
-  }
-
   async getPrintHtml(dom: HTMLElement) {
     const pages = dom.querySelectorAll<HTMLElement>('section.document-paper');
 
-    const doc = new DOMParser().parseFromString(
-      `
-<html>
-  <body>
-  </body>
-</html>`,
-      'text/html',
-    );
-    let hasStyle = false;
+    const doc = createEmptyDocument();
+
+    const style = doc.createElement('style');
+    style.innerHTML = css;
+    doc.head.appendChild(style);
+
+    const builder = new PageStyleBuilder(doc).addDocumentStyle(this.page.setting || {});
 
     for (const page of pages) {
       const id = page.id;
@@ -70,7 +48,6 @@ export default class DocumentViewerManager
         console.warn(`找不到页面元素 ${id}`);
         continue;
       }
-
 
       //#region 添加内容
 
@@ -81,14 +58,10 @@ export default class DocumentViewerManager
 
       //#endregion
 
-      //#region 添加样式和页面尺寸
-      if (!hasStyle) {
-        this.addPaperStyle(doc, paperElement);
-        hasStyle = true;
-      }
-      //#endregion
-
+      builder.addPaperStyle(paperElement);
     }
+
+    builder.build();
 
     return doc.documentElement.outerHTML;
   }
@@ -96,7 +69,8 @@ export default class DocumentViewerManager
   async getExportModel(dom: HTMLElement) {
     const ret: DocumentExportModel = {
       pages: [],
-      setting: {},
+      setting: this.page.setting || {},
+      style: css,
     };
 
     const pages = dom.querySelectorAll<HTMLElement>('section.document-paper');
@@ -109,27 +83,12 @@ export default class DocumentViewerManager
         continue;
       }
 
-      const doc = new DOMParser().parseFromString(
-        `
-<html>
-  <body>
-  </body>
-</html>`,
-        'text/html',
-      );
-
-      //#region 添加内容
-
+      const doc = createEmptyDocument();
       const newPage = doc.importNode(page, true);
       // 清除所有页面大小和边距信息
       newPage.style.cssText = '';
-      doc.body.appendChild(newPage);
+      const html = newPage.outerHTML;
 
-      //#endregion
-
-      this.addPaperStyle(doc, paperElement);
-
-      const html = doc.documentElement.outerHTML;
       ret.pages.push({
         id,
         html,

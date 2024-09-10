@@ -3,7 +3,7 @@ import { IWorkTask } from '@/ts/core';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import axios from 'axios';
 import saveAs from 'file-saver';
-import { Button, Dropdown, Space, message } from 'antd';
+import { Button, Dropdown, Space, Typography, message } from 'antd';
 import { DocumentTemplate, IDocumentTemplate } from '@/ts/core/thing/standard/document';
 import FullScreenModal from '@/components/Common/fullScreen';
 import { DownOutlined } from '@ant-design/icons';
@@ -78,17 +78,47 @@ export function DocumentContent({ current, service }: Props) {
       return;
     }
 
+    manager.page.setting ||= {};
+    
     const content = await manager.getPrintHtml(domRef.current!);
+    console.warn(content);
+
+    const warnings: string[] = [];
+
+    // 检查是否有不同大小的纸张
     const papers = Object.values(manager.treeManager.allElements).filter(
       (p) => p.kind === 'paper',
     ) as PaperElement[];
     const pageInfo = papers.map((p) => `${p.props.paperSize}-${p.props.orientation}`);
     if (_.uniq(pageInfo).length > 1) {
+      warnings.push('存在不同大小或方向的纸张');
+    }
+
+    // 检查是否有页眉或者页脚（页码）
+    if (
+      manager.page.setting.header ||
+      manager.page.setting.footer ||
+      manager.page.setting.pageNumber
+    ) {
+      warnings.push('存在页眉或者页脚（页码）');
+    }
+
+    if (warnings.length > 0) {
       await $confirm({
         type: 'warning',
-        content:
-          '当前文档存在不同大小或方向的纸张，' +
-          '由于浏览器限制直接打印可能会导致布局异常，确实要打印吗？',
+        title: '功能不支持警告',
+        content: (
+          <Typography>
+            <p>当前文档存在以下存在浏览器限制的功能：</p>
+            <ul>
+              {warnings.map((w) => (
+                <li style={{ listStyle: 'unset' }}>{w}</li>
+              ))}
+            </ul>
+            <div>直接打印可能会导致布局异常或者功能失效，确实要打印吗？</div>
+          </Typography>
+        ),
+        okText: '继续打印',
       });
     }
 
@@ -121,7 +151,7 @@ export function DocumentContent({ current, service }: Props) {
     const content = await manager.getExportModel(domRef.current!);
 
     const res = await axios.request<Blob>({
-      url: '/doc-api/render/pdf',
+      url: '/doc-api/render/mergePdf',
       method: 'post',
       responseType: 'blob',
       data: content,
@@ -138,7 +168,7 @@ export function DocumentContent({ current, service }: Props) {
 
   return (
     <div className="flex flex-auto items-center print-content" style={{ gap: '16px' }}>
-      {loaded && (
+      {loaded && docs.length > 0 && (
         <>
           <Dropdown
             trigger={['click']}
