@@ -288,6 +288,7 @@ const FormRender: React.FC<{
                 propId: item.id,
                 property: item.metadata,
                 ...item.metadata,
+                id: 'snowId()',
                 rule: '{}',
                 options: {
                   visible: true,
