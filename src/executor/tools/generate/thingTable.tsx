@@ -17,6 +17,7 @@ import { Workbook } from 'exceljs';
 import orgCtrl from '@/ts/controller';
 import saveAs from 'file-saver';
 import { isUndefined } from 'lodash';
+import { formatDate } from '@/utils';
 
 interface IProps extends IDataGridOptions {
   form?: schema.XForm;
@@ -85,9 +86,12 @@ const GenerateThingTable = (props: IProps) => {
             const worksheet = workbook.addWorksheet(props.form?.name);
             const columns = e.component.getVisibleColumns();
             const filter = e.component.getCombinedFilter();
-            worksheet.columns =e.component.getVisibleColumns().filter((it) => it.name !== '操作').map((column) => {
-              return { header: column.caption, key: column.dataField };
-            });
+            worksheet.columns = e.component
+              .getVisibleColumns()
+              .filter((it) => it.name !== '操作')
+              .map((column) => {
+                return { header: column.caption, key: column.dataField };
+              });
             let skip = 0;
             let take = 500;
             let pass = true;
@@ -123,8 +127,10 @@ const GenerateThingTable = (props: IProps) => {
                       item[column.dataField] = valueMap[item[column.dataField]];
                     }
                     if (column.dataType === 'date' && column.dataField) {
-                      let date = new Date(item[column.dataField]);
-                      item[column.dataField] = date.toISOString().substring(0, 10);
+                      if (column.format && typeof column.format == 'string') {
+                        let date = formatDate(item[column.dataField], column.format);
+                        item[column.dataField] = date;
+                      }
                     }
                     const user =
                       userTypeList.find((its) => its.code === column.dataField) ??
@@ -184,7 +190,7 @@ const GenerateThingTable = (props: IProps) => {
         showInfo: true,
         showNavigationButtons: true,
         showPageSizeSelector: true,
-        allowedPageSizes: [ 20, 50, 100, 200],
+        allowedPageSizes: [20, 50, 100, 200],
       }}
       searchPanel={{ width: 300, highlightCaseSensitive: true, visible: true }}
       showBorders={true}
