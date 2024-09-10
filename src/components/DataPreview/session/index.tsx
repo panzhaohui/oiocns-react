@@ -8,7 +8,6 @@ import { loadFileMenus } from '@/executor/fileOperate';
 import ChatBody from './chat';
 import PreviewLayout from '../layout';
 import { cleanMenus } from '@/utils/tools';
-import useCtrlUpdate from '@/hooks/useCtrlUpdate';
 import Setting from './setting';
 import useAsyncLoad from '@/hooks/useAsyncLoad';
 import { Spin } from 'antd';

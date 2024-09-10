@@ -4,7 +4,7 @@ import { TargetType } from '../../public/enums';
 import { IAuthority, Authority } from '../authority/authority';
 import { Cohort, ICohort } from '../outTeam/cohort';
 import { ITarget, Target } from './target';
-import { ISession, Session } from '../../chat/session';
+import { Session } from '../../chat/session';
 import { entityOperates, targetOperates } from '../../public';
 import { IStorage } from '../outTeam/storage';
 import TargetResources from './resource';
@@ -15,6 +15,7 @@ import { Financial, IFinancial } from '../../work/financial';
 import { ISubscriptionManager, SubscriptionManager } from '../../thing/subscribe';
 import { IReception, Reception } from '../../work/assign/reception';
 import { ReportReception } from '../../work/assign/reception/report';
+import { IActivity } from '../../chat/activity';
 
 /** 自归属用户接口类 */
 export interface IBelong extends ITarget {
@@ -22,14 +23,14 @@ export interface IBelong extends ITarget {
   superAuth: IAuthority | undefined;
   /** 加入/管理的群 */
   cohorts: ICohort[];
+  /** 用户相关的所有动态会话 */
+  activitys: IActivity[];
   /** 激活的数据核 */
   activated: IStorage | undefined;
   /** 存储资源群 */
   storages: IStorage[];
   /** 上级用户 */
   parentTarget: ITarget[];
-  /** 群会话 */
-  cohortChats: ISession[];
   /** 共享组织 */
   shareTarget: ITarget[];
   /** 办事暂存集合 */
@@ -89,6 +90,7 @@ export abstract class Belong extends Target implements IBelong {
   commonsApp: schema.XCommon[] = [];
   commonsWork: schema.XCommon[] = [];
   commonsForm: schema.XCommon[] = [];
+  abstract get activitys(): IActivity[];
   get activated(): IStorage | undefined {
     return this.storages.find((i) => i.isActivate);
   }
@@ -189,7 +191,6 @@ export abstract class Belong extends Target implements IBelong {
     return operates;
   }
   abstract get shareTarget(): ITarget[];
-  abstract cohortChats: ISession[];
   abstract get parentTarget(): ITarget[];
   abstract applyJoin(members: schema.XTarget[]): Promise<boolean>;
   async sendAuthorityChangeMsg(

@@ -1,3 +1,4 @@
+import { schema } from '@/utils/excel';
 import { model } from '.';
 import { WithChildren } from './common/tree';
 import {
@@ -785,7 +786,7 @@ export type FieldModel = {
   speciesId?: string;
 };
 export type HomeConfig = {
-  lastSpaceId: string;
+  tops: string[];
 };
 
 export type itemsProps = {
@@ -1033,7 +1034,6 @@ export type BackPolicy = {
   skipBetween: boolean;
 };
 
-
 export interface DocumentPropertyMapping {
   propId: string;
   formId: string;
@@ -1103,10 +1103,14 @@ export interface Rule<T extends RuleType = RuleType> {
   // 组合办事业务类型
   applyType?: string;
   // 赋值规则
-  assignments: {
+  assignments?: {
     primary: MappingData;
     detail: MappingData;
   }[];
+  // 配置限额规则
+  quota?: QuotaRuleType;
+  // 赋值规则类型
+  ruleType?: string;
 }
 
 export type Encode = {
@@ -1190,10 +1194,12 @@ export interface NodeCombinationRule extends Rule<'combination'> {
 export interface NodeAssignmentRule extends Rule<'assignment'> {
   id: string;
   // 赋值规则 主子表键值对
-  assignments: {
+  assignments?: {
     primary: MappingData;
     detail: MappingData;
   }[];
+  ruleType: string;
+  quota?: QuotaRuleType;
 }
 
 // 表单计算规则
@@ -1317,6 +1323,20 @@ export type CombinationType = {
   verificationFormId?: string;
   // 子表id
   detailFormId?: string;
+};
+
+// 计算配置限额规则
+export type QuotaRuleType = {
+  // 可更新数计算截止日期
+  quotaExpirationDate?: string;
+  // 资产取得日期
+  quotaAcquisitionDate?: model.MappingData;
+  // 资产折旧/摊销年限
+  quotaDeprecitionDate?: model.MappingData;
+  // 资产配置限额可更新数
+  quotaNumber?: model.MappingData;
+  // 折旧摊销年限表
+  quotaDeprecitionForm?: schema.XForm[];
 };
 
 export type RenderType = 'visible' | 'isRequired' | 'readOnly';

@@ -3,7 +3,7 @@ import { command, model, parseAvatar, schema } from '../../../ts/base';
 import { Column, IColumnProps } from 'devextreme-react/data-grid';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
 import { equals, generateUuid, isSnowflakeId } from '@/ts/base/common';
-import { ellipsisText, formatDate } from '@/utils';
+import { ellipsisText, formatDate, formatNumber } from '@/utils';
 import { Button } from 'antd';
 import { jsonParse } from '@/utils/tools';
 import { XThing } from '@/ts/base/schema';
@@ -125,6 +125,20 @@ export const GenerateColumn = (
       };
       break;
     case '数值型':
+      props.dataType = 'number';
+      cellRender.render = (data: any) => {
+        if (
+          data.value !== undefined &&
+          data.value !== null &&
+          field.opitons?.accuracy !== null &&
+          field.options?.accuracy !== undefined
+        ) {
+          const formattedValue = Number(data.value);
+          return formatNumber(formattedValue, field.options.accuracy);
+        }
+        return data.value;
+      };
+      break;
     case '货币型':
       props.dataType = 'number';
       props.allowHeaderFiltering = false;
@@ -136,7 +150,8 @@ export const GenerateColumn = (
         if (data.value) {
           const ids = Array.isArray(data.value) ? data.value : [data.value];
           return (
-            <div style={{display: 'flex', flexWrap: 'wrap', flexDirection: 'row', gap: 2}}>
+            <div
+              style={{ display: 'flex', flexWrap: 'wrap', flexDirection: 'row', gap: 2 }}>
               {ids.map((id: string) => {
                 if (isSnowflakeId(id)) {
                   return <EntityIcon entityId={id} size={14} showName />;
@@ -201,7 +216,13 @@ export const GenerateColumn = (
                 break;
             }
             return (
-              <span style={{display: 'flex', flexWrap: 'wrap', flexDirection: 'row', gap: 2}}>
+              <span
+                style={{
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  flexDirection: 'row',
+                  gap: 2,
+                }}>
                 <span style={{ marginRight: 6 }}>{beforeText}</span>
                 <a>{text}</a>
               </span>

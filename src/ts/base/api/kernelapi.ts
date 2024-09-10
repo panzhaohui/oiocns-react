@@ -663,12 +663,6 @@ export default class KernelApi {
             id: instanceId,
           },
           limit: 1,
-          lookup: {
-            from: 'work-task',
-            localField: 'id',
-            foreignField: 'instanceId',
-            as: 'tasks',
-          },
         },
         collName: 'work-instance',
       },
@@ -679,6 +673,36 @@ export default class KernelApi {
         return res.data.data[0];
       }
     }
+  }
+  /**
+   * 根据实例ID查询流程实例
+   * @param  过滤参数
+   * @returns {schema.XWorkTask[]} 流程实例对象
+   */
+  public async LoadInstanceTask(
+    targetId: string,
+    belongId: string,
+    instanceId: string,
+  ): Promise<schema.XWorkTask[]> {
+    const res = await this.dataProxy({
+      module: 'Collection',
+      action: 'Load',
+      targetId,
+      belongId,
+      params: {
+        options: {
+          match: {
+            instanceId: instanceId,
+          },
+        },
+        collName: 'work-task',
+      },
+      relations: [],
+    });
+    if (res.success && res.data && res.data.data) {
+      return res.data.data;
+    }
+    return [];
   }
   /**
    * 获取对象数据

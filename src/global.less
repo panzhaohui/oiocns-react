@@ -579,6 +579,7 @@ h3 {
 */
 
 .activityContent {
+  overflow-y: auto;
   .loadContext {
     height: 100%;
     width: 100%;
@@ -834,10 +835,9 @@ h3 {
 .workbench-content {
   width: 100%;
   color: #4c4c4c;
-  height: calc(100vh - 20px);
+  height: calc(100vh - 60px);
   box-sizing: border-box;
-  padding: 12px;
-  // padding: 12px 12px 12px 20px;
+  padding: 12px 12px 12px 0px;
   gap: 16px;
   display: flex;
   flex-direction: column;
@@ -2105,6 +2105,14 @@ h3 {
   }
 }
 
+.w-e-scroll{
+  height: 300px !important;
+}
+.w-e-text-container [data-slate-editor]{
+  height: 40px !important;
+  min-height: 40px !important;
+  overflow-y: scroll !important;
+}
 .w-e-text-container p{
   margin: 8px 0 !important;
 }

@@ -4,13 +4,14 @@ import { Dropdown, Spin, message } from 'antd';
 import React, { useEffect, useRef, useState } from 'react';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
 import { cleanMenus } from '@/utils/tools';
-import { loadFileMenus } from '@/executor/fileOperate';
+import { loadFileMenus, operatesToMenus } from '@/executor/fileOperate';
 import OpenFileDialog from '@/components/OpenFileDialog';
 import { loadSettingMenu } from '@/components/OpenFileDialog/config';
 import orgCtrl from '@/ts/controller';
 import { ImBooks } from 'react-icons/im';
 import { useHistory } from 'react-router-dom';
-
+import { orgAuth } from '@/ts/core/public';
+import { homeOperates } from '@/ts/core/public/operates';
 interface IProps {
   space: IBelong;
 }
@@ -104,9 +105,38 @@ const LoadGroupCard = (props: { groupName: string; content: IFile[] }) => {
     };
   }, [props.content]);
 
+  const addExtraMenus = (file: IFile) => {
+    const homeTops = ['商城模板', '页面模板', '应用', '视图'];
+    if (!homeTops.includes(file.typeName)) return;
+    const operates = [];
+    const isCompany = orgCtrl.home.current.typeName === '单位';
+    if (isCompany) {
+      if (orgCtrl.home.current.hasAuthoritys([orgAuth.SuperAuthId])) {
+        if (orgCtrl.home.homeConfig.tops?.includes(file.id)) {
+          operates.push(homeOperates.DelCompanyPageTab);
+        } else {
+          operates.push(homeOperates.SetCompanyPageTab);
+        }
+      }
+    } else {
+      if (orgCtrl.home.homeConfig.tops?.includes(file.id)) {
+        operates.push(homeOperates.DelPageTab);
+      } else {
+        operates.push(homeOperates.SetPageTab);
+      }
+    }
+    return operatesToMenus(operates, file);
+  };
+
   const contextMenu = (file: IFile) => {
+    let menus = loadFileMenus(file)
+    const extraMenus =  addExtraMenus(file);
+    if (extraMenus) {
+      menus = menus?.concat(extraMenus)
+    }
+
     return {
-      items: cleanMenus(loadFileMenus(file)) || [],
+      items: cleanMenus(menus) || [],
       onClick: ({ key }: { key: string }) => {
         command.emitter('executor', key, file);
       },

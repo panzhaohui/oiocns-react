@@ -8,7 +8,6 @@ import { applicationNew, workOperates } from '../../public/operates';
 import { Form, IForm } from './form';
 import { Print, IPrint } from './print';
 import { DataResource } from '../resource';
-import { ITarget } from '../..';
 import { Recorder } from '../recorder';
 import { Container, IContainer } from '../container';
 import { DocumentTemplate, IDocumentTemplate } from './document';
@@ -651,9 +650,8 @@ export class Application extends Container<schema.XApplication> implements IAppl
       }
     }
     operates.push(
-      ...[directoryOperates.Refesh, workOperates.Distribute, ...super.operates()],
-      fileOperates.SetPageTab,
-    ); 
+      directoryOperates.Refesh, workOperates.Distribute, ...super.operates()
+    );
     return operates.filter((a) => a !== fileOperates.Download);
   }
   private loadChildren(applications?: schema.XApplication[]) {

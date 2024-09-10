@@ -131,7 +131,10 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
       node?: model.WorkNodeModel,
     ) => {
       if (record && current.instance) {
-        var recordData = eval(`(${record.data})`) ?? current.instanceData;
+        var recordData = current.instanceData;
+        if (record.data && record.data[0] !== '$') {
+          recordData = eval(`(${record.data})`);
+        }
         if (task.approveType == '起始') {
           const resource = JSON.parse(node?.resource ?? '{}');
           return (

@@ -101,7 +101,10 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
 
   const approving = async () => {
     if (validation()) {
-      if (['事项'].includes(task.taskdata.taskType)) {
+      if (
+        ['事项'].includes(task.taskdata.taskType) &&
+        task.taskdata.approveType != '抄送'
+      ) {
         const res = await task.loadNextNodes();
         if (res.success) {
           if (res.data?.result) {

@@ -10,14 +10,12 @@ interface CurrentTargetItemProps extends ISelectBoxOptions {
 }
 
 const CurrentTargetItem: React.FC<CurrentTargetItemProps> = (props) => {
-  const [selectTarget, setSelectTarget] = useState<schema.XTarget>();
+  const [selectTarget, setSelectTarget] = useState<schema.XTarget>(props.target);
   useEffect(() => {
     if (props.value && props.value.length > 5) {
       orgCtrl.user.findEntityAsync(props.value).then((value) => {
         setSelectTarget(value as schema.XTarget);
       });
-    } else {
-      setSelectTarget(props.target);
     }
   }, [props]);
   return (
