@@ -121,11 +121,9 @@ export const Closing: React.FC<IProps> = ({ financial, current }) => {
               }}>
               数据上报
             </Button>
-            <Badge style={{ marginRight: 4, marginTop: 4 }} count={reports.length}>
-              <Button loading={loading} onClick={() => binding()}>
-                绑定上报集群
-              </Button>
-            </Badge>
+            <Button loading={loading} onClick={() => binding()}>
+              绑定上报集群
+            </Button>
             {data.length == 0 && (
               <Button
                 loading={loading}
