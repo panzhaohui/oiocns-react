@@ -193,7 +193,6 @@ export class Group extends Target implements IGroup {
     const operates = super.operates();
     if (this.hasRelationAuth()) {
       operates.unshift(targetOperates.NewGroup);
-      operates.unshift(targetOperates.GenSpecies);
       operates.unshift(targetOperates.GenTree);
       operates.unshift(targetOperates.TransferBelong);
     }

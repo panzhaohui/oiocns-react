@@ -107,6 +107,7 @@ export class Directory extends Container<schema.XDirectory> implements IDirector
     '办事',
     '模块',
     '表单',
+    '视图',
     '属性',
     '字典',
     '分类',

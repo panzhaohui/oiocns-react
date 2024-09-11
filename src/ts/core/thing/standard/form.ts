@@ -276,6 +276,9 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
                   propertyId: attr.property!.id,
                 };
               });
+          } else if ((attr as any).lookups) {
+            //处理内置属性自带的选项
+            field.lookups = (attr as any).lookups as model.FiledLookup[];
           }
           return field;
         });

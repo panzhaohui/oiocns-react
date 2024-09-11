@@ -492,6 +492,17 @@ const AttributeConfig: React.FC<IAttributeProps> = ({
               />
             )}
           />,
+          <SimpleItem
+            dataField="options.viewFilterKey"
+            editorType="dxSelectBox"
+            label={{ text: '视图分类筛选目标字段' }}
+            editorOptions={{
+              dataSource: fields,
+              valueExpr: 'id',
+              displayExpr: 'caption',
+              layout: 'horizontal',
+            }}
+          />,
         );
         break;
       case '日期选择框':

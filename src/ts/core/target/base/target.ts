@@ -267,6 +267,7 @@ export abstract class Target extends Team implements ITarget {
       code: this.metadata.code,
       remark: this.metadata.remark,
       icon: this.metadata.icon,
+      tags: '组织分类',
       typeName: '分类',
       belongId: dest.belongId,
       shareId: dest.target.id,

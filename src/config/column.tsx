@@ -286,6 +286,8 @@ export const FullProperties = (typeName: string) => {
       return PhysicalProperties(ProductProperties());
     case '报表数据':
       return ReportProperties();
+    case '办事数据':
+      return WorkProperties();
     default:
       return [];
   }
@@ -417,6 +419,89 @@ export const ReportProperties = () => {
       code: 'period',
       valueType: '描述型',
       remark: '期间',
+    },
+  ] as schema.XProperty[];
+};
+/** 办事属性 */
+export const WorkProperties = () => {
+  return [
+    {
+      id: 'title',
+      name: '标题',
+      code: 'title',
+      valueType: '描述型',
+      remark: '标题',
+    },
+    {
+      id: 'defineId',
+      name: '办事名称',
+      code: 'defineId',
+      valueType: '办事流程',
+      remark: '办事流程',
+    },
+    {
+      id: 'status',
+      code: 'status',
+      name: '状态',
+      valueType: '选择型',
+      remark: '状态',
+      options: {
+        visible: true,
+      },
+      /** 字典(字典项/分类项) */
+      lookups: [
+        {
+          id: 1,
+          text: '审核中',
+          value: 1,
+        },
+        {
+          id: 100,
+          text: '通过',
+          value: 100,
+        },
+        {
+          id: '200',
+          text: '驳回',
+          value: 200,
+        },
+        {
+          id: '240',
+          text: '流程重置',
+          value: 240,
+        },
+      ],
+    },
+    {
+      id: 'remark',
+      code: 'remark',
+      name: '备注',
+      valueType: '描述型',
+      remark: '备注',
+      options: {
+        visible: true,
+      },
+    },
+    {
+      id: 'createUser',
+      name: '提交人',
+      code: 'createUser',
+      valueType: '用户型',
+      remark: '提交人',
+    },
+    {
+      id: 'createTime',
+      name: '提交时间',
+      code: 'createTime',
+      valueType: '时间型',
+      remark: '提交时间',
+    },
+    {
+      id: 'updateTime',
+      name: '更新时间',
+      code: 'updateTime',
+      valueType: '时间型',
+      remark: '更新时间',
     },
   ] as schema.XProperty[];
 };

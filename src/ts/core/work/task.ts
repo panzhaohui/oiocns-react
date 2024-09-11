@@ -160,12 +160,12 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
     }
     return false;
   }
-  async loadInstance(reload: boolean = false): Promise<boolean> {
+  async loadInstance(reload: boolean = false, isHistory = false): Promise<boolean> {
     if (this.instanceData !== undefined && !reload) return true;
     const data = await kernel.findInstance(
       this.taskdata.shareId,
       this.taskdata.belongId,
-      this.taskdata.instanceId,
+      isHistory ? this.taskdata.id : this.taskdata.instanceId,
     );
     if (data) {
       try {
@@ -173,7 +173,7 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
         this.instance.tasks = await kernel.LoadInstanceTask(
           this.taskdata.shareId,
           this.taskdata.belongId,
-          this.taskdata.instanceId,
+          isHistory ? this.taskdata.id : this.taskdata.instanceId,
         );
         this.instanceData = eval(`(${data.data})`);
         return this.instanceData !== undefined;

@@ -39,6 +39,8 @@ export class Species extends StandardFileInfo<schema.XSpecies> implements ISpeci
     const tags = [...super.groupTags];
     if (this.metadata.generateTargetId) {
       tags.push('组织分类');
+    } else if (this.metadata.tags) {
+      tags.push(this.metadata.tags);
     }
     return tags;
   }
