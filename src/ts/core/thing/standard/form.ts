@@ -519,6 +519,11 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
       operates.push(entityOperates.GroupOpen);
       return operates;
     }
+    if (this.typeName == '表单') {
+      const operates = super.operates().filter((i) => i !== entityOperates.Open);
+      operates.push(entityOperates.FormOpen);
+      return operates;
+    }
     if (this.canDesign) {
       return super.operates();
     }

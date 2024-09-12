@@ -44,6 +44,7 @@ const Executor: React.FC = () => {
             return;
           case 'design':
           case 'fillWork':
+          case 'dataAnalysis':
             setContent(<DesignExecutor cmd={cmd} entity={args[0]} finished={resetCtx} />);
             return;
           case 'genSpecies':
