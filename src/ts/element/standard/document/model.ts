@@ -41,6 +41,7 @@ export interface PaperModel {
 export interface DocumentExportModel {
   pages: PaperModel[];
   setting: DocumentSetting;
+  style: string;
 }
 
 export function getPaperSize(paper: PaperSetting): CSSProperties {

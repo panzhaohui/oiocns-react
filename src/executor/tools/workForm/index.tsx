@@ -5,6 +5,7 @@ import DetailForms from './detail';
 import PrimaryForms from './primary';
 import { IBelong } from '@/ts/core';
 import WorkFormService from '@/ts/scripting/core/services/WorkFormService';
+import { Space } from 'antd';
 
 interface IWorkFormProps {
   allowEdit: boolean;
@@ -31,17 +32,19 @@ const WorkForm: React.FC<IWorkFormProps> = (props) => {
   if (!node || !service.current) return <></>;
   return (
     <div style={{ padding: 10 }}>
-      {node.primaryForms && node.primaryForms.length > 0 && (
-        <PrimaryForms service={service.current} node={node} />
-      )}
-      {node.detailForms && node.detailForms.length > 0 && (
-        <DetailForms
-          service={service.current}
-          node={node}
-          isDone={props.isDone}
-          splitDetailFormId={props.splitDetailFormId}
-        />
-      )}
+      <Space size={20} direction='vertical' style={{width: '100%'}}>
+        {node.primaryForms && node.primaryForms.length > 0 && (
+          <PrimaryForms service={service.current} node={node} />
+        )}
+        {node.detailForms && node.detailForms.length > 0 && (
+          <DetailForms
+            service={service.current}
+            node={node}
+            isDone={props.isDone}
+            splitDetailFormId={props.splitDetailFormId}
+          />
+        )}
+      </Space>
     </div>
   );
 };

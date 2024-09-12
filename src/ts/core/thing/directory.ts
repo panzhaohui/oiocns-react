@@ -15,7 +15,7 @@ import { Container, IContainer } from './container';
 import { IDocumentTemplate } from './standard/document';
 
 /** 可为空的进度回调 */
-export type OnProgress = (p: number) => void;
+export type OnProgress = (p: number, key?: string) => void;
 
 /** 目录接口类 */
 export interface IDirectory extends IContainer<schema.XDirectory> {
@@ -370,7 +370,7 @@ export class Directory extends Container<schema.XDirectory> implements IDirector
     this.sysDirectory.taskList.push(task);
     const data = await this.resource.fileUpdate(file, `${this.id}/${name}`, (pn) => {
       task.finished = pn;
-      p?.apply(this, [pn]);
+      p?.apply(this, [Number((pn / file.size * 100).toFixed(2)), `${this.id}/${name}`]);
       this.sysDirectory.taskEmitter.changCallback();
     });
     if (data) {

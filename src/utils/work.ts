@@ -353,14 +353,14 @@ const convertBranch = (resource: any, validation: ValidationInfo) => {
   return {
     conditions: resource.conditions
       ? resource.conditions.map((item: any) => {
-          return {
-            paramKey: item.paramKey,
-            key: item.key,
-            type: item.type,
-            val: item.val != undefined ? String(item.val) : undefined,
-            display: item.display,
-          };
-        })
+        return {
+          paramKey: item.paramKey,
+          key: item.key,
+          type: item.type,
+          val: item.val != undefined ? String(item.val) : undefined,
+          display: item.display,
+        };
+      })
       : [],
     children: convertNode(resource.children, validation),
   };
@@ -376,15 +376,15 @@ const loadBranch = (resource: any, parentCode: string, parentType: string) => {
       type: parentType as AddNodeType,
       conditions: resource.conditions
         ? resource.conditions.map((item: any, index: number) => {
-            return {
-              paramKey: item.paramKey,
-              key: item.key,
-              type: item.type,
-              val: item.val != undefined ? String(item.val) : undefined,
-              pos: index,
-              display: item.display,
-            };
-          })
+          return {
+            paramKey: item.paramKey,
+            key: item.key,
+            type: item.type,
+            val: item.val != undefined ? String(item.val) : undefined,
+            pos: index,
+            display: item.display,
+          };
+        })
         : [],
       children: loadResource(resource.children, code),
     };
@@ -433,11 +433,11 @@ const loadResource = (resource: any, parentCode: string = ''): any => {
         }) || [],
       children: isBranchNode(resource.type)
         ? {
-            code: code,
-            parentCode: parentCode,
-            type: AddNodeType.EMPTY,
-            children: loadResource(resource.children, code),
-          }
+          code: code,
+          parentCode: parentCode,
+          type: AddNodeType.EMPTY,
+          children: loadResource(resource.children, code),
+        }
         : loadResource(resource.children, resource.code),
     };
   }
@@ -692,15 +692,30 @@ const convertToFields = (node: schema.XWorkNode, target: ITarget): model.FieldMo
 const loadWorkStatus = (status: TaskStatus) => {
   switch (status) {
     case TaskStatus.ApplyStart:
-      return '已发起';
+      return {
+        className: 'timelineSuccess',
+        img: "/public/svg/dot/begin.svg",
+        text: '已发起'
+      };
     case TaskStatus.ApprovalStart:
-      return '通过';
+      return {
+        className: 'timelineSuccess',
+        img: "/public/svg/dot/success.svg",
+        text: '通过'
+      }
+        ;
     case TaskStatus.RefuseStart:
-      return '拒绝';
+      return {
+        className: 'timelineRefuse',
+        img: "/public/svg/dot/refuse.svg",
+        text: '拒绝'
+      };
     case TaskStatus.BackStartStatus:
-      return '退回';
-    default:
-      return '';
+      return {
+        className: 'timelineRefuse',
+        img: "/public/svg/dot/refuse.svg",
+        text: '退回'
+      };
   }
 };
 

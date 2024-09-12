@@ -14,7 +14,7 @@ import { NodeType } from '@/ts/base/enum';
 import orgCtrl from '@/ts/controller';
 import { IWork, IWorkApply, IWorkTask } from '@/ts/core';
 import { DealGatewayFields } from '@/utils/work';
-import { Button, Input, Modal, Spin, message } from 'antd';
+import { Button, Dropdown, Input, Modal, Spin, message } from 'antd';
 import 'lodash';
 import React, {
   ReactElement,
@@ -32,7 +32,7 @@ import { IReportReception } from '@/ts/core/work/assign/reception/report';
 import { delay } from '@/ts/base/common/timer';
 import OpenFileDialog from '@/components/OpenFileDialog';
 import { SelectBox } from 'devextreme-react';
-import { CloseOutlined } from '@ant-design/icons';
+import { CloseOutlined, DownOutlined } from '@ant-design/icons';
 import PrintConfigModal from '@/components/Common/FlowDesign/Config/Components/PrintNode/PrintModal';
 import { createRoot } from 'react-dom/client';
 import PrintTemplate from '@/components/Common/FlowDesign/Config/Components/PrintNode/printTemplate';
@@ -129,6 +129,26 @@ const DefaultWayStart: React.FC<IProps> = ({
       }
     } catch (e) {
       console.error(e);
+    }
+  }
+
+  async function summaryAll(recursive = false) {
+    try {
+      setLoading(true);
+      const changes = await service.current.summaryAll(
+        reception as IReportReception,
+        recursive,
+      );
+      if (changes.length > 0) {
+        message.success('汇总成功');
+      } else {
+        message.success('没有可汇总的数据');
+      }
+    } catch (error) {
+      console.error(error);
+      message.error('汇总失败');
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -254,255 +274,6 @@ const DefaultWayStart: React.FC<IProps> = ({
   };
   return (
     <div className="workstart-default">
-      <div className="workstart--toolbar">
-        {children} <div style={{ flex: 'auto', width: '1px' }}></div>
-        {renderNodeButtons()}
-        {printLoaded && !(work as IWorkTask).taskdata && (
-          <a
-            onClick={() => {
-              setPrintModalCreate(true);
-            }}>
-            添加打印模板
-          </a>
-        )}
-        {!(work as IWorkTask).taskdata && printLoaded && (
-          <SelectBox
-            showClearButton
-            value={printType}
-            placeholder="请选择打印模板"
-            dataSource={print}
-            displayExpr={'name'}
-            valueExpr={'id'}
-            onFocusIn={() => {
-              setPrintType('');
-            }}
-            onValueChange={(e) => {
-              if (!e) return false;
-              setPrintType(e);
-              //保存
-              const parsedResource = JSON.parse(apply.instanceData!.node.resource);
-              parsedResource.printData.type = e;
-              const updatedResourceString = JSON.stringify(parsedResource);
-              apply.instanceData!.node.resource = updatedResourceString;
-              const resource = JSON.parse(apply.instanceData?.node.resource ?? '{}');
-              setResource(resource);
-              setPrintModal(true);
-              //e是拿到的id，放到一个数据里，保存掉。然后进入模版页面
-            }}
-            itemRender={(data) => (
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span
-                  style={{
-                    whiteSpace: 'pre-wrap',
-                    wordBreak: 'break-all',
-                    wordWrap: 'break-word',
-                  }}>
-                  {data.name}
-                </span>
-                <CloseOutlined onClick={(e) => handleRemoveItem(e, data)} />
-              </div>
-            )}
-          />
-        )}
-        {!(work as IWorkTask).taskdata && resource && printLoaded && (
-          <Button
-            type="primary"
-            onClick={() => {
-              removePrintIframe();
-              const iframe = document.createElement('IFRAME') as HTMLIFrameElement;
-              iframe.setAttribute(
-                'style',
-                'position:fixed;width:100%;height:100%;left:0px;top:0px; z-index: 1000; background: rgba(0, 0, 0, 0); display: none;',
-              );
-              iframe.setAttribute('id', 'printedIframe');
-              iframe.onload = () => {
-                let doc = iframe.contentWindow?.document;
-                const loading = () => {
-                  setTimeout(() => {
-                    iframe.contentWindow?.focus();
-                    iframe.contentWindow?.print();
-                  }, 1000);
-                  if (navigator.userAgent.indexOf('MSIE') > 0) {
-                    document.body.removeChild(iframe);
-                  }
-                };
-                createRoot(doc as unknown as Element | DocumentFragment).render(
-                  <PrintTemplate
-                    name={work.name}
-                    instanceData={apply.instanceData}
-                    printData={resource.printData}
-                    print={print}
-                    loading={loading}
-                    type={'default'}
-                  />,
-                );
-              };
-              document.body.appendChild(iframe);
-            }}>
-            打印
-          </Button>
-        )}
-        {printModalCreate && (
-          <OpenFileDialog
-            multiple
-            title={`选择打印模板`}
-            accepts={['打印模板']}
-            rootKey={''}
-            excludeIds={print.filter((i: any) => i.id).map((file: any) => file.id)}
-            onCancel={() => setPrintModalCreate(false)}
-            onOk={(files) => {
-              //保存到办事上
-              setPrint([...print, ...files]);
-              //保存
-              /* const parsedResource = JSON.parse(current.instanceData!.node.resource);
-                let newAttributes = [...parsedResource.printData.attributes];
-                let newPrints = [...parsedResource.print];
-                files.map((file) => {
-                  newAttributes.push({ title: file.id });
-                  newPrints.push(file);
-                });
-                const updatedPrintData = {
-                  ...parsedResource.printData,
-                  attributes: newAttributes,
-                }; */
-              setPrintModalCreate(false);
-            }}
-          />
-        )}
-        {printModal && (
-          <PrintConfigModal
-            refresh={(cur) => {
-              apply.instanceData!.node.resource = JSON.stringify(cur);
-              setPrintModal(false);
-            }}
-            resource={JSON.parse(apply.instanceData!.node.resource)}
-            printType={printType}
-            print={print}
-            ser={ser}
-            primaryForms={apply.instanceData!.node.primaryForms}
-            detailForms={apply.instanceData!.node.detailForms}
-            type={'default'}
-          />
-        )}
-        {onStagging && (
-          <Button
-            type="primary"
-            style={{ marginLeft: 10 }}
-            onClick={async () => {
-              if (saveStatus.current) {
-                message.warn('请勿重复提交单据！');
-                return null;
-              }
-              saveStatus.current = true;
-              const instance = await apply.staggingApply(
-                info.content,
-                gatewayData.current,
-                orgCtrl.user.workStagging,
-                staggingId,
-              );
-              if (instance) {
-                orgCtrl.user.workStagging.cache.push(instance);
-                onStagging?.apply(this, [instance.id]);
-                finished && finished(false);
-              } else {
-                saveStatus.current = false;
-              }
-            }}>
-            保存草稿
-          </Button>
-        )}
-        {hasReport && reportStatus?.treeNode.nodeType == NodeType.Summary && (
-          <Button
-            onClick={async () => {
-              try {
-                setLoading(true);
-                const changes = await service.current.summaryAll(
-                  reception as IReportReception,
-                );
-                if (changes.length > 0) {
-                  message.success('汇总成功');
-                } else {
-                  message.success('没有可汇总的数据');
-                }
-              } catch (error) {
-                console.error(error);
-                message.error('汇总失败');
-              } finally {
-                setLoading(false);
-              }
-            }}>
-            汇总
-          </Button>
-        )}
-        {hasReport && (
-          <Button
-            onClick={async () => {
-              try {
-                setLoading(true);
-                // 等待loading显示出来
-                await delay(10);
-                await service.current.calculateAll();
-                message.success('计算成功');
-              } catch (error) {
-                console.error(error);
-                service.current.handlingResult([mapErrorToValidateInfo(error, '计算')]);
-              } finally {
-                setLoading(false);
-              }
-            }}>
-            计算
-          </Button>
-        )}
-        {hasReport && (
-          <Button
-            onClick={async () => {
-              const errors = service.current.validateAll();
-              if (errors.some((e) => e.errorLevel == 'error')) {
-                message.error('校验失败');
-              } else if (errors.length > 0) {
-                message.warning(`校验通过，但存在 ${errors.length} 个问题，请核实`);
-              } else {
-                message.success('校验成功');
-              }
-            }}>
-            校验
-          </Button>
-        )}
-        {loadRecallApply()}
-        <Button
-          type="primary"
-          onClick={async () => {
-            let errors = service.current.validateAll();
-            if (errors.some((e) => e.errorLevel == 'error')) {
-              message.error('校验失败');
-            } else {
-              if (hasAssignment.length > 0) {
-                await service.current.assignment();
-              }
-              if (hasMerge.length > 0) {
-                await service.current.assetMerge();
-              }
-              var gateways = DealGatewayFields(apply);
-              if (gateways.length > 0) {
-                setGatewayFields(gateways);
-                setOpenGatewayModal(true);
-              } else {
-                setIsModalOpen(true);
-              }
-            }
-          }}>
-          提交
-        </Button>
-        {'taskdata' in work && (
-          <Button
-            type="link"
-            onClick={async () => {
-              command.emitter('executor', 'remark', work);
-            }}>
-            查看任务详情
-          </Button>
-        )}
-      </div>
       <div className="workstart-content">
         <div className="workstart-content-left">
           <FormValidateMessage service={service.current} />
@@ -521,16 +292,273 @@ const DefaultWayStart: React.FC<IProps> = ({
             service={service.current}
             splitDetailFormId={splitDetailFormId}
           />
-          <div style={{ padding: 10, display: 'flex', alignItems: 'flex-end' }}>
-            <Input.TextArea
-              style={{ height: 100 }}
+        </div>
+      </div>
+      <div className="workstart--toolbar">
+        <div className="examineContent">
+          <div>备注信息：</div>
+          <div className="examineInput">
+            <Input
               placeholder="请填写备注信息"
+              bordered={false}
               defaultValue={content}
               onChange={(e) => {
                 info.content = e.target.value;
               }}
             />
           </div>
+        </div>
+        <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+          {children} <div style={{ flex: 'auto', width: '1px' }}></div>
+          {renderNodeButtons()}
+          {printLoaded && !(work as IWorkTask).taskdata && (
+            <a
+              onClick={() => {
+                setPrintModalCreate(true);
+              }}>
+              添加打印模板
+            </a>
+          )}
+          {!(work as IWorkTask).taskdata && printLoaded && (
+            <SelectBox
+              showClearButton
+              value={printType}
+              placeholder="请选择打印模板"
+              dataSource={print}
+              displayExpr={'name'}
+              valueExpr={'id'}
+              onFocusIn={() => {
+                setPrintType('');
+              }}
+              onValueChange={(e) => {
+                if (!e) return false;
+                setPrintType(e);
+                //保存
+                const parsedResource = JSON.parse(apply.instanceData!.node.resource);
+                parsedResource.printData.type = e;
+                const updatedResourceString = JSON.stringify(parsedResource);
+                apply.instanceData!.node.resource = updatedResourceString;
+                const resource = JSON.parse(apply.instanceData?.node.resource ?? '{}');
+                setResource(resource);
+                setPrintModal(true);
+                //e是拿到的id，放到一个数据里，保存掉。然后进入模版页面
+              }}
+              itemRender={(data) => (
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <span
+                    style={{
+                      whiteSpace: 'pre-wrap',
+                      wordBreak: 'break-all',
+                      wordWrap: 'break-word',
+                    }}>
+                    {data.name}
+                  </span>
+                  <CloseOutlined onClick={(e) => handleRemoveItem(e, data)} />
+                </div>
+              )}
+            />
+          )}
+          {!(work as IWorkTask).taskdata && resource && printLoaded && (
+            <Button
+              type="primary"
+              onClick={() => {
+                removePrintIframe();
+                const iframe = document.createElement('IFRAME') as HTMLIFrameElement;
+                iframe.setAttribute(
+                  'style',
+                  'position:fixed;width:100%;height:100%;left:0px;top:0px; z-index: 1000; background: rgba(0, 0, 0, 0); display: none;',
+                );
+                iframe.setAttribute('id', 'printedIframe');
+                iframe.onload = () => {
+                  let doc = iframe.contentWindow?.document;
+                  const loading = () => {
+                    setTimeout(() => {
+                      iframe.contentWindow?.focus();
+                      iframe.contentWindow?.print();
+                    }, 1000);
+                    if (navigator.userAgent.indexOf('MSIE') > 0) {
+                      document.body.removeChild(iframe);
+                    }
+                  };
+                  createRoot(doc as unknown as Element | DocumentFragment).render(
+                    <PrintTemplate
+                      name={work.name}
+                      instanceData={apply.instanceData}
+                      printData={resource.printData}
+                      print={print}
+                      loading={loading}
+                      type={'default'}
+                    />,
+                  );
+                };
+                document.body.appendChild(iframe);
+              }}>
+              打印
+            </Button>
+          )}
+          {printModalCreate && (
+            <OpenFileDialog
+              multiple
+              title={`选择打印模板`}
+              accepts={['打印模板']}
+              rootKey={''}
+              excludeIds={print.filter((i: any) => i.id).map((file: any) => file.id)}
+              onCancel={() => setPrintModalCreate(false)}
+              onOk={(files) => {
+                //保存到办事上
+                setPrint([...print, ...files]);
+                //保存
+                /* const parsedResource = JSON.parse(current.instanceData!.node.resource);
+                let newAttributes = [...parsedResource.printData.attributes];
+                let newPrints = [...parsedResource.print];
+                files.map((file) => {
+                  newAttributes.push({ title: file.id });
+                  newPrints.push(file);
+                });
+                const updatedPrintData = {
+                  ...parsedResource.printData,
+                  attributes: newAttributes,
+                }; */
+                setPrintModalCreate(false);
+              }}
+            />
+          )}
+          {printModal && (
+            <PrintConfigModal
+              refresh={(cur) => {
+                apply.instanceData!.node.resource = JSON.stringify(cur);
+                setPrintModal(false);
+              }}
+              resource={JSON.parse(apply.instanceData!.node.resource)}
+              printType={printType}
+              print={print}
+              ser={ser}
+              primaryForms={apply.instanceData!.node.primaryForms}
+              detailForms={apply.instanceData!.node.detailForms}
+              type={'default'}
+            />
+          )}
+          {onStagging && (
+            <Button
+              type="primary"
+              style={{ marginLeft: 10 }}
+              onClick={async () => {
+                if (saveStatus.current) {
+                  message.warn('请勿重复提交单据！');
+                  return null;
+                }
+                saveStatus.current = true;
+                const instance = await apply.staggingApply(
+                  info.content,
+                  gatewayData.current,
+                  orgCtrl.user.workStagging,
+                  staggingId,
+                );
+                if (instance) {
+                  orgCtrl.user.workStagging.cache.push(instance);
+                  onStagging?.apply(this, [instance.id]);
+                  finished && finished(false);
+                } else {
+                  saveStatus.current = false;
+                }
+              }}>
+              保存草稿
+            </Button>
+          )}
+          {hasReport && reportStatus?.treeNode.nodeType == NodeType.Summary && (
+            <Dropdown
+              trigger={['click']}
+              menu={{
+                items: [
+                  {
+                    key: 'summary',
+                    label: '汇总',
+                    onClick: () => {
+                      summaryAll(false);
+                    },
+                  },
+                  {
+                    key: 'summaryAll',
+                    label: '逐级汇总',
+                    onClick: () => {
+                      summaryAll(true);
+                    },
+                  },
+                ],
+              }}>
+              <Button>
+                汇总 <DownOutlined />
+              </Button>
+            </Dropdown>
+          )}
+          {hasReport && (
+            <Button
+              onClick={async () => {
+                try {
+                  setLoading(true);
+                  // 等待loading显示出来
+                  await delay(10);
+                  await service.current.calculateAll();
+                  message.success('计算成功');
+                } catch (error) {
+                  console.error(error);
+                  service.current.handlingResult([mapErrorToValidateInfo(error, '计算')]);
+                } finally {
+                  setLoading(false);
+                }
+              }}>
+              计算
+            </Button>
+          )}
+          {hasReport && (
+            <Button
+              onClick={async () => {
+                const errors = service.current.validateAll();
+                if (errors.some((e) => e.errorLevel == 'error')) {
+                  message.error('校验失败');
+                } else if (errors.length > 0) {
+                  message.warning(`校验通过，但存在 ${errors.length} 个问题，请核实`);
+                } else {
+                  message.success('校验成功');
+                }
+              }}>
+              校验
+            </Button>
+          )}
+          {loadRecallApply()}
+          <Button
+            type="primary"
+            onClick={async () => {
+              let errors = service.current.validateAll();
+              if (errors.some((e) => e.errorLevel == 'error')) {
+                message.error('校验失败');
+              } else {
+                if (hasAssignment.length > 0) {
+                  await service.current.assignment();
+                }
+                if (hasMerge.length > 0) {
+                  await service.current.assetMerge();
+                }
+                var gateways = DealGatewayFields(apply);
+                if (gateways.length > 0) {
+                  setGatewayFields(gateways);
+                  setOpenGatewayModal(true);
+                } else {
+                  setIsModalOpen(true);
+                }
+              }
+            }}>
+            提交
+          </Button>
+          {'taskdata' in work && (
+            <Button
+              type="link"
+              onClick={async () => {
+                command.emitter('executor', 'remark', work);
+              }}>
+              查看任务详情
+            </Button>
+          )}
         </div>
       </div>
       <Modal

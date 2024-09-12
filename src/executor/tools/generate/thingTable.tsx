@@ -17,6 +17,7 @@ import { Workbook } from 'exceljs';
 import orgCtrl from '@/ts/controller';
 import saveAs from 'file-saver';
 import { isUndefined } from 'lodash';
+import { formatDate } from '@/utils';
 
 interface IProps extends IDataGridOptions {
   form?: schema.XForm;
@@ -140,8 +141,10 @@ const GenerateThingTable = (props: IProps) => {
                       item[column.dataField] = valueMap[item[column.dataField]];
                     }
                     if (column.dataType === 'date' && column.dataField) {
-                      let date = new Date(item[column.dataField]);
-                      item[column.dataField] = date.toISOString().substring(0, 10);
+                      if (column.format && typeof column.format == 'string') {
+                        let date = formatDate(item[column.dataField], column.format);
+                        item[column.dataField] = date;
+                      }
                     }
                     const user =
                       userTypeList.find((its) => its.code === column.dataField) ??

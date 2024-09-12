@@ -14,24 +14,25 @@ interface SearchTargetItemProps extends IDropDownBoxOptions {
 const SearchTargetItem: React.FC<SearchTargetItemProps> = (props) => {
   const [searchEnabled, setSearchEnabled] = useState(false);
   const [selectTarget, setSelectTarget] = useState<schema.XTarget>();
+  const [value, setValue] = useState(props.value);
   useEffect(() => {
-    if (props.value) {
+    if (value) {
       const regex = /^.*[\u4e00-\u9fa5]+.*$/;
-      if (regex.test(props.value)) {
+      if (regex.test(value)) {
         setSelectTarget({
-          id: props.value,
-          name: props.value,
+          id: value,
+          name: value,
           code: '',
         } as schema.XTarget);
-      } else if (props.value.length > 5) {
-        orgCtrl.user.findEntityAsync(props.value).then((a) => {
+      } else if (value.length > 5) {
+        orgCtrl.user.findEntityAsync(value).then((a) => {
           setSelectTarget(a as schema.XTarget);
         });
       }
     } else {
       setSelectTarget(undefined);
     }
-  }, [props.value]);
+  }, [value]);
 
   const fieldRender = () => {
     if (selectTarget) {
@@ -72,6 +73,7 @@ const SearchTargetItem: React.FC<SearchTargetItemProps> = (props) => {
           <SearchTarget
             searchCallback={(persons: schema.XTarget[]) => {
               if (persons.length > 0) {
+                setValue(persons[0].id);
                 props.onValueChanged?.({ value: persons[0].id } as any);
               }
               setSearchEnabled(false);

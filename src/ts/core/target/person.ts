@@ -10,6 +10,7 @@ import { IStorage, Storage } from './outTeam/storage';
 import { personJoins, targetOperates } from '../public';
 import { IFile } from '../thing/fileinfo';
 import { ISession } from '../chat/session';
+import { IActivity } from '../chat/activity';
 
 /** 人员类型接口 */
 export interface IPerson extends IBelong {
@@ -247,13 +248,6 @@ export class Person extends Belong implements IPerson {
 
   get chats(): ISession[] {
     const chats: ISession[] = [this.session];
-    chats.push(...this.cohortChats);
-    chats.push(...this.memberChats);
-    return chats;
-  }
-
-  get cohortChats(): ISession[] {
-    const chats: ISession[] = [];
     const companyChatIds: string[] = [];
     this.companys.forEach((company) => {
       company.cohorts.forEach((item) => {
@@ -265,7 +259,19 @@ export class Person extends Belong implements IPerson {
         chats.push(...item.chats);
       }
     }
+    chats.push(...this.memberChats);
     return chats;
+  }
+
+  get activitys(): IActivity[] {
+    const activitys: IActivity[] = [this.session.activity];
+    for (const item of this.cohorts) {
+      activitys.push(item.session.activity);
+    }
+    for (const item of this.memberChats) {
+      activitys.push(item.activity);
+    }
+    return activitys;
   }
 
   get targets(): ITarget[] {

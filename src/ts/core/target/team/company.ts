@@ -13,6 +13,7 @@ import { Storage } from '../outTeam/storage';
 import { Cohort } from '../outTeam/cohort';
 import { ISession } from '../../chat/session';
 import { IFile } from '../../thing/fileinfo';
+import { IActivity } from '../../chat/activity';
 
 /** 单位类型接口 */
 export interface ICompany extends IBelong {
@@ -190,20 +191,29 @@ export class Company extends Belong implements ICompany {
   }
   get chats(): ISession[] {
     const chats: ISession[] = [this.session];
-    chats.push(...this.cohortChats);
-    chats.push(...this.memberChats);
-    return chats;
-  }
-  get cohortChats(): ISession[] {
-    const chats: ISession[] = [];
     for (const item of this.departments) {
       chats.push(...item.chats);
     }
     for (const item of this.cohorts) {
       chats.push(...item.chats);
     } 
+    chats.push(...this.memberChats);
     return chats;
   }
+  get activitys(): IActivity[] {
+    const activitys: IActivity[] = [this.session.activity];
+    for (const item of this.cohorts) {
+      activitys.push(item.session.activity);
+    }
+    for (const item of this.departments) {
+      activitys.push(...item.chats.map((i) => i.activity))
+    }
+    for (const item of this.groups) {
+      activitys.push(...item.chats.map((i) => i.activity))
+    }
+    return activitys;
+  }
+
   get targets(): ITarget[] {
     const targets: ITarget[] = [this];
     for (const item of this.groups) {

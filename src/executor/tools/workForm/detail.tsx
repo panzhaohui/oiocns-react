@@ -21,6 +21,7 @@ import saveAs from 'file-saver';
 import { IBelong } from '@/utils/excel';
 import { Sequence } from '@/ts/core/thing/standard/sequence';
 import { FormChangeEvent } from '@/ts/scripting/core/types/rule';
+const pattern = /^T\d+$/;
 interface FormProps {
   allowEdit: boolean;
   form: schema.XForm;
@@ -41,6 +42,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
     allowEdit: info?.allowEdit ?? true,
     allowSelect: info?.allowSelect ?? true,
     allowSelectFile: info?.allowSelectFile ?? false,
+    autoFill: info?.autoFill ?? false,
   };
   const formData = useRef(props.service.getFormData(props.form, props.node.id, '子表'));
   const [data, setData] = useState(formData.current);
@@ -118,13 +120,40 @@ const DetailTable: React.FC<FormProps> = (props) => {
             }
             break;
         }
-        setData({ ...formData.current });
+        if (!_.isEqual(formData.current.after, data.after)) {
+          setData({ ...formData.current });
+        }
       }
     });
+    operateRule.autoFill && loadAutoFillData();
     return () => {
       props.service?.command.unsubscribe(id!);
     };
   }, []);
+
+  const loadAutoFillData = async () => {
+    const metaForm = new Form(form, props.service.belong.directory);
+    const loadOptions = {
+      take: 100,
+      skip: 0,
+      userData: [],
+      filter: metaForm.parseFilter([]),
+      isCountQuery: false,
+      options: {},
+    };
+    let res = await metaForm.loadThing(loadOptions);
+    const resData = res.data.map((item: { [s: string]: any }) => {
+      let newItem: any = {};
+      Object.entries(item).forEach(([_key, value]) => {
+        if (pattern.test(_key)) {
+          _key = _key.replace('T', '');
+        }
+        newItem[_key] = value;
+      });
+      return newItem;
+    });
+    setData({ ...formData.current, after: resData });
+  };
 
   const findDifferentValues = (arr1: any, arr2: any) => {
     const result: any[] = []; // 存储结果的数组
@@ -262,6 +291,56 @@ const DetailTable: React.FC<FormProps> = (props) => {
     });
   }
 
+  // 限额规则计算可更新数
+  const quotaRuleSummery = async (
+    metaForm: Form,
+    feilds: model.FieldModel[],
+    values: schema.XThing[],
+    quotaRule: model.Rule<model.RuleType>[],
+  ) => {
+    const curSpecies = feilds.filter((field) => field.options?.species)[0];
+    const selectSpeciesIds = values.map((val) => val[curSpecies.id]);
+
+    const loadOptions: any = {};
+    loadOptions.filter = metaForm.parseFilter(loadOptions.filter);
+    const classify = metaForm.parseClassify();
+    if (loadOptions.filter.length == 0 && Object.keys(classify).length == 0) {
+      return { data: [], totalCount: 0 };
+    }
+    loadOptions.userData = [];
+    if (!quotaRule[0].quota) return message.error('请完善配置限额规则');
+    const results: any = await metaForm.loadAssetClassQuotaSummary(
+      loadOptions,
+      curSpecies.code,
+      selectSpeciesIds,
+      quotaRule[0].quota,
+    );
+    if (results && results.length > 0) {
+      results.map((item: any) => {
+        const newItem: any = {};
+        for (let key in item) {
+          if (item.hasOwnProperty(key)) {
+            if (key.startsWith('T')) {
+              const newKey = key.slice(1);
+              newItem[newKey] = item[key];
+            }
+          }
+        }
+        values.forEach((val) => {
+          if (newItem[curSpecies.id] === val[curSpecies.id]) {
+            if (formData.current.after.every((i) => i.id !== val.id)) {
+              formData.current.after.unshift({ ...val, ...newItem });
+            }
+            if (formData.current.before.every((i) => i.id !== val.id)) {
+              formData.current.before.unshift({ ...val, ...newItem });
+            }
+            setData({ ...formData.current });
+          }
+        });
+      });
+    }
+  };
+
   async function updateModal(info: model.operationButtonInfo) {
     const metaForm = new Form(info.form?.metadata, props.service.belong.directory);
     const fields = await metaForm.loadFields();
@@ -270,15 +349,22 @@ const DetailTable: React.FC<FormProps> = (props) => {
       fields: fields,
       belong: props.service.belong,
       onSave: (values: schema.XThing[]) => {
-        values.forEach((item) => {
-          if (formData.current.after.every((i) => i.id !== item.id)) {
-            formData.current.after.unshift(item);
-          }
-          if (formData.current.before.every((i) => i.id !== item.id)) {
-            formData.current.before.unshift({ ...item });
-          }
-        });
-        setData({ ...formData.current });
+        const hasQuotaRule = props.node.formRules.filter(
+          (i) => i.type === 'assignment' && i.ruleType === 'quota',
+        );
+        if (hasQuotaRule.length > 0) {
+          quotaRuleSummery(metaForm, fields, values, hasQuotaRule);
+        } else {
+          values.forEach((item) => {
+            if (formData.current.after.every((i) => i.id !== item.id)) {
+              formData.current.after.unshift(item);
+            }
+            if (formData.current.before.every((i) => i.id !== item.id)) {
+              formData.current.before.unshift({ ...item });
+            }
+          });
+          setData({ ...formData.current });
+        }
       },
     };
     if (info.type === 'choice') {
@@ -499,7 +585,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
                     code: 'id',
                     valueType: '描述型',
                     remark: '唯一标识',
-                  });
+                  } as model.FieldModel);
                   const excel = new el.Excel(
                     props.service.belong,
                     el.getAnythingSheets(
@@ -600,7 +686,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
                     code: 'id',
                     valueType: '描述型',
                     remark: '唯一标识',
-                  });
+                  } as model.FieldModel);
                   const excel = new el.Excel(
                     props.service.belong,
                     el.getAnythingSheets(form, values, 'id'),

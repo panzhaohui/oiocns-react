@@ -11,6 +11,11 @@ import { XThing } from '@/ts/base/schema';
 import orgCtrl from '@/ts/controller';
 import { ICompany } from '../../target/team/company';
 import { TargetType } from '@/ts/core';
+import {
+  deprecitionForm,
+  monthsDifference,
+  validForDepreciation,
+} from '@/ts/core/public/consts';
 
 /** 表单类接口 */
 export interface IForm extends IStandardFileInfo<schema.XForm> {
@@ -55,7 +60,7 @@ export interface IForm extends IStandardFileInfo<schema.XForm> {
   /** 查询表数据 */
   loadThing(loadOptions: LoadOptions<XThing>): Promise<LoadResult<XThing[]>>;
   /** 查询表汇总数据 */
-  loadSummary(loadOptions: LoadOptions): Promise<{ [key: string]: number }>;
+  loadSummary(loadOptions: LoadOptions): Promise<{ [key: string]: number } | undefined>;
   /** 查询历史流程 */
   loadHistoryFlows(id: string): Promise<LoadResult<schema.XHistoryFlow[]>>;
   /** 加载历史文件 */
@@ -74,6 +79,13 @@ export interface IForm extends IStandardFileInfo<schema.XForm> {
   loadAssetClassSummary(
     loadOptions: any,
     speciesId: string | undefined,
+  ): Promise<{ [key: string]: number }>;
+  /** 查询资产分类配置限额可更新数汇总 */
+  loadAssetClassQuotaSummary(
+    loadOptions: any,
+    speciesCode: string | undefined,
+    selectSpeciesIds: string[],
+    quotaRule: model.QuotaRuleType,
   ): Promise<{ [key: string]: number }>;
 }
 
@@ -588,10 +600,10 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
   async filterSummary(loadOptions: any): Promise<any[]> {
     const result = await this.loadSummary(loadOptions);
     return this.summaryFields.map((item) => {
-      return result[item.code] ?? 0;
+      return result?.[item.code] ?? 0;
     });
   }
-  async loadSummary(loadOptions: any): Promise<{ [key: string]: number }> {
+  async loadSummary(loadOptions: any): Promise<{ [key: string]: number } | undefined> {
     const filters = this.summaryFields;
     if (filters.length == 0) {
       return {};
@@ -622,7 +634,12 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
       this.thingColl.collName,
       options,
     );
-    return result.data && result.data.length > 0 ? result.data[0] : {};
+
+    if (!result.data || !result.data[0]) {
+      console.log(options, result)
+      return;
+    }
+    return result.data[0];
   }
 
   async loadAssetClassSummary(
@@ -649,6 +666,128 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
     match[speciesId] = { _ne_: null };
     group.key = [speciesId];
     const options = [{ match }, { group }, { limit: 3000 }];
+    const result = await kernel.collectionAggregate(
+      this.target.id,
+      this.target.belongId,
+      this.target.relations,
+      this.thingColl.collName,
+      options,
+    );
+    return result.data;
+  }
+
+  async loadAssetClassQuotaSummary(
+    loadOptions: any,
+    speciesCode: string,
+    selectSpeciesIds: string[],
+    quotaRule: model.QuotaRuleType,
+  ): Promise<{ [key: string]: number }> {
+    loadOptions = loadOptions || {};
+    loadOptions.options = loadOptions.options || {};
+    loadOptions.options.match = loadOptions.options.match || {};
+    loadOptions.options.match.isDeleted = false;
+    loadOptions.options.match = {
+      ...loadOptions.options.match,
+      ...this.parseClassify(),
+    };
+
+    const matchAsset = {
+      ...loadOptions.options?.match,
+      ...common.filterConvert(JSON.stringify(loadOptions.filter ?? '[]')),
+    };
+
+    const lookup = {
+      lookup: {
+        from: quotaRule.quotaDeprecitionForm![0].collName || 'formdata-business',
+        localField: speciesCode,
+        foreignField: speciesCode,
+        as: deprecitionForm,
+      },
+    };
+
+    const unwind: any = {
+      _unwind_: `$${deprecitionForm}`,
+    };
+
+    const resultCode = this.summaryFields.map((i) => {
+      return {
+        [i.code]: 1,
+      };
+    });
+
+    const project: any = {
+      ...resultCode[0],
+      [speciesCode]: 1,
+      [deprecitionForm]: {
+        $first: `$${deprecitionForm}.T${quotaRule.quotaDeprecitionDate!.id}`,
+      },
+      [monthsDifference]: {
+        $divide: [
+          {
+            $subtract: [
+              new Date(quotaRule.quotaExpirationDate!).getTime(),
+              {
+                $toLong: {
+                  $cond: {
+                    if: {
+                      $eq: [
+                        {
+                          $type: `$T${quotaRule.quotaAcquisitionDate!.id}`,
+                        },
+                        'date',
+                      ],
+                    },
+                    then: `$T${quotaRule.quotaAcquisitionDate!.id}`,
+                    else: {
+                      $dateFromString: {
+                        dateString: `$T${quotaRule.quotaAcquisitionDate!.id}`,
+                      },
+                    },
+                  },
+                },
+              },
+            ],
+          },
+          1000 * 60 * 60 * 24 * 30, // 将时间差转化为月份
+        ],
+      },
+    };
+
+    const validMonths = {
+      [validForDepreciation]: {
+        $cond: {
+          if: {
+            $gte: [`$${monthsDifference}, $${deprecitionForm}`],
+          },
+          then: `$${this.summaryFields[0].code}`,
+          else: 0,
+        },
+      },
+    };
+
+    const match: any = {};
+    match[speciesCode] = { _in_: selectSpeciesIds };
+    const filters = this.summaryFields;
+    if (filters.length == 0) {
+      return {};
+    }
+    const group: { [key: string]: any } = { key: [] };
+    for (const field of filters) {
+      group[field.code] = { _sum_: `$${field.code}` };
+      group[`T${quotaRule.quotaNumber!.id}`] = { _sum_: `$${validForDepreciation}` }; // 可更新数
+    }
+    group.key = [speciesCode];
+    const options = [
+      { match: matchAsset },
+      { ...lookup },
+      { ...unwind },
+      { project },
+      { ...validMonths },
+      { match },
+      { group },
+      { limit: 3000 },
+    ];
+
     const result = await kernel.collectionAggregate(
       this.target.id,
       this.target.belongId,

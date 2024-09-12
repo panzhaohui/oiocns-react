@@ -1,5 +1,6 @@
 import { PageModel } from '../../base/model';
 import { TargetType, ValueType } from './enums';
+import { personJoins, targetOperates } from './operates';
 
 /** 资产共享云模块权限Id */
 export const orgAuth = {
@@ -115,3 +116,33 @@ export const MemberFilter = {
   id: 'unit/cluster',
   label: '本单位/本集群',
 };
+
+// 门户的个人快捷操作
+export const PersonQuickOperate = [
+  targetOperates.NewStorage,
+  targetOperates.JoinStorage,
+  targetOperates.JoinFriend,
+  targetOperates.NewCohort,
+  personJoins.menus[1],
+  targetOperates.NewCompany,
+  personJoins.menus[2],
+];
+
+export const CompanyQuickOperate = [
+  targetOperates.JoinStorage,
+  targetOperates.NewDepartment,
+  targetOperates.JoinDepartment,
+  targetOperates.NewBathDepartment,
+  targetOperates.NewGroup,
+  targetOperates.JoinGroup,
+  targetOperates.NewCohort,
+];
+
+/** 配置限额规则 - 关联查询集合 - 常量字段 */
+export const deprecitionForm = 'DEPRECITIONFORM';
+
+/** 配置限额规则 - 关联查询集合 - 计算月差值常量字段 */
+export const monthsDifference = 'MONTHSDIFFERENCE';
+
+/** 配置限额规则 - 校验可更新数值  */
+export const validForDepreciation = 'VALIDFORDEPRECIATION';

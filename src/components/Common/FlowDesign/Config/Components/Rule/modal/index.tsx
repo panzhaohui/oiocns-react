@@ -293,6 +293,7 @@ const RuleList: React.FC<IProps> = (props) => {
           <Assignment
             primarys={primaryForms}
             details={detailForms}
+            work={props.work}
             current={select as model.NodeAssignmentRule}
             onOk={(rule) => {
               setOpenType(0);

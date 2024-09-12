@@ -22,7 +22,7 @@ const PreviewLayout: React.FC<IProps> = (props) => {
   const nameNumber = props.number ?? 0;
   return (
     <>
-      <div style={{ height: props.height }} className={css.groupDetail}>
+      <div style={{ height: props.height || '100%' }} className={css.groupDetail}>
         <List.Item
           className={css.header}
           actions={props.actions?.map((action) => {
@@ -66,7 +66,7 @@ const PreviewLayout: React.FC<IProps> = (props) => {
         </List.Item>
         <div
           style={{
-            height: 'calc(100vh - 89px)',
+            height: '100%',
             overflowY: 'scroll',
           }}
           className={css.groupDetailContent}>
