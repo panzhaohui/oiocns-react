@@ -132,7 +132,6 @@ export const CompanyQuickOperate = [
   targetOperates.JoinStorage,
   targetOperates.NewDepartment,
   targetOperates.JoinDepartment,
-  targetOperates.NewBathDepartment,
   targetOperates.NewGroup,
   targetOperates.JoinGroup,
   targetOperates.NewCohort,
