@@ -109,6 +109,9 @@ export class Reception<C extends Base = Base>
     } else {
       tags.push(this.target.name);
     }
+    if (this.metadata.isAutoFill) {
+      tags.push('自动补全');
+    }
     return tags;
   }
   override operates(): model.OperateModel[] {

@@ -16,6 +16,7 @@ import {
 import { $confirm } from '@/utils/react/antd';
 import _ from 'lodash';
 import { delay } from '@/ts/base/common/timer';
+import { ReceptionDataView } from './ReceptionDataView';
 
 export interface IProps {
   reception: IReportReception;
@@ -110,6 +111,9 @@ const ReceptionTask: React.FC<IProps> = (props) => {
       {treeNode?.nodeTypeName || metadata.content.treeNode.nodeTypeName}
     </Tag>,
   );
+  if (current && current.metadata.isAutoFill) {
+    tags.push(<Tag color="green">自动补全</Tag>);
+  }
 
   if (current && current.metadata.instanceId && current.metadata.thingId) {
     if (current.metadata.isReject) {
@@ -163,6 +167,8 @@ const ReceptionTask: React.FC<IProps> = (props) => {
           {current ? (
             current.metadata.instanceId ? (
               <ReceptionView reception={current}>{tags}</ReceptionView>
+            ) : current.metadata.isAutoFill ? (
+              <ReceptionDataView reception={current}>{tags}</ReceptionDataView>
             ) : current.metadata.receiveUserId != orgCtrl.user.id ? (
               <Empty>
                 当前任务正在等待
