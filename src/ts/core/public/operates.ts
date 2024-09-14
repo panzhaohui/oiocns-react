@@ -6,6 +6,27 @@ export const entityOperates = {
     label: '打开{0}',
     iconType: 'open',
   },
+  FormOpen: {
+    sort: 3,
+    cmd: 'open',
+    label: '打开{0}',
+    iconType: 'open',
+    openDirectly: true,
+    menus: [
+      {
+        sort: 1,
+        cmd: 'open',
+        label: '数据预览',
+        iconType: 'open',
+      },
+      {
+        sort: 2,
+        cmd: 'dataAnalysis',
+        label: '数据分析',
+        iconType: 'open',
+      },
+    ],
+  },
   GroupOpen: {
     sort: 3,
     cmd: 'open',
