@@ -380,7 +380,7 @@ const generateCodeByInitials = (str: string) => {
 // 人员分类型添加本人选项
 const formatPeople = (lookups?: FiledLookup[]) => {
   if (!lookups?.length) return [];
-  const isSavePerson = lookups?.filter((a) => {
+  const isSavePerson = cloneDeep(lookups)?.filter((a) => {
     return a.text === '本人';
   });
   isSavePerson.length ||
@@ -583,6 +583,6 @@ export {
   showMessage,
   truncateString,
   tryParseJson,
+  userFormatFilter,
   validIsSocialCreditCode,
-  userFormatFilter
 };

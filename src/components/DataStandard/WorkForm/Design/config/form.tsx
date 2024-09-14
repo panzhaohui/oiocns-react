@@ -271,7 +271,7 @@ const FormConfig: React.FC<IAttributeProps> = ({ notifyEmitter, current }) => {
               )
             }
           />
-              <SimpleItem
+          <SimpleItem
             label={{ text: '高亮提醒' }}
             render={() =>
               loaded && (

@@ -120,9 +120,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
             }
             break;
         }
-        if (!_.isEqual(formData.current.after, data.after)) {
-          setData({ ...formData.current });
-        }
+        setData({ ...formData.current });
       }
     });
     operateRule.autoFill && loadAutoFillData();

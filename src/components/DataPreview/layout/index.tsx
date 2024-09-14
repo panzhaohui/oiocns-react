@@ -54,7 +54,7 @@ const PreviewLayout: React.FC<IProps> = (props) => {
             }
             avatar={<EntityIcon entity={props.entity.metadata} size={42} />}
             description={props.entity.groupTags
-              .filter((i) => i.length > 0)
+              .filter((i) => i?.length > 0)
               .map((label) => {
                 return (
                   <Tag key={label} color="processing">

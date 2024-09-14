@@ -187,6 +187,14 @@ export const GenerateColumn = (
         return '';
       };
       break;
+    case '办事流程':
+      props.dataType = 'string';
+      props.allowFiltering = false;
+      cellRender.render = (data: any) => {
+        if (!data.value) return <></>;
+        return <EntityIcon entityId={data.value} typeName="办事" showName />;
+      };
+      break;
     default:
       props.dataType = 'string';
       props.allowHeaderFiltering = false;

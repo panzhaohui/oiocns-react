@@ -513,12 +513,6 @@ export const targetOperates = {
     label: '激活存储',
     iconType: '激活',
   },
-  GenSpecies: {
-    sort: 100,
-    cmd: 'genSpecies',
-    label: '生成组织分类',
-    iconType: 'newSpecies',
-  },
   GenTree: {
     sort: 50,
     cmd: 'generateReportTree',

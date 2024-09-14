@@ -9,6 +9,8 @@ import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
 import { CaretDownOutlined } from '@ant-design/icons';
 interface MemberTreeType<T> {
   target: ITarget;
+  searchType: 'tree' | 'members';
+  viewType: 'work' | 'default';
   onSelectChanged(items: T[]): void;
 }
 
@@ -16,6 +18,8 @@ const { Search } = Input;
 
 const MemberTree = <T extends DeptItemType>({
   target,
+  searchType,
+  viewType,
   onSelectChanged,
 }: MemberTreeType<T>) => {
   const [selectedTarget, setSelectedTarget] = useState<T>();
@@ -23,6 +27,9 @@ const MemberTree = <T extends DeptItemType>({
   const [selectedKeys, setSelectedKeys] = useState<React.Key[]>([]);
   const [expandedKeys, setExpandedKeys] = useState<React.Key[]>([]);
   const [searchValue, setSearchValue] = useState<string>('');
+  if ((target.typeName === '单位' && viewType === 'work') || searchType !== 'members') {
+    return <div className={cls['page-title']}>{target.belong.name}</div>;
+  }
   const [_loaded, dataSource] = useAsyncLoad(async () => {
     return await getTreeDatas<T>(target);
   });

@@ -112,7 +112,7 @@ const FormItem: React.FC<IFormItemProps> = (props) => {
     showMaskMode: 'always',
     labelMode: 'floating',
     labelLocation: 'left',
-    className: label.endsWith('*') ? 'formItemRequired' : '',
+    className: label.endsWith('*') && !value ? 'formItemRequired' : '',
     onValueChanged: (e: ValueChangedEvent & { type: string }) => {
       if (e.value !== props.data[props.field.id]) {
         if (getWidget(props.field.valueType, props.field.widget) === '引用选择框') {
@@ -273,6 +273,7 @@ const FormItem: React.FC<IFormItemProps> = (props) => {
         return <TextArea {...mixOptions} />;
     }
   }
+  return <></>;
 };
 
 export default FormItem;

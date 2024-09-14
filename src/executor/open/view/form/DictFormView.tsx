@@ -3,9 +3,9 @@ import GenerateThingTable from '@/executor/tools/generate/thingTable';
 import useAsyncLoad from '@/hooks/useAsyncLoad';
 import { command, model, schema } from '@/ts/base';
 import { IDirectory, TargetType } from '@/ts/core';
-import { Spin, message, Layout, Empty } from 'antd';
+import { Spin, message, Layout } from 'antd';
 import CustomStore from 'devextreme/data/custom_store';
-import React, { useRef, useState, useEffect, useCallback } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import { ImCopy, ImHistory, ImProfile, ImShuffle, ImTicket } from 'react-icons/im';
 import { MdPrint, MdOutlinePrint } from 'react-icons/md';
 import { formatNumber } from '@/utils';
@@ -25,13 +25,18 @@ import { TableModel } from '@/ts/base/model';
 import { createRoot } from 'react-dom/client';
 import PrintTemplate from '../../form/printTemplate';
 import _ from 'lodash';
+import { WorkTask } from '@/ts/core/work/task';
+import EmptyTemp from './emptyTemp';
 interface IProps {
-  form: schema.XForm & { options?: { organizationTree: string } };
+  form: schema.XForm;
   directory: IDirectory;
 }
 
 /** 表单查看--字典项过多 */
-const DictFormView: React.FC<IProps> = ({ form, directory }) => {
+const DictFormView: React.FC<IProps> = (props) => {
+  const { form, directory } = props as unknown as schema.XForm & {
+    options?: { organizationTree: string; viewType: string };
+  };
   useEffect(() => {
     if (form.primaryPrints) {
       //所有的打印模板拿到后做自动更新
@@ -55,7 +60,8 @@ const DictFormView: React.FC<IProps> = ({ form, directory }) => {
       oldIframe.remove();
     }
   };
-  const isGroup = directory.target.typeName === TargetType.Group;
+  const isGroupSpace = directory.target.typeName === TargetType.Group;
+  const viewType: 'work' | 'default' = form.options?.viewType || 'default';
   const [fields, setFields] = useState<model.FieldModel[]>([]);
   const metaForm: IForm = new Form(form, directory);
   const [loaded] = useAsyncLoad(async () => {
@@ -65,24 +71,17 @@ const DictFormView: React.FC<IProps> = ({ form, directory }) => {
   const editData: { rows: schema.XThing[] } = { rows: [] };
   let ref = useRef<DataGrid<schema.XThing, string>>(null);
   metaForm.fields = fields;
+  const viewFilterField = fields.filter((item: any) => item.options?.viewFilterKey);
   const FormBrower: React.FC = () => {
     const searchType =
       form.cmdType == 'openMember' && form.options?.organizationTree ? 'tree' : 'members';
-    const [selectMenu, setSelectMenu] = useState<any[]>([]);
+    const [selectSpecies, setSelectSpecies] = useState<any[]>([]);
     const [treeMatchs, setTreeMatchs] = useState<Record<string, any>>({});
     if (
       directory.spaceId !== directory.target.belongId &&
-      form?.options?.allowMemberView !== true
+      form.options?.allowMemberView !== true
     ) {
-      return (
-        <Empty
-          image="https://gw.alipayobjects.com/zos/antfincdn/ZHrcdLPrvN/empty.svg"
-          imageStyle={{
-            height: 300,
-          }}
-          description="该视图暂不支持非管理员查看"
-        />
-      );
+      return <EmptyTemp />;
     }
     const [center, setCenter] = useState(<></>);
     if (!loaded) return <></>;
@@ -98,59 +97,74 @@ const DictFormView: React.FC<IProps> = ({ form, directory }) => {
         );
       }
     };
-    const defaultMatchObject = useCallback(() => {
-      let matchObj: Record<string, any> = {
-        isDeleted: false,
-      };
-      if (isGroup) {
-        matchObj['belongId'] = directory.target.belongId;
+    const onRowDblClick = async ({ data }: { data: any }) => {
+      switch (viewType) {
+        //系统办事详情  查看
+        case 'work':
+          {
+            if (data.id.includes('instanceId')) return message.warning('历史数据异常');
+            //系统业务记录查看
+            const work = new WorkTask(
+              {
+                ...data,
+                taskType: '事项',
+              } as schema.XWorkTask,
+              orgCtrl.work.user,
+            );
+            message.loading('详情加载中...', 15);
+            await work.loadInstance(false, true);
+            message.destroy();
+            command.emitter('executor', 'open', work, 'preview');
+          }
+          break;
+        //默认详情  查看
+        case 'default':
+        default:
+          setSelcet(data);
+          break;
       }
-      return matchObj;
-    }, [directory.target.typeName]);
-
+    };
     const loadContent = () => {
-      const createCustomStore = () => {
-        return new CustomStore({
-          key: 'id',
-          async load(loadOptions: any) {
-            loadOptions.filter = metaForm.parseFilter(loadOptions.filter);
-            loadOptions.options = loadOptions.options || { match: {} };
+      const createCustomStore = new CustomStore({
+        key: 'id',
+        async load(loadOptions: any) {
+          loadOptions.filter = metaForm.parseFilter(loadOptions.filter);
+          loadOptions.options = loadOptions.options || { match: {} };
+          loadOptions.userData = [];
+          const classify = metaForm.parseClassify();
+          if (loadOptions.filter.length === 0 && Object.keys(classify).length === 0) {
+            return { data: [], totalCount: 0 };
+          }
+          handleSelectSpecies(loadOptions);
+          if (searchType === 'members') handleMembersSearch(loadOptions);
+          if (viewType === 'work') {
+            loadOptions.options = Object.assign(loadOptions.options, {
+              project: {
+                data: 0,
+                content: 0,
+                records: 0,
+              },
+            });
+          }
+          return await metaForm.loadThing(loadOptions);
+        },
+      });
 
-            const classify = metaForm.parseClassify();
-            if (loadOptions.filter.length === 0 && Object.keys(classify).length === 0) {
-              return { data: [], totalCount: 0 };
-            }
-
-            loadOptions.userData = [];
-
-            if (selectMenu.length > 0) {
-              handleSelectMenu(loadOptions);
-            }
-
-            if (searchType === 'members') {
-              handleMembersSearch(loadOptions);
-            }
-
-            // 拦截不携带单位标识的请求
-            if (
-              isGroup &&
-              searchType === 'members' &&
-              !JSON.stringify(loadOptions).includes('belongId')
-            ) {
-              console.error('未携带单位标识');
-              return { data: [], totalCount: 0 };
-            }
-            return await metaForm.loadThing(loadOptions);
-          },
+      const handleSelectSpecies = (loadOptions: any) => {
+        // 重置分类筛选条件
+        viewFilterField.forEach((field) => {
+          delete loadOptions.options.match[field.options!.viewFilterKey];
         });
-      };
-
-      const handleSelectMenu = (loadOptions: any) => {
-        selectMenu.forEach((sel) => {
+        selectSpecies.forEach((sel) => {
           const item = sel.itemData?.item;
           if (!item) return;
           if (item.value && ['分类项', '分类型'].includes(sel.itemData.typeName)) {
-            loadOptions.userData.push(item.value);
+            const find: any = viewFilterField.find((v) => v.speciesId === item.speciesId);
+            if (find) {
+              loadOptions.options.match[find.options!.viewFilterKey] = item.info;
+            } else {
+              loadOptions.userData.push(item.value);
+            }
           } else if (searchType === 'tree' && sel.itemData?.typeName === '组织树') {
             loadOptions.belongId = directory.target.belongId;
             loadOptions.extraReations = item.targetId;
@@ -161,9 +175,13 @@ const DictFormView: React.FC<IProps> = ({ form, directory }) => {
       };
 
       const handleMembersSearch = (loadOptions: any) => {
+        let defaultMatch: Record<string, any> = {};
+        if (isGroupSpace) {
+          defaultMatch.belongId = directory.target.belongId;
+        }
         loadOptions.options.match = Object.assign(
           loadOptions.options.match,
-          defaultMatchObject(),
+          defaultMatch,
           treeMatchs,
         );
       };
@@ -172,6 +190,7 @@ const DictFormView: React.FC<IProps> = ({ form, directory }) => {
           key={form.key}
           reference={ref}
           height={'100%'}
+          showIndex
           selection={{
             mode: 'multiple',
             allowSelectAll: true,
@@ -183,8 +202,8 @@ const DictFormView: React.FC<IProps> = ({ form, directory }) => {
           onSelectionChanged={(e) => {
             editData.rows = e.selectedRowsData;
           }}
-          onRowDblClick={(e: any) => setSelcet(e.data)}
-          dataSource={createCustomStore()}
+          onRowDblClick={onRowDblClick}
+          dataSource={createCustomStore}
           remoteOperations={true}
           summary={{
             totalItems: metaForm.fields
@@ -205,8 +224,8 @@ const DictFormView: React.FC<IProps> = ({ form, directory }) => {
               {
                 name: 'title',
                 location: 'before',
-                html: selectMenu.length
-                  ? `<span style="font-size: 16px;margin-left:20px"> 当前条件(${selectMenu.map(
+                html: selectSpecies.length
+                  ? `<span style="font-size: 14px;"> 已选分类条件(${selectSpecies.map(
                       (v) => v.text,
                     )}) </span> `
                   : '',
@@ -260,7 +279,7 @@ const DictFormView: React.FC<IProps> = ({ form, directory }) => {
                 location: 'after',
                 widget: 'dxButton',
                 options: {
-                  icon: 'print',
+                  icon: 'ordersbox',
                   onClick: () => {
                     if (!metaForm.metadata.print)
                       return message.error('请先配置打印模板');
@@ -433,7 +452,7 @@ const DictFormView: React.FC<IProps> = ({ form, directory }) => {
         const isStartWithEn = /^[A-Za-z]/.test(key as string);
         result.push({ [isStartWithEn ? key : `T${key}`]: { _in_: value } });
       }
-      if (isGroup) {
+      if (isGroupSpace) {
         setTreeMatchs(result[0]);
       } else {
         setTreeMatchs(result.length > 0 ? { _or_: result } : {});
@@ -448,19 +467,19 @@ const DictFormView: React.FC<IProps> = ({ form, directory }) => {
           <Layout className={'main_layout'}>
             <Layout className={'body'}>
               <Sider className={'sider'} width={250}>
-                {searchType === 'members' && (
-                  <MemberTree
-                    target={directory.target}
-                    onSelectChanged={creatFilterMatchs}
-                  />
-                )}
+                <MemberTree
+                  target={directory.target}
+                  searchType={searchType}
+                  viewType={viewType}
+                  onSelectChanged={creatFilterMatchs}
+                />
                 <div className={'container'} id="templateMenu">
                   <SpeciesMenu
                     form={form}
                     metaForm={metaForm}
                     directory={directory}
                     searchType={searchType}
-                    setSelectMenu={setSelectMenu}
+                    setSelectSpecies={setSelectSpecies}
                   />
                 </div>
               </Sider>
@@ -473,7 +492,7 @@ const DictFormView: React.FC<IProps> = ({ form, directory }) => {
     );
   };
   return (
-    <div style={{height: 'calc(100vh - 80px)'}}>
+    <div style={{ height: 'calc(100vh - 80px)' }}>
       {loaded ? (
         <FormBrower />
       ) : (

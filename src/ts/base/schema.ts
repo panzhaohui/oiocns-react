@@ -554,6 +554,8 @@ export type XSpecies = {
   sourceId: string;
   // 组织 ID
   generateTargetId: string;
+  // 分类的标签
+  tags: '应用分类' | '组织分类' | '';
   // 分类的类目
   speciesItems: XSpeciesItem[] | undefined;
   // 使用该分类的度量属性

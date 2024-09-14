@@ -10,14 +10,14 @@ interface SpeciesMenuType {
   metaForm: IForm;
   directory: IDirectory;
   searchType: string;
-  setSelectMenu: React.Dispatch<React.SetStateAction<any[]>>;
+  setSelectSpecies: React.Dispatch<React.SetStateAction<any[]>>;
 }
 const SpeciesMenu: React.FC<SpeciesMenuType> = ({
   form,
   metaForm,
   directory,
   searchType,
-  setSelectMenu,
+  setSelectSpecies,
 }) => {
   const [treeData, setTreeData] = useState<any>([]);
   const treeViewRef = createRef<TreeView<any>>();
@@ -26,12 +26,13 @@ const SpeciesMenu: React.FC<SpeciesMenuType> = ({
     const result: any[] = [];
     for (const filed of speciesFields) {
       const newFiled = filed;
+      const targetFilterKey = newFiled.options?.viewFilterKey || filed.code;
       result.push({
         key: filed.id,
         item: newFiled,
         label: filed.name,
         hasItems: true,
-        rootCode: filed.code,
+        rootCode: targetFilterKey,
         typeName: filed.valueType,
         children: [],
       });
@@ -229,7 +230,7 @@ const SpeciesMenu: React.FC<SpeciesMenuType> = ({
             oldSelectKey &&
               treeViewRef.current?.instance.unselectItem(oldSelectKey.itemData);
           }
-          setSelectMenu(allSelecteds.filter((v) => v.selected));
+          setSelectSpecies(allSelecteds.filter((v) => v.selected));
         }}
       />
     </div>

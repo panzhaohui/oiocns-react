@@ -10,6 +10,7 @@ import { Print, IPrint } from './print';
 import { DataResource } from '../resource';
 import { Recorder } from '../recorder';
 import { Container, IContainer } from '../container';
+import { ISpecies, Species } from './species';
 import { DocumentTemplate, IDocumentTemplate } from './document';
 
 /** 应用/模块接口类 */
@@ -72,6 +73,8 @@ export interface IApplication extends IContainer<schema.XApplication> {
   loadSequences(reload?: boolean): Promise<ISequence[]>;
   /** 清空数据 */
   clearing(notify?: boolean): Promise<boolean>;
+  /** 生成应用办事分类 */
+  toSpecies(dest: IDirectory): Promise<schema.XSpecies | undefined>;
 }
 
 /** 应用实现类 */
@@ -633,6 +636,7 @@ export class Application extends Container<schema.XApplication> implements IAppl
   }
   async loadAllPrint(reload?: boolean | undefined): Promise<IPrint[]> {
     await this.loadPrint(reload);
+    if (!Array.isArray(this.prints)) return [];
     var allPrints = [...this.prints];
     for (const child of this.children) {
       allPrints.push(...(await child.loadAllPrint(reload)));
@@ -921,5 +925,48 @@ export class Application extends Container<schema.XApplication> implements IAppl
         break;
     }
     return true;
+  }
+
+  /** 业务办事分类 */
+  async toSpecies(dest: IDirectory): Promise<schema.XSpecies | undefined> {
+    const ret = await dest.standard.createSpecies({
+      name: this.metadata.name,
+      code: this.metadata.code,
+      remark: this.metadata.remark,
+      icon: this.metadata.icon,
+      tags: '应用分类',
+      typeName: '分类',
+      belongId: dest.belongId,
+      shareId: dest.target.id,
+    } as schema.XSpecies);
+    if (ret) {
+      const genSpeciesItem = async (species: ISpecies, app: IApplication) => {
+        const toSpeciesItem = (target: schema.XApplication, parentId?: string) => {
+          return {
+            code: target.code,
+            parentId: parentId,
+            name: target.name,
+            info: target.id,
+            remark: target.name,
+            icon: target.icon,
+            belongId: dest.target.space.id,
+            shareId: dest.target.id,
+            typeName: '分类项',
+          } as unknown as schema.XSpeciesItem;
+        };
+        const itemRet = await species.createItem(toSpeciesItem(app.metadata));
+        if (itemRet) {
+          const wroks = await app.loadWorks();
+          for (const wrok of wroks) {
+            await species.createItem(toSpeciesItem(wrok.metadata as any, itemRet.id));
+          }
+          for (const child of app.children) {
+            await genSpeciesItem(species, child);
+          }
+        }
+      };
+      genSpeciesItem(new Species(ret, dest), this);
+    }
+    return;
   }
 }
