@@ -37,7 +37,9 @@ interface IFormItemProps {
 const FormItem: React.FC<IFormItemProps> = (props) => {
   const options = props.field.options;
   const [value, setValue] = useState<any>(
-    props.data[props.field.id] ?? props.data[`T${props.field.id}`],
+    props.data[props.field.id] ||
+      props.data[`T${props.field.id}`] ||
+      props.data[props.field.code],
   );
   const [visible, setVisible] = useState(options?.hideField != true);
   const [readOnly, setReadOnly] = useState(options?.readOnly == true);
