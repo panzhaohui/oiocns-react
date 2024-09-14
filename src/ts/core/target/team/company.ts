@@ -260,7 +260,6 @@ export class Company extends Belong implements ICompany {
         targetOperates.JoinStorage,
         targetOperates.NewGroup,
         targetOperates.NewDepartment,
-        targetOperates.NewBathDepartment,
       );
     }
     return operates;

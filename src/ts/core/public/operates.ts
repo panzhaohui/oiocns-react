@@ -456,12 +456,6 @@ export const targetOperates = {
     label: '设立部门',
     iconType: 'newDepartment',
   },
-  NewBathDepartment: {
-    sort: 37,
-    cmd: 'NewBathDepartment',
-    label: '批量设立部门',
-    iconType: 'newDepartment',
-  },
   JoinCompany: {
     sort: 41,
     cmd: 'joinCompany',
@@ -627,25 +621,13 @@ export const homeOperates = {
   SetPageTab: {
     sort: 20,
     cmd: 'setPageTab',
-    label: '设为个人置顶展示',
+    label: '驻留在门户',
     iconType: 'setPageTab',
   },
   DelPageTab: {
     sort: 20,
     cmd: 'setPageTab',
-    label: '取消个人置顶展示',
-    iconType: 'delCommon',
-  },
-  SetCompanyPageTab: {
-    sort: 20,
-    cmd: 'SetCompanyPageTab',
-    label: '设为单位置顶展示',
-    iconType: 'setPageTab',
-  },
-  DelCompanyPageTab: {
-    sort: 20,
-    cmd: 'SetCompanyPageTab',
-    label: '删除单位置顶展示',
+    label: '移除门户驻留',
     iconType: 'delCommon',
   },
 }
