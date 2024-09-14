@@ -122,7 +122,7 @@ export class ReportDistribution
     };
 
     if (!belongId) {
-      Object.assign(options.options!.match, {
+      Object.assign(options.options!.match!, {
         _or_: [
           // 找出parentId不存在的视为根节点
           { parentId: '' },
@@ -131,13 +131,21 @@ export class ReportDistribution
         ],
       });
     } else {
-      Object.assign(options.options!.match, {
+      Object.assign(options.options!.match!, {
         belongId,
       });
     }
 
     await this.holder.loadTree();
-    const roots = await this.holder.tree!.nodeColl.loadSpace(options);
+    if (!this.holder.tree) {
+      return [];
+    }
+    const roots = await this.holder.tree.nodeColl.loadSpace(options);
+    console.warn(roots)
+    if (roots.length == 0) {
+      console.warn(`${belongId} 不在当前树形中`);
+      return [];
+    }
 
     // 尝试找出最顶级的那个汇总节点（如果有汇总）
     let root = roots[0];

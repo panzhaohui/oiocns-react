@@ -1745,7 +1745,7 @@ export type FilterQuery<T> = {
 };
 
 export interface QueryOptions<T> {
-  match?: FilterQuery<T> & RootQuerySelector & Dictionary<any> & any;
+  match?: FilterQuery<T> & RootQuerySelector & Dictionary<any>;
   project?: any;
   group?: any;
   sort?: {

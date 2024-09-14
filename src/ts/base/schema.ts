@@ -1082,6 +1082,8 @@ export interface XReception extends XEntity {
   thingId?: {
     [formId: string]: string[];
   };
+  /** 是否自动补全 */
+  isAutoFill?: boolean;
 }
 
 /** 卡片快照 */

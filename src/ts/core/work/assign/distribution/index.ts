@@ -3,6 +3,7 @@ import { kernel, model, schema } from '@/ts/base';
 import { PeriodType } from '@/ts/base/enum';
 import { IDistributionTask } from '../../../thing/standard/distributiontask';
 import { PageAll } from '@/ts/core/public';
+import { formatDate } from '@/utils';
 
 type Base = model.TaskContentBase<model.TaskContentType>;
 
@@ -27,6 +28,8 @@ export interface IDistribution<C extends Base = Base> {
   data: C;
   /** 返回已发起的任务数量 */
   existsReceptionCount(): Promise<number>;
+  /** 计算任务接收对应的往期任务时期 */
+  getHistoryPeriod(timeSpan: number): string;
 }
 
 export abstract class Distribution<C extends Base> implements IDistribution<C> {
@@ -108,5 +111,42 @@ export abstract class Distribution<C extends Base> implements IDistribution<C> {
       },
     });
     return count;
+  }
+
+  getHistoryPeriod(timeSpan = -1) {
+    const period = this.metadata.period;
+    const date = new Date(period);
+    const year = date.getFullYear();
+    const month = date.getMonth();
+    const day = date.getDate();
+
+    switch (this.metadata.periodType) {
+      case PeriodType.Year:
+        return (year + timeSpan) + '';
+      case PeriodType.Quarter:
+        {
+          const newDate = new Date(year, month + timeSpan * 3, 1);
+          return formatDate(newDate, 'yyyy-MM');
+        }
+      case PeriodType.Month:
+        {
+          const newDate = new Date(year, month + timeSpan, 1);
+          return formatDate(newDate, 'yyyy-MM');
+        }
+      case PeriodType.Day:
+        {
+          const newDate = new Date(year, month, day + timeSpan);
+          return formatDate(newDate, 'yyyy-MM-dd');
+        }
+      case PeriodType.Week:
+        {
+          const newDate = new Date(year, month, day + 7 * timeSpan);
+          return formatDate(newDate, 'yyyy-MM-dd');
+        }
+      case PeriodType.Once:
+      case PeriodType.Any:
+      default:
+        return period;
+    }
   }
 }

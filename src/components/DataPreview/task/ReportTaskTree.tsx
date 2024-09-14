@@ -94,6 +94,11 @@ export function ReportTaskTree(props: {
     return (
       <>
         <span style={{ color }}>{node.name}</span>
+        {node.reception?.isAutoFill && (
+          <Tag color="green" style={{ marginLeft: 6 }}>
+            自动补全
+          </Tag>
+        )}
         {node.nodeType === NodeType.Summary && (
           <Tag style={{ marginLeft: 6 }} color="processing">
             {node.count}
