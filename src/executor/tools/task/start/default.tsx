@@ -93,7 +93,10 @@ const DefaultWayStart: React.FC<IProps> = ({
 
   // 是否为主子表赋值规则
   const hasAssignment = useMemo(
-    () => apply.instanceData.node.formRules.filter((i) => i.type === 'assignment'),
+    () =>
+      apply.instanceData.node.formRules.filter(
+        (i) => i.type === 'assignment' && i.ruleType === 'mainToDetail',
+      ),
     [apply.instanceData.node],
   );
 

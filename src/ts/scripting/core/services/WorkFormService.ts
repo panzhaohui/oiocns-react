@@ -130,15 +130,17 @@ export default class WorkFormService extends mixins(
    */
   async assignment() {
     // 赋值规则
-    const assignmentRule = this.model.node.formRules.find((i) => i.type === 'assignment');
+    const assignmentRule = this.model.node.formRules.find(
+      (i) => i.type === 'assignment' && i.ruleType === 'mainToDetail',
+    );
     if (assignmentRule) {
-      const detailFormId = assignmentRule.assignments[0].detail.formId;
+      const detailFormId = assignmentRule.assignments![0].detail.formId;
       const detailDatas = this.formData.detail[detailFormId];
       for (const key in detailDatas) {
         if (Object.prototype.hasOwnProperty.call(detailDatas, key)) {
           const curDetail = detailDatas[key];
-          for (let i = 0; i < assignmentRule.assignments.length; i++) {
-            const assignment = assignmentRule.assignments[i];
+          for (let i = 0; i < assignmentRule.assignments!.length; i++) {
+            const assignment = assignmentRule.assignments![i];
             const primaryFormData =
               this.formData.primary[assignment.primary.formId][assignment.primary.id];
             curDetail[assignment.detail.id] = primaryFormData;
