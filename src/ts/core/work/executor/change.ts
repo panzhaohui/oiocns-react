@@ -31,13 +31,13 @@ export class FieldsChange extends Executor<FieldsChangeExecutor> {
                       item.belongId = this.task.taskdata.belongId;
                       break;
                     default:
-                      if (fieldChange.before) {
-                        if (item[fieldChange.id] != fieldChange.before) {
-                          throw new Error(
-                            `当前字段${fieldChange.name}不为${fieldChange.beforeName}，变更失败`,
-                          );
-                        }
-                      }
+                      // if (fieldChange.before) {
+                      //   if (item[fieldChange.id] != fieldChange.before) {
+                      //     throw new Error(
+                      //       `当前字段${fieldChange.name}不为${fieldChange.beforeName}，变更失败`,
+                      //     );
+                      //   }
+                      // }
                       item[fieldChange.id] = fieldChange.after;
                       break;
                   }

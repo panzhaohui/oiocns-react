@@ -113,9 +113,9 @@ const LoadGroupCard = (props: { groupName: string; content: IFile[] }) => {
     if (isCompany) {
       if (orgCtrl.home.current.hasAuthoritys([orgAuth.SuperAuthId])) {
         if (orgCtrl.home.homeConfig.tops?.includes(file.id)) {
-          operates.push(homeOperates.DelCompanyPageTab);
+          operates.push(homeOperates.DelPageTab);
         } else {
-          operates.push(homeOperates.SetCompanyPageTab);
+          operates.push(homeOperates.SetPageTab);
         }
       }
     } else {
@@ -149,27 +149,27 @@ const LoadGroupCard = (props: { groupName: string; content: IFile[] }) => {
     if (isCompany) {
       if (orgCtrl.home.current.hasAuthoritys([orgAuth.SuperAuthId])) {
         if (orgCtrl.home.homeConfig.tops?.includes(file.id)) {
-          img = '/public/svg/home/fixed.svg';
+          img = '/svg/home/fixed.svg';
         } else {
-          img = '/public/svg/home/noFixed.svg';
+          img = '/svg/home/noFixed.svg';
         }
       }
     } else {
       if (orgCtrl.home.homeConfig.tops?.includes(file.id)) {
-        img = '/public/svg/home/fixed.svg';
+        img = '/svg/home/fixed.svg';
       } else {
-        img = '/public/svg/home/noFixed.svg';
+        img = '/svg/home/noFixed.svg';
       }
     }
     if (!img) return <></>;
     return (
       <div
-        style={{ position: 'absolute', right: '10px', top: '5px' }}
+        style={{ position: 'absolute', right: 'calc( 50% - 22px)', top: '5px' }}
         onClick={async (e) => {
           e.stopPropagation();
           await orgCtrl.home.switchTops(file.id);
         }}>
-        <img src={img} />
+        <img src={img}style={{width: '18px'}} />
       </div>
     );
   };
@@ -184,7 +184,7 @@ const LoadGroupCard = (props: { groupName: string; content: IFile[] }) => {
           command.emitter('executor', 'open', item);
         }}>
         <EntityIcon entity={item.metadata} size={35} />
-        {isShow === item.id && getTopIcon(item)}
+        {(isShow === item.id || orgCtrl.home.homeConfig.tops?.includes(item.id)) && getTopIcon(item)}
         <div className="appName">{item.name}</div>
         <div className="teamName">{item.directory.target.name}</div>
       </div>

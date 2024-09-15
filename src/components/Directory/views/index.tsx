@@ -7,6 +7,7 @@ import { IContainer, IDEntity } from '@/ts/core';
 import { MenuProps } from 'antd';
 import TagsBar from '../tagsBar';
 import SearchBar from '../searchBar';
+import { WorkMenuEmptyComponent } from '@/pages/Work/empty';
 
 interface IProps {
   elemId?: string;
@@ -56,42 +57,78 @@ const DirectoryView: React.FC<IProps> = (props) => {
     }
   }, [props.content, props.currentTag, filterText]);
 
-  const getContent = useCallback((filter: boolean = true) => {
-    const filters = filterText.split('$$').filter((item) => item && item.length > 1);
-    const filterExp = (file: IDEntity) => {
-      return filters.length < 1 || filters.some((item) => 
-      file.code?.includes(item) ||
-      file.name.includes(item) ||
-      file.remark.includes(item) ||
-      file.typeName.includes(item) ||
-      file.filterTags.filter((i) => i.includes(item)).length > 0 ||
-      file.groupTags.filter((i) => i.includes(item)).length > 0);
-    };
-    if (props.extraTags) {
-      if (filter && props.currentTag == '已选中') {
-        return props.selectFiles.filter(filterExp);
-      }
-      const tagFilter = (file: IDEntity) => {
-        let success = true;
-        if (props.excludeIds && props.excludeIds.length > 0) {
-          success = !props.excludeIds.includes(file.id);
-        }
-        if (filter && success) {
-          if (props.currentTag !== '全部' && props.currentTag != '最近') {
-            success = file.filterTags.includes(props.currentTag);
-          } else {
-            success = !file.filterTags.includes('已删除');
-          }
-        }
-        if (success && props.accepts && props.accepts.length > 0) {
-          success = file.filterTags.some((i) => props.accepts!.includes(i));
-        }
-        return success;
+  const getContent = useCallback(
+    (filter: boolean = true) => {
+      const filters = filterText.split('$$').filter((item) => item && item.length > 1);
+      const filterExp = (file: IDEntity) => {
+        return (
+          filters.length < 1 ||
+          filters.some(
+            (item) =>
+              file.code?.includes(item) ||
+              file.name.includes(item) ||
+              file.remark.includes(item) ||
+              file.typeName.includes(item) ||
+              file.filterTags.filter((i) => i.includes(item)).length > 0 ||
+              file.groupTags.filter((i) => i.includes(item)).length > 0,
+          )
+        );
       };
-      return props.content.filter(filterExp).filter(tagFilter);
+      if (props.extraTags) {
+        if (filter && props.currentTag == '已选中') {
+          return props.selectFiles.filter(filterExp);
+        }
+        const tagFilter = (file: IDEntity) => {
+          let success = true;
+          if (props.excludeIds && props.excludeIds.length > 0) {
+            success = !props.excludeIds.includes(file.id);
+          }
+          if (filter && success) {
+            if (props.currentTag !== '全部' && props.currentTag != '最近') {
+              success = file.filterTags.includes(props.currentTag);
+            } else {
+              success = !file.filterTags.includes('已删除');
+            }
+          }
+          if (success && props.accepts && props.accepts.length > 0) {
+            success = file.filterTags.some((i) => props.accepts!.includes(i));
+          }
+          return success;
+        };
+        return props.content.filter(filterExp).filter(tagFilter);
+      }
+      return props.content.filter(filterExp);
+    },
+    [props.content, props.currentTag, filterText],
+  );
+
+  const renderMode = () => {
+    if (getContent().length == 0) {
+      return <WorkMenuEmptyComponent tag={props.currentTag} />;
     }
-    return props.content.filter(filterExp);
-  }, [props.content, props.currentTag, filterText]);
+
+    return segmented === 'icon' ? (
+      <IconMode
+        selectFiles={props.selectFiles}
+        focusFile={props.focusFile}
+        content={getContent()}
+        fileOpen={props.fileOpen}
+        contextMenu={props.contextMenu}
+      />
+    ) : (
+      <ListMode
+        selectFiles={props.selectFiles}
+        focusFile={props.focusFile}
+        isMenu={props.isMenu}
+        isNav={props.isNav}
+        isDynamic={props.isDynamic}
+        content={getContent()}
+        directory={props.directory}
+        fileOpen={props.fileOpen}
+        contextMenu={props.contextMenu}
+      />
+    );
+  };
 
   return (
     <>
@@ -123,27 +160,7 @@ const DirectoryView: React.FC<IProps> = (props) => {
         onSegmentChanged={setSegmented}
         descriptions={`${getContent().length}个项目`}
         currentTag={props.currentTag}>
-        {segmented === 'icon' ? (
-          <IconMode
-            selectFiles={props.selectFiles}
-            focusFile={props.focusFile}
-            content={getContent()}
-            fileOpen={props.fileOpen}
-            contextMenu={props.contextMenu}
-          />
-        ) : (
-          <ListMode
-            selectFiles={props.selectFiles}
-            focusFile={props.focusFile}
-            isMenu={props.isMenu}
-            isNav={props.isNav}
-            isDynamic={props.isDynamic}
-            content={getContent()}
-            directory={props.directory}
-            fileOpen={props.fileOpen}
-            contextMenu={props.contextMenu}
-          />
-        )}
+        {renderMode()}
       </SegmentContent>
     </>
   );

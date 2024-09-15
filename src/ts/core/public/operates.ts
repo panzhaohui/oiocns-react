@@ -6,6 +6,27 @@ export const entityOperates = {
     label: '打开{0}',
     iconType: 'open',
   },
+  FormOpen: {
+    sort: 3,
+    cmd: 'open',
+    label: '打开{0}',
+    iconType: 'open',
+    openDirectly: true,
+    menus: [
+      {
+        sort: 1,
+        cmd: 'open',
+        label: '数据预览',
+        iconType: 'open',
+      },
+      {
+        sort: 2,
+        cmd: 'dataAnalysis',
+        label: '数据分析',
+        iconType: 'open',
+      },
+    ],
+  },
   GroupOpen: {
     sort: 3,
     cmd: 'open',
@@ -456,12 +477,6 @@ export const targetOperates = {
     label: '设立部门',
     iconType: 'newDepartment',
   },
-  NewBathDepartment: {
-    sort: 37,
-    cmd: 'NewBathDepartment',
-    label: '批量设立部门',
-    iconType: 'newDepartment',
-  },
   JoinCompany: {
     sort: 41,
     cmd: 'joinCompany',
@@ -497,12 +512,6 @@ export const targetOperates = {
     cmd: 'activate',
     label: '激活存储',
     iconType: '激活',
-  },
-  GenSpecies: {
-    sort: 100,
-    cmd: 'genSpecies',
-    label: '生成组织分类',
-    iconType: 'newSpecies',
   },
   GenTree: {
     sort: 50,
@@ -627,25 +636,13 @@ export const homeOperates = {
   SetPageTab: {
     sort: 20,
     cmd: 'setPageTab',
-    label: '设为个人置顶展示',
+    label: '驻留在门户',
     iconType: 'setPageTab',
   },
   DelPageTab: {
     sort: 20,
     cmd: 'setPageTab',
-    label: '取消个人置顶展示',
-    iconType: 'delCommon',
-  },
-  SetCompanyPageTab: {
-    sort: 20,
-    cmd: 'SetCompanyPageTab',
-    label: '设为单位置顶展示',
-    iconType: 'setPageTab',
-  },
-  DelCompanyPageTab: {
-    sort: 20,
-    cmd: 'SetCompanyPageTab',
-    label: '删除单位置顶展示',
+    label: '移除门户驻留',
     iconType: 'delCommon',
   },
 }

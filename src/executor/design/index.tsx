@@ -11,6 +11,7 @@ import MallTemplateModal from './mallTemplateModal';
 import ReportModal from './reportModal';
 import ReportTreeModal from './reportTreeModal';
 import DocumentModal from './documentModal';
+import DataAnalysisModal from './dataAnalysisModal';
 interface IProps {
   cmd: string;
   entity: IEntity<schema.XEntity>;
@@ -21,6 +22,9 @@ const OperateModal: React.FC<IProps> = ({ cmd, entity, finished }) => {
   switch (entity.typeName) {
     case '视图':
     case '表单':
+      if (cmd == 'dataAnalysis') {
+        return <DataAnalysisModal finished={finished} current={entity as any} />;
+      }
       return <FormModal finished={finished} current={entity as any} />;
     case '报表':
       return <ReportModal finished={finished} current={entity as any} />;

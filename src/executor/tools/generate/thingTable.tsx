@@ -28,6 +28,7 @@ interface IProps extends IDataGridOptions {
     items: Array<ItemType & { hide?: boolean }>;
     onMenuClick: (key: string, data: any) => void;
   };
+  showIndex?: boolean;
   select?: boolean;
   differences?: any[];
   reference?: MutableRefObject<DataGrid<schema.XThing, string> | null>;
@@ -266,6 +267,15 @@ const GenerateThingTable = (props: IProps) => {
             props.dataMenus?.onMenuClick(existUpdateMenu ? 'update' : 'detail', e.data);
         })
       }>
+      {props.showIndex && (
+        <Column
+          caption="序号"
+          width={50}
+          fixed
+          fixedPosition="left"
+          cellRender={({ rowIndex }) => rowIndex + 1}
+        />
+      )}
       {fields.map((field) => {
         if (props.differences && props.differences.length > 0) {
           if (props.differences.includes(field.id) || field.id === 'id') {

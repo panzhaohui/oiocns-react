@@ -54,7 +54,7 @@ export class HomeProvider {
       }
     }
     const cache = await this.current.cacheObj.get<model.HomeConfig>('homeConfig');
-    if (cache) {
+    if (cache?.tops) {
       this.homeConfig = cache;
     }
   }

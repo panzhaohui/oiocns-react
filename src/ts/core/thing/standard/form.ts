@@ -276,6 +276,9 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
                   propertyId: attr.property!.id,
                 };
               });
+          } else if ((attr as any).lookups) {
+            //处理内置属性自带的选项
+            field.lookups = (attr as any).lookups as model.FiledLookup[];
           }
           return field;
         });
@@ -517,6 +520,11 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
     if (this.directory.target.typeName === TargetType.Group && this.typeName == '视图') {
       const operates = super.operates().filter((i) => i !== entityOperates.Open);
       operates.push(entityOperates.GroupOpen);
+      return operates;
+    }
+    if (this.typeName == '表单') {
+      const operates = super.operates().filter((i) => i !== entityOperates.Open);
+      operates.push(entityOperates.FormOpen);
       return operates;
     }
     if (this.canDesign) {

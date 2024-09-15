@@ -3,11 +3,9 @@ import FullScreenModal from '@/components/Common/fullScreen';
 import { schema } from '@/ts/base';
 import { IDirectory } from '@/ts/core';
 import React from 'react';
-import '../../form/index.less';
-import _ from 'lodash';
-import DictFormView from './DictFormView'
+import DictFormView from './DictFormView';
 interface IProps {
-  form: schema.XForm & { options?: { organizationTree: string } };
+  form: schema.XForm;
   directory: IDirectory;
   finished: () => void;
 }
@@ -25,10 +23,7 @@ const DictFormViewModal: React.FC<IProps> = ({ form, directory, finished }) => {
       icon={<EntityIcon entityId={form.id} />}
       destroyOnClose
       onCancel={() => finished()}>
-        <DictFormView 
-          form={form}
-          directory={directory}
-        />
+      <DictFormView form={form} directory={directory} />
     </FullScreenModal>
   );
 };

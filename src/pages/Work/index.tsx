@@ -72,7 +72,7 @@ const WorkContent: React.FC = () => {
     if (content.length === 0) {
       command.emitter('preview', 'guidance', { empty: true, type: currentTag.current });
     }
-  },[content])
+  }, [content]);
 
   const contextMenu = (file?: IFile) => {
     return {
