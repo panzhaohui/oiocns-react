@@ -48,6 +48,19 @@ const GenerateThingTable = (props: IProps) => {
     }
   });
 
+  const findTextWithParent = (text: string, data: any[]) => {
+    let currentItem = data.find((item) => item.text === text);
+    let texts = [];
+
+    // 开始从当前项开始收集 text
+    while (currentItem) {
+      texts.unshift(currentItem.text); // 将当前文本添加到开头
+      // 找到父项
+      currentItem = data.find((item) => item.id === currentItem.parentId);
+    }
+
+    return texts.join('/'); // 用 '/' 分隔返回的文本
+  };
   // 整行渲染设置
   const onRowPrepared = (e: any) => {
     if (e.data?.redRowFlag) {
@@ -120,6 +133,7 @@ const GenerateThingTable = (props: IProps) => {
               } else {
                 let data = result.data;
                 const userTypeList = fields.filter((i) => i.valueType === '用户型');
+                const userTypeList2 = fields.filter((i) => i.valueType === '分类型');
                 for (let rowIndex = 0; rowIndex < data.length; rowIndex++) {
                   let item = data[rowIndex];
                   for (const column of columns) {
@@ -136,10 +150,35 @@ const GenerateThingTable = (props: IProps) => {
                     const user =
                       userTypeList.find((its) => its.code === column.dataField) ??
                       undefined;
+                    const type =
+                      userTypeList2.find((its) => its.code === column.dataField) ??
+                      undefined;
+                    const entity = user
+                      ? await orgCtrl.user.findEntityAsync(item[user.code])
+                      : undefined;
+
                     const regex = /^.*[\u4e00-\u9fa5]+.*$/;
+                    if (
+                      type &&
+                      column.dataField &&
+                      type.lookups &&
+                      type.lookups.length > 0
+                    ) {
+                      item[type.code] = findTextWithParent(item[type.code], type.lookups);
+                    }
                     if (user && column.dataField && !regex.test(item[user.code])) {
-                      let entity = await orgCtrl.user.findEntityAsync(item[user.code]);
-                      item[user.code] = entity?.name ?? item[user.code];
+                      if (entity == undefined) {
+                        if (user.lookups && user.lookups.length > 0) {
+                          item[user.code] =
+                            user.lookups?.filter(
+                              (i) => i.relevanceId == item[user.code],
+                            )[0]?.text ??
+                            user.lookups?.filter((i) => i.value == item[user.code])[0]
+                              ?.text;
+                        }
+                      } else {
+                        item[user.code] = entity?.name ?? item[user.code];
+                      }
                     }
                   }
                   worksheet.addRow(item);
