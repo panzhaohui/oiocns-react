@@ -694,27 +694,32 @@ const loadWorkStatus = (status: TaskStatus) => {
     case TaskStatus.ApplyStart:
       return {
         className: 'timelineSuccess',
-        img: "/svg/dot/begin.svg",
-        text: '已发起'
+        img: '/public/svg/dot/begin.svg',
+        text: '已发起',
       };
     case TaskStatus.ApprovalStart:
       return {
         className: 'timelineSuccess',
-        img: "/svg/dot/success.svg",
-        text: '通过'
-      }
-        ;
+        img: '/public/svg/dot/success.svg',
+        text: '通过',
+      };
     case TaskStatus.RefuseStart:
       return {
         className: 'timelineRefuse',
-        img: "/svg/dot/refuse.svg",
-        text: '拒绝'
+        img: '/public/svg/dot/refuse.svg',
+        text: '拒绝',
       };
     case TaskStatus.BackStartStatus:
       return {
         className: 'timelineRefuse',
-        img: "/svg/dot/refuse.svg",
-        text: '退回'
+        img: '/public/svg/dot/refuse.svg',
+        text: '退回',
+      };
+    case TaskStatus.undefinedStatus:
+      return {
+        className: 'timelineRefuse',
+        img: '/public/svg/dot/refuse.svg',
+        text: '未定义',
       };
   }
 };
