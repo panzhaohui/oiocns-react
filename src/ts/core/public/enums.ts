@@ -57,6 +57,7 @@ export enum TaskStatus {
   ApprovalStart = 100,
   RefuseStart = 200,
   BackStartStatus = 230,
+  undefinedStatus = 250,
 }
 
 /** 变更操作 */
