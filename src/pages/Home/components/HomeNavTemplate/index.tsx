@@ -8,6 +8,7 @@ import { IMallTemplate } from '@/ts/core/thing/standard/page/mallTemplate';
 import { MallTemplate } from '@/executor/open/mallTemplate/pages';
 import AssetModule from '../Content/AssetModule/index';
 import DictFormView from '@/executor/open/view/form/DictFormView';
+import { model } from '@/ts/base';
 
 const resource = getResouces();
 
@@ -36,12 +37,15 @@ const HomeNavTemplate: React.FC = () => {
   useEffect(() => {
     initPage();
     orgCtrl.home.current.cacheObj.subscribe('homeConfig', async (res) => {
-      setHeadData([...getTabItems(allPages), ...(await orgCtrl.home.getTops(res))]);
+      initPage(res);
     });
   }, []);
 
-  const initPage = async () => {
-    let res = await orgCtrl.home.getTops();
+  const initPage = async (_homeConfig?: model.HomeConfig) => {
+    let res: any[] = [];
+    if (_homeConfig) {
+      res = await orgCtrl.home.getTops(_homeConfig);
+    }
     setHeadData([...getTabItems(allPages), ...res]);
     setLoading(true);
   };

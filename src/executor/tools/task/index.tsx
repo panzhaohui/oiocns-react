@@ -283,7 +283,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
             return (
               <Timeline.Item
                 className={cls.timelineReview}
-                dot={<img src="/public/svg/dot/review.svg"></img>}>
+                dot={<img src="/svg/dot/review.svg"></img>}>
                 <Collapse>
                   <Panel header={header} key={'1'}>
                     {task.records
@@ -303,7 +303,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
           return (
             <Timeline.Item
               className={cls.timelineReview}
-              dot={<img src="/public/svg/dot/review.svg"></img>}>
+              dot={<img src="/svg/dot/review.svg"></img>}>
               <Card>{header}</Card>
             </Timeline.Item>
           );
@@ -577,7 +577,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
         }, []);
         return (
           <>
-            <div style={{ height: 'calc(100% - 80px)' }}>
+            <div style={{ height: 'calc(100% - 80px)', overflow: 'auto' }}>
               <WorkForm
                 key={key}
                 allowEdit={true}

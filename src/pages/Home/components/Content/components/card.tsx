@@ -30,8 +30,11 @@ const ContentCard: React.FC<IProps> = ({ space }) => {
   useEffect(() => {
     const id = command.subscribeByFlag(orgCtrl.home.commentsFlag(space), async () => {
       setLoaded(false);
-      await loadComments();
-      setLoaded(true);
+       // 给空间下的数据加载1s后再加载常用，降低常用加载不全情况
+      setTimeout(async () => {
+        await loadComments();
+        setLoaded(true);
+      }, 1000);
     });
     return () => {
       command.unsubscribeByFlag(id);

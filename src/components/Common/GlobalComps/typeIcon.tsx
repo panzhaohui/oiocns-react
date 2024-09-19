@@ -296,6 +296,10 @@ const TypeIcon = (info: TypeIconInfo) => {
         return renderImage('operate/newReportTree', config);
       case 'genSpecies':
         return renderImage('operate/genSpecies', config);
+      case 'setHomeTop':
+        return renderImage('operate/setHomeTop', config);
+      case 'delHomeTop':
+        return renderImage('operate/delHomeTop', config);
       default:
         return loadFileIcon();
     }

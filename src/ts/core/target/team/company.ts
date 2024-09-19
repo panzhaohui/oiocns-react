@@ -1,4 +1,4 @@
-import { command, kernel, model, schema } from '@/ts/base';
+import { kernel, model, schema } from '@/ts/base';
 import { IBelong, Belong } from '../base/belong';
 import { IGroup, Group } from '../outTeam/group';
 import { IDepartment, Department } from '../innerTeam/department';
@@ -243,7 +243,6 @@ export class Company extends Belong implements ICompany {
     setTimeout(async () => {
       await Promise.all(this.departments.map((department) => department.deepLoad(reload)));
       await Promise.all(this.cohorts.map((cohort) => cohort.deepLoad(reload)));
-      command.emitterFlag(`${this.id}commons`, true);
       await this.manager.loadSubscriptions();
       await Promise.all(this.groups.map((group) => group.deepLoad(reload)));
       await Promise.all(this.storages.map((storage) => storage.deepLoad(reload)));

@@ -637,12 +637,12 @@ export const homeOperates = {
     sort: 20,
     cmd: 'setPageTab',
     label: '驻留在门户',
-    iconType: 'setPageTab',
+    iconType: 'setHomeTop',
   },
   DelPageTab: {
     sort: 20,
     cmd: 'setPageTab',
     label: '移除门户驻留',
-    iconType: 'delCommon',
+    iconType: 'delHomeTop',
   },
 }

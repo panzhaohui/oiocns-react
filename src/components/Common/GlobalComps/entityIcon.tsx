@@ -8,6 +8,7 @@ import useAsyncLoad from '@/hooks/useAsyncLoad';
 import { ImInfo } from 'react-icons/im';
 import { IBelong } from '@/ts/core';
 import { isSnowflakeId } from '@/ts/base/common';
+import { TemplateType } from '@/ts/core/public/enums';
 
 interface teamTypeInfo {
   size?: number;
@@ -40,6 +41,11 @@ const EntityIcon = (info: teamTypeInfo) => {
     }
   };
   const entity = getEntity();
+  let typeName = entity?.typeName as string;
+  if (entity?.typeName === '商城模板') {
+    typeName =
+      entity?.template === TemplateType.dataTemplate ? '商城模板-数据' : '商城模板-实体';
+  }
   const loadIconItem = () => {
     if (entity) {
       return (
@@ -47,7 +53,7 @@ const EntityIcon = (info: teamTypeInfo) => {
           {...info}
           share={{
             name: entity.name,
-            typeName: entity.typeName,
+            typeName,
             avatar: parseAvatar(entity.icon),
           }}
         />
@@ -112,11 +118,19 @@ export const ShareIconItem = (info: shareIconInfo) => {
               color={'#abc'}
               onClick={(e) => {
                 e.stopPropagation();
+                let typeName = info.entity?.typeName as string;
+                if (info.entity?.typeName === '商城模板') {
+                  typeName =
+                    info.entity?.template === TemplateType.dataTemplate
+                      ? '商城模板-数据'
+                      : '商城模板-实体';
+                }
                 command.emitter(
                   'executor',
                   'open',
                   {
                     ...info.entity,
+                    typeName,
                   },
                   'preview',
                 );
