@@ -644,7 +644,7 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
     );
 
     if (!result.data || !result.data[0]) {
-      console.log(options, result)
+      console.log(options, result);
       return;
     }
     return result.data[0];
@@ -726,46 +726,44 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
     const project: any = {
       ...resultCode[0],
       [speciesCode]: 1,
-      [deprecitionForm]: {
-        $first: `$${deprecitionForm}.T${quotaRule.quotaDeprecitionDate!.id}`,
-      },
-      [monthsDifference]: {
-        $divide: [
-          {
-            $subtract: [
-              new Date(quotaRule.quotaExpirationDate!).getTime(),
-              {
-                $toLong: {
-                  $cond: {
-                    if: {
-                      $eq: [
-                        {
-                          $type: `$T${quotaRule.quotaAcquisitionDate!.id}`,
-                        },
-                        'date',
-                      ],
-                    },
-                    then: `$T${quotaRule.quotaAcquisitionDate!.id}`,
-                    else: {
-                      $dateFromString: {
-                        dateString: `$T${quotaRule.quotaAcquisitionDate!.id}`,
-                      },
-                    },
-                  },
-                },
-              },
-            ],
-          },
-          1000 * 60 * 60 * 24 * 30, // 将时间差转化为月份
-        ],
-      },
-    };
-
-    const validMonths = {
       [validForDepreciation]: {
         $cond: {
           if: {
-            $gte: [`$${monthsDifference}, $${deprecitionForm}`],
+            $gte: [
+              {
+                $divide: [
+                  {
+                    $subtract: [
+                      new Date(quotaRule.quotaExpirationDate!).getTime(),
+                      {
+                        $toLong: {
+                          $cond: {
+                            if: {
+                              $eq: [
+                                {
+                                  $type: `$T${quotaRule.quotaAcquisitionDate!.id}`,
+                                },
+                                'date',
+                              ],
+                            },
+                            then: `$T${quotaRule.quotaAcquisitionDate!.id}`,
+                            else: {
+                              $dateFromString: {
+                                dateString: `$T${quotaRule.quotaAcquisitionDate!.id}`,
+                              },
+                            },
+                          },
+                        },
+                      },
+                    ],
+                  },
+                  1000 * 60 * 60 * 24 * 30, // 将时间差转化为月份
+                ],
+              },
+              {
+                $first: `$${deprecitionForm}.T${quotaRule.quotaDeprecitionDate!.id}`,
+              },
+            ],
           },
           then: `$${this.summaryFields[0].code}`,
           else: 0,
@@ -790,7 +788,6 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
       { ...lookup },
       { ...unwind },
       { project },
-      { ...validMonths },
       { match },
       { group },
       { limit: 3000 },
