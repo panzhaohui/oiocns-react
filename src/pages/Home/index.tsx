@@ -29,32 +29,36 @@ const Home: React.FC = () => {
     <div className={cls.homepage}>
       <Spin spinning={!loaded}>
         {loaded && (
-          <Tabs
-            type="card"
-            items={pages.map((item) => {
-              return {
-                label: (
-                  <div style={{display: 'flex', alignItems:'center'}}>
-                    {orgCtrl.home.current.id === item.key && (
-                      <>
-                      <EntityIcon entityId={orgCtrl.home.current.id} size={20} />&nbsp;&nbsp;
-                      </>
-                    )}
-                    <div
-                      style={{
-                        color: orgCtrl.home.current.id === item.key ? '#15181D' : '#424A57',
-                      }}>
-                      {item.label}
+          <>
+            <Tabs
+              type="card"
+              items={pages.map((item) => {
+                return {
+                  label: (
+                    <div style={{ display: 'flex', alignItems: 'center' }}>
+                      {orgCtrl.home.current.id === item.key && (
+                        <>
+                          <EntityIcon entityId={orgCtrl.home.current.id} size={20} />
+                          &nbsp;&nbsp;
+                        </>
+                      )}
+                      <div
+                        style={{
+                          color:
+                            orgCtrl.home.current.id === item.key ? '#15181D' : '#424A57',
+                        }}>
+                        {item.label}
+                      </div>
                     </div>
-                  </div>
-                ),
-                key: item.key,
-                children: loaded ? <HomeNavTemplate key={key} /> : <></>,
-              };
-            })}
-            activeKey={orgCtrl.home.current.id}
-            onChange={onChange}
-          />
+                  ),
+                  key: item.key
+                };
+              })}
+              activeKey={orgCtrl.home.current.id}
+              onChange={onChange}
+            />
+            <HomeNavTemplate key={key} />
+          </>
         )}
       </Spin>
     </div>
