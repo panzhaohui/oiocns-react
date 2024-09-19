@@ -89,7 +89,7 @@ interface ChangeTableProps extends ChangeProps, OpenFormProps {
 export function ChangeTable(props: ChangeTableProps) {
   const [loading, setLoading] = useState(false);
   const [data, setData] = useState<model.LoadResult<schema.XChange[]>>();
-  const [size, setSize] = useState(1500);
+  const [size, setSize] = useState(10);
   const [center, setCenter] = useState(<></>);
   async function loadData(page: number, pageSize: number) {
     setLoading(true);
