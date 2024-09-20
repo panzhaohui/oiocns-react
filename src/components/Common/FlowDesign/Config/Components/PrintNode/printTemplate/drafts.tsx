@@ -943,10 +943,7 @@ const Template1: FC<IProps> = ({
                                                         : 50
                                                     }px`,
                                                     textAlign: 'center',
-                                                    borderLeft:
-                                                      subdataindex == 0
-                                                        ? 'none'
-                                                        : '1px solid black',
+                                                    borderLeft: '1px solid black',
                                                     borderTop:
                                                       index2 != 0 &&
                                                       (item.data[index2 - 1].data.type ==
