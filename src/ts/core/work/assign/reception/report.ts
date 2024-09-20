@@ -165,26 +165,32 @@ export class ReportReception
           return id;
         }, 1);
 
-        const loadOptions: LoadOptions<schema.XThing> = {
-          options: {
-            match: {
-              taskId: this.metadata.taskId,
-              period: this.period,
-              id: {
-                _in_: ids,
+        const summaries: Dictionary<number>[] = [];
+        const chunks = _.chunk(ids, 2000);
+        for (const chunk of chunks) {
+          const loadOptions: LoadOptions<schema.XThing> = {
+            options: {
+              match: {
+                taskId: this.metadata.taskId,
+                period: this.period,
+                id: {
+                  _in_: chunk,
+                },
+                isDeleted: false,
               },
-              isDeleted: false,
             },
-          },
+          };
+
+          const summary = await form.loadSummary(loadOptions);
+          if (!summary) {
+            throw new Error(`汇总 ${form.name} 失败`);
+          };
+          summaries.push(summary);
         };
-        const summaries = await form.loadSummary(loadOptions);
-        if (!summaries) {
-          throw new Error(`汇总 ${form.name} 失败`);
-        }
 
         const item: any = {};
         for (const field of form.summaryFields) {
-          item[field.id] = summaries[field.code];
+          item[field.id] = _.sumBy(summaries, (s) => s[field.code]);
         }
         result[form.id] = item;
       }
