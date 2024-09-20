@@ -165,28 +165,28 @@ export class ReportReception
           return id;
         }, 1);
 
-        const summaries: Dictionary<number>[] = [];
         const chunks = _.chunk(ids, 2000);
-        for (const chunk of chunks) {
-          const loadOptions: LoadOptions<schema.XThing> = {
-            options: {
-              match: {
-                taskId: this.metadata.taskId,
-                period: this.period,
-                id: {
-                  _in_: chunk,
+        const summaries = await Promise.all(
+          chunks.map(async (chunk) => {
+            const loadOptions: LoadOptions<schema.XThing> = {
+              options: {
+                match: {
+                  taskId: this.metadata.taskId,
+                  period: this.period,
+                  id: {
+                    _in_: chunk,
+                  },
+                  isDeleted: false,
                 },
-                isDeleted: false,
               },
-            },
-          };
-
-          const summary = await form.loadSummary(loadOptions);
-          if (!summary) {
-            throw new Error(`汇总 ${form.name} 失败`);
-          };
-          summaries.push(summary);
-        };
+            };
+            const summary = await form.loadSummary(loadOptions);
+            if (!summary) {
+              throw new Error(`汇总 ${form.name} 失败`);
+            };
+            return summary;
+          }),
+        );
 
         const item: any = {};
         for (const field of form.summaryFields) {
