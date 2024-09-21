@@ -11,6 +11,7 @@ interface IProps {
   instanceData: any;
   printData: any;
   print: any;
+  primary?: any;
   loading: () => void;
   styleTemplate: string;
 }
@@ -22,8 +23,10 @@ const Template1: FC<IProps> = ({
   styleTemplate,
   print,
   name,
+  primary,
 }) => {
   const [subTableFlag, setSubTableFlag] = useState(false);
+  const [newPrimary] = useState(primary);
   const [sameRenderType] = useState<string[]>(['货币型', '描述型', '时间型']);
   const [items, setItems] = useState<any[]>([]);
   const [attributes, setAttributes] = useState<{ [key: string]: any }>({});
@@ -239,6 +242,17 @@ const Template1: FC<IProps> = ({
   };
   const Tab: FC<any> = ({ value }) => {
     const attrsObj = attributes[value];
+    if (newPrimary) {
+      for (let dataObj in newPrimary) {
+        if (dataObj == attrsObj.id) {
+          return (
+            <span>
+              {newPrimary[dataObj] !== undefined ? formatNumber(newPrimary[dataObj]) : ''}
+            </span>
+          );
+        }
+      }
+    }
     if (!attrsObj) {
       return <span></span>;
     }
@@ -943,10 +957,7 @@ const Template1: FC<IProps> = ({
                                                         : 50
                                                     }px`,
                                                     textAlign: 'center',
-                                                    borderLeft:
-                                                      subdataindex == 0
-                                                        ? 'none'
-                                                        : '1px solid black',
+                                                    borderLeft: '1px solid black',
                                                     borderTop:
                                                       index2 != 0 &&
                                                       (item.data[index2 - 1].data.type ==
