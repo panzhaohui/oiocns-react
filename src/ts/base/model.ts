@@ -1012,8 +1012,6 @@ export type WorkNodeModel = {
   detailForms: XForm[];
   // 编码
   encodes: Encode[];
-  //退回策略
-  backPolicy: BackPolicy;
   //打印的html数据
   print: XPrint[];
   //打印的数据源数据
@@ -1025,14 +1023,7 @@ export type WorkNodeModel = {
   /** 自定义按钮 */
   buttons?: WorkNodeButton[];
   documentConfig: WorkDocumentConfig;
-};
-
-export type BackPolicy = {
-  // 退回的目标节点Id,0:代表上一节点
-  destCode: string;
-  // 重新编辑后，是否跳过中间已审批节点
-  skipBetween: boolean;
-};
+}; 
 
 export interface DocumentPropertyMapping {
   propId: string;
@@ -1477,6 +1468,10 @@ export type ApprovalTaskReq = {
   data: string;
   // 网关
   gateways: string;
+  // 退回任务Id
+  backId?: string;
+  // 退回修改后是否跳回至该审批节点
+  isSkip?: boolean;
 };
 
 export type TargetMessageModel = {

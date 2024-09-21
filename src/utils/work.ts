@@ -4,7 +4,6 @@ import message from '@/utils/message';
 import { Executor, WorkNodeModel } from '@/ts/base/model';
 import { ICompany, ITarget, IWorkApply, TargetType } from '@/ts/core';
 import { TaskStatus } from '@/ts/core/public/enums';
-import BackPolicy from '@/components/Common/FlowDesign/Config/Components/BackPolicy';
 export const executorNames: Executor['funcName'][] = [
   '数据申领',
   '资产领用',
@@ -323,7 +322,6 @@ const convertNode = (
       destId: resource.destId,
       executors: resource.executors,
       encodes: resource.encodes,
-      backPolicy: resource.backPolicy,
       formRules: resource.formRules,
       printData: resource.printData,
       print: resource.print,
@@ -341,7 +339,6 @@ const convertNode = (
           templates: [],
         },
         primaryPrints: resource.primaryPrints ?? [],
-        backPolicy: resource.backPolicy,
         authoritys: resource.authoritys ?? [],
         containCompany: resource.containCompany,
         forms: resource.forms ?? [],
@@ -353,14 +350,14 @@ const convertBranch = (resource: any, validation: ValidationInfo) => {
   return {
     conditions: resource.conditions
       ? resource.conditions.map((item: any) => {
-        return {
-          paramKey: item.paramKey,
-          key: item.key,
-          type: item.type,
-          val: item.val != undefined ? String(item.val) : undefined,
-          display: item.display,
-        };
-      })
+          return {
+            paramKey: item.paramKey,
+            key: item.key,
+            type: item.type,
+            val: item.val != undefined ? String(item.val) : undefined,
+            display: item.display,
+          };
+        })
       : [],
     children: convertNode(resource.children, validation),
   };
@@ -376,15 +373,15 @@ const loadBranch = (resource: any, parentCode: string, parentType: string) => {
       type: parentType as AddNodeType,
       conditions: resource.conditions
         ? resource.conditions.map((item: any, index: number) => {
-          return {
-            paramKey: item.paramKey,
-            key: item.key,
-            type: item.type,
-            val: item.val != undefined ? String(item.val) : undefined,
-            pos: index,
-            display: item.display,
-          };
-        })
+            return {
+              paramKey: item.paramKey,
+              key: item.key,
+              type: item.type,
+              val: item.val != undefined ? String(item.val) : undefined,
+              pos: index,
+              display: item.display,
+            };
+          })
         : [],
       children: loadResource(resource.children, code),
     };
@@ -413,10 +410,6 @@ const loadResource = (resource: any, parentCode: string = ''): any => {
         attributes: [],
         type: '',
       },
-      backPolicy: nodeResource.backPolicy ?? {
-        destId: '0',
-        skipBetween: false,
-      },
       buttons: nodeResource.buttons,
       documentConfig: nodeResource.documentConfig || {
         propMapping: {},
@@ -433,11 +426,11 @@ const loadResource = (resource: any, parentCode: string = ''): any => {
         }) || [],
       children: isBranchNode(resource.type)
         ? {
-          code: code,
-          parentCode: parentCode,
-          type: AddNodeType.EMPTY,
-          children: loadResource(resource.children, code),
-        }
+            code: code,
+            parentCode: parentCode,
+            type: AddNodeType.EMPTY,
+            children: loadResource(resource.children, code),
+          }
         : loadResource(resource.children, resource.code),
     };
   }
@@ -498,6 +491,7 @@ const DealGatewayFields = (apply: IWorkApply): model.FieldModel[] => {
     } else {
       result.push({
         id: '1',
+        propId: '1',
         code: 'groupId',
         name: '选择发起集群',
         valueType: '选择型',
@@ -619,6 +613,7 @@ const _deepTreeItems = (
 const convertToFields = (node: schema.XWorkNode, target: ITarget): model.FieldModel => {
   let field: model.FieldModel = {
     id: node.id,
+    propId: node.id,
     code: node.code,
     name: node.name + `-${node.destType}`,
     nodeType: node.nodeType,

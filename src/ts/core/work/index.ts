@@ -271,7 +271,6 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
         splitRules: [],
         authoritys: [],
         containCompany: true,
-        backPolicy: { destCode: '', skipBetween: false },
         printData: { attributes: [], type: '' },
         documentConfig: {
           propMapping: {},

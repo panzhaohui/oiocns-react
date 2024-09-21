@@ -50,6 +50,8 @@ export interface IWorkTask extends IFile {
     comment?: string,
     fromData?: Map<string, model.FormEditData>,
     gatewayInfo?: Map<string, string[]>,
+    backId?: string,
+    isSkip?: boolean,
   ): Promise<boolean>;
   /** 获取办事 */
   findWorkById(wrokId: string): Promise<IWork | undefined>;
@@ -85,7 +87,7 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
   get metadata(): schema.XEntity {
     let typeName = this.taskdata.taskType;
     if (
-      ['子流程', '网关', '重新发起'].includes(this.taskdata.approveType) &&
+      ['子流程', '网关', '起始'].includes(this.taskdata.approveType) &&
       this.taskdata.identityId &&
       this.taskdata.identityId.length > 5
     ) {
@@ -212,7 +214,7 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
     if ((await this.loadInstance()) && this.instance) {
       if (this.instance.createUser === this.belong.userId) {
         var recallId =
-          this.taskdata.approveType == '重新发起' ? this.taskdata.id : this.instance.id;
+          '起始' == this.taskdata.approveType ? this.taskdata.id : this.instance.id;
         if (await kernel.recallWorkInstance({ id: recallId })) {
           return true;
         }
@@ -227,7 +229,7 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
       var define = await this.findWorkById(this.taskdata.defineId);
       if (define) {
         var instanceId =
-          this.taskdata.approveType == '重新发起' ? this.taskdata.instanceId : '0';
+          '起始' == this.taskdata.approveType ? this.taskdata.instanceId : '0';
         return await define.createApply(this.id, this.instanceData, instanceId);
       }
     }
@@ -261,6 +263,8 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
     comment: string,
     fromData: Map<string, model.FormEditData>,
     gateways?: Map<string, string[]>,
+    backId?: string,
+    isSkip?: boolean,
   ): Promise<boolean> {
     if (this.taskdata.status < TaskStatus.ApprovalStart) {
       if (status === -1) {
@@ -288,6 +292,8 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
           });
         });
         const res = await kernel.approvalTask({
+          backId,
+          isSkip,
           id: this.taskdata.id,
           status: status,
           comment: comment,

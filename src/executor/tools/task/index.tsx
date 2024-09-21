@@ -246,8 +246,8 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
               return (
                 <Timeline.Item
                   key={record.id}
-                  className={cls[loadWorkStatus(record.status).className]}
-                  dot={<img src={loadWorkStatus(record.status).img}></img>}>
+                  className={cls[loadWorkStatus(record.status)?.className]}
+                  dot={<img src={loadWorkStatus(record.status)?.img}></img>}>
                   {loadTaskRecordInfo(a, record, node)}
                 </Timeline.Item>
               );

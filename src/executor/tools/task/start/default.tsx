@@ -256,11 +256,7 @@ const DefaultWayStart: React.FC<IProps> = ({
     };
   }, []);
   const loadRecallApply = () => {
-    if (
-      'recallApply' in work &&
-      work.instance &&
-      work.taskdata.approveType == '重新发起'
-    ) {
+    if ('recallApply' in work && work.instance && '起始' == work.taskdata.approveType) {
       if (work.instance.createUser === work.belong.userId) {
         return (
           <Button
