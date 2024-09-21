@@ -388,6 +388,7 @@ const DefaultWayStart: React.FC<IProps> = ({
                       name={work.name}
                       instanceData={apply.instanceData}
                       printData={resource.printData}
+                      primary={ser.model.primary}
                       print={print}
                       loading={loading}
                       type={'default'}
