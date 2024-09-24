@@ -37,7 +37,9 @@ interface IFormItemProps {
 const FormItem: React.FC<IFormItemProps> = (props) => {
   const options = props.field.options;
   const [value, setValue] = useState<any>(
-    props.data[props.field.id] ?? props.data[`T${props.field.id}`],
+    props.data[props.field.id] ||
+      props.data[`T${props.field.id}`] ||
+      props.data[props.field.code],
   );
   const [visible, setVisible] = useState(options?.hideField != true);
   const [readOnly, setReadOnly] = useState(options?.readOnly == true);
@@ -112,7 +114,7 @@ const FormItem: React.FC<IFormItemProps> = (props) => {
     showMaskMode: 'always',
     labelMode: 'floating',
     labelLocation: 'left',
-    className: label.endsWith('*') ? 'formItemRequired' : '',
+    className: label.endsWith('*') && !value ? 'formItemRequired' : '',
     onValueChanged: (e: ValueChangedEvent & { type: string }) => {
       if (e.value !== props.data[props.field.id]) {
         if (getWidget(props.field.valueType, props.field.widget) === '引用选择框') {
@@ -273,6 +275,7 @@ const FormItem: React.FC<IFormItemProps> = (props) => {
         return <TextArea {...mixOptions} />;
     }
   }
+  return <></>;
 };
 
 export default FormItem;

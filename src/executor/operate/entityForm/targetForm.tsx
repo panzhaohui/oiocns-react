@@ -8,6 +8,7 @@ import UploadItem from '../../tools/uploadItem';
 import UpdatePhone from '../../tools/updatePhone';
 import { EntityColumns } from './entityColumns';
 import { BathNewDepartment } from '@/executor/tools/uploadDepartments';
+import { Button } from 'antd';
 
 interface Iprops {
   formType: string;
@@ -70,11 +71,6 @@ const TargetForm = (props: Iprops) => {
       }
       initialValue = {};
       break;
-    case 'NewBathDepartment': {
-      title = '批量设立部门';
-      BathNewDepartment(props.current as any);
-      return <></>;
-    }
     case 'update':
       typeName = props.current.typeName;
       title = '更新' + props.current.name;
@@ -152,6 +148,21 @@ const TargetForm = (props: Iprops) => {
       },
     },
   ];
+  if (title === '设立部门') {
+    columns.unshift({
+      title: '',
+      dataIndex: 'NewBathDepartment',
+      colProps: { span: 24 },
+      readonly: readonly,
+      renderFormItem: () => {
+        return (
+          <Button onClick={() => BathNewDepartment(props.current as any)}>
+            批量设立部门
+          </Button>
+        );
+      },
+    });
+  }
   if (readonly) {
     columns.push(...EntityColumns(props.current.metadata));
   }

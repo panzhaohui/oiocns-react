@@ -93,7 +93,10 @@ const DefaultWayStart: React.FC<IProps> = ({
 
   // 是否为主子表赋值规则
   const hasAssignment = useMemo(
-    () => apply.instanceData.node.formRules.filter((i) => i.type === 'assignment'),
+    () =>
+      apply.instanceData.node.formRules.filter(
+        (i) => i.type === 'assignment' && i.ruleType === 'mainToDetail',
+      ),
     [apply.instanceData.node],
   );
 
@@ -253,11 +256,7 @@ const DefaultWayStart: React.FC<IProps> = ({
     };
   }, []);
   const loadRecallApply = () => {
-    if (
-      'recallApply' in work &&
-      work.instance &&
-      work.taskdata.approveType == '重新发起'
-    ) {
+    if ('recallApply' in work && work.instance && '起始' == work.taskdata.approveType) {
       if (work.instance.createUser === work.belong.userId) {
         return (
           <Button
@@ -385,6 +384,7 @@ const DefaultWayStart: React.FC<IProps> = ({
                       name={work.name}
                       instanceData={apply.instanceData}
                       printData={resource.printData}
+                      primary={ser.model.primary}
                       print={print}
                       loading={loading}
                       type={'default'}

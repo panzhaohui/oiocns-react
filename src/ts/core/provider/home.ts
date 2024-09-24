@@ -42,8 +42,8 @@ export class HomeProvider {
     this.cacheObj.set('homeLastSpaceId', space.id);
     this.homeConfig = (await this.current.cacheObj.get('homeConfig')) || { tops: [] };
   }
-  findLastSpace(lastSpaceId:string): IBelong | undefined {
-    return this.spaces.find(i=>i.id === lastSpaceId)
+  findLastSpace(lastSpaceId: string): IBelong | undefined {
+    return this.spaces.find(i => i.id === lastSpaceId)
   }
   async loadConfig(): Promise<void> {
     const lastSpaceId = await this.cacheObj.get<string>('homeLastSpaceId');
@@ -54,7 +54,7 @@ export class HomeProvider {
       }
     }
     const cache = await this.current.cacheObj.get<model.HomeConfig>('homeConfig');
-    if (cache) {
+    if (cache?.tops) {
       this.homeConfig = cache;
     }
   }

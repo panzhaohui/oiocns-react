@@ -229,7 +229,7 @@ const WorkReportViewer: React.FC<{
       );
     }
 
-    const sheetListData: any = JSON.parse(props.form?.reportDatas);
+    const sheetListData: any = JSON.parse(props.form?.reportDatas ?? '{}');
     const selectItem = Object.values(sheetListData)[0] as ReportInfo;
     const setting = selectItem?.data?.setting || {};
     const datas = selectItem?.data?.data || [[]];

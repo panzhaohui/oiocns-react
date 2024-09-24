@@ -37,7 +37,6 @@ interface IActions {
 
 const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
   const [selectNode, setSelectNode] = useState<WorkNodeDisplayModel>();
-  const [printModalCreate, setPrintModalCreate] = useState(false);
   const [loaded] = useAsyncLoad(() => current.loadInstance());
   const formData = new Map<string, model.FormEditData>();
   const command = useRef(new Controller('TaskContent'));
@@ -54,76 +53,84 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
     return svc;
   });
 
-  const [printType, setPrintType] = useState<string>('');
-  const [print, setPrint] = useState<any>([]);
-  const [printModal, setPrintModal] = useState(false);
-  const [printLoaded, setPrintLoaded] = useState<boolean>(false);
-  const removePrintIframe = () => {
-    const oldIframe = document.getElementById('printedIframe');
-    if (oldIframe) {
-      oldIframe.remove();
-    }
-  };
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const work = (await current.findWorkById(
-          current.taskdata.defineId,
-        )) as unknown as IWork;
-        if (work.application.prints.length == 0 && current.instanceData) {
-          work.application.prints = JSON.parse(current.instanceData!.node.resource).print;
-        }
-        const printsData = await work.application.loadAllPrint();
-        if (printsData && !printLoaded) {
-          printsData.forEach((item: any) => {
-            if (current.instanceData && current.instanceData.node.print) {
-              setPrintType(JSON.parse(current.instanceData.node.resource).printData.type);
-              if (current.instanceData.node.print.length > 0) {
-                current.instanceData.node.print.forEach((item2: any) => {
-                  if (item.id === item2.id) {
-                    item2 = item;
-                  }
-                });
-                setPrint(current.instanceData.node.print);
-                setPrintLoaded(true);
-              }
-            }
-          });
-        }
-      } catch (error) {
-        console.error('Error fetching data:', error);
-      }
-    };
-    fetchData();
-    return () => {
-      removePrintIframe();
-    };
-  }, [current.instanceData]);
-  const handleRemoveItem = (
-    e: React.MouseEvent<HTMLSpanElement, MouseEvent>,
-    data: { id: string },
-  ) => {
-    e.stopPropagation();
-    const newPrintData = print.filter((option: { id: string }) => option.id !== data.id);
-    //删除保存
-    const parsedResource = JSON.parse(current.instanceData!.node.resource);
-    let newAttributes = [...parsedResource.printData.attributes].filter(
-      (option: { title: string }) => option.title !== data.id,
-    );
-    let newPrints = [...parsedResource.print].filter(
-      (option: { id: string }) => option.id !== data.id,
-    );
-    parsedResource.printData.attributes = newAttributes;
-    parsedResource.print = newPrints;
-    const updatedResourceString = JSON.stringify(parsedResource);
-    current.instanceData!.node.resource = updatedResourceString;
-    setPrint(newPrintData);
-  };
   /** 加载时间条 */
   const LoadTimeline: React.FC<{ current: IWorkTask }> = ({ current }) => {
+    const [printModalCreate, setPrintModalCreate] = useState(false);
+    const [printType, setPrintType] = useState<string>('');
+    const [print, setPrint] = useState<any>([]);
+    const [printModal, setPrintModal] = useState(false);
+    const [printLoaded, setPrintLoaded] = useState<boolean>(false);
     if (!current.instance) return <></>;
     const styleDisplay = { display: 'flex', alignItems: 'center' };
     const stylePaddding = { paddingRight: '24px' };
+    const resource = JSON.parse(current.instanceData?.node.resource ?? '{}');
+    const removePrintIframe = () => {
+      const oldIframe = document.getElementById('printedIframe');
+      if (oldIframe) {
+        oldIframe.remove();
+      }
+    };
+    useEffect(() => {
+      const fetchData = async () => {
+        try {
+          const work = (await current.findWorkById(
+            current.taskdata.defineId,
+          )) as unknown as IWork;
+          if (work.application.prints.length == 0 && current.instanceData) {
+            work.application.prints = JSON.parse(
+              current.instanceData!.node.resource,
+            ).print;
+          }
+          const printsData = await work.application.loadAllPrint();
+          if (printsData && !printLoaded) {
+            printsData.forEach((item: any) => {
+              if (current.instanceData && current.instanceData.node.print) {
+                setPrintType(
+                  JSON.parse(current.instanceData.node.resource).printData.type,
+                );
+                if (current.instanceData.node.print.length > 0) {
+                  current.instanceData.node.print.forEach((item2: any) => {
+                    if (item.id === item2.id) {
+                      item2 = item;
+                    }
+                  });
+                  setPrint(current.instanceData.node.print);
+                  setPrintLoaded(true);
+                }
+              }
+            });
+          }
+        } catch (error) {
+          console.error('Error fetching data:', error);
+        }
+      };
+      fetchData();
+      return () => {
+        removePrintIframe();
+      };
+    }, [current.instanceData]);
+    const handleRemoveItem = (
+      e: React.MouseEvent<HTMLSpanElement, MouseEvent>,
+      data: { id: string },
+    ) => {
+      e.stopPropagation();
+      const newPrintData = print.filter(
+        (option: { id: string }) => option.id !== data.id,
+      );
+      //删除保存
+      const parsedResource = JSON.parse(current.instanceData!.node.resource);
+      let newAttributes = [...parsedResource.printData.attributes].filter(
+        (option: { title: string }) => option.title !== data.id,
+      );
+      let newPrints = [...parsedResource.print].filter(
+        (option: { id: string }) => option.id !== data.id,
+      );
+      parsedResource.printData.attributes = newAttributes;
+      parsedResource.print = newPrints;
+      const updatedResourceString = JSON.stringify(parsedResource);
+      current.instanceData!.node.resource = updatedResourceString;
+      setPrint(newPrintData);
+    };
     const loadTaskRecordInfo = (
       task: schema.XWorkTask,
       record: schema.XWorkRecord,
@@ -135,7 +142,6 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
           recordData = eval(`(${record.data})`);
         }
         if (task.approveType == '起始') {
-          const resource = JSON.parse(node?.resource ?? '{}');
           return (
             <Collapse>
               <Panel
@@ -157,99 +163,6 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
                     </div>
                     {current.instanceData && (
                       <DocumentContent current={current} service={service.current!} />
-                    )}
-                    {((printLoaded && resource.print?.length > 0) ||
-                      resource.print?.length == 0) && (
-                      <a
-                        onClick={() => {
-                          setPrintModalCreate(true);
-                        }}>
-                        添加打印模板
-                      </a>
-                    )}
-                    {((printLoaded && resource.print?.length > 0) ||
-                      resource.print?.length == 0) && (
-                      <SelectBox
-                        showClearButton
-                        value={printType}
-                        placeholder="请选择打印模板"
-                        dataSource={print}
-                        displayExpr={'name'}
-                        valueExpr={'id'}
-                        onFocusIn={() => {
-                          setPrintType('');
-                        }}
-                        onValueChange={(e) => {
-                          if (!e) return false;
-                          setPrintType(e);
-                          //保存
-                          const parsedResource = JSON.parse(
-                            current.instanceData!.node.resource,
-                          );
-                          parsedResource.printData.type = e;
-                          const updatedResourceString = JSON.stringify(parsedResource);
-                          current.instanceData!.node.resource = updatedResourceString;
-                          setPrintModal(true);
-                          //e是拿到的id，放到一个数据里，保存掉。然后进入模版页面
-                        }}
-                        itemRender={(data) => (
-                          <div
-                            style={{
-                              display: 'flex',
-                              justifyContent: 'space-between',
-                            }}>
-                            <span
-                              style={{
-                                whiteSpace: 'pre-wrap',
-                                wordBreak: 'break-all',
-                                wordWrap: 'break-word',
-                              }}>
-                              {data.name}
-                            </span>
-                            <CloseOutlined onClick={(e) => handleRemoveItem(e, data)} />
-                          </div>
-                        )}
-                      />
-                    )}
-                    {((printLoaded && resource.print?.length > 0) ||
-                      resource.print?.length == 0) && (
-                      <Button
-                        onClick={() => {
-                          removePrintIframe();
-                          const iframe = document.createElement(
-                            'IFRAME',
-                          ) as HTMLIFrameElement;
-                          iframe.setAttribute(
-                            'style',
-                            'position:fixed;width:100%;height:100%;left:0px;top:0px; z-index: 1000; background: rgba(0, 0, 0, 0); display: none;',
-                          );
-                          iframe.setAttribute('id', 'printedIframe');
-                          iframe.onload = () => {
-                            let doc = iframe.contentWindow?.document;
-                            const loading = () => {
-                              setTimeout(() => {
-                                iframe.contentWindow?.focus();
-                                iframe.contentWindow?.print();
-                              }, 1000);
-                              if (navigator.userAgent.indexOf('MSIE') > 0) {
-                                document.body.removeChild(iframe);
-                              }
-                            };
-                            createRoot(
-                              doc as unknown as Element | DocumentFragment,
-                            ).render(
-                              <PrintTemplate
-                                printData={resource.printData}
-                                print={print}
-                                current={current}
-                                loading={loading}
-                              />,
-                            );
-                          };
-                          document.body.appendChild(iframe);
-                        }}>
-                        打印
-                      </Button>
                     )}
                   </div>
                 }
@@ -333,8 +246,8 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
               return (
                 <Timeline.Item
                   key={record.id}
-                  className={cls[loadWorkStatus(record.status).className]}
-                  dot={<img src={loadWorkStatus(record.status).img}></img>}>
+                  className={cls[loadWorkStatus(record.status)?.className]}
+                  dot={<img src={loadWorkStatus(record.status)?.img}></img>}>
                   {loadTaskRecordInfo(a, record, node)}
                 </Timeline.Item>
               );
@@ -370,7 +283,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
             return (
               <Timeline.Item
                 className={cls.timelineReview}
-                dot={<img src="/public/svg/dot/review.svg"></img>}>
+                dot={<img src="/svg/dot/review.svg"></img>}>
                 <Collapse>
                   <Panel header={header} key={'1'}>
                     {task.records
@@ -390,7 +303,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
           return (
             <Timeline.Item
               className={cls.timelineReview}
-              dot={<img src="/public/svg/dot/review.svg"></img>}>
+              dot={<img src="/svg/dot/review.svg"></img>}>
               <Card>{header}</Card>
             </Timeline.Item>
           );
@@ -403,7 +316,6 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
       ) {
         return <></>;
       }
-      const resource = JSON.parse(current.instanceData?.node.resource ?? '{}');
       return (
         <div>
           <Timeline.Item
@@ -430,99 +342,6 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
                       </div>
                       {current.instanceData && (
                         <DocumentContent current={current} service={service.current!} />
-                      )}
-                      {((printLoaded && resource.print?.length > 0) ||
-                        resource.print?.length == 0) && (
-                        <a
-                          onClick={() => {
-                            setPrintModalCreate(true);
-                          }}>
-                          添加打印模板
-                        </a>
-                      )}
-                      {((printLoaded && resource.print?.length > 0) ||
-                        resource.print?.length == 0) && (
-                        <SelectBox
-                          showClearButton
-                          value={printType}
-                          placeholder="请选择打印模板"
-                          dataSource={print}
-                          displayExpr={'name'}
-                          valueExpr={'id'}
-                          onFocusIn={() => {
-                            setPrintType('');
-                          }}
-                          onValueChange={(e) => {
-                            if (!e) return false;
-                            setPrintType(e);
-                            //保存
-                            const parsedResource = JSON.parse(
-                              current.instanceData!.node.resource,
-                            );
-                            parsedResource.printData.type = e;
-                            const updatedResourceString = JSON.stringify(parsedResource);
-                            current.instanceData!.node.resource = updatedResourceString;
-                            setPrintModal(true);
-                            //e是拿到的id，放到一个数据里，保存掉。然后进入模版页面
-                          }}
-                          itemRender={(data) => (
-                            <div
-                              style={{
-                                display: 'flex',
-                                justifyContent: 'space-between',
-                              }}>
-                              <span
-                                style={{
-                                  whiteSpace: 'pre-wrap',
-                                  wordBreak: 'break-all',
-                                  wordWrap: 'break-word',
-                                }}>
-                                {data.name}
-                              </span>
-                              <CloseOutlined onClick={(e) => handleRemoveItem(e, data)} />
-                            </div>
-                          )}
-                        />
-                      )}
-                      {((printLoaded && resource.print?.length > 0) ||
-                        resource.print?.length == 0) && (
-                        <Button
-                          onClick={() => {
-                            removePrintIframe();
-                            const iframe = document.createElement(
-                              'IFRAME',
-                            ) as HTMLIFrameElement;
-                            iframe.setAttribute(
-                              'style',
-                              'position:fixed;width:100%;height:100%;left:0px;top:0px; z-index: 1000; background: rgba(0, 0, 0, 0); display: none;',
-                            );
-                            iframe.setAttribute('id', 'printedIframe');
-                            iframe.onload = () => {
-                              let doc = iframe.contentWindow?.document;
-                              const loading = () => {
-                                setTimeout(() => {
-                                  iframe.contentWindow?.focus();
-                                  iframe.contentWindow?.print();
-                                }, 1000);
-                                if (navigator.userAgent.indexOf('MSIE') > 0) {
-                                  document.body.removeChild(iframe);
-                                }
-                              };
-                              createRoot(
-                                doc as unknown as Element | DocumentFragment,
-                              ).render(
-                                <PrintTemplate
-                                  printData={resource.printData}
-                                  print={print}
-                                  current={current}
-                                  loading={loading}
-                                />,
-                              );
-                            };
-                            document.body.appendChild(iframe);
-                          }}>
-                          打印
-                        </Button>
                       )}
                     </div>
                   }
@@ -565,16 +384,100 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
     return (
       <>
         {loadCurrentFormInfo()}
-        <Typography.Title level={5} style={{ marginBottom: '29px' }}>
-          审批流程：
-        </Typography.Title>
-        <div style={{ padding: '0px 20px' }}>
-          <Timeline>
-            <Space size={12} className={cls.examineProcess} direction="vertical">
-              {loadBeginInfo()}
-              {loadTaskInfo()}
-              {loadTodoTaskInfo()}
-            </Space>
+        <div style={{ justifyContent: 'flex-end', ...styleDisplay }}>
+          <div style={{ display: 'flex' }}>
+            {((printLoaded && resource.print?.length > 0) ||
+              resource.print?.length == 0) && (
+              <a
+                style={{ display: 'flex', alignItems: 'center', marginRight: '30px' }}
+                onClick={() => {
+                  setPrintModalCreate(true);
+                }}>
+                添加打印模板
+              </a>
+            )}
+            {((printLoaded && resource.print?.length > 0) ||
+              resource.print?.length == 0) && (
+              <SelectBox
+                style={{ marginRight: '30px' }}
+                showClearButton
+                value={printType}
+                placeholder="请选择打印模板"
+                dataSource={print}
+                displayExpr={'name'}
+                valueExpr={'id'}
+                onFocusIn={() => {
+                  setPrintType('');
+                }}
+                onValueChange={(e) => {
+                  if (!e) return false;
+                  setPrintType(e);
+                  //保存
+                  const parsedResource = JSON.parse(current.instanceData!.node.resource);
+                  parsedResource.printData.type = e;
+                  const updatedResourceString = JSON.stringify(parsedResource);
+                  current.instanceData!.node.resource = updatedResourceString;
+                  setPrintModal(true);
+                  //e是拿到的id，放到一个数据里，保存掉。然后进入模版页面
+                }}
+                itemRender={(data) => (
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                    }}>
+                    <span
+                      style={{
+                        whiteSpace: 'pre-wrap',
+                        wordBreak: 'break-all',
+                        wordWrap: 'break-word',
+                      }}>
+                      {data.name}
+                    </span>
+                    <CloseOutlined onClick={(e) => handleRemoveItem(e, data)} />
+                  </div>
+                )}
+              />
+            )}
+            {((printLoaded && resource.print?.length > 0) ||
+              resource.print?.length == 0) && (
+              <Button
+                style={{
+                  marginRight: '30px',
+                }}
+                onClick={() => {
+                  removePrintIframe();
+                  const iframe = document.createElement('IFRAME') as HTMLIFrameElement;
+                  iframe.setAttribute(
+                    'style',
+                    'position:fixed;width:100%;height:100%;left:0px;top:0px; z-index: 1000; background: rgba(0, 0, 0, 0); display: none;',
+                  );
+                  iframe.setAttribute('id', 'printedIframe');
+                  iframe.onload = () => {
+                    let doc = iframe.contentWindow?.document;
+                    const loading = () => {
+                      setTimeout(() => {
+                        iframe.contentWindow?.focus();
+                        iframe.contentWindow?.print();
+                      }, 1000);
+                      if (navigator.userAgent.indexOf('MSIE') > 0) {
+                        document.body.removeChild(iframe);
+                      }
+                    };
+                    createRoot(doc as unknown as Element | DocumentFragment).render(
+                      <PrintTemplate
+                        printData={resource.printData}
+                        print={print}
+                        current={current}
+                        loading={loading}
+                      />,
+                    );
+                  };
+                  document.body.appendChild(iframe);
+                }}>
+                打印
+              </Button>
+            )}
             {printModalCreate && (
               <OpenFileDialog
                 multiple
@@ -587,17 +490,6 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
                   //保存到办事上
                   setPrint([...print, ...files]);
                   //保存
-                  /* const parsedResource = JSON.parse(current.instanceData!.node.resource);
-              let newAttributes = [...parsedResource.printData.attributes];
-              let newPrints = [...parsedResource.print];
-              files.map((file) => {
-                newAttributes.push({ title: file.id });
-                newPrints.push(file);
-              });
-              const updatedPrintData = {
-                ...parsedResource.printData,
-                attributes: newAttributes,
-              }; */
                   setPrintModalCreate(false);
                 }}
               />
@@ -614,9 +506,20 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
                 work={current}
                 primaryForms={current.instanceData!.node.primaryForms}
                 detailForms={current.instanceData!.node.detailForms}
-                type={'work'}
               />
             )}
+          </div>
+        </div>
+        <Typography.Title level={5} style={{ marginBottom: '29px' }}>
+          审批流程：
+        </Typography.Title>
+        <div style={{ padding: '0px 20px' }}>
+          <Timeline>
+            <Space size={12} className={cls.examineProcess} direction="vertical">
+              {loadBeginInfo()}
+              {loadTaskInfo()}
+              {loadTodoTaskInfo()}
+            </Space>
           </Timeline>
         </div>
       </>
@@ -674,7 +577,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
         }, []);
         return (
           <>
-            <div style={{ height: 'calc(100% - 80px)' }}>
+            <div style={{ height: 'calc(100% - 80px)', overflow: 'auto' }}>
               <WorkForm
                 key={key}
                 allowEdit={true}

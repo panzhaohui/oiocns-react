@@ -72,7 +72,7 @@ const WorkContent: React.FC = () => {
     if (content.length === 0) {
       command.emitter('preview', 'guidance', { empty: true, type: currentTag.current });
     }
-  },[content])
+  }, [content]);
 
   const contextMenu = (file?: IFile) => {
     return {
@@ -112,12 +112,8 @@ const WorkContent: React.FC = () => {
 
   const loadContent = (tag: string) => {
     if (tag?.length < 2) return;
-    if (tag === '常用') {
-      loadCommons();
-    } else if (tag === '任务') {
+    if (tag === '任务') {
       loadReceptions();
-    } else if (tag === '草稿') {
-      loadDrafts();
     } else {
       loadTasks(tag, []);
     }
@@ -148,15 +144,6 @@ const WorkContent: React.FC = () => {
       });
   };
 
-  const loadCommons = () => {
-    setLoaded(false);
-    orgCtrl.loadCommons().then((value) => {
-      setLoaded(true);
-      const data = value.filter((i) => i.typeName === '办事');
-      setContent(data);
-    });
-  };
-
   const loadReceptions = () => {
     setLoaded(false);
     orgCtrl.loadReceptions().then((value) => {
@@ -165,30 +152,8 @@ const WorkContent: React.FC = () => {
     });
   };
 
-  const loadDrafts = () => {
-    setLoaded(false);
-    orgCtrl.work.loadDraft(true).then((value) => {
-      setLoaded(true);
-      setContent(value);
-    });
-  };
-
   const renderMore = () => {
     switch (currentTag.current) {
-      case '常用':
-        return (
-          <div className="chat-leftBar-search_more">
-            <Image
-              preview={false}
-              height={24}
-              width={24}
-              onClick={() => {
-                setSelectOpen(true);
-              }}
-              src={`/svg/operate/todoMore.svg?v=1.0.1`}
-            />
-          </div>
-        );
       case '待办':
         return (
           <>

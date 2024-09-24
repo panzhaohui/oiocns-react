@@ -17,7 +17,6 @@ import useAsyncLoad from '@/hooks/useAsyncLoad';
 import { CloseOutlined } from '@ant-design/icons';
 import PrintConfigModal from '../../Components/PrintNode/PrintModal';
 import orgCtrl from '@/ts/controller';
-import BackPolicy from '../../Components/BackPolicy';
 import SelectAuth from '@/components/Common/SelectAuth';
 import FormBinding from '../../Components/FormBinding';
 import DocumentConfig from '../../Components/Document';
@@ -481,11 +480,6 @@ const ApprovalNode: React.FC<IProps> = (props) => {
           title="主表配置"
           formType="主表"
           xforms={props.current.primaryForms}
-        />
-        <BackPolicy
-          currentNode={props.current}
-          work={props.work}
-          rootNode={props.rootNode}
         />
         {loadExecutor()}
         {loadDialog()}

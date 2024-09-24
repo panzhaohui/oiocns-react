@@ -12,7 +12,6 @@ import React, { useState } from 'react';
 import { AiOutlineMinus, AiOutlinePlus } from 'react-icons/ai';
 import { generateUuid } from '@/ts/base/common';
 import { AddNodeType, getNodeName, getNodeCode } from '@/utils/work';
-import BackPolicy from '../Config/Components/BackPolicy';
 
 type IProps = {
   target?: ITarget;
@@ -130,10 +129,6 @@ const ProcessTree: React.FC<IProps> = ({
       authoritys: [],
       containCompany: true,
       forms: [],
-      backPolicy: {
-        destCode: '',
-        skipBetween: false,
-      },
     };
     let isBrance = true;
     switch (type as AddNodeType) {

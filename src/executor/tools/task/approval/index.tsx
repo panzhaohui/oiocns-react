@@ -5,7 +5,12 @@ import { command, model, schema } from '@/ts/base';
 import { IWorkTask, TaskStatus } from '@/ts/core';
 import { IExecutor } from '@/ts/core/work/executor';
 import { ReceptionChange } from '@/ts/core/work/executor/reception';
-import { AddNodeType, convertToFields, getNodeByNodeId } from '@/utils/work';
+import {
+  AddNodeType,
+  convertToFields,
+  getNodeByNodeId,
+  loadParentApprovalNode,
+} from '@/utils/work';
 import { StarOutlined } from '@ant-design/icons';
 import ProTable from '@ant-design/pro-table';
 import { Button, Card, Input, Modal, Space, message, Dropdown } from 'antd';
@@ -36,7 +41,7 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
   const [nextNodes, setNextNodes] = useState<schema.XWorkNode[]>([]);
   const [commonLanguage, setCommonLanguage] = useState<string[]>([]);
   const getCommonLanguage = async () => {
-    await orgCtrl.user.cacheObj.all(true)
+    await orgCtrl.user.cacheObj.all(true);
     const _commonLanguage = await orgCtrl.user.cacheObj.get<string[]>('commonLanguage');
     if (_commonLanguage) {
       setCommonLanguage(_commonLanguage);
@@ -49,8 +54,8 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
     getCommonLanguage();
   }, []);
   // 审批
-  const approvalTask = async (status: number) => {
-    await task.approvalTask(status, comment, fromData, gatewayData);
+  const approvalTask = async (status: number, backId?: string, isSkip?: boolean) => {
+    await task.approvalTask(status, comment, fromData, gatewayData, backId, isSkip);
     if (status == TaskStatus.RefuseStart) {
       if (task.instanceData?.reception) {
         const executor = new ReceptionChange(
@@ -353,18 +358,28 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
           {task.taskdata.approveType != AddNodeType.END &&
             task.taskdata.approveType != AddNodeType.CC && (
               <>
-                <Button
-                  danger
-                  type="primary"
-                  onClick={lodash.debounce(
-                    () => {
-                      approvalTask(TaskStatus.BackStartStatus);
-                    },
-                    1000,
-                    { leading: true, trailing: false },
-                  )}>
-                  退回
-                </Button>
+                <Dropdown
+                  menu={{
+                    items: [
+                      {
+                        key: '1',
+                        label: <>退至上一级</>,
+                        onClick: () => {
+                          approvalTask(TaskStatus.BackStartStatus, '2', false);
+                        },
+                      },
+                      {
+                        key: '2',
+                        label: <>退至发起人</>,
+                        onClick: () => {
+                          approvalTask(TaskStatus.BackStartStatus, '1', false);
+                        },
+                      },
+                    ],
+                  }}
+                  placement="topLeft">
+                  <Button>退回</Button>
+                </Dropdown>
                 <Button
                   danger
                   type="primary"

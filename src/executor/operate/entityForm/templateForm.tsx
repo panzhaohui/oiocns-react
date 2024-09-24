@@ -249,17 +249,14 @@ const PageTemplateForm: React.FC<IProps> = ({ formType, current, finished }) => 
             values['template'] === 'realTemplate'
           ) {
             setIsHideMode(false);
+            if (values.template === 'dataTemplate') {
+              setTemplate('dataTemplate');
+            } else if (values.template === 'realTemplate') {
+              setTemplate('realTemplate');
+            }
           } else if (values['template'] === 'commonTemplate') {
             setIsHideMode(true);
-            if (Object.keys(values)[0] === 'template') {
-              if (values.template === 'dataTemplate') {
-                setTemplate('dataTemplate');
-              } else if (values.template === 'realTemplate') {
-                setTemplate('realTemplate');
-              } else {
-                setTemplate('commonTemplate');
-              }
-            }
+            setTemplate('commonTemplate');
           }
         }}
         onFinish={async (values) => {

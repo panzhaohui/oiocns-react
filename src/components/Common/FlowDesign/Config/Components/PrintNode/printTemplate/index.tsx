@@ -12,6 +12,7 @@ interface IProps {
   print: any;
   current?: IWorkTask | IWorkApply;
   type?: string;
+  primary?: any;
   loading: () => void;
 }
 const Template: FC<IProps> = ({
@@ -22,6 +23,7 @@ const Template: FC<IProps> = ({
   type,
   name,
   instanceData,
+  primary,
 }) => {
   return (
     <>
@@ -41,6 +43,7 @@ const Template: FC<IProps> = ({
           printData={printData}
           print={print}
           loading={loading}
+          primary={primary}
           styleTemplate={styleTemplate}
         />
       )}
