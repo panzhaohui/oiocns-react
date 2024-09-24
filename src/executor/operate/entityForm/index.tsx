@@ -9,6 +9,7 @@ import SpeciesForm from './speciesForm';
 import PropertyForm from './propertyForm';
 import TargetForm from './targetForm';
 import LabelsForm from './labelsForm';
+import ViewForm from './viewForm';
 import RenameForm from './renameForm';
 import TransferForm from './transferForm';
 import PageTemplateForm from './templateForm';
@@ -74,6 +75,17 @@ const EntityForm: React.FC<IProps> = ({ cmd, entity, finished }) => {
         <LabelsForm
           formType={cmd.replace('Form', '')}
           typeName={'表单'}
+          current={entity as any}
+          finished={reloadFinish}
+        />
+      );
+    case 'newView':
+    case 'updateView':
+    case 'remarkView':
+      return (
+        <ViewForm
+          formType={cmd.replace('View', '')}
+          typeName={'视图'}
           current={entity as any}
           finished={reloadFinish}
         />

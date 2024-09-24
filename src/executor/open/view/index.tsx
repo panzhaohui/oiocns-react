@@ -1,21 +1,36 @@
 import React from 'react';
-import { IDirectory } from '@/ts/core';
+import { IView } from '@/ts/core';
 import FormView from './form';
-import { schema } from '@/ts/base';
+import { ViewType } from '@/ts/base/enum';
+import { message } from 'antd';
 
 interface ViewContentType {
-  form: schema.XForm;
-  directory: IDirectory;
+  current: IView;
+  cmdType: string;
   finished: () => void;
 }
-const Index: React.FC<ViewContentType> = ({ form, directory, finished }) => {
-  const opentType = form.viewType ?? '表单';
-  switch (opentType) {
-    case '表单':
-      return <FormView form={form} directory={directory} finished={finished} />;
-    case '图表':
+const Index: React.FC<ViewContentType> = ({ current, cmdType, finished }) => {
+  // console.log('打开视图', cmdType, current.name, current.typeName, current.subTypeName);
+  if (!current.subTypeName) {
+    current.subTypeName = ViewType.Form;
+  }
+  switch (current.subTypeName) {
+    case ViewType.Form:
+      return (
+        <FormView
+          form={current.metadata}
+          directory={current.directory}
+          isMemberView={cmdType === 'openMember'}
+          finished={finished}
+        />
+      );
+    case ViewType.Chart:
+    case ViewType.Total:
+    case ViewType.Report:
+    case ViewType.Summary:
     default:
-      return <div>暂不支持视图类型： {opentType}</div>;
+      message.warn(`暂不支持视图类型： ${current.typeName}`);
+      return <></>;
   }
 };
 

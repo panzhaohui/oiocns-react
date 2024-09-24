@@ -3,7 +3,13 @@ import {
   ReceptionStatus,
   ReportTaskTreeSummary,
 } from '../core/work/assign/reception/status';
-import { NodeType, PeriodType, ReportTreeNodeTypes, ReportTreeTypes } from './enum';
+import {
+  NodeType,
+  PeriodType,
+  ReportTreeNodeTypes,
+  ReportTreeTypes,
+  ViewType,
+} from './enum';
 
 export type Xbase = {
   // 雪花ID
@@ -291,6 +297,27 @@ export type XForm = {
   matchImport?: string;
   // 分组展示
   groups?: XGroups[]
+} & XStandard;
+
+// 视图特性配置参数
+export type XViewProps = {
+  //是否允许集群成员查看
+  allowMemberView?: boolean;
+  // 图表类型
+  chartType?: string;
+} & XFormProps;
+
+//视图定义
+export type XView = {
+  [key: string]: any;
+  // 视图子类型
+  subTypeName: ViewType;
+  // 配置参数
+  options: XViewProps;
+  // 视图的特性
+  attributes: XAttribute[];
+  // 存储数据的集合名称
+  collName: string | undefined;
 } & XStandard;
 //打印模块
 export type XPrint = {

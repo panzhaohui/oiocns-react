@@ -289,6 +289,12 @@ export const directoryOperates = {
     label: '新建表单',
     iconType: 'newForm',
   },
+  NewView: {
+    sort: 8.5,
+    cmd: 'newView',
+    label: '新建视图',
+    iconType: 'newView',
+  },
   NewTransferConfig: {
     sort: 9,
     cmd: 'newTransferConfig',
@@ -376,6 +382,7 @@ export const directoryNew = {
     directoryOperates.NewProperty,
     directoryOperates.NewApp,
     directoryOperates.NewForm,
+    directoryOperates.NewView,
     directoryOperates.NewDistributionTask,
     directoryOperates.NewReportTree,
     directoryOperates.NewTransferConfig,
