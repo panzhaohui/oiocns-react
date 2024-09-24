@@ -35,8 +35,9 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
   const gatewayData = new Map<string, string[]>();
   const [nextNodes, setNextNodes] = useState<schema.XWorkNode[]>([]);
   const [commonLanguage, setCommonLanguage] = useState<string[]>([]);
+  const [currentCommon, setCurrentCommon] = useState<number | null>(null);
   const getCommonLanguage = async () => {
-    await orgCtrl.user.cacheObj.all(true)
+    await orgCtrl.user.cacheObj.all(true);
     const _commonLanguage = await orgCtrl.user.cacheObj.get<string[]>('commonLanguage');
     if (_commonLanguage) {
       setCommonLanguage(_commonLanguage);
@@ -271,10 +272,11 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
         <div className={cls.examineContent}>
           <div>审批意见：</div>
           <div className={cls.examineInput}>
-            <Input
+            <Input.TextArea
               placeholder="请输入审批意见"
               bordered={false}
               value={comment}
+              style={{ height: '30px', resize: 'none' }}
               onChange={(e) => {
                 setComment(e.target.value);
               }}
@@ -293,12 +295,24 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
                   {commonLanguage.length ? (
                     commonLanguage.map((v, i) => {
                       return (
-                        <div className={cls.commonLanguageItem}>
+                        <div
+                          className={cls.commonLanguageItem}
+                          onMouseOut={() => {
+                            setCurrentCommon(null);
+                          }}
+                          onMouseOver={() => {
+                            setCurrentCommon(i);
+                          }}
+                          onClick={() => setComment(v)}>
                           <div className={cls.text}>{v}</div>
-                          <div className={cls.operate}>
-                            <span onClick={deleteCommonLanguage.bind(this, i)}>删除</span>
-                            &nbsp; &nbsp;
-                            <span onClick={() => setComment(v)}>使用</span>
+                          <div>
+                            <img
+                              src="/svg/operate/delCommonLanguage.svg"
+                              style={{ opacity: currentCommon === i ? 100 : 0 }}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                deleteCommonLanguage(i);
+                              }}></img>
                           </div>
                         </div>
                       );
@@ -322,7 +336,15 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
             placement="bottomLeft"
             arrow>
             <div>
-              <StarOutlined /> 常用语
+              <StarOutlined
+                onClick={() => {
+                  if (!comment) return;
+                  const _commonLanguage = [...commonLanguage, comment];
+                  orgCtrl.user.cacheObj.set('commonLanguage', _commonLanguage);
+                  orgCtrl.user.cacheObj.notity('commonLanguage', _commonLanguage);
+                }}
+              />
+              常用语
             </div>
           </Dropdown>
           <Button

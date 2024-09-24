@@ -6,7 +6,6 @@ import BannerImg from '../../Common/BannerImg';
 import { LoadBanner } from '../../Common/bannerDefaultConfig';
 
 const AssetModule: React.FC<{
-  onChange: (checkApp: IFile) => void;
   reLoad?: boolean;
   selectXApp?: IApplication;
 }> = ({ reLoad, selectXApp }) => {
