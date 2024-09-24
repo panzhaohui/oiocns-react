@@ -242,7 +242,7 @@ const Template1: FC<IProps> = ({
   };
   const Tab: FC<any> = ({ value }) => {
     const attrsObj = attributes[value];
-    if (newPrimary) {
+    if (newPrimary && attrsObj) {
       for (let dataObj in newPrimary) {
         if (dataObj == attrsObj.id) {
           return (

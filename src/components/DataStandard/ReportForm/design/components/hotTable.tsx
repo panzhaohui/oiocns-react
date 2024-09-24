@@ -742,6 +742,77 @@ const HotTableView: React.FC<IProps> = ({
       let tempCells: any[] = [];
       let subData: any[] = [];
       const results = await generateProperties(current, floatRowsInfo, tempCells);
+      const fintAttr = current.metadata.attributes.find(
+        (attribute) => attribute.code === floatRowsInfo.code,
+      );
+      if (!fintAttr) {
+        const item: any = await current.createReportTemporaryAttribute({
+          code: floatRowsInfo.code,
+          isChangeSource: false,
+          isChangeTarget: false,
+          name: current.name + '.floatRow' + '-' + floatRowsInfo.code,
+          remark: current.name + '.floatRow' + '-' + floatRowsInfo.code,
+          valueType: '对象型',
+        });
+        const newItem: XAttribute = {
+          propId: item.id,
+          property: item,
+          ...item,
+          rule: '{}',
+          options: {
+            visible: true,
+            isRequired: false,
+          },
+          formId: current.id,
+          authId: orgAuth.SuperAuthId,
+          widget: '对象型',
+        };
+        floatRowsInfo.id = newItem.id;
+        current.metadata.attributes.push(newItem);
+      }
+      for (let i = 0; i < floatRowsInfo.rowsInfo.length; i++) {
+        current.metadata.attributes.filter(
+          (item) =>
+            item.code !== floatRowsInfo.code + '-' + floatRowsInfo.rowsInfo[i].name,
+        );
+        const item: any = await current.createReportTemporaryAttribute({
+          code: floatRowsInfo.code + '-' + floatRowsInfo.rowsInfo[i].name,
+          isChangeSource: false,
+          isChangeTarget: false,
+          name:
+            current.name +
+            '.' +
+            floatRowsInfo.code +
+            '-' +
+            floatRowsInfo.rowsInfo[i].name,
+          remark:
+            current.name +
+            '.' +
+            floatRowsInfo.code +
+            '-' +
+            floatRowsInfo.rowsInfo[i].name,
+          valueType: floatRowsInfo.rowsInfo[i].type,
+        });
+        if (floatRowsInfo.rowsInfo[i].applicationData) {
+          item.valueType = floatRowsInfo.rowsInfo[i].applicationData.valueType;
+          item.speciesId = floatRowsInfo.rowsInfo[i].applicationData.speciesId;
+        }
+        const newItem: XAttribute = {
+          propId: item.id,
+          property: item,
+          ...item,
+          rule: '{}',
+          options: {
+            visible: true,
+            isRequired: false,
+          },
+          formId: current.id,
+          authId: orgAuth.SuperAuthId,
+        };
+        floatRowsInfo.rowsInfo[i].propId = item.id;
+        current.metadata.attributes.push(newItem);
+      }
+
       if (results) {
         results.arrs?.forEach((arr) => {
           current.metadata.attributes.push(arr);
@@ -1011,6 +1082,7 @@ const HotTableView: React.FC<IProps> = ({
             index: i + 1,
             type: '数字框',
             isOnlyRead: false,
+            propId: '',
           });
         }
       }

@@ -365,59 +365,10 @@ export const generateProperties = async (
   for (let i = 0; i < 10; i++) {
     let rowData: any[] = [];
     for (let k = 0; k < floatSetting.rowsInfo.length; k++) {
-      let findItemIndex = cells.findIndex((item: any) => {
-        return item.row === i + dataLength && item.col === k;
-      });
       if (floatSetting.rowsInfo[k].isLineNumber) {
         rowData.push(i + dataLength + 1);
       } else {
         rowData.push(undefined);
-      }
-      const row = i + dataLength + 1;
-      const col = k + floatSetting.startColumn + 1;
-      const coord = numberToLetters(col) + floatSetting.floatStartLine + '-' + row;
-      const item: any = await metaForm.createReportTemporaryAttribute({
-        code: coord,
-        isChangeSource: false,
-        isChangeTarget: false,
-        name: metaForm.name + '.floatRow' + '-' + coord,
-        remark: metaForm.name + '.floatRow' + '-' + coord,
-        valueType: floatSetting.rowsInfo[k].type,
-      });
-      if (floatSetting.rowsInfo[k].applicationData) {
-        item.valueType = floatSetting.rowsInfo[k].applicationData.valueType;
-        item.speciesId = floatSetting.rowsInfo[k].applicationData.speciesId;
-      }
-      const newItem: XAttribute = {
-        propId: item.id,
-        property: item,
-        ...item,
-        rule: '{}',
-        options: {
-          visible: true,
-          isRequired: false,
-          readOnly: floatSetting.rowsInfo[k].isOnlyRead,
-          reportTemporaryCoord: floatSetting.coords,
-        },
-        formId: metaForm.id,
-        authId: orgAuth.SuperAuthId,
-      };
-      if (findItemIndex > -1) {
-        cells[findItemIndex] = {
-          col: k,
-          row: i + dataLength,
-          isFloatRow: true,
-          prop: newItem,
-        };
-      } else {
-        arrs.push(newItem);
-        metaForm.metadata.attributes.push(newItem);
-        cells.push({
-          col: k,
-          row: i + dataLength,
-          isFloatRow: true,
-          prop: newItem,
-        });
       }
     }
     subData.push(rowData);
