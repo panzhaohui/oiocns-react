@@ -128,8 +128,8 @@ const ExecutorOpen: React.FC<IOpenProps> = (props: IOpenProps) => {
       case '视图':
         return (
           <ViewView
-            form={{ ...(props.entity as any)!.metadata, cmdType: props.cmd }}
-            directory={(props.entity as any)?.directory}
+            current={props.entity as any}
+            cmdType={props.cmd}
             finished={props.finished}
           />
         );

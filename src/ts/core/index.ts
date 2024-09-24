@@ -39,7 +39,7 @@ export type { IReportTree } from './thing/standard/reporttree';
 export type { ISequence } from './thing/standard/sequence';
 export type { ISpecies } from './thing/standard/species';
 export type { ITransfer } from './thing/standard/transfer';
-export type { IView } from './thing/standard/view';
+export type { IBaseView as IView } from './thing/standard/view/baseView';
 export type { ISysDirectoryInfo, ISysFileInfo } from './thing/systemfile';
 export type { IWork } from './work';
 export type { IWorkApply } from './work/apply';

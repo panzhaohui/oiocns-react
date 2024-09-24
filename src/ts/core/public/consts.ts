@@ -1,3 +1,4 @@
+import { ViewType } from '../../base/enum';
 import { PageModel } from '../../base/model';
 import { TargetType, ValueType } from './enums';
 import { personJoins, targetOperates } from './operates';
@@ -135,6 +136,14 @@ export const CompanyQuickOperate = [
   targetOperates.NewGroup,
   targetOperates.JoinGroup,
   targetOperates.NewCohort,
+];
+/** 支持的视图类型 */
+export const ViewTypes = [
+  ViewType.Form,
+  ViewType.Report,
+  ViewType.Chart,
+  ViewType.Total,
+  ViewType.Summary,
 ];
 
 /** 配置限额规则 - 关联查询集合 - 常量字段 */

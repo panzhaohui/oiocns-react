@@ -190,6 +190,7 @@ const SpeciesMenu: React.FC<SpeciesMenuType> = ({
           break;
         case '分类型':
         case '分类项':
+        case '选择型':
           result = await getSpeciesChildren(node);
           break;
         default:

@@ -5,13 +5,19 @@ import { IDirectory } from '@/ts/core';
 import React from 'react';
 import DictFormView from './DictFormView';
 interface IProps {
-  form: schema.XForm;
+  form: schema.XView;
   directory: IDirectory;
+  isMemberView: boolean;
   finished: () => void;
 }
 
 /** 表单查看--字典项过多 */
-const DictFormViewModal: React.FC<IProps> = ({ form, directory, finished }) => {
+const DictFormViewModal: React.FC<IProps> = ({
+  form,
+  directory,
+  isMemberView,
+  finished,
+}) => {
   return (
     <FullScreenModal
       centered
@@ -23,7 +29,7 @@ const DictFormViewModal: React.FC<IProps> = ({ form, directory, finished }) => {
       icon={<EntityIcon entityId={form.id} />}
       destroyOnClose
       onCancel={() => finished()}>
-      <DictFormView form={form} directory={directory} />
+      <DictFormView form={form} directory={directory} isMemberView={isMemberView} />
     </FullScreenModal>
   );
 };

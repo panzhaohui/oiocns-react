@@ -100,7 +100,7 @@ const LabelsForm = (props: Iprops) => {
       initialValue: '表单',
       readonly: readonly,
       fieldProps: {
-        options: ['表单', '报表', '视图'].map((i) => {
+        options: ['表单', '报表'].map((i) => {
           return {
             value: i,
             label: i,

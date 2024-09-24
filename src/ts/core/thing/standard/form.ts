@@ -105,7 +105,7 @@ const getString = (datas: any[]) => {
 };
 
 // 提取属性内的规则汇总到表单规则，统一解析
-export const resetFormRule = (data: schema.XForm) => {
+export const resetFormRule = <T extends schema.XForm>(data: T) => {
   let allAttrRule: any[] = [];
   data.attributes?.forEach((attr) => {
     if (attr.rule && attr.rule != '{}') {
