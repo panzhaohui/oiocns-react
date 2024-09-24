@@ -17,6 +17,7 @@ interface ICellItemProps {
   rules: model.RenderRule[];
   readonly?: boolean;
   field: model.FieldModel;
+  type: string;
   selectValue: string;
   onValuesChange?: (field: string, value: any) => void;
   onCancel: () => void;
@@ -121,8 +122,13 @@ const CellItem: React.FC<ICellItemProps> = (props) => {
       title={'选择框'}
       open={true}
       onOk={() => {
-        props.onValuesChange?.apply(this, [props.field.id, value]);
-        props.writeData(title, props.field.id);
+        if (props.type === 'primary') {
+          props.onValuesChange?.apply(this, [props.field.id, value]);
+          props.writeData(title, props.field.id);
+        } else {
+          props.writeData(title, props.field.id);
+          props.writeData(value, props.field.id + '_code');
+        }
         props.onCancel();
       }}
       onCancel={props.onCancel}>

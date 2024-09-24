@@ -6,6 +6,7 @@ import { Empty, Tabs } from 'antd';
 import React, { useMemo, useRef, useState } from 'react';
 import { model, schema } from '../../../ts/base';
 import { useRefInit } from '@/hooks/useRefInit';
+import { Field } from 'devextreme-react/cjs/data-grid';
 
 interface PrimaryForm {
   allowEdit: boolean;
