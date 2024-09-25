@@ -7,6 +7,7 @@ import createWorkFour from '/img/orginone/work/createWork_four.png';
 import inCommonUse from '/img/orginone/work/inCommonUse.jpg';
 import defaultEmptyEmptyImg from '/img/empty/defaultEmpty.png';
 import { useHistory } from 'react-router-dom';
+import workEmptyImg from '/img/work/noCommonLanguage.png';
 
 function Guidance(props: { type: string }) {
   const { type } = props;
@@ -23,14 +24,20 @@ function Guidance(props: { type: string }) {
         return (
           <GuideLink
             title="新建应用"
-            des={'在数据栏目下，右键新建应用，然后新建办事并设计流程。'}
+            des={
+              <span>
+                在数据栏目下，右键新建应用
+                <br />
+                然后新建办事并设计流程。
+              </span>
+            }
             onDesignService={() => history.push('store')}
+            image={workEmptyImg}
             leftBtn="前往数据"
             imgList={imgList}
             bodyHeight={'60vh'}
           />
         );
-        break;
       case '常用':
         return (
           <GuideLink
