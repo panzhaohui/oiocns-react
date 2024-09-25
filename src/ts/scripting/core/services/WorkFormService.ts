@@ -16,6 +16,7 @@ import { mixins } from '@/ts/base/common/lang/mixin';
 import { mapErrorToValidateInfo } from '../../js/util';
 import { IReportReception } from '@/ts/core/work/assign/reception/report';
 import message from '@/utils/message';
+import { genCode } from './FormService';
 
 export interface FormEventMap {
   /** 内部（计算和汇总）触发的表单值变更 */
@@ -359,4 +360,22 @@ export default class WorkFormService extends mixins(
 
     this.runRuleEffects('子表', formId, type);
   }
+
+  /** 处理子表数据选择后 执行内容 */
+  beforeSelectedData = async (
+    values: schema.XThing[],
+    fields: FieldModel[],
+  ): Promise<void> => {
+    const pickFields = fields.filter((field) => {
+      const { options } = field;
+      return options?.autoSelectedFill && options.asyncGeneateConditions;
+    });
+    if (values.length == 0 || pickFields.length == 0) return;
+    for (const item of values) {
+      for (const field of pickFields) {
+        if (item[field.id]) continue;
+        item[field.id] = await genCode(field, this.belong);
+      }
+    }
+  };
 }
