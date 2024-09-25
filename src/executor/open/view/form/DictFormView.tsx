@@ -28,13 +28,14 @@ import _ from 'lodash';
 import { WorkTask } from '@/ts/core/work/task';
 import EmptyTemp from './emptyTemp';
 interface IProps {
-  form: schema.XForm;
+  form: schema.XView;
   directory: IDirectory;
+  isMemberView: boolean;
 }
 
 /** 表单查看--字典项过多 */
 const DictFormView: React.FC<IProps> = (props) => {
-  const { form, directory } = props as unknown as schema.XForm & {
+  const { form, directory } = props as unknown as schema.XView & {
     options?: { organizationTree: string; viewType: string };
   };
   useEffect(() => {
@@ -74,7 +75,7 @@ const DictFormView: React.FC<IProps> = (props) => {
   const viewFilterField = fields.filter((item: any) => item.options?.viewFilterKey);
   const FormBrower: React.FC = () => {
     const searchType =
-      form.cmdType == 'openMember' && form.options?.organizationTree ? 'tree' : 'members';
+      props.isMemberView && form.options?.organizationTree ? 'tree' : 'members';
     const [selectSpecies, setSelectSpecies] = useState<any[]>([]);
     const [treeMatchs, setTreeMatchs] = useState<Record<string, any>>({});
     if (

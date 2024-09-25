@@ -1,7 +1,7 @@
 import { command } from '@/ts/base';
 import { IBelong, IFile } from '@/ts/core';
 import { Dropdown, Spin, message } from 'antd';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
 import { cleanMenus } from '@/utils/tools';
 import { loadFileMenus, operatesToMenus } from '@/executor/fileOperate';
@@ -167,32 +167,49 @@ const LoadGroupCard = (props: { groupName: string; content: IFile[] }) => {
     if (!img) return <></>;
     return (
       <div
-        style={{ position: 'absolute', right: 'calc( 50% - 22px)', top: '5px' }}
+        style={{ position: 'absolute', right: '10px', top: '5px' }}
         onClick={async (e) => {
           e.stopPropagation();
           await orgCtrl.home.switchTops(file.id);
         }}>
-        <img src={img}style={{width: '18px'}} />
+        <img src={img} style={{ width: '18px' }} />
       </div>
     );
   };
-  const loadCommonCard = (item: IFile) => (
-    <Dropdown key={item.key} menu={contextMenu(item)} trigger={['contextMenu']}>
-      <div
-        className="appCard"
-        style={{ position: 'relative' }}
-        onMouseOver={() => setIsShow(item.id)}
-        onMouseOut={() => setIsShow(undefined)}
-        onClick={() => {
-          command.emitter('executor', 'open', item);
-        }}>
-        <EntityIcon entity={item.metadata} size={35} />
-        {(isShow === item.id || orgCtrl.home.homeConfig.tops?.includes(item.id)) && getTopIcon(item)}
-        <div className="appName">{item.name}</div>
-        <div className="teamName">{item.directory.target.name}</div>
-      </div>
-    </Dropdown>
+  const isDisplay = useCallback(
+    (id: string): boolean => {
+      const isCompany = orgCtrl.home.current.typeName === '单位';
+      if (isCompany) {
+        if (!orgCtrl.home.current.hasAuthoritys([orgAuth.SuperAuthId])) { 
+          return isShow === id
+        }
+      }
+      return isShow === id || orgCtrl.home.homeConfig.tops?.includes(id);
+    },
+    [isShow, orgCtrl.home.homeConfig.tops],
   );
+  const loadCommonCard = (item: IFile) => {
+    const style = isDisplay(item.id)
+      ? { borderRadius: '10px', background: '#f7f8fa' }
+      : {};
+    return (
+      <Dropdown key={item.key} menu={contextMenu(item)} trigger={['contextMenu']}>
+        <div
+          className="appCard"
+          onMouseOver={() => setIsShow(item.id)}
+          onMouseOut={() => setIsShow(undefined)}
+          style={{ position: 'relative', ...style }}
+          onClick={() => {
+            command.emitter('executor', 'open', item);
+          }}>
+          <EntityIcon entity={item.metadata} size={35} />
+          {isDisplay(item.id) && getTopIcon(item)}
+          <div className="appName">{item.name}</div>
+          <div className="teamName">{item.directory.target.name}</div>
+        </div>
+      </Dropdown>
+    );
+  };
 
   return (
     <div style={{ minHeight: 80 }} className="cardItem" ref={containerRef}>

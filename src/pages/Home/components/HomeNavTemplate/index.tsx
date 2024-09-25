@@ -64,27 +64,27 @@ const HomeNavTemplate: React.FC = () => {
       };
     });
   };
+  const renderApp = (entity: any) => {
+    const typeName = entity.metadata?.typeName;
+    let data = <></>;
+    switch (typeName) {
+      case '应用':
+        data = <AssetModule key={entity.key} selectXApp={entity}></AssetModule>;
+        break;
+      case '商城模板':
+        data = <MallTemplate current={entity as IMallTemplate} />;
+        break;
+      case '视图':
+        data = <DictFormView form={entity.metadata} directory={entity.directory} />;
+        break;
+    }
+    return data;
+  };
 
   const onTagClick = (item: any, index: number) => {
     const typeName = item.metadata?.typeName;
     if (typeName) {
-      let data = <></>;
-      switch (typeName) {
-        case '应用':
-          data = (
-            <AssetModule
-              key={item.key}
-              onChange={initPage}
-              selectXApp={item}></AssetModule>
-          );
-          break;
-        case '商城模板':
-          data = <MallTemplate current={item as IMallTemplate} />;
-          break;
-        case '视图':
-          data = <DictFormView form={item.metadata} directory={item.directory} />;
-          break;
-      }
+      let data = renderApp(item);
       headData[index] = item;
       setHeadData(headData);
       setActiveNav({
@@ -98,27 +98,22 @@ const HomeNavTemplate: React.FC = () => {
   };
 
   return loading ? (
-    <>
-      <div className={cls.homeNavTemplate}>
-        <Space size={8} className={cls.homeNavTag}>
-          {headData.map((item: NavigationItem, index: number) => {
-            const props =
-              (!activeNav && index === 0) || item.name === activeNav?.name
-                ? { color: '#366EF4' }
-                : {};
-            return (
-              <Tag
-                key={item.name}
-                {...props}
-                onClick={onTagClick.bind(this, item, index)}>
-                {item.name}
-              </Tag>
-            );
-          })}
-        </Space>
-      </div>
+    <div className={cls.homeNavTemplate}>
+      <Space size={8} className={cls.homeNavTag}>
+        {headData.map((item: NavigationItem, index: number) => {
+          const props =
+            (!activeNav && index === 0) || item.name === activeNav?.name
+              ? { color: '#366EF4' }
+              : {};
+          return (
+            <Tag key={item.name} {...props} onClick={onTagClick.bind(this, item, index)}>
+              {item.name}
+            </Tag>
+          );
+        })}
+      </Space>
       <div>{activeNav?.children || headData[0]?.children}</div>
-    </>
+    </div>
   ) : (
     <></>
   );

@@ -52,6 +52,8 @@ declare module 'handsontable/settings' {
 export type XFloatRowsInfo = {
   // 坐标
   coords: string;
+  // 代码
+  code?: string;
   // 是否浮动行
   isFloatRows: boolean;
   // 浮动行起始行
@@ -70,6 +72,8 @@ export type XFloatRowsInfo = {
   cells: CellInfo[];
   // 子表的数据
   subData: any[][];
+  // 对象型id
+  id?: string;
 };
 
 export type XRowsInfo = {
@@ -89,4 +93,28 @@ export type XRowsInfo = {
   isLineNumber?: boolean;
   // 起始行次
   startLineNumber?: number;
+  // 特性id
+  propId: string;
+};
+
+export type floatInfo = {
+  // 浮动表代码
+  code: string;
+  // 浮动行选中列
+  col: number;
+  // 浮动行选中行
+  row: number;
+};
+
+export type floatRowsData = {
+  [key: string]: {
+    // 初始化数组
+    data: any[];
+    // 初始分页参数
+    currentPage: number;
+    // 当前页码
+    pageNum: number;
+    // 每页限制
+    limit: number;
+  };
 };

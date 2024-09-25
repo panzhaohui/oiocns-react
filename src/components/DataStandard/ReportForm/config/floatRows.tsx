@@ -5,7 +5,7 @@ import { GroupItem, SimpleItem } from 'devextreme-react/form';
 import React, { useState, useEffect } from 'react';
 import { ValueChangedEvent } from 'devextreme/ui/text_box';
 import useObjectUpdate from '@/hooks/useObjectUpdate';
-import { Button } from 'antd';
+import { Button, message } from 'antd';
 import OpenFileDialog from '@/components/OpenFileDialog';
 import { XFloatRowsInfo } from '../types';
 import cls from '../design/index.module.less';
@@ -133,6 +133,7 @@ const FloatRowsConfig: React.FC<IRowInfoProps> = ({
         <SimpleItem>
           <span>多选：{formData?.coords}</span>
         </SimpleItem>
+        <SimpleItem isRequired dataField="code" label={{ text: '代码' }} />
         <SimpleItem
           dataField="isFloatRows"
           editorType="dxCheckBox"
@@ -144,7 +145,7 @@ const FloatRowsConfig: React.FC<IRowInfoProps> = ({
           }}
         />
         {formData?.isFloatRows && renderFormItems()}
-        {rowInfo?.isFloatRows && (
+        {formData?.isFloatRows && (
           <SimpleItem>
             <div
               style={{
@@ -156,7 +157,12 @@ const FloatRowsConfig: React.FC<IRowInfoProps> = ({
               }}>
               <Button
                 onClick={() => {
-                  notifyEmitter.changCallback('row', formData);
+                  if (!formData.code) {
+                    message.error('请填写浮动行代码~');
+                    return;
+                  } else {
+                    notifyEmitter.changCallback('row', formData);
+                  }
                 }}>
                 批量生成
               </Button>

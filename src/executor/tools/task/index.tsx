@@ -504,6 +504,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
                 printType={printType}
                 print={print}
                 work={current}
+                type="work"
                 primaryForms={current.instanceData!.node.primaryForms}
                 detailForms={current.instanceData!.node.detailForms}
               />

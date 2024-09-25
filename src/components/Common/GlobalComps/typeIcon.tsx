@@ -233,6 +233,7 @@ const TypeIcon = (info: TypeIconInfo) => {
       case 'newProperty':
         return renderImage('operate/newProperty', config);
       case 'newForm':
+      case 'newView':
         return renderImage('operate/newForm', config);
       case 'newWork':
         return renderImage('operate/newWork', config);
