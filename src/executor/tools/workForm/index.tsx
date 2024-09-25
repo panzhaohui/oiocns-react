@@ -13,7 +13,7 @@ interface IWorkFormProps {
   nodeId: string;
   data: model.InstanceDataModel;
   service?: WorkFormService;
-  isDone?: boolean;
+  allowLabelPrint?: boolean;
   splitDetailFormId?: string;
 }
 
@@ -32,7 +32,7 @@ const WorkForm: React.FC<IWorkFormProps> = (props) => {
   if (!node || !service.current) return <></>;
   return (
     <div style={{ padding: 10 }}>
-      <Space size={20} direction='vertical' style={{width: '100%'}}>
+      <Space size={20} direction="vertical" style={{ width: '100%' }}>
         {node.primaryForms && node.primaryForms.length > 0 && (
           <PrimaryForms service={service.current} node={node} />
         )}
@@ -40,7 +40,7 @@ const WorkForm: React.FC<IWorkFormProps> = (props) => {
           <DetailForms
             service={service.current}
             node={node}
-            isDone={props.isDone}
+            allowLabelPrint={props.allowLabelPrint}
             splitDetailFormId={props.splitDetailFormId}
           />
         )}
