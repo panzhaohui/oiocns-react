@@ -100,6 +100,27 @@ const DefaultWayStart: React.FC<IProps> = ({
     [apply.instanceData.node],
   );
 
+  // 资产拆分提交校验
+  const hasSplit = useMemo(
+    () =>
+      apply.instanceData.node.formRules.filter(
+        (i) => i.type === 'combination' && i.applyType === '拆分',
+      ),
+    [apply.instanceData.node],
+  );
+
+  const filterFormRules = async () => {
+    if (hasAssignment.length > 0) {
+      await service.current.assignment();
+    }
+    if (hasMerge.length > 0) {
+      await service.current.assetMerge();
+    }
+    if (hasSplit.length > 0) {
+      await service.current.assetSplit();
+    }
+  };
+
   const reception = useContext(ReceptionContext);
   const reportStatus = useMemo(() => {
     if (!reception) {
@@ -533,12 +554,7 @@ const DefaultWayStart: React.FC<IProps> = ({
               if (errors.some((e) => e.errorLevel == 'error')) {
                 message.error('校验失败');
               } else {
-                if (hasAssignment.length > 0) {
-                  await service.current.assignment();
-                }
-                if (hasMerge.length > 0) {
-                  await service.current.assetMerge();
-                }
+                await filterFormRules();
                 var gateways = DealGatewayFields(apply);
                 if (gateways.length > 0) {
                   setGatewayFields(gateways);

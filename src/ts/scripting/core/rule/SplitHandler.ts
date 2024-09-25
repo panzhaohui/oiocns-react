@@ -141,11 +141,12 @@ export default class SplitHandler implements IService {
           const splitRatio = Math.floor(data[splitTarget] / splitNum);
           // 计算每份的大致值
           const avgValue = Number(data[key.id] / data[splitTarget]);
-          // 计算剩余的部分
-          const remainder = data[key.id] - avgValue * splitRatio * splitNum;
           newAsset[key.id] = Number((avgValue * splitRatio).toFixed(2));
           if (i === splitNum - 1) {
-            newAsset[key.id] = Number((avgValue * splitRatio + remainder).toFixed(2));
+            const remainder = Number((avgValue * splitRatio).toFixed(2)) * 100;
+            newAsset[key.id] = Number(
+              (data[key.id] - (remainder * (splitNum - 1)) / 100).toFixed(2),
+            );
           }
         }
       }

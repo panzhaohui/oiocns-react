@@ -16,6 +16,7 @@ import { mixins } from '@/ts/base/common/lang/mixin';
 import { mapErrorToValidateInfo } from '../../js/util';
 import { IReportReception } from '@/ts/core/work/assign/reception/report';
 import message from '@/utils/message';
+import _ from 'lodash';
 
 export interface FormEventMap {
   /** 内部（计算和汇总）触发的表单值变更 */
@@ -157,9 +158,49 @@ export default class WorkFormService extends mixins(
     }
   }
 
-  /**
-   * 资产合并计算
-   */
+  // 资产拆分校验
+  async assetSplit() {
+    const splitRule = this.model.node.formRules.find(
+      (i) => i.type === 'combination' && i.applyType === '拆分',
+    );
+    if (splitRule) {
+      const { detailConditions, detailFields } = this.loadDetailCombinationFields(
+        splitRule.combination?.detailFormId || '',
+      );
+      const primaryCardNumD = this.model.primary[detailConditions[0].id];
+      const detailsData =
+        this.model.data[splitRule.combination?.detailFormId || ''][0].after;
+
+      // 校验子表卡片编号的完整性
+      const isIncludeCardNum = detailsData
+        .map((i) => i[detailConditions[0].id])
+        .find((num) => num === primaryCardNumD);
+
+      if (isIncludeCardNum) {
+        this.verifySplit(detailFields, detailsData);
+        return true;
+      } else {
+        message.error('子表卡片缺失');
+        return false;
+      }
+    }
+  }
+
+  async verifySplit(detailFields: model.FieldModel[], detailsData: schema.XThing[]) {
+    for (let i = 0; i < detailFields.length; i++) {
+      const field = detailFields[i];
+      const curFieldDatas = detailsData.map((detail) => detail[field.id]);
+      if (
+        Number(_.sum(curFieldDatas).toFixed(2)) !== Number(this.model.primary[field.id])
+      ) {
+        message.show(`${field.name}总计错误,拆分后账单不平`, 'error', 5000);
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /** 资产合并计算  */
   async assetMerge() {
     // 合并规则
     const mergeRule = this.model.node.formRules.find(
@@ -186,7 +227,7 @@ export default class WorkFormService extends mixins(
         }
         if (detailFormId) {
           const detailFormDatas = this.formData.detail[detailFormId];
-          const fields = this.loadDetailCombinationFields(detailFormId);
+          const fields = this.loadDetailCombinationFields(detailFormId).detailFields;
           // 合并的目标资产
           const targetAsset = detailFormDatas[mergePrimaryAssetId];
           const newThing: schema.XThing[] = [];
@@ -234,11 +275,17 @@ export default class WorkFormService extends mixins(
   loadDetailCombinationFields(detailFormId: string) {
     // 当前子表的字段值
     const allDetailCombinationFields = this.model.fields[detailFormId];
+    const detailConditions = allDetailCombinationFields.filter(
+      (item) => item.options?.asyncGeneateConditions !== undefined,
+    );
     // 当前子表的受组合办事影响的字段
     const detailFields = allDetailCombinationFields.filter(
       (item) => item.isCombination === true,
     );
-    return detailFields;
+    return {
+      detailConditions: detailConditions,
+      detailFields: detailFields,
+    };
   }
 
   /**
