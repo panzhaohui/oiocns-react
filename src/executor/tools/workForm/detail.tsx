@@ -26,7 +26,7 @@ interface FormProps {
   allowEdit: boolean;
   form: schema.XForm;
   info: model.FormInfo;
-  isDone?: boolean;
+  allowLabelPrint?: boolean;
   service: WorkFormService;
   node: model.WorkNodeModel;
 }
@@ -454,7 +454,8 @@ const DetailTable: React.FC<FormProps> = (props) => {
             key: 'printEntity',
             label: '标签打印',
             icon: <MdPrint fontSize={22} color={Theme.FocusColor} />,
-            hide: !props.isDone || !form?.print ? true : form.print?.config?.hide,
+            hide:
+              !props.allowLabelPrint || !form?.print ? true : form.print?.config?.hide,
           },
         ],
         onMenuClick(key: string, data: XThing) {
@@ -830,7 +831,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
               location: 'after',
               widget: 'dxButton',
               visible:
-                props.isDone &&
+                props.allowLabelPrint &&
                 form?.print &&
                 (form.print.config?.hide === void 0 || form.print.config?.hide === false),
               options: {
@@ -871,7 +872,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
 interface IProps {
   service: WorkFormService;
   node: model.WorkNodeModel;
-  isDone?: boolean;
+  allowLabelPrint?: boolean;
   splitDetailFormId?: string;
 }
 
@@ -904,7 +905,7 @@ const DetailForms: React.FC<IProps> = (props) => {
             allowEdit={props.service.allowEdit}
             info={info}
             form={form}
-            isDone={props.isDone}
+            allowLabelPrint={props.allowLabelPrint}
             node={props.node}
             service={props.service}
           />
