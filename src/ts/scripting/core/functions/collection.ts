@@ -12,3 +12,16 @@ export function sum(array: number[]) {
 export function average(array: number[]) {
   return array.length === 0 ? 0 : _.sum(array) / array.length;
 }
+
+export function allEqual(array: any[]) {
+  return _.every(array, (value) => value === array[0]);
+}
+export function isEqual(value: any, other: any) {
+  return _.isEqual(value, other);
+}
+export function isEqualWith(value: any, other: any, customizer?: any) {
+  return _.isEqualWith(value, other, customizer);
+}
+export function pickItem(array: any[], idx: number) {
+  return array[idx];
+}
