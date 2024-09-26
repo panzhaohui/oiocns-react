@@ -1,10 +1,10 @@
 import { Button, Carousel, Empty, message } from 'antd';
-import React, { useRef, useState, useEffect } from 'react';
+import React, { useRef, useState, useEffect, ReactNode } from 'react';
 import FullScreenModal from '../Common/fullScreen';
 
 interface Iprops {
   title: string;
-  des?: string;
+  des?: ReactNode;
   leftBtn?: string;
   imgList?: any[];
   onDesignService?: () => void;
