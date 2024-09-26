@@ -171,7 +171,6 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
                     nodeId={task.nodeId}
                     data={recordData}
                     allowLabelPrint={current.metadata.status < 200}
-                    service={service.current!}
                   />
                 )}
               </Panel>
@@ -349,7 +348,6 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
                       nodeId={current.instanceData.node.id}
                       data={current.instanceData}
                       allowLabelPrint={current.metadata.status < 200}
-                      service={service.current!}
                     />
                   )}
                 </Panel>
@@ -372,6 +370,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
               nodeId={current.instanceData.node.id}
               data={current.instanceData}
               allowLabelPrint={current.metadata.status < 200}
+              service={service.current!}
             />
           )}
         </Card>
