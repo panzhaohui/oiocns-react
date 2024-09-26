@@ -17,8 +17,8 @@ interface IProps {
 const WorkStartDo: React.FC<IProps> = ({ current, finished, data }) => {
   const [loaded, success] = useAsyncLoad(async () => {
     if (
-      'isMyWork' in current &&
-      (!current.isMyWork || current.metadata.allowInitiate === false)
+      'isAuth' in current &&
+      (!current.isAuth || current.metadata.allowInitiate === false)
     ) {
       if (finished) {
         finished.apply(this, [false]);
