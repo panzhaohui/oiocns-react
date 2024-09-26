@@ -340,8 +340,9 @@ const WorkReportViewer: React.FC<{
     const sheetListData: any = JSON.parse(props.form?.reportDatas);
     const selectItem = Object.values(sheetListData)[0] as ReportInfo;
     const setting = selectItem?.data?.setting || {};
+    const floatRowsSetting = setting.floatRowsSetting || [];
     hot.batch(() => {
-      setting.floatRowsSetting.forEach((infos: XFloatRowsInfo) => {
+      floatRowsSetting.forEach((infos: XFloatRowsInfo) => {
         if (infos.isFloatRows && infos.id) {
           const mergeCells = infos.mergeCells;
           hot.getCellMeta(mergeCells.xMin, mergeCells.yMin).floatSetting = infos;
