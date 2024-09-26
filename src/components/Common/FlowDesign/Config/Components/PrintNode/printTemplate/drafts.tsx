@@ -242,17 +242,6 @@ const Template1: FC<IProps> = ({
   };
   const Tab: FC<any> = ({ value }) => {
     const attrsObj = attributes[value];
-    if (newPrimary && attrsObj) {
-      for (let dataObj in newPrimary) {
-        if (dataObj == attrsObj.id) {
-          return (
-            <span>
-              {newPrimary[dataObj] !== undefined ? formatNumber(newPrimary[dataObj]) : ''}
-            </span>
-          );
-        }
-      }
-    }
     if (!attrsObj) {
       return <span></span>;
     }
@@ -263,12 +252,11 @@ const Template1: FC<IProps> = ({
     const fieldAfter = curData[attrXfieldId]
       ? curData[attrXfieldId].filter((i) => i.nodeId == instanceData?.node.id)[0]?.after
       : [];
-    const fieldValue = fieldAfter[0]?.[attrsObj['id']];
-
+    const fieldValue = fieldAfter[0]?.[attrsObj['id']] ?? newPrimary[attrsObj['id']];
     useEffect(() => {
       if (type === '用户型') {
         (async () => {
-          const res = orgCtrl.user.findMetadata<schema.XEntity>(fieldValue);
+          const res = orgCtrl.user.findMetadata<schema.XEntity>(fieldValue); //findEntityAsync
           setUserDetail({ ...userDetail, [fieldValue]: res?.name });
         })();
       }
@@ -277,21 +265,6 @@ const Template1: FC<IProps> = ({
       return <span>{fieldValue !== undefined ? formatNumber(fieldValue) : ''}</span>;
     }
     if (~sameRenderType.indexOf(type)) {
-      if (attrsObj.valueType === '描述型' && attrsObj.id === '111') {
-        //这里后期要修改，要跟节点审批人之类的这些相互关联，目前就直接是一个流程节点的审批，然后放到这
-        //tasks应该是节点的东西，records应该是审批人的列表反馈，这个后面再优化吧。
-        /* if (
-          instance &&
-          instance.tasks &&
-          instance.tasks.length > 0 &&
-          instance.tasks[0].records &&
-          instance.tasks[0].records?.length > 0 &&
-          instance.tasks[0].records[0].comment
-        ) {
-          return <span>{instance.tasks[0].records[0].comment}</span>;
-        } */
-        return <span></span>;
-      }
       return <span>{fieldValue}</span>;
     }
     if (type == '日期型') {
@@ -924,21 +897,6 @@ const Template1: FC<IProps> = ({
                                           : item.style
                                       }>
                                       <tr key={index2 + 19823}>
-                                        <th
-                                          style={{
-                                            width: '5%',
-                                            textAlign: 'center',
-                                            borderLeft: 'none',
-                                            borderTop:
-                                              index2 != 0 &&
-                                              (item.data[index2 - 1].data.type ==
-                                                'table' ||
-                                                item.data[index2 - 1].data.type == 'sum')
-                                                ? '1px solid black'
-                                                : 'none',
-                                          }}>
-                                          序号
-                                        </th>
                                         {attributes[`attr${index}_${index2}`] &&
                                           attributes[`attr${index}_${index2}`].attributes
                                             .filter((att: any) => !att.hide)
@@ -957,7 +915,10 @@ const Template1: FC<IProps> = ({
                                                         : 50
                                                     }px`,
                                                     textAlign: 'center',
-                                                    borderLeft: '1px solid black',
+                                                    borderLeft:
+                                                      subdataindex == 0
+                                                        ? 'none'
+                                                        : '1px solid black',
                                                     borderTop:
                                                       index2 != 0 &&
                                                       (item.data[index2 - 1].data.type ==
@@ -981,15 +942,6 @@ const Template1: FC<IProps> = ({
                                         )[0]
                                         ?.after.map((subItem: any, subIndex: number) => (
                                           <tr key={subIndex + 30080}>
-                                            <td
-                                              style={{
-                                                width: '5%',
-                                                textAlign: 'center',
-                                                borderLeft: 'none',
-                                                borderTop: '1px solid black',
-                                              }}>
-                                              {subIndex + 1}
-                                            </td>
                                             {attributes[`attr${index}_${index2}`] &&
                                               attributes[
                                                 `attr${index}_${index2}`
@@ -999,41 +951,71 @@ const Template1: FC<IProps> = ({
                                                   (
                                                     subdataitem: any,
                                                     subdataindex: number,
-                                                  ) => (
-                                                    <td
-                                                      key={subdataindex + 50080}
-                                                      style={{
-                                                        width: `${subdataitem.width}%`,
-                                                        height: `${
-                                                          subdataitem.height
-                                                            ? subdataitem.height
-                                                            : 50
-                                                        }px`,
-                                                        textAlign: 'center',
-                                                        borderLeft: '1px solid black',
-                                                        borderTop: '1px solid black',
-                                                      }}>
-                                                      {sameRenderType.includes(
-                                                        subdataitem.valueType,
-                                                      ) ? (
-                                                        <div>
-                                                          {subItem[subdataitem.id]}
-                                                        </div>
-                                                      ) : subItem[subdataitem.id] ? (
-                                                        <SubTab
-                                                          id={`attr${index}_${index2}`}
-                                                          checkKey={subdataitem.id}
-                                                          value={subItem[subdataitem.id]}
-                                                          valueType={
-                                                            subdataitem.valueType
-                                                          }
-                                                          key={subdataindex}
-                                                        />
-                                                      ) : (
-                                                        <span></span>
-                                                      )}
-                                                    </td>
-                                                  ),
+                                                  ) => {
+                                                    return (
+                                                      <>
+                                                        {subdataindex === 0 && (
+                                                          <td
+                                                            key={`extra-${subdataindex}`}
+                                                            style={{
+                                                              width: `${subdataitem.width}%`,
+                                                              height: `${
+                                                                subdataitem.height
+                                                                  ? subdataitem.height
+                                                                  : 50
+                                                              }px`,
+                                                              textAlign: 'center',
+                                                              borderLeft: 'none',
+                                                              borderTop:
+                                                                '1px solid black',
+                                                            }}>
+                                                            {subIndex + 1}
+                                                          </td>
+                                                        )}
+                                                        {subdataindex !== 0 && (
+                                                          <td
+                                                            key={subdataindex + 50080}
+                                                            style={{
+                                                              width: `${subdataitem.width}%`,
+                                                              height: `${
+                                                                subdataitem.height
+                                                                  ? subdataitem.height
+                                                                  : 50
+                                                              }px`,
+                                                              textAlign: 'center',
+                                                              borderLeft:
+                                                                '1px solid black',
+                                                              borderTop:
+                                                                '1px solid black',
+                                                            }}>
+                                                            {sameRenderType.includes(
+                                                              subdataitem.valueType,
+                                                            ) ? (
+                                                              <div>
+                                                                {subItem[subdataitem.id]}
+                                                              </div>
+                                                            ) : subItem[
+                                                                subdataitem.id
+                                                              ] ? (
+                                                              <SubTab
+                                                                id={`attr${index}_${index2}`}
+                                                                checkKey={subdataitem.id}
+                                                                value={
+                                                                  subItem[subdataitem.id]
+                                                                }
+                                                                valueType={
+                                                                  subdataitem.valueType
+                                                                }
+                                                                key={subdataindex}
+                                                              />
+                                                            ) : (
+                                                              <span></span>
+                                                            )}
+                                                          </td>
+                                                        )}
+                                                      </>
+                                                    );
+                                                  },
                                                 )}
                                           </tr>
                                         ))}
