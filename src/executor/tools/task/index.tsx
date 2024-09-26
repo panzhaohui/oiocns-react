@@ -161,9 +161,6 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
                       </div>
                       <div style={{ ...stylePaddding }}>{current.instance.content}</div>
                     </div>
-                    {current.instanceData && (
-                      <DocumentContent current={current} service={service.current!} />
-                    )}
                   </div>
                 }
                 key="1">
@@ -342,9 +339,6 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
                         </div>
                         <div style={{ ...stylePaddding }}>{current.instance.content}</div>
                       </div>
-                      {current.instanceData && (
-                        <DocumentContent current={current} service={service.current!} />
-                      )}
                     </div>
                   }
                   key="1">
@@ -388,6 +382,9 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
         {loadCurrentFormInfo()}
         <div style={{ justifyContent: 'flex-end', ...styleDisplay }}>
           <div style={{ display: 'flex' }}>
+            {current.instanceData && (
+              <DocumentContent current={current} service={service.current!} />
+            )}
             {((printLoaded && resource.print?.length > 0) ||
               resource.print?.length == 0) && (
               <a
