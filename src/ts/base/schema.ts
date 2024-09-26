@@ -272,9 +272,9 @@ export type XDirectory = {
   nodes: XDirectory[] | undefined;
 } & XContainer;
 export interface XGroups {
-  name: string
-  index: number
-  valueType: '分组型'
+  name: string;
+  index: number;
+  valueType: '分组型';
 }
 //表单定义
 export type XForm = {
@@ -296,7 +296,7 @@ export type XForm = {
   // 导入匹配
   matchImport?: string;
   // 分组展示
-  groups?: XGroups[]
+  groups?: XGroups[];
 } & XStandard;
 
 // 视图特性配置参数
@@ -305,7 +305,21 @@ export type XViewProps = {
   allowMemberView?: boolean;
   // 图表类型
   chartType?: string;
+  // 绑定表单
+  formOptions?: XFormOptions[];
+  // 绑定树
+  tree?: string;
 } & XFormProps;
+
+// 视图绑定表单信息
+export type XFormOptions = {
+  // 表单名称
+  name: string;
+  // 表单id
+  id: string;
+  // 表单信息
+  metadata: any;
+};
 
 //视图定义
 export type XView = {

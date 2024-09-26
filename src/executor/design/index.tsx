@@ -19,11 +19,15 @@ interface IProps {
 }
 
 const OperateModal: React.FC<IProps> = ({ cmd, entity, finished }) => {
+  console.log(cmd, entity, '123123===>');
   switch (entity.typeName) {
     case '视图':
     case '表单':
       if (cmd == 'dataAnalysis') {
         return <DataAnalysisModal finished={finished} current={entity as any} />;
+      }
+      if (cmd == 'design' && (entity as any).subTypeName == '报表') {
+        return <ReportModal finished={finished} current={entity as any} />;
       }
       return <FormModal finished={finished} current={entity as any} />;
     case '报表':
