@@ -3,6 +3,7 @@ import { deepClone } from '@/ts/base/common';
 import { Executor } from '.';
 import { FormData } from './index';
 import { FieldsChangeExecutor } from '@/ts/base/model';
+import { formatDate } from 'devextreme/localization';
 
 /**
  * 字段变更
@@ -38,7 +39,18 @@ export class FieldsChange extends Executor<FieldsChangeExecutor> {
                       //     );
                       //   }
                       // }
-                      item[fieldChange.id] = fieldChange.after;
+                      if (fieldChange.name == '审核时间') {
+                        let auditTime = new Date();
+                        console.log(auditTime, fieldChange.id);
+                        let formatAuditTime = formatDate(
+                          auditTime,
+                          'yyyy-MM-dd HH:mm:ss.SSS',
+                        );
+                        item['T' + fieldChange.id] = formatAuditTime;
+                        console.log(item[fieldChange.id]);
+                      } else {
+                        item[fieldChange.id] = fieldChange.after;
+                      }
                       break;
                   }
                 }

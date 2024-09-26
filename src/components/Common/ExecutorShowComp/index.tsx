@@ -15,7 +15,8 @@ import React, { ReactNode, useEffect, useRef, useState } from 'react';
 import { AiOutlineCloseCircle } from 'react-icons/ai';
 import EntityIcon from '../GlobalComps/entityIcon';
 import cls from './index.module.less';
-import FullScreenModal from '../fullScreen';
+import { ItemReorderedEvent } from 'devextreme/ui/list_types';
+import { data } from '@/components/PageElement/elements/widgets/card/type';
 
 interface IProps {
   work: IWork;
@@ -520,6 +521,27 @@ export const FieldChangeTable: React.FC<FieldChangeTableProps> = (props) => {
                 }
               }}>
               添加删除标记
+            </Button>,
+            <Button
+              key="isDeleted"
+              onClick={() => {
+                const has = props.formChange.fieldChanges.find(
+                  (item) => item.id == 'isDeleted',
+                );
+                if (!has) {
+                  props.formChange.fieldChanges.push({
+                    id: '527635575122042880',
+                    name: '审核时间',
+                    valueType: '日期型',
+                    before: null,
+                    beforeName: '',
+                    after: null,
+                    afterName: '当前时间',
+                  });
+                  setFieldChanges([...props.formChange.fieldChanges]);
+                }
+              }}>
+              添加审核时间
             </Button>,
             <Button
               key="belongId"
