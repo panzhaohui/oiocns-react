@@ -150,7 +150,9 @@ const DetailTable: React.FC<FormProps> = (props) => {
       });
       return newItem;
     });
-    setData({ ...formData.current, after: resData });
+
+    formData.current.after = resData;
+    setData({ ...formData.current });
   };
 
   const findDifferentValues = (arr1: any, arr2: any) => {
@@ -768,6 +770,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
                     fields: fields,
                     belong: props.service.belong,
                     onSave: async (values) => {
+                      await props.service.beforeSelectedData(values, fields);
                       if (props.info.allowGenerate) {
                         const result = await kernel.createThing(
                           props.service.belong.id,

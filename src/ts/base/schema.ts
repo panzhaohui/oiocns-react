@@ -200,6 +200,8 @@ export type XAttributeProps = {
   searchEnabled?: boolean;
   // 是否自动生成值
   isAsyncVal?: boolean;
+  // 是否选择时 空值自动生成值
+  autoSelectedFill?: boolean;
   // 是否内置字段
   isNative?: boolean;
   // 自动生成值
