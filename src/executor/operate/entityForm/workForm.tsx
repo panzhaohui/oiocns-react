@@ -154,7 +154,7 @@ const WorkForm = ({ finished, formType, current }: Iprops) => {
       },
     },
     {
-      title: '选择发起权限',
+      title: '设置权限',
       readonly: readonly,
       colProps: { span: 24 },
       dataIndex: 'applyAuths',

@@ -145,3 +145,6 @@ export const monthsDifference = 'MONTHSDIFFERENCE';
 
 /** 配置限额规则 - 校验可更新数值  */
 export const validForDepreciation = 'VALIDFORDEPRECIATION';
+
+/** 支持设置权限的应用  */
+export const AuthApps = ['目录','应用', '模块', '办事', '表单', '视图', '报表']

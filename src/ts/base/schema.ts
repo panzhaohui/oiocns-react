@@ -108,6 +108,8 @@ export type XApplication = {
   directory: XDirectory | undefined;
   // 应用的banners
   banners?: string | undefined;
+  // 权限id
+  applyAuths: string[]
 } & XContainer;
 
 //特性和属性的关系
@@ -264,6 +266,8 @@ export type XDirectory = {
   parent: XDirectory | undefined;
   // 目录的结构
   nodes: XDirectory[] | undefined;
+  // 权限ids
+  applyAuths: string[]
 } & XContainer;
 export interface XGroups {
   name: string

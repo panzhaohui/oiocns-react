@@ -29,6 +29,8 @@ export interface IForm extends IStandardFileInfo<schema.XForm> {
   storage: ITemporaryStorage;
   /** 物的集合 */
   thingColl: XCollection<schema.XThing>;
+  /** 是否有权限 */
+  isAuth: boolean;
   /** 加载分类字典项 */
   loadItems(speciesIds: string[]): Promise<schema.XSpeciesItem[]>;
   /** 根据名称模糊搜索分类字典项 */
@@ -198,6 +200,10 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
   }
   get cacheFlag(): string {
     return 'forms';
+  }
+  get isAuth(): boolean {
+    if (!this._metadata.applyAuths || this._metadata.applyAuths[0] === '0') return true
+    return this.target.hasAuthoritys(this._metadata.applyAuths)
   }
   override update(data: schema.XForm): Promise<boolean> {
     if (data.attributes) {
@@ -845,8 +851,8 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
             tableIdIndex >= 0
               ? filterExpData[tableIdIndex]
               : filterExpData.filter(
-                  (a: string | string[]) => Array.isArray(a) && a.indexOf('person') >= 0,
-                )[0]?.[0];
+                (a: string | string[]) => Array.isArray(a) && a.indexOf('person') >= 0,
+              )[0]?.[0];
           if (value && this.fields) {
             const lookups = this.fields.find((a) => a.code === value)?.lookups;
             const dictId = lookups?.find((a) => a.code === orgCtrl.user.code)?.id;

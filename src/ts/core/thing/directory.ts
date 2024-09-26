@@ -33,6 +33,8 @@ export interface IDirectory extends IContainer<schema.XDirectory> {
   sysDirectory: SysDirectoryInfo;
   /** 下级文件系统项数组 */
   children: IDirectory[];
+  /** 是否有权限 */
+  isAuth: boolean
   /** 目录下的内容 */
   content(store?: boolean): IFile[];
   /** 创建子目录 */
@@ -177,6 +179,10 @@ export class Directory extends Container<schema.XDirectory> implements IDirector
   }
   get resource(): DataResource {
     return this.target.resource;
+  }
+  get isAuth(): boolean {
+    if (!this._metadata.applyAuths || this._metadata.applyAuths[0] === '0') return true
+    return this.target.hasAuthoritys(this._metadata.applyAuths)
   }
   content(_store: boolean = false): IFile[] {
     const cnt: IFile[] = [...this.children];
