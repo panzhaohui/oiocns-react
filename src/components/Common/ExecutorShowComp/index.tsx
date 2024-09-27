@@ -17,6 +17,7 @@ import EntityIcon from '../GlobalComps/entityIcon';
 import cls from './index.module.less';
 import { ItemReorderedEvent } from 'devextreme/ui/list_types';
 import { data } from '@/components/PageElement/elements/widgets/card/type';
+import FullScreenModal from '../fullScreen';
 
 interface IProps {
   work: IWork;
