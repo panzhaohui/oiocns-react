@@ -1,6 +1,6 @@
 import { Empty } from 'antd';
 import React from 'react';
-import workEmptyImg from '../../../public/img/work/noCommonLanguage.png';
+import defaultEmpty from '../../../public/img/empty/defaultEmpty.png';
 import nullDirImg from '../../../public/img/work/nullDir.png';
 import commonEmptyImg from '../../../public/img/empty/commonEmpty.png';
 interface WorkMenuEmptyInfoType {
@@ -15,9 +15,9 @@ interface WorkMenuEmptyComponentProps {
 
 const WorkMenuEmptyInfo: WorkMenuEmptyInfoType[] = [
   { tag: '常用', msg: '在办事「右键」即可添加常用', imgUrl: commonEmptyImg },
-  { tag: '草稿', msg: '已完成全部草稿', imgUrl: workEmptyImg },
-  { tag: '待办', msg: '已完成全部待办', imgUrl: workEmptyImg },
-  { tag: '任务', msg: '已完成全部任务', imgUrl: workEmptyImg },
+  { tag: '草稿', msg: '已完成全部草稿', imgUrl: defaultEmpty },
+  { tag: '待办', msg: '已完成全部待办', imgUrl: defaultEmpty },
+  { tag: '任务', msg: '已完成全部任务', imgUrl: defaultEmpty },
 ];
 
 const renderEmpty = (msg: string = '暂无数据', img: string = '') => (

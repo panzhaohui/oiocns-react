@@ -1,10 +1,17 @@
 import { Button, Carousel, Empty, message } from 'antd';
-import React, { useRef, useState, useEffect, ReactNode } from 'react';
+import React, {
+  useRef,
+  useState,
+  useEffect,
+  ReactNode,
+  useImperativeHandle,
+} from 'react';
 import FullScreenModal from '../Common/fullScreen';
 
 interface Iprops {
   title: string;
   des?: ReactNode;
+  refNode?: React.Ref<any>;
   leftBtn?: string;
   imgList?: any[];
   onDesignService?: () => void;
@@ -19,6 +26,7 @@ const GuideLink = (props: Iprops) => {
     imgList,
     title,
     des,
+    refNode,
     onDesignService,
     leftBtn,
     bodyHeight,
@@ -29,6 +37,13 @@ const GuideLink = (props: Iprops) => {
   const carouselRef = useRef<any>();
   const [open, setOpen] = useState(false);
   const [flowSize, setFlowSize] = useState(0);
+  useImperativeHandle(
+    refNode,
+    () => ({
+      setOpen,
+    }),
+    [refNode],
+  );
 
   useEffect(() => {
     if (btnDisabled) {
@@ -54,6 +69,7 @@ const GuideLink = (props: Iprops) => {
   return (
     <Empty
       image={image ?? undefined}
+      imageStyle={{ height: 200 }}
       description={
         <>
           <p>{title}</p>

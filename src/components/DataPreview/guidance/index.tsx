@@ -1,21 +1,36 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import GuideLink from '@/components/GuideLink';
+import { useHistory } from 'react-router-dom';
 import createWorkOne from '/img/orginone/work/createWork_one.png';
 import createWorktwo from '/img/orginone/work/createWork_two.png';
 import createWorkThree from '/img/orginone/work/createWork_three.png';
 import createWorkFour from '/img/orginone/work/createWork_four.png';
 import inCommonUse from '/img/orginone/work/inCommonUse.jpg';
-import defaultEmptyEmptyImg from '/img/empty/defaultEmpty.png';
-import { useHistory } from 'react-router-dom';
-import workEmptyImg from '/img/work/noCommonLanguage.png';
+import defaultEmptyImg from '/img/empty/defaultEmpty.png';
+import todoEmmotyImg from '/img/empty/todoEmpty.png';
+import TodoEmpty from './todoEmpty';
 
 function Guidance(props: { type: string }) {
   const { type } = props;
   const history = useHistory();
   let imgList: Array<string> = [];
+  const RefNode = useRef<React.Ref<any>>();
   const renderNode = () => {
     switch (type) {
       case '待办':
+        imgList = [createWorkOne, createWorktwo, createWorkThree, createWorkFour];
+        return (
+          <GuideLink
+            title=""
+            des={<TodoEmpty refNode={RefNode} />}
+            onDesignService={() => {}}
+            refNode={RefNode}
+            footer={false}
+            image={todoEmmotyImg}
+            imgList={imgList}
+            bodyHeight={'60vh'}
+          />
+        );
       case '已办':
       case '抄送':
       case '已发起':
@@ -32,7 +47,7 @@ function Guidance(props: { type: string }) {
               </span>
             }
             onDesignService={() => history.push('store')}
-            image={workEmptyImg}
+            image={defaultEmptyImg}
             leftBtn="前往数据"
             imgList={imgList}
             bodyHeight={'60vh'}
@@ -56,7 +71,7 @@ function Guidance(props: { type: string }) {
             des={''}
             imgList={imgList}
             bodyHeight={'60vh'}
-            image={defaultEmptyEmptyImg}
+            image={defaultEmptyImg}
             footer={false}
           />
         );
