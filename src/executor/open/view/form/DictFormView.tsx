@@ -27,6 +27,7 @@ import PrintTemplate from '../../form/printTemplate';
 import _ from 'lodash';
 import { WorkTask } from '@/ts/core/work/task';
 import EmptyTemp from './emptyTemp';
+import { userFormatFilter } from '@/utils/tools';
 interface IProps {
   form: schema.XView;
   directory: IDirectory;
@@ -129,6 +130,7 @@ const DictFormView: React.FC<IProps> = (props) => {
       const createCustomStore = new CustomStore({
         key: 'id',
         async load(loadOptions: any) {
+          loadOptions.filter = await userFormatFilter(loadOptions.filter, metaForm);
           loadOptions.filter = metaForm.parseFilter(loadOptions.filter);
           loadOptions.options = loadOptions.options || { match: {} };
           loadOptions.userData = [];

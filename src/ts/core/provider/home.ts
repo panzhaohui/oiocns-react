@@ -3,6 +3,7 @@ import { DataProvider } from '.';
 import { IFile, ITarget, XObject } from '..';
 import { IBelong } from '../target/base/belong';
 import { Xbase } from '@/ts/base/schema';
+import { AuthApps } from '../public/consts';
 
 /** 主页方法提供者 */
 export class HomeProvider {
@@ -89,11 +90,13 @@ export class HomeProvider {
       if (target) {
         const file = await target.directory.searchComment(item);
         if (file) {
-          if (file.groupTags.includes('已删除')) {
-            console.log(item);
-            belong.updateCommon(item, false);
-          } else {
-            files.push(file);
+          const isShow = AuthApps.includes(file.typeName) ? file.isAuth : true
+          if (isShow) {
+            if (file.groupTags.includes('已删除')) {
+              belong.updateCommon(item, false);
+            } else {
+              files.push(file);
+            }
           }
         }
       }

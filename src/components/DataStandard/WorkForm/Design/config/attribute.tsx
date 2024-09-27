@@ -866,7 +866,7 @@ const AttributeConfig: React.FC<IAttributeProps> = ({
           editorType="dxCheckBox"
           label={{ text: '展示至摘要' }}
         />
-        {~['文本框'].indexOf(attribute.widget || '') ? (
+        {~['文本框'].indexOf(attribute.widget || '') && (
           <SimpleItem
             dataField="opitons.asyncVal"
             editorType="dxCheckBox"
@@ -892,7 +892,14 @@ const AttributeConfig: React.FC<IAttributeProps> = ({
               )
             }
           />
-        ) : null}
+        )}
+        {~['文本框'].indexOf(attribute.widget || '') && (
+          <SimpleItem
+            dataField="options.autoSelectedFill"
+            editorType="dxCheckBox"
+            label={{ text: '是否选择时空值自动赋值' }}
+          />
+        )}
         {loadItemConfig()}
         <SimpleItem
           // dataField="options.defaultValue"

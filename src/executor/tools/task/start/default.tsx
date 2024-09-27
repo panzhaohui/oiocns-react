@@ -224,7 +224,7 @@ const DefaultWayStart: React.FC<IProps> = ({
 
       try {
         let newWork;
-        if ((work as IWork).isMyWork) {
+        if ((work as IWork).isAuth) {
           //传入的是Iwork的情况
           newWork = work as IWork;
         } else {
