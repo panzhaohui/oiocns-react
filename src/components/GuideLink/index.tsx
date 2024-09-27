@@ -1,4 +1,4 @@
-import { Button, Carousel, Empty, message } from 'antd';
+import { Button, Carousel, Empty, message, Spin } from 'antd';
 import React, {
   useRef,
   useState,
@@ -19,6 +19,7 @@ interface Iprops {
   image?: string;
   footer?: boolean;
   btnDisabled?: boolean; //办事 是否有设计权限
+  waitTime?: number; // 新增等待时间属性（以毫秒为单位）
 }
 
 const GuideLink = (props: Iprops) => {
@@ -33,10 +34,14 @@ const GuideLink = (props: Iprops) => {
     image,
     footer = true,
     btnDisabled = false,
+    waitTime,
   } = props;
+
   const carouselRef = useRef<any>();
   const [open, setOpen] = useState(false);
   const [flowSize, setFlowSize] = useState(0);
+  const [loading, setLoading] = useState<boolean>(!!waitTime);
+
   useImperativeHandle(
     refNode,
     () => ({
@@ -50,6 +55,17 @@ const GuideLink = (props: Iprops) => {
       message.warn('没有设计办事权限！请联系单位管理员。');
     }
   }, [btnDisabled]);
+
+  // 实现等待逻辑
+  useEffect(() => {
+    if (waitTime) {
+      const timer = setTimeout(() => {
+        setLoading(false);
+      }, waitTime);
+
+      return () => clearTimeout(timer);
+    }
+  }, [waitTime]);
 
   // 引导
   const onGuide = () => {
@@ -66,6 +82,22 @@ const GuideLink = (props: Iprops) => {
     }
     carouselRef?.current?.next();
   };
+
+  // 根据加载状态决定显示内容
+  if (loading) {
+    return (
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'center',
+          height: '100%',
+        }}>
+        <Spin tip="加载中..." />
+      </div>
+    );
+  }
+
   return (
     <Empty
       image={image ?? undefined}

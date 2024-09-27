@@ -28,6 +28,7 @@ function Guidance(props: { type: string }) {
             footer={false}
             image={todoEmmotyImg}
             imgList={imgList}
+            waitTime={1000}
             bodyHeight={'60vh'}
           />
         );
