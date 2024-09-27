@@ -352,6 +352,35 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
               常用语
             </div>
           </Dropdown>
+          {task.taskdata.approveType != AddNodeType.END &&
+            task.taskdata.approveType != AddNodeType.CC && (
+              <>
+                <Dropdown
+                  menu={{
+                    items: [
+                      {
+                        key: '1',
+                        label: <>退至上一级</>,
+                        onClick: () => {
+                          approvalTask(TaskStatus.BackStartStatus, '2', false);
+                        },
+                      },
+                      {
+                        key: '2',
+                        label: <>退至发起人</>,
+                        onClick: () => {
+                          approvalTask(TaskStatus.BackStartStatus, '1', false);
+                        },
+                      },
+                    ],
+                  }}
+                  placement="topLeft">
+                  <Button danger type="primary">
+                    退回
+                  </Button>
+                </Dropdown>
+              </>
+            )}
           <Button
             type="primary"
             onClick={lodash.debounce(
@@ -377,45 +406,6 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
             )}>
             通过
           </Button>
-          {task.taskdata.approveType != AddNodeType.END &&
-            task.taskdata.approveType != AddNodeType.CC && (
-              <>
-                <Dropdown
-                  menu={{
-                    items: [
-                      {
-                        key: '1',
-                        label: <>退至上一级</>,
-                        onClick: () => {
-                          approvalTask(TaskStatus.BackStartStatus, '2', false);
-                        },
-                      },
-                      {
-                        key: '2',
-                        label: <>退至发起人</>,
-                        onClick: () => {
-                          approvalTask(TaskStatus.BackStartStatus, '1', false);
-                        },
-                      },
-                    ],
-                  }}
-                  placement="topLeft">
-                  <Button>退回</Button>
-                </Dropdown>
-                <Button
-                  danger
-                  type="primary"
-                  onClick={lodash.debounce(
-                    () => {
-                      approvalTask(TaskStatus.RefuseStart);
-                    },
-                    1000,
-                    { leading: true, trailing: false },
-                  )}>
-                  驳回
-                </Button>
-              </>
-            )}
         </div>
         {confirm}
       </div>
