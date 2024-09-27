@@ -230,6 +230,8 @@ export type XAttributeProps = {
   defaultType?: string;
   /** 标记计算属性（用于报表单元格颜色） */
   isComputed?: boolean;
+  // 用户型数据 是否在列表展示编码
+  showCode?: boolean;
   /** 最大值 */
   min?: any;
   /** 最小值 */
