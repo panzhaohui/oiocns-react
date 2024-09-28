@@ -960,6 +960,13 @@ const AttributeConfig: React.FC<IAttributeProps> = ({
           editorType="dxCheckBox"
           label={{ text: '默认显示列' }}
         />
+        {attribute.property?.valueType === '用户型' ? (
+          <SimpleItem
+            dataField="options.showCode"
+            editorType="dxCheckBox"
+            label={{ text: '是否在列表显示编码' }}
+          />
+        ) : null}
         {attribute.property?.speciesId && (
           <SimpleItem
             dataField="options.species"

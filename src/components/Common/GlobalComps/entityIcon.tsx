@@ -18,6 +18,7 @@ interface teamTypeInfo {
   typeName?: string;
   title?: string;
   showName?: boolean;
+  showCode?: boolean;
   disableInfo?: boolean;
   onClick?: (entity?: schema.XEntity) => void;
   belong?: IBelong;
@@ -27,7 +28,7 @@ interface teamTypeInfo {
 }
 
 interface shareIconInfo extends teamTypeInfo {
-  share?: ShareIcon;
+  share?: ShareIcon & { code?: string };
 }
 
 /** 实体图标 */
@@ -54,6 +55,7 @@ const EntityIcon = (info: teamTypeInfo) => {
           share={{
             name: entity.name,
             typeName,
+            code: entity.code,
             avatar: parseAvatar(entity.icon),
           }}
         />
@@ -85,6 +87,7 @@ const ShareIconById = (info: shareIconInfo) => {
           share={{
             name: entity.name,
             typeName: entity.typeName,
+            code: entity.code,
             avatar: parseAvatar(entity.icon),
           }}
         />
@@ -161,6 +164,9 @@ export const ShareIconItem = (info: shareIconInfo) => {
                 {info.share.name}
               </strong>
             )}
+            {info.showCode && (
+              <strong className="pickupName">({info.share?.code})</strong>
+            )}
           </div>
         </span>
       );
@@ -184,6 +190,9 @@ export const ShareIconItem = (info: shareIconInfo) => {
                 {info.share.name}
               </b>
             )}
+            {info.showCode && (
+              <strong className="pickupName">({info.share?.code})</strong>
+            )}
           </div>
         </span>
       );
@@ -197,6 +206,7 @@ export const ShareIconItem = (info: shareIconInfo) => {
       {infoMore()}
       <TypeIcon iconType={'其它'} size={size} name={info.entity?.name} />
       {info.showName && <strong className="pickupName">{info.entity?.id}</strong>}
+      {info.showCode && <strong className="pickupName">({info.entity?.code})</strong>}
     </span>
   );
 };
