@@ -130,6 +130,11 @@ const HomeWork: React.FC<IProps> = ({ item, openType, reception }) => {
     }
     setLoaded(true);
   };
+  useEffect(() => {
+    if (content.length === 0) {
+      command.emitter('preview', 'guidance', { empty: true, type: currentTag });
+    }
+  }, [content]);
   return (
     <AppLayout previewFlag={'work'}>
       <Spin spinning={!loaded} tip={'加载中...'}>

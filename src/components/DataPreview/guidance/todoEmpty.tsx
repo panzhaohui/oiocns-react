@@ -42,7 +42,7 @@ const TodoEmpty: React.FC<TodoEmptyType> = ({ refNode }) => {
         </a>
       </li>
       <li style={style.msgBoxLi}>
-        发布动态<a style={style.link}>发布工作动态</a>
+        完善组织关系、设立权限岗位角色等<a style={style.link} onClick={() => history.push('relation')}>前往关系</a>
       </li>
     </ul>
   );
