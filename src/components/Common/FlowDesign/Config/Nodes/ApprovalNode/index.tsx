@@ -489,7 +489,7 @@ const ApprovalNode: React.FC<IProps> = (props) => {
           primaryForms={props.current.primaryForms}
           detailForms={[]}
         />
-        <DocumentConfig work={props.work} current={props.current} />
+        <DocumentConfig formHost={props.work} current={props.current} />
         <Card
           type="inner"
           title={

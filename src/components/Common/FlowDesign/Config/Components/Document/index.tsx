@@ -1,18 +1,18 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Button, Card, Divider, Table, message } from 'antd';
-import { DocumentPropertyMapping, WorkNodeModel } from '@/ts/base/model';
-import { IWork } from '@/ts/core';
+import { DocumentPropertyMapping, IDocumentConfigHost, WorkNodeModel } from '@/ts/base/model';
+import { IForm, IWork } from '@/ts/core';
 import cls from './index.module.less';
 import { Theme } from '@/config/theme';
-import DocumentModal from './DocumentModal';
+import DocumentModal, { isForm } from './DocumentModal';
 import { XDocumentTemplate } from '@/ts/base/schema';
 import OpenFileDialog from '@/components/OpenFileDialog';
 import { ColumnsType } from 'antd/lib/table';
 import _ from 'lodash';
 import { delay } from '@/ts/base/common/timer';
 interface IProps {
-  work: IWork;
-  current: WorkNodeModel;
+  formHost: IWork | IForm;
+  current: IDocumentConfigHost;
 }
 
 const DocumentConfig: React.FC<IProps> = (props) => {
@@ -99,9 +99,11 @@ const DocumentConfig: React.FC<IProps> = (props) => {
   ];
 
   function open() {
-    if (props.current.primaryForms.length == 0 && props.current.detailForms.length == 0) {
-      message.warning('当前环节没有配置表单！');
-      return;
+    if (!isForm(props.formHost)) {
+      if (props.formHost.primaryForms.length == 0 && props.formHost.detailForms.length == 0) {
+        message.warning('当前环节没有配置表单！');
+        return;        
+      }
     }
     setOpenType('add');
     setVisible(true);
@@ -151,7 +153,7 @@ const DocumentConfig: React.FC<IProps> = (props) => {
           <DocumentModal
             current={row!}
             mapping={currentMapping!}
-            work={props.work}
+            formHost={props.formHost}
             onOk={(mapping) => {
               updateMapping(mapping);
               setVisible(false);
@@ -161,7 +163,7 @@ const DocumentConfig: React.FC<IProps> = (props) => {
         ) : (
           <OpenFileDialog
             accepts={['文档模板']}
-            rootKey={props.work.directory.spaceKey}
+            rootKey={props.formHost.directory.spaceKey}
             allowInherited
             onOk={async (files) => {
               const newDocs = files.map(

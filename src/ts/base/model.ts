@@ -1044,6 +1044,9 @@ export type WorkNodeModel = {
   containCompany: boolean;
   /** 自定义按钮 */
   buttons?: WorkNodeButton[];
+} & IDocumentConfigHost; 
+
+export interface IDocumentConfigHost {
   documentConfig: WorkDocumentConfig;
 };
 
