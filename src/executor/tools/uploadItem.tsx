@@ -11,11 +11,13 @@ interface IProps {
   readonly?: boolean;
   avatarSize?: number;
   iconSize?: number;
+  tips?: string;
   onChanged: (icon: string) => void;
 }
 
 const UploadItem: React.FC<IProps> = ({
   icon,
+  tips,
   typeName,
   directory,
   readonly,
@@ -72,7 +74,7 @@ const UploadItem: React.FC<IProps> = ({
       />
       {!readonly && (
         <Upload {...uploadProps}>
-          <Button type="link">上传图标</Button>
+          <Button type="link"> 上传{tips || '图标'}</Button>
         </Upload>
       )}
       {!readonly && avatar ? (
@@ -82,7 +84,7 @@ const UploadItem: React.FC<IProps> = ({
             setAvatar(undefined);
             onChanged('');
           }}>
-          清除图标
+          清除{tips || '图标'}
         </Button>
       ) : (
         ''

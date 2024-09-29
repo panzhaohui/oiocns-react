@@ -400,6 +400,7 @@ const fieldConvert = (resultFields: model.FieldModel[]) => {
       name: item.code,
       dataField: item.code,
       caption: item.name,
+      propId: item?.propId,
     };
     switch (item.valueType) {
       case '数值型':
@@ -412,7 +413,11 @@ const fieldConvert = (resultFields: model.FieldModel[]) => {
       case '时间型':
         valueFields.push({ ...field, dataType: 'datetime', fieldType: '时间型' });
         break;
+      case '办事流程':
+        valueFields.push({ ...field, dataType: 'string', fieldType: '办事流程' });
+        break;
       case '选择型':
+      case '分类型':
         valueFields.push({
           ...field,
           dataType: 'string',

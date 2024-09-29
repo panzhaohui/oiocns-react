@@ -115,7 +115,7 @@ export type XApplication = {
   // 应用的banners
   banners?: string | undefined;
   // 权限id
-  applyAuths: string[]
+  applyAuths: string[];
 } & XContainer;
 
 //特性和属性的关系
@@ -277,12 +277,12 @@ export type XDirectory = {
   // 目录的结构
   nodes: XDirectory[] | undefined;
   // 权限ids
-  applyAuths: string[]
+  applyAuths: string[];
 } & XContainer;
 export interface XGroups {
-  name: string
-  index: number
-  valueType: '分组型'
+  name: string;
+  index: number;
+  valueType: '分组型';
 }
 //表单定义
 export type XForm = {
@@ -304,7 +304,7 @@ export type XForm = {
   // 导入匹配
   matchImport?: string;
   // 分组展示
-  groups?: XGroups[]
+  groups?: XGroups[];
 } & XStandard;
 
 // 视图特性配置参数
@@ -935,6 +935,10 @@ export type XWorkTask = {
 
 // 页面模板
 export interface XPageTemplate<T = any> extends XStandard {
+  // 数据图表
+  chartList?: any;
+  // 页面配置
+  config?: any;
   // 是否发布至门户
   public: boolean;
   // 是否公开
@@ -948,7 +952,8 @@ export interface XPageTemplate<T = any> extends XStandard {
   // 模版模式 共享 | 交易
   mode?: 'sharing' | 'trading';
 }
-
+// 数据模板
+export interface XDashboardTemplate extends XPageTemplate<DashboardContent> {}
 // 商城模板
 export interface XMallTemplate extends XPageTemplate<MallContent> {}
 
@@ -975,6 +980,8 @@ export type MallContent = {
   // 申领办事
   work?: Binding;
 };
+
+export type DashboardContent = {};
 
 export type XFileLink = {
   // 文件目录id

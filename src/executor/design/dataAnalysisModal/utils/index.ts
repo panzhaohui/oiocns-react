@@ -66,7 +66,9 @@ export const getFilterOperations = (valueType: string) => {
         value: 'between',
       },
     ];
-  } else if (['描述型', '引用型', '对象型', '用户型'].includes(valueType)) {
+  } else if (
+    ['描述型', '选择型', '引用型', '对象型', '用户型', '办事流程'].includes(valueType)
+  ) {
     return [
       {
         id: 7,
@@ -250,7 +252,7 @@ export const lookupsFieldUnitById = async (
       return result[0]['unit'];
     }
   }
-  return id;
+  return '';
 };
 
 /**
@@ -305,7 +307,7 @@ export const groupAndSummarizeData = async ({
   timeUnit = 'year',
   stepSize = 10,
   hashDimensionRaw,
-  tileDimensionRaw
+  tileDimensionRaw,
 }: GroupDataParams) => {
   try {
     const result: any = {};
@@ -486,7 +488,12 @@ export const transformDataForDisplay = ({
   return resultArray;
 };
 
-
+export const isArrayWithMinLength = (data: any, size: number = 30) => {
+  if (Array.isArray(data) && data.length > size) {
+    return true;
+  }
+  return false;
+};
 
 /**
  * 将 Base64 编码的图像下载为文件
@@ -495,28 +502,73 @@ export const transformDataForDisplay = ({
  */
 export function downloadBase64Image(base64: string, filename: string) {
   // 移除Base64字符串前缀（例如 data:image/png;base64,）
-  const byteCharacters = atob(base64.replace(/^data:image\/(png|jpeg|jpg);base64,/, ""));
-  
+  const byteCharacters = atob(base64.replace(/^data:image\/(png|jpeg|jpg);base64,/, ''));
+
   // 创建一个与Base64字符串等长的数组
   const byteNumbers = new Array(byteCharacters.length);
-  
+
   // 将Base64解码的字符串转换为字节数组
   for (let i = 0; i < byteCharacters.length; i++) {
     byteNumbers[i] = byteCharacters.charCodeAt(i);
   }
-  
+
   // 创建一个新的Uint8Array（无符号8位整数数组）
   const byteArray = new Uint8Array(byteNumbers);
-  
+
   // 创建一个Blob对象，文件类型设置为`undefined`
   const blob = new Blob([byteArray], { type: undefined });
-  
+
   // 创建一个下载链接
-  const aLink = document.createElement("a");
+  const aLink = document.createElement('a');
   aLink.download = `${filename}.jpg`; // 设置下载的文件名
   aLink.href = URL.createObjectURL(blob); // 为Blob创建一个对象URL
   aLink.click(); // 触发下载动作
-  
+
   // 清除对象URL，防止内存泄漏
   URL.revokeObjectURL(aLink.href);
 }
+
+/**
+ * 格式化数字
+ * @param number
+ * @returns
+ */
+export function simplifyNum(
+  number: number,
+  decimalPlaces: number = 2,
+): { num: string; unit: string } | number {
+  if (number === undefined || number === null) return number;
+
+  const formatNumber = (
+    num: number,
+    divisor: number,
+    unit: string,
+  ): { num: string; unit: string } => {
+    return {
+      num: (num / divisor).toFixed(decimalPlaces),
+      unit: unit,
+    };
+  };
+
+  if (number >= 1e4 && number < 1e6) {
+    return formatNumber(number, 1e4, '万');
+  } else if (number >= 1e6 && number < 1e7) {
+    return formatNumber(number, 1e6, '百万');
+  } else if (number >= 1e7 && number < 1e8) {
+    return formatNumber(number, 1e7, '千万');
+  } else if (number >= 1e8 && number < 1e10) {
+    return formatNumber(number, 1e8, '亿');
+  } else if (number >= 1e10 && number < 1e11) {
+    return formatNumber(number, 1e10, '百亿');
+  } else if (number >= 1e11 && number < 1e12) {
+    return formatNumber(number, 1e11, '千亿');
+  } else if (number >= 1e12) {
+    return formatNumber(number, 1e12, '万亿');
+  } else {
+    return number; // 一万以下
+  }
+}
+
+export const isObject = (value: any) => {
+  return value instanceof Object && value !== null;
+};

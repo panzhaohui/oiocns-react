@@ -402,7 +402,8 @@ export abstract class StandardFileInfo<T extends schema.XStandard>
           '报表',
           '任务',
           '打印模板',
-          '商城模板'
+          '商城模板',
+          '数据模板'
         ].includes(this.typeName)
       ) {
         if (this.companyCache.tags?.includes('常用')) {
