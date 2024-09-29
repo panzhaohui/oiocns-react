@@ -8,6 +8,7 @@ import FormModal from './formModal';
 import { TransferModal } from './transferModal';
 import TemplateModal from './templateModal';
 import MallTemplateModal from './mallTemplateModal';
+import DashboardTemplateModal from './dashboardTemplateModal';
 import ReportModal from './reportModal';
 import ReportTreeModal from './reportTreeModal';
 import DocumentModal from './documentModal';
@@ -32,6 +33,8 @@ const OperateModal: React.FC<IProps> = ({ cmd, entity, finished }) => {
       return <TransferModal finished={finished} current={entity as any} />;
     case '页面模板':
       return <TemplateModal finished={finished} current={entity as any} />;
+    case '数据模板':
+      return <DashboardTemplateModal finished={finished} current={entity as any} />;
     case '商城模板':
       return <MallTemplateModal finished={finished} current={entity as any} />;
     case '文档模板':

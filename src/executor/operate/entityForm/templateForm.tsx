@@ -105,6 +105,8 @@ const PageTemplateForm: React.FC<IProps> = ({ formType, current, finished }) => 
                 ? '商城模板-数据'
                 : template === 'realTemplate'
                 ? '商城模板-实体'
+                : template === 'dashboardTemplate'
+                ? '数据模板'
                 : '页面模板'
             }
             icon={initialValue.icon}
@@ -148,6 +150,10 @@ const PageTemplateForm: React.FC<IProps> = ({ formType, current, finished }) => 
           {
             label: '实物共享模板',
             value: 'realTemplate',
+          },
+          {
+            label: '数据看板模板',
+            value: 'dashboardTemplate',
           },
         ],
       },
@@ -244,27 +250,32 @@ const PageTemplateForm: React.FC<IProps> = ({ formType, current, finished }) => 
               generateCodeByInitials(values['name']),
             );
           }
-          if (
-            values['template'] === 'dataTemplate' ||
-            values['template'] === 'realTemplate'
-          ) {
-            setIsHideMode(false);
-            if (values.template === 'dataTemplate') {
-              setTemplate('dataTemplate');
-            } else if (values.template === 'realTemplate') {
-              setTemplate('realTemplate');
+          const template = values['template'];
+          if (template) {
+            const templateMappings: any = {
+              dataTemplate: { hideMode: false, templateName: 'dataTemplate' },
+              realTemplate: { hideMode: false, templateName: 'realTemplate' },
+              commonTemplate: { hideMode: true, templateName: 'commonTemplate' },
+              dashboardTemplate: { hideMode: true, templateName: 'dashboardTemplate' },
+            };
+            const templateConfig = templateMappings[template];
+            if (templateConfig) {
+              setIsHideMode(templateConfig.hideMode);
+              setTemplate(templateConfig.templateName);
             }
-          } else if (values['template'] === 'commonTemplate') {
-            setIsHideMode(true);
-            setTemplate('commonTemplate');
           }
         }}
         onFinish={async (values) => {
           switch (formType) {
             case 'newPageTemplate': {
               const { template } = values;
-              if (template === 'dataTemplate' || template === 'realTemplate') {
-                values.typeName = '商城模板';
+              if (
+                template === 'dataTemplate' ||
+                template === 'realTemplate' ||
+                template === 'dashboardTemplate'
+              ) {
+                values.typeName =
+                  template === 'dashboardTemplate' ? '数据模板' : '商城模板';
                 await (current as IDirectory).standard.createTemplate(values);
               } else {
                 values.typeName = '页面模板';

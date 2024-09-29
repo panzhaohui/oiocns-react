@@ -25,31 +25,31 @@ const FullScreenModal: React.FC<IFullModalProps> = (props) => {
       return {
         ...props,
         bodyStyle: {
-          ...props.bodyStyle,
           height: props.bodyHeight,
           padding: 6,
           margin: 2,
           maxHeight: 'calc(100vh - 80px)',
+          ...props.bodyStyle,
         },
       };
     return {
       ...props,
       width: '100vw',
       style: {
-        ...props.style,
         top: 0,
         height: '100vh',
         maxWidth: '100vw',
         overflow: 'hidden',
+        ...props.style,
       },
       bodyStyle: {
-        ...props.bodyStyle,
         padding: 6,
         margin: 2,
         height: 'calc(100vh - 58px)',
         maxHeight: React.isValidElement(props.footer)
           ? 'calc(100vh - 90px)'
           : 'calc(100vh - 58px)',
+        ...props.bodyStyle,
       },
     };
   };

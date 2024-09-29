@@ -2,56 +2,83 @@ import FullScreenModal from '@/components/Common/fullScreen';
 import OpenFileDialog from '@/components/OpenFileDialog';
 import { FullEntityColumns } from '@/config/column';
 import useAsyncLoad from '@/hooks/useAsyncLoad';
+import { sleep } from '@/ts/base/common';
 import { FieldModel } from '@/ts/base/model';
 import { IForm } from '@/ts/core';
-import { downloadBase64Image } from './utils';
 import { fieldConvert, getUuid, tryParseJson, userFormatFilter } from '@/utils/tools';
-import { message } from 'antd';
+import { Form as UIForm, Input, message, Modal } from 'antd';
+import { Form } from '@/ts/core/thing/standard/form';
 import html2canvas from 'html2canvas';
 import _ from 'lodash';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { FieldInfo } from 'typings/globelType';
-import Charts from './components/Charts';
+import Charts from './components/CustomCharts';
 import CustomForm from './components/CustomForm';
 import styles from './index.module.less';
-import { transformConditions, mergeConditions } from './utils';
+import { downloadBase64Image, mergeConditions, transformConditions } from './utils';
 
 interface IProps {
   current: IForm;
-  finished: () => void;
+  chart?: any;
+  finished: (flag?: boolean) => void;
 }
 let originalOptions: any;
 
 /**
  * 表单数据分析
  */
-const DataAnalysisModal: React.FC<IProps> = ({ current, finished }: IProps) => {
-  const [center, setCenter] = useState(<></>);
+const DataAnalysisModal: React.FC<IProps> = ({ current, chart, finished }: IProps) => {
+  const [templateCenter, setTemplateCenter] = useState(<></>);
+  const [templateConfigModal, setTemplateConfigModal] = useState(<></>);
+  const [currentChart, setCurrentChart] = useState<IForm>();
   const [fields, setFields] = useState<FieldInfo[]>([]);
   const [loading, setLoading] = useState(false);
   const [loaded] = useAsyncLoad(async () => {
-    const resultFields = FullEntityColumns(await current.loadFields());
+    let resultFields;
+    // 编辑图表
+    if (chart) {
+      const metaForm = new Form((current as any).metadata, current?.directory);
+      // 查找引用表单（图表元数据）
+      const chartMetaData = await metaForm.loadReferenceForm(chart.formId);
+      const dirs = await metaForm.directory.loadAllDirectory();
+      const dirItem = dirs.filter((item) => item.id === chartMetaData.directoryId);
+      if (Array.isArray(dirItem) && dirItem.length > 0) {
+        // 实例化图表表单
+        const chartForm = new Form(chartMetaData, dirItem[0]);
+        if (chartForm?.metadata?.options) {
+          originalOptions = _.cloneDeep(chartForm?.metadata?.options);
+        }
+        setCurrentChart(chartForm);
+        resultFields = FullEntityColumns(await chartForm.loadFields());
+      }
+    } else {
+      resultFields = FullEntityColumns(await current.loadFields());
+    }
     setFields(fieldConvert(resultFields as FieldModel[]));
   }, [current]);
   const [isCaptureContent, setIsCaptureContent] = useState(false);
   const [dataSource, setDataSource] = useState<any>([]);
-
+  const chartName = useRef(current?.metadata?.name);
   // 图表配置
-  const [formData, setFormData] = useState<any>({
-    id: getUuid(),
-    formId: current.id,
-    name: current.metadata.name,
-    mode: '2d',
-    chartType: 'PieChart',
-    scatterDimension: undefined,
-    flattenDimension: undefined,
-    aggregateDimension: undefined,
-    thumbnail: '/public/img/dashboardTemplate/pie_chart_img.png',
-  });
-
+  const [formData, setFormData] = useState<any>({});
   useEffect(() => {
+    if (chart) {
+      setFormData(chart);
+    } else {
+      setFormData({
+        id: getUuid(),
+        formId: current.id,
+        name: current.metadata.name,
+        mode: '2d',
+        chartType: 'PieChart',
+        scatterDimension: undefined,
+        flattenDimension: undefined,
+        aggregateDimension: undefined,
+        thumbnail: '/public/img/dashboardTemplate/pie_chart_img.png',
+      });
+    }
     // 不覆盖表单的数据过滤条件
-    if (current?.metadata?.options) {
+    if (current?.metadata?.options && !chart) {
       originalOptions = _.cloneDeep(current?.metadata?.options);
     }
     return () => {
@@ -59,6 +86,13 @@ const DataAnalysisModal: React.FC<IProps> = ({ current, finished }: IProps) => {
       originalOptions = null;
     };
   }, []);
+
+  useEffect(() => {
+    // 生成图表
+    if (chart && loaded) {
+      handleGenerateChart(chart);
+    }
+  }, [chart, loaded]);
 
   useEffect(() => {
     if (isCaptureContent) {
@@ -84,16 +118,16 @@ const DataAnalysisModal: React.FC<IProps> = ({ current, finished }: IProps) => {
     }
   }, [isCaptureContent]);
 
-
   const resetMetaOptions = () => {
-    if (current?.metadata?.options) {
+    if (chart && currentChart?.metadata?.options) {
+      currentChart.metadata.options = originalOptions;
+    } else if (current?.metadata?.options) {
       current.metadata.options = originalOptions;
     }
   };
 
   /**
    * 是否有属性和数据源
-   * @returns
    */
   const hasValidAttributesAndData = () => {
     const { mode, scatterDimension, flattenDimension, aggregateDimension } = formData;
@@ -110,15 +144,46 @@ const DataAnalysisModal: React.FC<IProps> = ({ current, finished }: IProps) => {
   };
 
   /**
-   * 推送到模板
+   * 推送到模板-设置名称
    */
   const handleShowView = () => {
     if (!hasValidAttributesAndData()) {
       message.error('暂无数据');
       return;
     }
+    setTemplateConfigModal(
+      <Modal
+        title="图表信息"
+        open={true}
+        onOk={async () => {
+          handleSelectView();
+          await sleep(300);
+          setTemplateConfigModal(<></>);
+        }}
+        onCancel={() => setTemplateConfigModal(<></>)}>
+        <UIForm
+          initialValues={{
+            chartName: chartName.current,
+          }}
+          autoComplete="off"
+          onValuesChange={(values) => {
+            if ('chartName' in values) {
+              chartName.current = values['chartName'];
+            }
+          }}>
+          <UIForm.Item label="图表名称" name="chartName">
+            <Input placeholder="请输入图表名称" style={{ width: '100%' }} />
+          </UIForm.Item>
+        </UIForm>
+      </Modal>,
+    );
+  };
 
-    setCenter(
+  /**
+   * 选择某个数据模板
+   */
+  const handleSelectView = () => {
+    setTemplateCenter(
       <OpenFileDialog
         multiple
         title={`选择`}
@@ -126,13 +191,14 @@ const DataAnalysisModal: React.FC<IProps> = ({ current, finished }: IProps) => {
         rightShow={false}
         rootKey={current.directory.key}
         showFile
-        onCancel={() => setCenter(<></>)}
+        onCancel={() => setTemplateCenter(<></>)}
         onOk={async (files) => {
           if (files.length > 0) {
+            const newChartItem = {
+              ...formData,
+              name: chartName.current ?? formData?.name,
+            };
             for (const item of files) {
-              const newChartItem = {
-                ...formData,
-              };
               if ('chartList' in item.metadata) {
                 if (Array.isArray(item.metadata.chartList)) {
                   item.metadata.chartList.push(newChartItem);
@@ -146,22 +212,30 @@ const DataAnalysisModal: React.FC<IProps> = ({ current, finished }: IProps) => {
             }
           }
           message.success('推送成功');
-          setCenter(<></>);
+          setTemplateCenter(<></>);
         }}
       />,
     );
   };
 
+  /**
+   * 设置条件
+   * @param value
+   * @param text
+   */
   const setFilterCondition = (value: string, text: string) => {
-    if (!current.metadata.options?.dataRange) {
-      current.metadata.options!.dataRange = {};
-    }
-    if (tryParseJson(value)) {
-      current.metadata.options!.dataRange!.filterExp = value;
-      current.metadata.options!.dataRange!.filterDisplay = text;
-    } else {
-      current.metadata.options!.dataRange!.filterExp = undefined;
-      current.metadata.options!.dataRange!.filterDisplay = undefined;
+    const instance = chart ? currentChart : current;
+    if (instance) {
+      if (!instance.metadata.options?.dataRange) {
+        instance.metadata.options!.dataRange = {};
+      }
+      if (tryParseJson(value)) {
+        instance.metadata.options!.dataRange!.filterExp = value;
+        instance.metadata.options!.dataRange!.filterDisplay = text;
+      } else {
+        instance.metadata.options!.dataRange!.filterExp = undefined;
+        instance.metadata.options!.dataRange!.filterDisplay = undefined;
+      }
     }
     loadThing();
   };
@@ -172,27 +246,30 @@ const DataAnalysisModal: React.FC<IProps> = ({ current, finished }: IProps) => {
    */
   const loadThing = async () => {
     try {
-      let loadOptions: any = {};
-      loadOptions.filter = await userFormatFilter(loadOptions.filter, current);
-      loadOptions.filter = current.parseFilter(loadOptions.filter);
-      const classify = current.parseClassify();
-      if (loadOptions.filter.length == 0 && Object.keys(classify).length == 0) {
-        return { data: [], totalCount: 0 };
-      }
-      loadOptions.userData = [];
-      loadOptions.options = {
-        ...loadOptions.options,
-        project: {
-          archives: 0,
-        },
-      };
-      const { data } = await current.loadThing(loadOptions);
-      if (Array.isArray(data) && data.length > 0) {
-        setLoading(false);
-        setDataSource(data);
-      } else {
-        message.error('暂无数据源');
-        setLoading(false);
+      const instance = chart ? currentChart : current;
+      if (instance) {
+        let loadOptions: any = {};
+        loadOptions.filter = await userFormatFilter(loadOptions.filter, instance);
+        loadOptions.filter = instance.parseFilter(loadOptions.filter);
+        const classify = instance.parseClassify();
+        if (loadOptions.filter.length == 0 && Object.keys(classify).length == 0) {
+          return { data: [], totalCount: 0 };
+        }
+        loadOptions.userData = [];
+        loadOptions.options = {
+          ...loadOptions.options,
+          project: {
+            archives: 0,
+          },
+        };
+        const { data } = await instance.loadThing(loadOptions);
+        if (Array.isArray(data) && data.length > 0) {
+          setLoading(false);
+          setDataSource(data);
+        } else {
+          message.error('暂无数据源');
+          setLoading(false);
+        }
       }
     } catch (error) {
       setLoading(false);
@@ -218,38 +295,31 @@ const DataAnalysisModal: React.FC<IProps> = ({ current, finished }: IProps) => {
    */
   const handleGenerateChart = async (values: any) => {
     try {
-      const {
-        mode,
-        scatterDimension,
-        flattenDimensionRaw,
-        aggregateDimension,
-        conditions,
-      } = values;
+      const { mode, scatterDimension, flattenDimension, aggregateDimension, conditions } =
+        values;
       if (
         (mode === '2d' &&
           (typeof scatterDimension === 'undefined' ||
             typeof aggregateDimension === 'undefined')) ||
-        (mode === '2d' &&
+        (mode === '3d' &&
           (typeof scatterDimension === 'undefined' ||
-            typeof flattenDimensionRaw === 'undefined' ||
+            typeof flattenDimension === 'undefined' ||
             typeof aggregateDimension === 'undefined'))
       ) {
         message.error('请选择纬度');
         return;
       }
-
+      const instance = chart ? currentChart : current;
       setLoading(true);
-      if (conditions) {
-        const conditionsValue = await transformConditions(conditions, current);
-        const filterDisplayStr = originalOptions?.dataRange?.filterDisplay;
+      if (conditions && instance) {
+        const conditionsValue = await transformConditions(conditions, instance);
+        const filterExpStr = originalOptions?.dataRange?.filterExp;
         // 表单上有条件
-        if (filterDisplayStr) {
-          const filterDisplay =
-            typeof filterDisplayStr === 'string'
-              ? JSON.parse(filterDisplayStr)
-              : filterDisplayStr;
+        if (filterExpStr) {
+          const filterExp =
+            typeof filterExpStr === 'string' ? JSON.parse(filterExpStr) : filterExpStr;
           const conditionsValues = JSON.stringify(
-            mergeConditions(filterDisplay, conditionsValue),
+            mergeConditions(filterExp, conditionsValue),
           );
           setFilterCondition(conditionsValues, conditionsValues);
         } else {
@@ -271,17 +341,32 @@ const DataAnalysisModal: React.FC<IProps> = ({ current, finished }: IProps) => {
     }
   };
 
+  /**
+   * 更新数据模板的图表
+   */
+  const handleUpdateChart = () => {
+    const tempChartList = _.cloneDeep(current.metadata?.chartList) ?? [];
+    const pos = tempChartList.findIndex((item: any) => item.key === formData.key);
+    if (pos !== -1) {
+      tempChartList[pos] = formData;
+    } else {
+      tempChartList.push(formData);
+    }
+    current.metadata.chartList = tempChartList;
+    finished && finished(true);
+  };
+
   return (
     <FullScreenModal
       open
       centered
       width={'90vw'}
       destroyOnClose
-      title={current.name + '(数据分析)'}
+      title={`${chart ? chart.name : current.name}(数据分析)`}
       footer={null}
       bodyStyle={{ padding: 0, margin: 0 }}
       style={{ padding: 0, margin: 0 }}
-      onCancel={finished}>
+      onCancel={() => finished()}>
       <div className={styles['dataAnalysisModal']}>
         <div className={styles['dataAnalysisModal-header']}>
           <CustomForm
@@ -291,6 +376,7 @@ const DataAnalysisModal: React.FC<IProps> = ({ current, finished }: IProps) => {
             fields={fields}
             loading={loading}
             loaded={loaded}
+            chart={chart}
             onShowView={handleShowView}
             onSetCaptureContent={() => setIsCaptureContent(true)}
             onResetFormData={() => {
@@ -299,13 +385,14 @@ const DataAnalysisModal: React.FC<IProps> = ({ current, finished }: IProps) => {
             }}
             onUpdateFormData={(values: any) => handleUpdateFormData(values)}
             onUpdateChart={(values: any) => handleGenerateChart(values)}
+            onSave={() => handleUpdateChart()}
           />
         </div>
         <div className={styles['dataAnalysisModal-content']}>
           {useMemo(() => {
             return (
               <Charts
-                current={current}
+                current={chart ? (currentChart as IForm) : current}
                 formData={formData}
                 dataSource={dataSource}
                 isCaptureContent={isCaptureContent}
@@ -316,7 +403,8 @@ const DataAnalysisModal: React.FC<IProps> = ({ current, finished }: IProps) => {
           }, [dataSource])}
         </div>
       </div>
-      {center}
+      {templateCenter}
+      {templateConfigModal}
     </FullScreenModal>
   );
 };

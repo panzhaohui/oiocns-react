@@ -242,6 +242,7 @@ export class DataResource {
         res = await this.reportTreeNodeColl.find([id]);
         break;
       case '模板':
+      case '数据模板':
       case '商城模板':
         res = await this.templateColl.find([id]);
         break;

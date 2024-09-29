@@ -10,6 +10,15 @@ import {
   transformDataForDisplay,
   lookupsFieldUnitById,
 } from '../../utils';
+import {
+  renderPieOrDonutChart,
+  renderRoseChart,
+  renderFunnelChart,
+  renderLineChart,
+  renderBarChart,
+  renderScatterPlot,
+  renderAreaChart,
+} from '../../utils/chart';
 
 interface IProps {
   current: IForm;
@@ -39,7 +48,6 @@ const Charts: React.FC<IProps> = ({
     aggregateDimensionRaw,
     mode,
   } = formData;
-
   const chartRef = useRef<Chart | null>(null);
   const chartId = 'dataAnalysis-chart-container';
   const [chartType, setChartType] = useState('');
@@ -51,7 +59,6 @@ const Charts: React.FC<IProps> = ({
   const xName = scatterDimensionRaw?.caption;
   const yName = flattenDimensionRaw?.caption;
   const zName = aggregateDimensionRaw?.caption;
-
   useEffect(() => {
     const handleResize = _.debounce(() => {
       chartRef.current && chartRef.current.render();
@@ -68,23 +75,20 @@ const Charts: React.FC<IProps> = ({
   }, []);
 
   useEffect(() => {
-    if (mode === '2d') {
-      setChartType('PieChart');
+    if (formData['chartType']) {
+      setChartType(formData['chartType']);
     } else {
-      setChartType('LineChart');
+      if (mode === '2d') {
+        setChartType('PieChart');
+      } else {
+        setChartType('LineChart');
+      }
     }
-  }, [mode]);
+  }, [formData]);
 
   const isEmptyData = useCallback(() => {
     return Array.isArray(chartData) && chartData.length === 0;
   }, [chartData]);
-
-  const isArrayWithMinLength = (data: any = chartData, size: number = 30) => {
-    if (Array.isArray(data) && data.length > size) {
-      return true;
-    }
-    return false;
-  };
 
   useEffect(() => {
     if (hasValidAttributesAndData()) {
@@ -95,20 +99,18 @@ const Charts: React.FC<IProps> = ({
           } else {
             const unitResult1 = await lookupsFieldUnitById(
               current,
-              aggregateDimensionRaw?.id || '',
+              aggregateDimensionRaw?.propId || '',
             );
             setAggregateUnitStr(unitResult1 ?? '');
           }
-
           const fieldType = scatterDimensionRaw?.fieldType;
           if (fieldType == '货币型' || fieldType == '数值型') {
             const unitResult2 = await lookupsFieldUnitById(
               current,
-              scatterDimensionRaw?.id || '',
+              scatterDimensionRaw?.propId || '',
             );
             setScatterUnitStr(unitResult2 ?? '');
           }
-
           let processedAggregateData;
           const groupedData = await groupAndSummarizeData({
             data: dataSource,
@@ -168,242 +170,6 @@ const Charts: React.FC<IProps> = ({
         .encode('y', zName ?? 'count')
         .encode('color', yName ?? 'name');
     }
-    // 通用的 tooltip 配置
-    const get2dTooltipConfig = (aggregateUnitStr: string) => {
-      try {
-        return {
-          title: (d: any) => d.item,
-          items: [
-            (d: any) => ({
-              name: d.item,
-              value: `${d?.count?.toLocaleString()}${aggregateUnitStr}`,
-              channel: 'y',
-            }),
-          ],
-        };
-      } catch (error) {
-        return {};
-      }
-    };
-    const get3dTooltipConfig = (
-      xName: string,
-      yName: string,
-      zName: string,
-      scatterUnitStr: string,
-      aggregateUnitStr: string,
-    ) => {
-      try {
-        return {
-          title: (d: any) => {
-            let value = d[xName ?? 'letter'];
-            if (typeof value === 'number') {
-              value = value.toLocaleString();
-            }
-            return value + scatterUnitStr;
-          },
-          items: [
-            (d: any) => ({
-              name: d[yName ?? 'name'],
-              value: `${d[zName ?? 'count']?.toLocaleString()}${aggregateUnitStr}`,
-              channel: 'y',
-            }),
-          ],
-        };
-      } catch (error) {
-        return {};
-      }
-    };
-
-    // 通用的 legend 配置
-    const get3dLegendConfig = () => ({
-      color: {
-        maxRows: isArrayWithMinLength() ? 2 : 1,
-      },
-    });
-
-    // 通用的 axis 配置
-    const get3dAxisConfig = (unit: string) => ({
-      labelFormatter: (datum: any) => {
-        return `${datum}${unit}`;
-      },
-    });
-
-    // 渲染各类型图表的函数
-    const renderPieOrDonutChart = (
-      chartRef: Chart,
-      chartType: string,
-      aggregateUnitStr: string,
-    ) => {
-      chartRef.coordinate({
-        type: 'theta',
-        outerRadius: 0.8,
-        ...(chartType === 'DonutChart' && { innerRadius: 0.5 }),
-      });
-      chartRef
-        .interval()
-        .transform({ type: 'stackY' })
-        .encode('y', 'percent')
-        .encode('color', 'item')
-        .legend({
-          color: {
-            position: 'bottom',
-            layout: { justifyContent: 'center' },
-            maxRows: 1,
-          },
-        })
-        .label({
-          position: 'outside',
-          text: (data: any) =>
-            `${data.item}: ${data.count.toLocaleString()}${aggregateUnitStr}`,
-        })
-        .tooltip((data: any) => ({
-          name: data.item,
-          value: `${(data.percent * 100).toFixed(2)}%`,
-        }));
-    };
-    const renderRoseChart = (chartRef: Chart, aggregateUnitStr: string) => {
-      chartRef.coordinate({ type: 'polar', outerRadius: 0.85 });
-      chartRef
-        .interval()
-        .encode('x', 'item')
-        .encode('y', 'count')
-        .encode('color', 'item')
-        .scale('y', { type: 'sqrt' })
-        .scale('x', { padding: 0 })
-        .axis(false)
-        .label({
-          position: 'outside',
-          text: (data: any) =>
-            `${data.item}: ${data.count.toLocaleString()}${aggregateUnitStr}`,
-        })
-        .legend({
-          color: {
-            layout: {
-              justifyContent: 'center',
-            },
-            maxRows: 1,
-          },
-        })
-        .animate('enter', { type: 'waveIn' })
-        .tooltip(get2dTooltipConfig(aggregateUnitStr));
-    };
-    const renderFunnelChart = (chartRef: Chart, aggregateUnitStr: string) => {
-      chartRef.coordinate({
-        transform: [{ type: 'transpose' }],
-      });
-      chartRef
-        .interval()
-        .encode('x', 'item')
-        .encode('y', 'count')
-        .encode('color', 'item')
-        .encode('shape', 'funnel')
-        .transform({ type: 'symmetryY' })
-        .scale('x', { padding: 0 })
-        .animate('enter', { type: 'fadeIn' })
-        .label({
-          text: (d: any) => `${d.item}\u0020\u0020${d.count}${aggregateUnitStr}`,
-          position: 'inside',
-          transform: [{ type: 'contrastReverse' }],
-        })
-        .legend({
-          color: {
-            maxRows: 1,
-          },
-        })
-        .tooltip(get2dTooltipConfig(aggregateUnitStr))
-        .axis(false);
-    };
-    const renderLineChart = (
-      chartRef: Chart,
-      xName: string,
-      yName: string,
-      zName: string,
-      aggregateUnitStr: string,
-      scatterUnitStr: string,
-    ) => {
-      chartRef
-        .scale('x', { range: [0, 1] })
-        .scale('y', { nice: true })
-        .line()
-        .slider('y', isArrayWithMinLength() ? {} : null)
-        .slider('x', isArrayWithMinLength() ? {} : null)
-        .axis('x', get3dAxisConfig(scatterUnitStr))
-        .axis('y', {
-          title: zName,
-        })
-        .encode('shape', 'smooth')
-        .legend(get3dLegendConfig())
-        .tooltip(
-          get3dTooltipConfig(xName, yName, zName, scatterUnitStr, aggregateUnitStr),
-        );
-      chartRef.point().encode('shape', 'point').tooltip(false);
-    };
-    const renderBarChart = (
-      chartRef: Chart,
-      xName: string,
-      yName: string,
-      zName: string,
-      aggregateUnitStr: string,
-    ) => {
-      chartRef
-        .interval()
-        .transform({ type: 'dodgeX' })
-        .style({
-          minWidth: 12,
-        })
-        .slider('y', isArrayWithMinLength() ? {} : null)
-        .slider('x', isArrayWithMinLength() ? {} : null)
-        .axis('x', get3dAxisConfig(scatterUnitStr))
-        .axis('y', {
-          title: zName,
-        })
-        .legend(get3dLegendConfig())
-        .tooltip(
-          get3dTooltipConfig(xName, yName, zName, scatterUnitStr, aggregateUnitStr),
-        )
-        .interaction('elementHighlight', { background: true });
-    };
-    const renderScatterPlot = (
-      chartRef: Chart,
-      xName: string,
-      yName: string,
-      zName: string,
-      aggregateUnitStr: string,
-    ) => {
-      chartRef
-        .point()
-        .slider('y', isArrayWithMinLength() ? {} : null)
-        .slider('x', isArrayWithMinLength() ? {} : null)
-        .axis('x', get3dAxisConfig(scatterUnitStr))
-        .axis('y', {
-          title: zName,
-        })
-        .legend(get3dLegendConfig())
-        .tooltip(
-          get3dTooltipConfig(xName, yName, zName, scatterUnitStr, aggregateUnitStr),
-        );
-    };
-    const renderAreaChart = (
-      chartRef: Chart,
-      xName: string,
-      yName: string,
-      zName: string,
-      aggregateUnitStr: string,
-    ) => {
-      chartRef
-        .area()
-        .style('fillOpacity', 0.3)
-        .slider('y', isArrayWithMinLength() ? {} : null)
-        .slider('x', isArrayWithMinLength() ? {} : null)
-        .axis('x', get3dAxisConfig(scatterUnitStr))
-        .axis('y', {
-          title: zName,
-        })
-        .tooltip(
-          get3dTooltipConfig(xName, yName, zName, scatterUnitStr, aggregateUnitStr),
-        );
-      chartRef.line().style('strokeWidth', 2).legend(get3dLegendConfig()).tooltip(false);
-    };
 
     switch (chartType) {
       case 'PieChart': // 饼状图
@@ -418,6 +184,7 @@ const Charts: React.FC<IProps> = ({
         break;
       case 'LineChart': // 折线图
         renderLineChart(
+          chartData,
           chartRef.current,
           xName,
           yName,
@@ -427,13 +194,37 @@ const Charts: React.FC<IProps> = ({
         );
         break;
       case 'BarChart': // 柱状图
-        renderBarChart(chartRef.current, xName, yName, zName, aggregateUnitStr);
+        renderBarChart(
+          chartData,
+          chartRef.current,
+          xName,
+          yName,
+          zName,
+          aggregateUnitStr,
+          scatterUnitStr,
+        );
         break;
       case 'ScatterPlot': // 散点图
-        renderScatterPlot(chartRef.current, xName, yName, zName, aggregateUnitStr);
+        renderScatterPlot(
+          chartData,
+          chartRef.current,
+          xName,
+          yName,
+          zName,
+          aggregateUnitStr,
+          scatterUnitStr,
+        );
         break;
       case 'AreaChart': // 面积图
-        renderAreaChart(chartRef.current, xName, yName, zName, aggregateUnitStr);
+        renderAreaChart(
+          chartData,
+          chartRef.current,
+          xName,
+          yName,
+          zName,
+          aggregateUnitStr,
+          scatterUnitStr,
+        );
         break;
       default:
         break;

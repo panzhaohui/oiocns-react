@@ -121,6 +121,7 @@ export class Directory extends Container<schema.XDirectory> implements IDirector
     '任务',
     '页面模板',
     '商城模板',
+    '数据模板'
   ];
   get isContainer(): boolean {
     return true;
