@@ -32,7 +32,6 @@ const ReportViewer: React.FC<{
   activeTabKey?: string;
   height?: string;
 }> = (props) => {
-  console.log(props, 'props======>');
   const hotRef = useRef<{ hotInstance: Handsontable }>(null!);
   const [floatRowsData, setFloatRowsData] = useState<floatRowsData | undefined>(
     undefined,
@@ -52,7 +51,6 @@ const ReportViewer: React.FC<{
     const selectItem = Object.values(sheetListData)[0] as ReportInfo;
     const setting = selectItem?.data?.setting || {};
     const datas = selectItem?.data?.data || [[]];
-    console.log(setting, 'setting======>');
     updateHot(setting, datas, setting.floatRowsSetting || []);
   }, []);
 
@@ -137,6 +135,27 @@ const ReportViewer: React.FC<{
         }
       });
     });
+
+    function adjustColumnWidths() {
+      const containerWidth = document.getElementById('hot-container')?.offsetWidth || 0;
+      const columnCount = hot.countCols();
+      const minColumnWidth = 50;
+      const totalMinWidth = minColumnWidth * columnCount;
+
+      if (totalMinWidth <= containerWidth) {
+        hot.updateSettings({
+          colWidths: Array.from({ length: columnCount }, () => minColumnWidth),
+        });
+      } else {
+        let newColWidth = Math.floor((containerWidth - 20) / columnCount);
+        newColWidth = Math.max(newColWidth, minColumnWidth);
+        hot.updateSettings({
+          colWidths: Array.from({ length: columnCount }, () => newColWidth),
+        });
+      }
+    }
+
+    adjustColumnWidths();
   };
 
   useEffect(() => {
@@ -240,7 +259,7 @@ const ReportViewer: React.FC<{
       paginationContainer.id = 'paginationContainer';
       paginationContainer.style.display = 'flex';
       paginationContainer.style.flexWrap = 'nowrap';
-      paginationContainer.style.justifyContent = 'flex-end';
+      // paginationContainer.style.justifyContent = 'flex-end';
 
       let prevButton = document.createElement('button');
       prevButton.textContent = '上一页';
@@ -287,6 +306,7 @@ const ReportViewer: React.FC<{
   return (
     <div className="report-form-viewer">
       <HotTable
+        id="hot-container"
         ref={hotRef as any}
         readOnly={true}
         customBorders={true}

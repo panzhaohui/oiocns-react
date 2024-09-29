@@ -4,15 +4,16 @@ import { schema } from '@/ts/base';
 import { IDirectory } from '@/ts/core';
 import React from 'react';
 import ReportView from './reportView';
+import { IReportView } from '@/ts/core/thing/standard/view/reportView';
 
 interface IProps {
+  current: IReportView;
   form: schema.XView;
   directory: IDirectory;
   finished: () => void;
 }
 
-const ReportViewModal: React.FC<IProps> = ({ form, directory, finished }) => {
-  console.log(form, directory, '123231');
+const ReportViewModal: React.FC<IProps> = ({ current, form, directory, finished }) => {
   return (
     <FullScreenModal
       centered
@@ -24,7 +25,7 @@ const ReportViewModal: React.FC<IProps> = ({ form, directory, finished }) => {
       icon={<EntityIcon entityId={form.id} />}
       destroyOnClose
       onCancel={() => finished()}>
-      <ReportView form={form} directory={directory} />
+      <ReportView current={current} form={form} directory={directory} />
     </FullScreenModal>
   );
 };

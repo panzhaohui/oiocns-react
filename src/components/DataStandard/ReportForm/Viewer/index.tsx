@@ -340,8 +340,9 @@ const WorkReportViewer: React.FC<{
     const sheetListData: any = JSON.parse(props.form?.reportDatas);
     const selectItem = Object.values(sheetListData)[0] as ReportInfo;
     const setting = selectItem?.data?.setting || {};
+    const floatRowsSetting = setting.floatRowsSetting;
     hot.batch(() => {
-      setting.floatRowsSetting.forEach((infos: XFloatRowsInfo) => {
+      floatRowsSetting.forEach((infos: XFloatRowsInfo) => {
         if (infos.isFloatRows && infos.id) {
           const mergeCells = infos.mergeCells;
           hot.getCellMeta(mergeCells.xMin, mergeCells.yMin).floatSetting = infos;
@@ -450,17 +451,17 @@ const WorkReportViewer: React.FC<{
       paginationContainer.id = 'paginationContainer';
       paginationContainer.style.display = 'flex';
       paginationContainer.style.flexWrap = 'nowrap';
-      paginationContainer.style.justifyContent = 'flex-end';
+      // paginationContainer.style.justifyContent = 'flex-end';
 
       let prevButton = document.createElement('button');
       prevButton.textContent = '上一页';
-      prevButton.className = 'ogo-btn ogo-btn-primary ogo-btn-sm';
+      prevButton.className = 'ogo-btn ogo-btn-default ogo-btn-sm';
       prevButton.style.marginRight = '8px';
       prevButton.onclick = prevPage;
 
       let nextButton = document.createElement('button');
       nextButton.textContent = '下一页';
-      nextButton.className = 'ogo-btn ogo-btn-primary ogo-btn-sm';
+      nextButton.className = 'ogo-btn ogo-btn-default ogo-btn-sm';
       nextButton.style.marginRight = '8px';
       nextButton.onclick = nextPage;
 

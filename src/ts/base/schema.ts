@@ -308,7 +308,7 @@ export type XViewProps = {
   // 绑定表单
   formOptions?: XFormOptions[];
   // 绑定树
-  tree?: string;
+  treeInfo?: XTreeInfo;
 } & XFormProps;
 
 // 视图绑定表单信息
@@ -319,6 +319,22 @@ export type XFormOptions = {
   id: string;
   // 表单信息
   metadata: any;
+};
+
+// 视图绑定树信息
+export type XTreeInfo = {
+  // 目录Id
+  directoryId: string;
+  // 应用Id
+  applicationId: string;
+  // 树Id
+  id: string;
+  // 查询key
+  key: 'id' | 'sourceId' | 'or';
+  // 树的名称
+  name: string;
+  // 树的节点信息
+  nodes: XReportTreeNode[];
 };
 
 //视图定义

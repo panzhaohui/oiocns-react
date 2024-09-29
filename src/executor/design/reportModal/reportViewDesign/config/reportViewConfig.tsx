@@ -154,13 +154,38 @@ const ReportViewConfig: React.FC<IAttributeProps> = ({ notifyEmitter, current })
                       rightShow={false}
                       onCancel={() => setCenter(<></>)}
                       onOk={(files) => {
-                        console.log(files, 'files====>');
+                        const file = files[0] as any;
+                        current.metadata.options.treeInfo = {
+                          directoryId: file.directory.id,
+                          applicationId: file.directory.id,
+                          id: file.id,
+                          key: 'id',
+                          name: file.name,
+                          nodes: file.nodes,
+                        };
+                        setCenter(<></>);
                       }}
                     />,
                   );
                 }}>
                 选择报表树
               </Button>
+            </div>
+            <div>
+              {current.metadata.options?.treeInfo ? (
+                <div
+                  style={{
+                    marginTop: '4px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    paddingRight: '10px',
+                  }}>
+                  <span>{current.metadata.options?.treeInfo.name}</span>
+                </div>
+              ) : (
+                <></>
+              )}
             </div>
           </SimpleItem>
         </GroupItem>

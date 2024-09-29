@@ -19,7 +19,6 @@ interface IProps {
 }
 
 const OperateModal: React.FC<IProps> = ({ cmd, entity, finished }) => {
-  console.log(cmd, entity, '123123===>');
   switch (entity.typeName) {
     case '视图':
     case '表单':

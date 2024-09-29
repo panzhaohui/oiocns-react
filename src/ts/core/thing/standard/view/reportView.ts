@@ -1,26 +1,22 @@
-import { DataProvider, IBelong, IDirectory } from '@/ts/core';
 import { IBaseView, BaseView } from './baseView';
 import { schema } from '@/ts/base';
 
 export interface IReportView extends IBaseView {
-//   /** 当前用户 */
-//   user: DataProvider;
-//   /** 归属空间 */
-//   belong: IBelong;
+  /** 加载当前单位的报表树节点 */
+  loadNodes(nodes: schema.XReportTreeNode[]): Promise<any[] | undefined>;
 }
 /** 报表视图 */
 export class ReportView extends BaseView implements IReportView {
-//   constructor(_metadata: schema.XView, _directory: IDirectory) {
-//     super(_metadata as any, _directory);
-//     this.user = _user;
-//   }
-//   user: DataProvider;
-//   get belong(): IBelong {
-//     for (const company of this.user.user!.companys) {
-//       if (company.id === this.metadata.belongId) {
-//         return company;
-//       }
-//     }
-//     return this.user.user!;
-//   }
+  async loadNodes(nodes: schema.XReportTreeNode[]) {
+    const targetNode = nodes.find((item) => item.id === this.belongId);
+    if (!targetNode) {
+      return [];
+    }
+    if (targetNode.nodeTypeName === '单户表') {
+      return [targetNode];
+    } else if (targetNode.nodeTypeName === '汇总表') {
+      const matchingElement = nodes.filter((item) => item.parentId === targetNode.treeId);
+      return matchingElement;
+    }
+  }
 }

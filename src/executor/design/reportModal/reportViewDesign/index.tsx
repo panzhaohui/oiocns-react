@@ -14,7 +14,6 @@ interface IProps {
 /** 办事报表设计器 */
 const ReportViewDesign: React.FC<IProps> = ({ current }) => {
   const [key] = useCtrlUpdate(current);
-  const [selectIndex, setSelectIndex] = React.useState<number>(-1);
   const [mainWidth, setMainWidth] = React.useState<number>(400);
   const [notifyEmitter] = useState(new Emitter());
   return (
@@ -22,11 +21,7 @@ const ReportViewDesign: React.FC<IProps> = ({ current }) => {
       <Layout.Content>
         {React.useMemo(
           () => (
-            <ReportRender
-              current={current}
-              onItemSelected={setSelectIndex}
-              notityEmitter={notifyEmitter}
-            />
+            <ReportRender current={current} notityEmitter={notifyEmitter} />
           ),
           [current],
         )}
@@ -40,13 +35,9 @@ const ReportViewDesign: React.FC<IProps> = ({ current }) => {
         <Layout.Sider width={'100%'} style={{ height: '100%' }}>
           {React.useMemo(
             () => (
-              <Config
-                current={current}
-                index={selectIndex}
-                notifyEmitter={notifyEmitter}
-              />
+              <Config current={current} index={-1} notifyEmitter={notifyEmitter} />
             ),
-            [current, selectIndex],
+            [current],
           )}
         </Layout.Sider>
       </Resizable>

@@ -7,7 +7,6 @@ import Handsontable from 'handsontable/base';
 import 'handsontable/dist/handsontable.min.css';
 import { zhCN } from 'handsontable/i18n';
 import {
-  CellInfo,
   ReportInfo,
   ReportSettingInfo,
   XFloatRowsInfo,
@@ -15,20 +14,22 @@ import {
 import { CellSettings } from 'handsontable/settings';
 import { refreshFormData, updataCells } from '@/components/DataStandard/ReportForm/Utils';
 import { XAttribute } from '@/ts/base/schema';
+import { floatRowsData, XRowsInfo } from '@/components/DataStandard/ReportForm/types';
 
 interface ViewContentType {
   form: schema.XFormOptions;
   directory: IDirectory;
   readonly: boolean;
   height: string;
+  selectMenu: any;
 }
 const ReportViewer: React.FC<ViewContentType> = ({
   form,
   directory,
   readonly,
   height,
+  selectMenu,
 }) => {
-  const [select, setSelcet] = useState();
   const [fields, setFields] = useState<model.FieldModel[]>([]);
   const metaForm: IForm = new Form(form.metadata, directory);
   metaForm.fields = fields;
@@ -40,10 +41,11 @@ const ReportViewer: React.FC<ViewContentType> = ({
     }, {});
   }, [metaForm]);
 
-  const [selectMenu, setSelcetMenu] = useState<any>([]);
   const hotRef = useRef<{ hotInstance: Handsontable }>(null!);
-  const [cells, setCells] = useState<CellInfo[]>([]);
-  const [ready, setReady] = useState(false);
+  const [floatRowsData, setFloatRowsData] = useState<floatRowsData | undefined>(
+    undefined,
+  );
+  const [formData, setFormData] = useState<any>([]);
 
   useEffect(() => {
     if (metaForm.metadata.reportDatas) {
@@ -104,10 +106,6 @@ const ReportViewer: React.FC<ViewContentType> = ({
         });
       }
     });
-    setCells(setting?.cells || []);
-
-    console.log(setting, 'setting=====>');
-
     hot.updateSettings({
       // cell: cells,
       data,
@@ -118,7 +116,7 @@ const ReportViewer: React.FC<ViewContentType> = ({
       colWidths: setting.col_w,
     });
     const reportData = await getReportData();
-    console.log(reportData, 'reportData====>');
+    setFormData(reportData.data);
     let formData: any = {
       after: [],
     };
@@ -143,25 +141,64 @@ const ReportViewer: React.FC<ViewContentType> = ({
       for (const change of changes) {
         hot.setDataAtCell(...change);
       }
-    //   floatRowsSetting.forEach((infos) => {
-    //     if (infos.isFloatRows) {
-    //       const mergeCells = infos.mergeCells;
-    //       hot.getCellMeta(mergeCells.xMin, mergeCells.yMin).floatSetting = infos;
-    //       hot.getCellMeta(mergeCells.xMin, mergeCells.yMin).renderer = customRenderer;
-    //     }
-    //   });
     });
-
-    hot.render();
 
     hot.updateSettings({
       cell: cells,
     });
 
-    setTimeout(() => {
-      setReady(true);
-    }, 20);
+    const floatRowsData = floatRowsSetting.reduce((acc: any, item: any) => {
+      if (item.id) {
+        acc[item.id] = {
+          data: [],
+          currentPage: 1,
+          limit: 10,
+          pageNum: 1,
+        };
+      }
+      return acc;
+    }, {});
+
+    setFloatRowsData(floatRowsData);
+
+    function adjustColumnWidths() {
+      const containerWidth = document.getElementById('hot-container')?.offsetWidth || 0;
+      const columnCount = hot.countCols();
+      const minColumnWidth = 50;
+      const totalMinWidth = minColumnWidth * columnCount;
+
+      if (totalMinWidth <= containerWidth) {
+        hot.updateSettings({
+          colWidths: Array.from({ length: columnCount }, () => minColumnWidth),
+        });
+      } else {
+        let newColWidth = Math.floor((containerWidth - 20) / columnCount);
+        newColWidth = Math.max(newColWidth, minColumnWidth);
+        hot.updateSettings({
+          colWidths: Array.from({ length: columnCount }, () => newColWidth),
+        });
+      }
+    }
+
+    adjustColumnWidths();
   };
+
+  useEffect(() => {
+    const hot = hotRef.current.hotInstance;
+    const sheetListData: any = JSON.parse(metaForm.metadata?.reportDatas);
+    const selectItem = Object.values(sheetListData)[0] as ReportInfo;
+    const setting = selectItem?.data?.setting || {};
+    const floatRowsSetting = setting.floatRowsSetting || [];
+    hot.batch(() => {
+      floatRowsSetting.forEach((infos: XFloatRowsInfo) => {
+        if (infos.isFloatRows && infos.id) {
+          const mergeCells = infos.mergeCells;
+          hot.getCellMeta(mergeCells.xMin, mergeCells.yMin).floatSetting = infos;
+          hot.getCellMeta(mergeCells.xMin, mergeCells.yMin).renderer = customRenderer;
+        }
+      });
+    });
+  }, [floatRowsData]);
 
   const customRenderer = async (
     _instance: Handsontable.Core,
@@ -179,43 +216,116 @@ const ReportViewer: React.FC<ViewContentType> = ({
       TD.removeChild(TD.firstChild);
     }
     // 如果value不是一个Handsontable实例，则创建一个新的
-    if (!cellProperties.subTableInstance) {
-      let subData: any[] = [];
-      subData = floatSetting.subData;
+    if (!cellProperties.subTableInstance && floatRowsData) {
+      let floatSet = floatRowsData[floatSetting.id];
+      let subData: any[] = floatSet.data; // 表格数据
+      let tableData: any[] = []; // 展示数据
+      let currentPage: number = floatSet.currentPage || 1;
+      let limit: number = floatSet.limit;
+      let pageNum: number = Math.ceil(subData.length / limit) || 1;
+
+      const getCurrentPageData = () => {
+        const startIndex = (currentPage - 1) * limit;
+        const endIndex = startIndex + limit;
+        return subData.slice(startIndex, endIndex);
+      };
+      const prop = fields.filter((field: model.FieldModel) => {
+        return field.info == floatSetting.code;
+      });
+      if (formData.length > 0) {
+        subData = prop.length > 0 ? formData[0][prop[0].propId] : floatSetting.subData;
+        subData.forEach((data) => {
+          for (let key in data) {
+            if (key.startsWith('T')) {
+              const newKey = key.substring(1);
+              data[newKey] = data[key];
+            }
+          }
+        });
+        tableData = getCurrentPageData();
+        currentPage = 1;
+        pageNum = Math.ceil(subData.length / limit) || 1;
+      }
+
+      const columns: any[] = [];
+      floatSetting.rowsInfo.forEach((info: XRowsInfo) => {
+        columns.push({
+          data: info.propId,
+          readOnly: info.isOnlyRead,
+          renderer: 'customStylesRenderer',
+        });
+      });
+
+      const prevPage = () => {
+        if (currentPage > 1) {
+          currentPage--;
+          currentPageSpan.textContent = currentPage + '/' + pageNum;
+          const data = getCurrentPageData();
+          value.updateSettings({
+            data: data,
+          });
+        }
+      };
+
+      const nextPage = () => {
+        if (currentPage < pageNum) {
+          currentPage++;
+          currentPageSpan.textContent = currentPage + '/' + pageNum;
+          const data = getCurrentPageData();
+          value.updateSettings({
+            data: data,
+          });
+        }
+      };
+
       let subContainer = document.createElement('div');
       subContainer.style.width = '100%';
-      subContainer.style.height = '231px';
+      subContainer.style.height = '235px';
+      subContainer.style.overflowY = 'auto';
+
+      // 创建分页控件的容器
+      let paginationContainer = document.createElement('div');
+      paginationContainer.id = 'paginationContainer';
+      paginationContainer.style.display = 'flex';
+      paginationContainer.style.flexWrap = 'nowrap';
+      // paginationContainer.style.justifyContent = 'flex-end';
+
+      let prevButton = document.createElement('button');
+      prevButton.textContent = '上一页';
+      prevButton.className = 'ogo-btn ogo-btn-default ogo-btn-sm';
+      prevButton.style.marginRight = '8px';
+      prevButton.onclick = prevPage;
+
+      let nextButton = document.createElement('button');
+      nextButton.textContent = '下一页';
+      nextButton.className = 'ogo-btn ogo-btn-default ogo-btn-sm';
+      nextButton.style.marginRight = '8px';
+      nextButton.onclick = nextPage;
+
+      let currentPageSpan = document.createElement('span');
+      currentPageSpan.id = 'currentPage';
+      currentPageSpan.textContent = currentPage + '/' + pageNum;
+      currentPageSpan.style.marginRight = '8px';
+      let currentPageParagraph = document.createElement('p');
+      currentPageParagraph.textContent = '当前页: ';
+      currentPageParagraph.appendChild(currentPageSpan);
+
+      paginationContainer.appendChild(currentPageParagraph);
+      paginationContainer.appendChild(prevButton);
+      paginationContainer.appendChild(nextButton);
       TD.appendChild(subContainer);
+      TD.appendChild(paginationContainer);
+
       value = new Handsontable(subContainer, {
-        data: subData,
+        data: tableData,
+        readOnly: true,
+        columns: columns,
         width: '100%',
         stretchH: 'all',
         colWidths: floatSetting.colWidths,
         licenseKey: 'non-commercial-and-evaluation',
       });
-      const updataValueData = () => {
-        const result = updataCells(floatSetting, [], attrMap, fields, true, null);
-        const cells: CellSettings[] = result.cells;
-        value.updateSettings({
-          cell: cells,
-        });
-      };
-      const changes = await refreshFormData(
-        props.formData,
-        attrMap,
-        floatSetting.cells,
-        floatSetting.coords,
-      );
-      value.batch(async () => {
-        for (const change of changes) {
-          value.setDataAtCell(...change);
-        }
-        updataValueData();
-      });
-      value.addHook(
-        'afterOnCellMouseDown',
-        function (_event: MouseEvent, _coords: Handsontable.CellCoords) {},
-      );
+
       cellProperties.subTable = {
         instance: value,
       };
