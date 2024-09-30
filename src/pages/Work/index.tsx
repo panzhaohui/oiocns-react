@@ -51,14 +51,54 @@ const WorkContent: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    if (
-      focusFile &&
-      autoApproval &&
-      currentTag.current === '待办' &&
-      (focusFile as IWorkTask).taskdata.approveType === '审批'
-    ) {
-      setTimeout(() => {
-        (focusFile as IWorkTask).approvalTask(TaskStatus.ApprovalStart, '自动通过');
+    const task = focusFile as IWorkTask;
+
+    let canAutoApproval = false;
+    let executor: IExecutor | undefined;
+
+    do {
+      if (
+        task &&
+        autoApproval &&
+        currentTag.current === '待办' &&
+        task.taskdata.approveType === '审批'
+      ) {
+        // 检查是否有执行器
+        const node = getNodeByNodeId(task.taskdata.nodeId, task.instanceData?.node);
+        const executors = node ? task.loadExecutors(node, false) : [];
+        executor = executors.find(
+          (item) =>
+            item.metadata.funcName == '字段变更' ||
+            item.metadata.funcName == '任务状态变更',
+        );
+        if (!executor) {
+          canAutoApproval = true;
+          break;
+        }
+        if (executor.metadata.funcName === '任务状态变更') {
+          canAutoApproval = true;
+          break;
+        }
+      }
+    } while (false);
+
+    if (canAutoApproval) {
+      setTimeout(async () => {
+        try {
+          if (executor) {
+            if (executor.metadata.funcName === '任务状态变更') {
+              if (!task.instanceData?.reception) {
+                message.warn('未找到任务接收信息，该办事需要从任务接收中发起提交！');
+                return;
+              }
+            }
+            const formData = new Map<string, FormEditData>();
+            await executor.execute(formData);
+          }
+          await task.approvalTask(TaskStatus.ApprovalStart, '自动通过');
+        } catch (error) {
+          message.error((error as Error).message);
+        }
       }, 100);
     } else {
       if (autoApproval && focusFile) {

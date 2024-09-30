@@ -56,7 +56,7 @@ export interface IWorkTask extends IFile {
   /** 获取办事 */
   findWorkById(wrokId: string): Promise<IWork | undefined>;
   /** 加载执行器 */
-  loadExecutors(node: model.WorkNodeModel): IExecutor[];
+  loadExecutors(node: model.WorkNodeModel, isMySpace?: boolean): IExecutor[];
   /** 获取该任务下一步节点 */
   loadNextNodes(): Promise<model.ResultType<model.PageResult<schema.XWorkNode>>>;
 }
@@ -185,7 +185,7 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
     }
     return false;
   }
-  loadExecutors(node: model.WorkNodeModel) {
+  loadExecutors(node: model.WorkNodeModel, isMySpace = true) {
     let executors: IExecutor[] = [];
     if (node.executors) {
       for (const item of node.executors) {
@@ -201,7 +201,7 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
             executors.push(new Webhook(item, this));
             break;
           case '任务状态变更':
-            executors.push(new ReceptionChange(item, this));
+            executors.push(new ReceptionChange(item, this, isMySpace));
             break;
           default:
             break;
