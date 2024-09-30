@@ -1,24 +1,40 @@
 import { ReceptionChangeExecutor } from '@/ts/base/model';
 import { Executor } from '.';
 import { IReception, Reception } from '../assign/reception';
-import { IBelong } from '../..';
+import { IBelong, IGroup, IWorkTask } from '../..';
 import { XReception } from '@/ts/base/schema';
 
 export class ReceptionChange extends Executor<ReceptionChangeExecutor> {
 
-  findSpace() {
+  isMySpace: boolean;
+  constructor(metadata: ReceptionChangeExecutor, task: IWorkTask, isMySpace = true) {
+    super(metadata, task);
+    this.isMySpace = isMySpace;
+  }
+
+  findSpace(reception: XReception) {
+    // 查找发起单位
     const belongs: IBelong[] = [this.task.user.user!, ...this.task.user.user!.companys];
-    return belongs.find(t => t.id == this.task.taskdata.applyId);
+    if (this.isMySpace) {
+      return belongs.find(t => t.id == this.task.taskdata.applyId);
+    }
+
+    // 审批人，查找群的单位
+    const group = this.task.user.targets.find(t => t.id == reception.sessionId) as IGroup;
+    if (!group) {
+      return;
+    }
+    return group.space as IBelong;
   }
 
   async createReception(reception: XReception, belong: IBelong): Promise<IReception | undefined> {
-    let svc = new Reception(reception, belong);
+    let svc = new Reception(reception, belong, this.isMySpace);
     // 找出最新的reception，流程实例里面的是旧的
     let [newReception] = await svc.publicReceptionColl?.find([reception.id]) ?? [];
     if (!newReception) {
       console.warn('找不到最新的任务接收，可能已被删除');
     } else {
-      svc = new Reception(newReception, belong);
+      svc = new Reception(newReception, belong, this.isMySpace);
     }
     return svc;
   }
@@ -28,7 +44,7 @@ export class ReceptionChange extends Executor<ReceptionChangeExecutor> {
     if (!reception) {
       return false;
     }
-    const belong = this.findSpace();
+    const belong = this.findSpace(reception);
     if (belong) {
       const svc = await this.createReception(reception, belong);
       if (!svc) {
@@ -50,7 +66,7 @@ export class ReceptionChange extends Executor<ReceptionChangeExecutor> {
     if (!reception) {
       return false;
     }
-    const belong = this.findSpace();
+    const belong = this.findSpace(reception);
     if (belong) {
       const svc = await this.createReception(reception, belong);
       if (!svc) {
