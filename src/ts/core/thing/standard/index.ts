@@ -270,7 +270,7 @@ export class StandardFiles {
     }
   }
   async createView(data: schema.XView): Promise<schema.XView | undefined> {
-    console.log('createView', data);
+    // console.log('createView', data);
 
     const result = await this.resource.viewColl.insert({
       ...data,

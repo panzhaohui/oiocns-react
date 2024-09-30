@@ -75,7 +75,6 @@ export default defineFC({
         props.initialValue || {},
         _.omit(res, ['kind', 'name']),
       );
-      console.log(params)
       ctx.view.addElement(kind, name, props.prop, props.parentId, {
         props: params,
       });

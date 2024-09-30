@@ -85,7 +85,6 @@ export function FillDataModal(props: Props) {
         }
 
         if (!isNeedFill(node)) {
-          console.log(`${node.name}不需要补全`)
           yield [node.id, true];
           return;
         }
@@ -143,7 +142,6 @@ export function FillDataModal(props: Props) {
           setMsg(`正在保存 ${node.name} ${node.nodeTypeName}`);
 
           const detail = await r.loadInstanceDetail(reception.instanceId);
-          console.warn(detail)
           if (!detail) {
             err.push(nodeInfo + `加载流程实例失败`);
             yield [node.id, false];
@@ -172,7 +170,6 @@ export function FillDataModal(props: Props) {
               row.archives ||= {};
               row.receptionId = reception.id;
             });
-            console.warn(rows)
             const ret = await form.thingColl.replaceMany(rows);
             if (ret.length != rows.length) {
               err.push(nodeInfo + `保存表单 ${form.name} 数据失败`);
@@ -194,7 +191,6 @@ export function FillDataModal(props: Props) {
           setMsg(`正在通过上期数据补全 ${node.name} ${node.nodeTypeName}`);
 
           const lastPeriod = props.distribution.getHistoryPeriod(-1);
-          console.log('月份', lastPeriod);
 
           const [lastReception] = await r.publicReceptionColl!.loadSpace({
             options: {
@@ -212,7 +208,6 @@ export function FillDataModal(props: Props) {
             yield [node.id, false];
             return;
           }
-          console.log(lastReception);
 
           if (!lastReception.thingId) {
             err.push(nodeInfo + `上期报表未完结`);
@@ -251,7 +246,6 @@ export function FillDataModal(props: Props) {
               d.targetId = reception.content.treeNode.targetId;
             });
             const newData = await form.thingColl.replaceMany(data);
-            console.warn(data, newData);
 
             thingId[form.id] = newData.map(d => d.id);
             if (newData.length != data.length) {

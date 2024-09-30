@@ -93,7 +93,6 @@ const DocumentModal: React.FC<IProps> = (props) => {
         }
       }
     }
-    console.warn(mapping);
     setMapping([...mapping]);
     message.success('匹配完成');
   }

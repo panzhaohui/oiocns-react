@@ -78,7 +78,6 @@ export default function ElementProps(props: Props) {
     }
 
     const parentMeta = ctx.view.elements.elementMeta[parent.kind] || {};
-    console.log(parentMeta)
     return [parentMeta.attachProps || {}, parent];
   }, [element]);
 

@@ -650,7 +650,7 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
     );
 
     if (!result.data || !result.data[0]) {
-      console.log(options, result);
+      // console.log(options, result);
       return;
     }
     return result.data[0];
