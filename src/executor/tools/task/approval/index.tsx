@@ -384,14 +384,8 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
           <Button
             type="primary"
             onClick={lodash.debounce(
-              () => {
-                const node = getNodeByNodeId(
-                  task.taskdata.nodeId,
-                  task.instanceData?.node,
-                );
-                const isMySpace = task.taskdata.approveType == AddNodeType.END;
-                const executors = node ? task.loadExecutors(node, isMySpace) : [];
-                const executor = executors.find(
+              async () => {
+                const executor = (await task.loadExecutors()).find(
                   (item) =>
                     item.metadata.funcName == '字段变更' ||
                     item.metadata.funcName == '任务状态变更',
