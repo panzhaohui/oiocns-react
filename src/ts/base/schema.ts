@@ -955,6 +955,8 @@ export type XWorkTask = {
   content: string;
   // 备注
   remark: string;
+  //
+  resource: string;
   // 办事节点记录
   records: XWorkRecord[] | undefined;
   // 办事节点

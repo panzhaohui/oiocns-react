@@ -8,8 +8,6 @@ import { ReceptionChange } from '@/ts/core/work/executor/reception';
 import {
   AddNodeType,
   convertToFields,
-  getNodeByNodeId,
-  loadParentApprovalNode,
 } from '@/utils/work';
 import { StarOutlined } from '@ant-design/icons';
 import ProTable from '@ant-design/pro-table';
@@ -283,7 +281,7 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
       task.instance?.tasks?.filter((i) => {
         if (i.resource !== '{}') return true;
       }) || [];
-    return findTasks(JSON.parse(task.metadata.resource).preTaskId, tasks);
+      return findTasks(JSON.parse(task.taskdata.resource ?? '{}').preTaskId, tasks);
   }, [task]);
   return (
     <>
