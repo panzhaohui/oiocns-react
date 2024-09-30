@@ -66,21 +66,20 @@ const WorkContent: React.FC = () => {
             item.metadata.funcName == '字段变更' ||
             item.metadata.funcName == '任务状态变更',
         );
-        if (executor && executor.metadata.funcName === '任务状态变更') {
-          if (!task.instanceData?.reception) {
-            message.warn('未找到任务接收信息，该办事需要从任务接收中发起提交！');
-            return;
+        if (!executor || executor.metadata.funcName === '任务状态变更') {
+          if (executor && task.instanceData?.reception) {
+            const formData = new Map<string, FormEditData>();
+            await executor.execute(formData);
           }
-          const formData = new Map<string, FormEditData>();
-          await executor.execute(formData);
-        }
-        if (!executor || executor.metadata.funcName != '字段变更') {
           await sleep(100);
           await task.approvalTask(TaskStatus.ApprovalStart, '自动通过');
+          return;
         }
+        command.emitter('preview', 'work', focusFile);
       });
+    } else {
+      command.emitter('preview', 'work', focusFile);
     }
-    command.emitter('preview', 'work', focusFile);
   }, [focusFile, autoApproval]);
 
   useEffect(() => {
