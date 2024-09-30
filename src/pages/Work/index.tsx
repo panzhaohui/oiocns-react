@@ -107,8 +107,8 @@ const WorkContent: React.FC = () => {
       if (autoApproval && focusFile) {
         message.warn('当前任务需要您手动审批!');
       }
-      command.emitter('preview', 'work', focusFile);
     }
+    command.emitter('preview', 'work', focusFile);
   }, [focusFile, autoApproval]);
 
   useEffect(() => {

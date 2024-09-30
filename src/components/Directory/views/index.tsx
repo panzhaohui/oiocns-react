@@ -7,7 +7,6 @@ import { IContainer, IDEntity } from '@/ts/core';
 import { MenuProps } from 'antd';
 import TagsBar from '../tagsBar';
 import SearchBar from '../searchBar';
-import { WorkMenuEmptyComponent } from '@/pages/Work/empty';
 
 interface IProps {
   elemId?: string;
@@ -103,9 +102,6 @@ const DirectoryView: React.FC<IProps> = (props) => {
   );
 
   const renderMode = () => {
-    if (getContent().length == 0) {
-      return <WorkMenuEmptyComponent tag={props.currentTag as '待办'} />;
-    }
 
     return segmented === 'icon' ? (
       <IconMode
