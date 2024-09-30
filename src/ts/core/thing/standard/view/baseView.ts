@@ -14,6 +14,8 @@ export interface IBaseView extends IStandardFileInfo<schema.XView> {
   subTypeName: ViewType;
   // 查看方式
   viewType: ViewType;
+  /** 是否有权限 */
+  isAuth: boolean;
   /** 物的集合 */
   thingColl: XCollection<schema.XThing>;
   /** 是否为集群空间 */
@@ -63,6 +65,12 @@ export class BaseView extends StandardFileInfo<schema.XView> implements IBaseVie
   get typeName(): string {
     return '视图';
   }
+
+  get isAuth(): boolean {
+    if (!this._metadata.applyAuths || this._metadata.applyAuths[0] === '0') return true;
+    return this.target.hasAuthoritys(this._metadata.applyAuths);
+  }
+
   get groupTags(): string[] {
     return [this.typeName, this.metadata.subTypeName + '视图'];
   }
