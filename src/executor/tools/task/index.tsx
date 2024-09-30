@@ -161,9 +161,6 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
                       </div>
                       <div style={{ ...stylePaddding }}>{current.instance.content}</div>
                     </div>
-                    {current.instanceData && (
-                      <DocumentContent current={current} service={service.current!} />
-                    )}
                   </div>
                 }
                 key="1">
@@ -174,7 +171,6 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
                     nodeId={task.nodeId}
                     data={recordData}
                     allowLabelPrint={current.metadata.status < 200}
-                    service={service.current!}
                   />
                 )}
               </Panel>
@@ -342,9 +338,6 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
                         </div>
                         <div style={{ ...stylePaddding }}>{current.instance.content}</div>
                       </div>
-                      {current.instanceData && (
-                        <DocumentContent current={current} service={service.current!} />
-                      )}
                     </div>
                   }
                   key="1">
@@ -355,7 +348,6 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
                       nodeId={current.instanceData.node.id}
                       data={current.instanceData}
                       allowLabelPrint={current.metadata.status < 200}
-                      service={service.current!}
                     />
                   )}
                 </Panel>
@@ -378,6 +370,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
               nodeId={current.instanceData.node.id}
               data={current.instanceData}
               allowLabelPrint={current.metadata.status < 200}
+              service={service.current!}
             />
           )}
         </Card>
@@ -388,6 +381,9 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
         {loadCurrentFormInfo()}
         <div style={{ justifyContent: 'flex-end', ...styleDisplay }}>
           <div style={{ display: 'flex' }}>
+            {current.instanceData && (
+              <DocumentContent current={current} service={service.current!} />
+            )}
             {((printLoaded && resource.print?.length > 0) ||
               resource.print?.length == 0) && (
               <a

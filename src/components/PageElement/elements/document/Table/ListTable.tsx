@@ -103,7 +103,8 @@ function ListTableView(props: Props) {
     }
   }
 
-  function getAttrValue(row: XThing, propId: string) {
+  function getAttrValue(row: XThing, col: ListTableColumnElement) {
+    const propId = col.props.prop!.id;
     const attr = fields.find((a) => a.propId == propId);
     if (!attr) {
       return '';
@@ -118,7 +119,10 @@ function ListTableView(props: Props) {
       return v;
     }
 
-    v = manager.dataset.formatFieldValue(v, attr);
+    v = manager.dataset.formatFieldValue(v, attr, {
+      accuracy: col.props.accuracy,
+      displayFormat: col.props.dateFormat,
+    });
     return v;
   }
 
@@ -152,7 +156,7 @@ function ListTableView(props: Props) {
               </td>
             )}
             {columns.map((col) => {
-              return renderCell(col, i, getAttrValue(row, col.props.prop!.id));
+              return renderCell(col, i, getAttrValue(row, col));
             })}
           </tr>
         );
@@ -175,7 +179,10 @@ function ListTableView(props: Props) {
             const attr = summaryFields[col.props.prop!.id];
             let v = '';
             if (attr) {
-              v = manager.dataset.formatFieldValue(summary[attr.id], attr);
+              v = manager.dataset.formatFieldValue(summary[attr.id], attr, {
+                accuracy: col.props.accuracy,
+                displayFormat: col.props.dateFormat,
+              });
             }
             return renderCell(col, 'summary', v);
           })}

@@ -10,7 +10,7 @@ import {
 import { getAllForms } from './util';
 import { FormRef, SpeciesSummaryData } from './model';
 import _ from 'lodash';
-import { XThing } from '@/ts/base/schema';
+import { XAttributeProps, XThing } from '@/ts/base/schema';
 import { ShareIdSet } from '@/ts/core/public/entity';
 import { formatDate, formatNumber } from '@/utils';
 import { round } from '@/ts/scripting/core/functions/primitive';
@@ -241,7 +241,7 @@ export class DocumentDataset {
     return this.data[`${formId}Classify`] || [];
   }
 
-  formatFieldValue(v: any, fieldOrPropId: FieldModel | string): string {
+  formatFieldValue(v: any, fieldOrPropId: FieldModel | string, extraOptions: XAttributeProps = {}): string {
     let attr = fieldOrPropId;
     if (typeof attr === 'string') {
       attr = this.propertyRefs.find((e) => e.propId == attr)?.attr!;
@@ -254,18 +254,25 @@ export class DocumentDataset {
       return v;
     }
 
+    let options = attr.options || {};
+    for (const [key, value] of Object.entries(extraOptions)) {
+      if (value != null && value != '') {
+        (options as any)[key] = value;
+      }
+    }
+
     switch (attr.valueType) {
       case '数值型':
       case '货币型':
-        if (attr.options?.accuracy != null) {
-          v = formatNumber(v, attr.options.accuracy);
+        if (options.accuracy != null) {
+          v = formatNumber(v, options.accuracy);
         }
         break;
 
       case '日期型':
       case '时间型':
-        if (attr.options?.displayFormat) {
-          v = formatDate(v, attr.options.displayFormat);
+        if (options.displayFormat) {
+          v = formatDate(v, options.displayFormat);
         }
         break;
       default:

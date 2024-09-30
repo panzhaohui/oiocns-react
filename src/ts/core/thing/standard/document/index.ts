@@ -3,6 +3,7 @@ import { IWork } from '../../../work';
 import { IDirectory } from '../../directory';
 import { StandardFileInfo } from '../../fileinfo';
 import { IElementHost } from '@/ts/element/standard';
+import { formatDate } from '@/utils';
 
 export interface IDocumentTemplate extends IElementHost<schema.XDocumentTemplate> {
   /** 查找办事 */
@@ -24,30 +25,50 @@ export class DocumentTemplate
   }
 
   async copy(destination: IDirectory): Promise<boolean> {
-    if (this.allowCopy(destination)) {
-      var newMetaData = {
-        ...this.metadata,
-        directoryId: destination.id,
-        sourceId: this.metadata.sourceId ?? this.id,
-      };
-      if ('works' in destination) {
-        newMetaData.applicationId = destination.id;
-        destination = destination.directory;
-        newMetaData.directoryId = destination.id;
-      } else {
-        newMetaData.applicationId = undefined;
-      }
+    var newMetaData = {
+      ...this.metadata,
+      directoryId: destination.id,
+      sourceId: this.metadata.sourceId ?? this.id,
+    };
+    if ('works' in destination) {
+      newMetaData.applicationId = destination.id;
+      destination = destination.directory;
+      newMetaData.directoryId = destination.id;
+    } else {
+      newMetaData.applicationId = undefined;
+    }
+    
+    if (this.isSameBelong(destination)) {
+      return await this.duplicate(newMetaData, destination);
+    } else {
       const data = await destination.resource.documentColl.replace(newMetaData);
       if (data) {
         return await destination.resource.documentColl.notity({
           data: data,
           operate: 'insert',
         });
-      }
-      return false;
+      }        
     }
     return false;
   }
+
+  async duplicate(newMetaData: schema.XDocumentTemplate, destination: IDirectory): Promise<boolean> {
+    const uuid = formatDate(new Date(), 'yyyyMMddHHmmss');
+    newMetaData.name = this.metadata.name + `-副本${uuid}`;
+    newMetaData.code = this.metadata.code + uuid;
+    newMetaData.id = 'snowId()';
+
+    const data = await destination.resource.documentColl.replace(newMetaData);
+    if (!data) {
+      return false;
+    }
+
+    return await destination.resource.documentColl.notity({
+      data: data,
+      operate: 'insert',
+    });
+  }
+
   async move(destination: IDirectory): Promise<boolean> {
     if (this.allowMove(destination)) {
       var newData = {
