@@ -67,6 +67,7 @@ const WorkContent: React.FC = () => {
             item.metadata.funcName == '任务状态变更',
         );
         if (!executor || executor.metadata.funcName === '任务状态变更') {
+          command.emitter('preview', 'work', undefined);
           if (executor && task.instanceData?.reception) {
             const formData = new Map<string, FormEditData>();
             await executor.execute(formData);
