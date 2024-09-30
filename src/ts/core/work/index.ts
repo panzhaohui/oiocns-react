@@ -17,7 +17,7 @@ import { ITarget } from '../target/base/target';
 
 export interface IWork extends IFileInfo<schema.XWorkDefine> {
   /** 我的办事 */
-  isMyWork: boolean;
+  isAuth: boolean;
   /** 主表 */
   primaryForms: IForm[];
   /** 打印模板 */
@@ -115,7 +115,7 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
     }
     return [...tags, ...super.groupTags];
   }
-  get isMyWork(): boolean {
+  get isAuth(): boolean {
     return this._metadata.applyAuth
       ? this.target.hasAuthoritys([this._metadata.applyAuth])
       : true;

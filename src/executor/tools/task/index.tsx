@@ -173,7 +173,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
                     belong={current.belong}
                     nodeId={task.nodeId}
                     data={recordData}
-                    isDone={current.metadata.status >= 100}
+                    allowLabelPrint={current.metadata.status < 200}
                     service={service.current!}
                   />
                 )}
@@ -283,14 +283,15 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
             return (
               <Timeline.Item
                 className={cls.timelineReview}
-                dot={<img src="/svg/dot/review.svg"></img>}>
+                dot={<img src="/svg/dot/review.svg"></img>}
+                key={task.id}>
                 <Collapse>
                   <Panel header={header} key={'1'}>
                     {task.records
                       .sort((a, b) => (a.createTime < b.createTime ? -1 : 1))
                       .map((record) => {
                         return (
-                          <div style={{ padding: 10 }}>
+                          <div style={{ padding: 10 }} key={record.id}>
                             {loadTaskRecordInfo(task, record, node)}
                           </div>
                         );
@@ -302,6 +303,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
           }
           return (
             <Timeline.Item
+              key={task.id}
               className={cls.timelineReview}
               dot={<img src="/svg/dot/review.svg"></img>}>
               <Card>{header}</Card>
@@ -352,7 +354,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
                       belong={current.belong}
                       nodeId={current.instanceData.node.id}
                       data={current.instanceData}
-                      isDone={current.metadata.status >= 100}
+                      allowLabelPrint={current.metadata.status < 200}
                       service={service.current!}
                     />
                   )}
@@ -375,7 +377,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
               belong={current.belong}
               nodeId={current.instanceData.node.id}
               data={current.instanceData}
-              isDone={current.metadata.status >= 100}
+              allowLabelPrint={current.metadata.status < 200}
             />
           )}
         </Card>

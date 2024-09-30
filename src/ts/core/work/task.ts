@@ -142,7 +142,7 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
   isTaskType(type: TaskTypeName): boolean {
     switch (type) {
       case '已办':
-        return this.taskdata.status >= TaskStatus.ApprovalStart;
+        return this.taskdata.status >= TaskStatus.ApprovalStart && this.taskdata.createUser !== this.userId;
       case '已发起':
       case '已完结':
         return this.taskdata.createUser == this.userId;

@@ -154,9 +154,17 @@ export const GenerateColumn = (
               style={{ display: 'flex', flexWrap: 'wrap', flexDirection: 'row', gap: 2 }}>
               {ids.map((id: string) => {
                 if (isSnowflakeId(id)) {
-                  return <EntityIcon entityId={id} size={14} showName />;
+                  return (
+                    <EntityIcon
+                      key={id}
+                      entityId={id}
+                      size={14}
+                      showName
+                      showCode={field.options?.showCode ?? false}
+                    />
+                  );
                 }
-                return <p>{id}</p>;
+                return <p key={id}>{id}</p>;
               })}
             </div>
           );

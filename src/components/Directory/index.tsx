@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { IContainer, IFile } from '@/ts/core';
+import { IApplication, IContainer, IDirectory, IFile } from '@/ts/core';
 import { command } from '@/ts/base';
 import DirectoryViewer from '@/components/Directory/views';
 import { loadFileMenus } from '@/executor/fileOperate';
 import { Spin } from 'antd';
 import { cleanMenus } from '@/utils/tools';
+import { AuthApps } from '@/ts/core/public/consts';
 
 interface IProps {
   root: IContainer;
@@ -48,9 +49,17 @@ const Directory: React.FC<IProps> = ({ root }) => {
   const loadContent = (file: IFile, directory: IFile, reload: boolean) => {
     setLoaded(false);
     file.loadContent(reload).then(async () => {
+      const data = directory.content().filter((item) => {
+        if (
+          AuthApps.includes(item.typeName)
+        ) {
+          return (item as IDirectory | IApplication).isAuth;
+        }
+        return true;
+      });
       if (file.key === directory.key) {
         setLoaded(true);
-        setContent(directory.content());
+        setContent(data);
       }
     });
   };

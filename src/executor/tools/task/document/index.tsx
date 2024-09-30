@@ -151,7 +151,7 @@ export function DocumentContent({ current, service }: Props) {
     const content = await manager.getExportModel(domRef.current!);
 
     const res = await axios.request<Blob>({
-      url: '/doc-api/render/mergePdf',
+      url: '/orginone/render/mergePdf',
       method: 'post',
       responseType: 'blob',
       data: content,

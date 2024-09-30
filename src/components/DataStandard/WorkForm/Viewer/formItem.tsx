@@ -208,7 +208,9 @@ const FormItem: React.FC<IFormItemProps> = (props) => {
       case '成员选择框':
         return <MemberBoxProps {...mixOptions} target={props.belong.metadata} />;
       case '内部机构选择框':
-        return <DepartmentBox {...mixOptions} target={props.belong.metadata} />;
+        return (
+          <DepartmentBox {...mixOptions} searchEnabled target={props.belong.metadata} />
+        );
       case '日期选择框':
         switch (mixOptions.dateRange) {
           case 'before':

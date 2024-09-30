@@ -508,9 +508,8 @@ const userFormatFilter = async (filter: any, form: IForm) => {
   if (!filter) return;
   let filters = Array.isArray(filter[0]) ? filter : [filter];
   const extraFilters: any = [];
-  const fields = form.fields
-    .filter((i) => i.valueType === '用户型')
-    .map((i) => i.code);
+  const fields = form.fields.filter((i) => i.valueType === '用户型').map((i) => i.code);
+  fields.push('createUser', 'updateUser');
   let searchValues = filters.filter((item: model.FieldModel) => {
     return fields.includes(item[0]);
   });
@@ -518,16 +517,16 @@ const userFormatFilter = async (filter: any, form: IForm) => {
   searchValues = searchValues.map((i: model.FieldModel) => i[2]);
   let res = await Promise.all(
     [...new Set(searchValues)].map(async (val) => {
-      const res = await form.target.getPartMembers(
+      const res = (await form.directory.target.space.getPartMembers(
         0,
         undefined,
         [TargetType.Person, TargetType.Department],
         val,
-      ) as model.PageResult<schema.XTarget>;
+      )) as model.PageResult<schema.XTarget>;
       return res.result?.length
         ? res.result.map((i) => {
-          return { name: val, id: i.id };
-        })
+            return { name: val, id: i.id };
+          })
         : [];
     }),
   );
@@ -541,7 +540,7 @@ const userFormatFilter = async (filter: any, form: IForm) => {
               const filter = cloneDeep(item);
               filter[2] = i.id;
               filter.filterValue = i.id;
-              filters.splice(index, 0, filter)
+              filters.splice(index, 0, filter);
               extraFilters.push('or', filter);
             } else {
               item[2] = i.id;

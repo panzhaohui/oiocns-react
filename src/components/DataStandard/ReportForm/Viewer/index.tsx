@@ -340,7 +340,7 @@ const WorkReportViewer: React.FC<{
     const sheetListData: any = JSON.parse(props.form?.reportDatas);
     const selectItem = Object.values(sheetListData)[0] as ReportInfo;
     const setting = selectItem?.data?.setting || {};
-    const floatRowsSetting = setting.floatRowsSetting;
+    const floatRowsSetting = setting.floatRowsSetting || [];
     hot.batch(() => {
       floatRowsSetting.forEach((infos: XFloatRowsInfo) => {
         if (infos.isFloatRows && infos.id) {

@@ -114,6 +114,8 @@ export type XApplication = {
   directory: XDirectory | undefined;
   // 应用的banners
   banners?: string | undefined;
+  // 权限id
+  applyAuths: string[]
 } & XContainer;
 
 //特性和属性的关系
@@ -198,6 +200,8 @@ export type XAttributeProps = {
   searchEnabled?: boolean;
   // 是否自动生成值
   isAsyncVal?: boolean;
+  // 是否选择时 空值自动生成值
+  autoSelectedFill?: boolean;
   // 是否内置字段
   isNative?: boolean;
   // 自动生成值
@@ -226,6 +230,8 @@ export type XAttributeProps = {
   defaultType?: string;
   /** 标记计算属性（用于报表单元格颜色） */
   isComputed?: boolean;
+  // 用户型数据 是否在列表展示编码
+  showCode?: boolean;
   /** 最大值 */
   min?: any;
   /** 最小值 */
@@ -270,6 +276,8 @@ export type XDirectory = {
   parent: XDirectory | undefined;
   // 目录的结构
   nodes: XDirectory[] | undefined;
+  // 权限ids
+  applyAuths: string[]
 } & XContainer;
 export interface XGroups {
   name: string;
