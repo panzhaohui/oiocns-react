@@ -109,8 +109,8 @@ export class WorkProvider implements IWorkProvider {
             await item.approvalTask(TaskStatus.ApprovalStart, '自动通过');
             this.message?.apply(this, [item.name + '自动审批成功']);
           }
-        })
-        await Promise.all(threads)
+        });
+        await Promise.all(threads);
       }
       await sleep(1000);
     }
