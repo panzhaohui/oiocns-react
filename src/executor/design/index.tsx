@@ -26,6 +26,9 @@ const OperateModal: React.FC<IProps> = ({ cmd, entity, finished }) => {
       if (cmd == 'dataAnalysis') {
         return <DataAnalysisModal finished={finished} current={entity as any} />;
       }
+      if (cmd == 'design' && (entity as any).subTypeName == '报表') {
+        return <ReportModal finished={finished} current={entity as any} />;
+      }
       return <FormModal finished={finished} current={entity as any} />;
     case '报表':
       return <ReportModal finished={finished} current={entity as any} />;
