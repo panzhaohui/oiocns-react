@@ -389,7 +389,8 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
                   task.taskdata.nodeId,
                   task.instanceData?.node,
                 );
-                const executors = node ? task.loadExecutors(node) : [];
+                const isMySpace = task.taskdata.approveType == AddNodeType.END;
+                const executors = node ? task.loadExecutors(node, isMySpace) : [];
                 const executor = executors.find(
                   (item) =>
                     item.metadata.funcName == '字段变更' ||

@@ -13,6 +13,9 @@ import SelectWork from './select';
 import FullScreenModal from '@/components/Common/fullScreen';
 import OrgIcons from '@/components/Common/GlobalComps/orgIcons';
 import message from '@/utils/message';
+import { getNodeByNodeId } from '@/utils/work';
+import { IExecutor } from '@/ts/core/work/executor';
+import { FormEditData } from '@/ts/base/model';
 /**
  * 办事-事项清单
  */
