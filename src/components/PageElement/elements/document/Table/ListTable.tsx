@@ -92,7 +92,6 @@ function ListTableView(props: Props) {
       if (props.showSummary) {
         setSummary(manager.dataset.getSummary(sumKey));
       }
-      console.warn(tableData);
 
       loadFinish(
         formInfo.form,

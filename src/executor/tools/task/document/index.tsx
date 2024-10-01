@@ -59,7 +59,6 @@ export function DocumentContent({ current, service }: Props) {
       const docMetas = await current.belong.resource.documentColl.find(
         config.templates.map((t) => t.id),
       );
-      console.warn(current.instanceData, current.belong, docMetas);
       const docs = docMetas.map((d) => new DocumentTemplate(d, current.belong.directory));
 
       setDocs(docs);
@@ -81,7 +80,6 @@ export function DocumentContent({ current, service }: Props) {
     manager.page.setting ||= {};
     
     const content = await manager.getPrintHtml(domRef.current!);
-    console.warn(content);
 
     const warnings: string[] = [];
 

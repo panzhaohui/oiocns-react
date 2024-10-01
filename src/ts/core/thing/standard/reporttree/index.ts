@@ -330,8 +330,6 @@ abstract class ReportTreeBase<T extends XReportTree, N extends XReportTreeNode>
       return;
     }
 
-    console.warn(data);
-
     // 递归克隆树节点
     await this.loadNodes(true);
     const root = this.nodes.find((n) => n.id == this.metadata.rootNodeId);
@@ -352,7 +350,6 @@ abstract class ReportTreeBase<T extends XReportTree, N extends XReportTreeNode>
         },
       },
     });
-    console.warn(newRoot);
     newTree.metadata.rootNodeId = newRoot?.id;
     await treeColl.replace(newTree.metadata);
 

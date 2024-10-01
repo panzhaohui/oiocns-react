@@ -251,7 +251,6 @@ export class ReportDistribution
           },
         },
       });
-      console.warn(data);
       return data;
     }))
     res = result.flat(1);
