@@ -475,7 +475,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
     /** tab标签页 */
     const items = [
       {
-        key: 'findWork',
+        key: 'workdetails',
         label: `办事详情`,
         children: (
           <>
@@ -490,7 +490,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
         ),
       },
       {
-        key: 'flow',
+        key: 'flowdetails',
         label: `流程跟踪`,
         children: (
           <>
@@ -533,7 +533,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
         );
       };
       items.unshift({
-        key: 'writeForm',
+        key: 'formedit',
         label: `填写表单`,
         children: <Center></Center>,
       });

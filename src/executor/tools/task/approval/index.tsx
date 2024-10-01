@@ -9,7 +9,7 @@ import { CheckOutlined, CloseOutlined } from '@ant-design/icons';
 import ProTable from '@ant-design/pro-table';
 import { Button, Card, Input, Modal, Space, message, Dropdown } from 'antd';
 import type { ItemType } from 'antd/lib/menu/hooks/useItems';
-import React, { ReactNode, useEffect, useMemo, useState } from 'react';
+import React, { ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import cls from './index.module.less';
 import orgCtrl from '@/ts/controller';
 import lodash from 'lodash';
@@ -257,7 +257,7 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
     let node = task.instanceData?.node;
     if (!node) return nodeList;
     while (true) {
-      if (node.id === task.metadata.nodeId) break;
+      if (node.id === task.taskdata.nodeId) break;
       nodeList.push({
         key: node?.id,
         label: node?.destName || '[起始：发起人]',
@@ -269,6 +269,48 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
       }
     }
     return nodeList;
+  }, [task]);
+
+  const renderRefruse = useCallback(() => {
+    if (
+      task.taskdata.approveType != AddNodeType.END &&
+      task.taskdata.approveType != AddNodeType.CC
+    ) {
+      if (task.targets.length > 0) {
+        return (
+          <Button
+            danger
+            onClick={() => {
+              if (task.targets.length === 2) {
+                approvalTask(TaskStatus.RefuseStart, task.id, false);
+              }
+            }}
+            type="primary"
+            style={{ height: '36px', background: '#F43F3F' }}>
+            <div style={{ display: 'flex', alignItems: 'center' }}>
+              <CloseOutlined style={{ fontSize: '12px' }} />
+              &nbsp; 退回
+            </div>
+          </Button>
+        );
+      }
+      return (
+        <Dropdown
+          menu={{
+            items: memus,
+            onClick: onBack,
+          }}
+          placement="topLeft">
+          <Button danger type="primary" style={{ height: '36px', background: '#F43F3F' }}>
+            <div style={{ display: 'flex', alignItems: 'center' }}>
+              <CloseOutlined style={{ fontSize: '12px' }} />
+              &nbsp; 退回
+            </div>
+          </Button>
+        </Dropdown>
+      );
+    }
+    return <></>;
   }, [task]);
   return (
     <>
@@ -379,27 +421,7 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
               常用语
             </div>
           </Dropdown>
-          {task.taskdata.approveType != AddNodeType.END &&
-            task.taskdata.approveType != AddNodeType.CC && (
-              <>
-                <Dropdown
-                  menu={{
-                    items: memus,
-                    onClick: onBack,
-                  }}
-                  placement="topLeft">
-                  <Button
-                    danger
-                    type="primary"
-                    style={{ height: '36px', background: '#F43F3F' }}>
-                    <div style={{ display: 'flex', alignItems: 'center' }}>
-                      <CloseOutlined style={{ fontSize: '12px' }} />
-                      &nbsp; 退回
-                    </div>
-                  </Button>
-                </Dropdown>
-              </>
-            )}
+          {renderRefruse()}
           <Button
             type="primary"
             style={{ height: '36px' }}
