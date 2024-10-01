@@ -1091,7 +1091,9 @@ export type FormInfo = {
   // 选择单位空间
   selectBelong?: boolean;
   // 允许新生成
-  allowGenerate?: boolean;
+  allowGenerate?: boolean; 
+  // 关闭业务锁
+  closeLock?: boolean;
   // 仅显示变更数据
   allowShowChangeData?: boolean;
   // 显示变更数据

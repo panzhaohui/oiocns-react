@@ -719,6 +719,11 @@ const loadWorkStatus = (status: TaskStatus) => {
         text: '未定义',
       };
   }
+  return {
+    className: 'timelineRefuse',
+    img: '/svg/dot/refuse.svg',
+    text: '未定义',
+  };
 };
 
 const loadParentApprovalNode = (code: string, parentNode: WorkNodeDisplayModel) => {
