@@ -8,6 +8,7 @@ import {
   message,
   Popconfirm,
   Modal,
+  Tag,
 } from 'antd';
 import React, { ReactNode, useEffect, useRef, useState } from 'react';
 import cls from './index.module.less';
@@ -287,7 +288,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
                   {task.approveType === '起始' ? task.title : task.approveType}
                 </div>
                 <div className={cls.destName}>{node?.destName}</div>
-                {task.approveType === '起始' && (
+                {(task.approveType === '起始' || task.approveType === '子流程') && (
                   <div style={{ display: 'flex', gap: 16, alignItems: 'center', marginTop: -2 }}>
                     <EntityIcon entityId={task!.createUser} showName />
                     <span
@@ -300,12 +301,13 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
                       沟通
                     </span>
                     <div className={cls.destName}>{task.createTime}</div>
+                    {task.approveType === '子流程' && <Tag color='red'>未开放</Tag>}
                   </div>
                 )}
               </div>
             </div>
             <div>
-              {task.approveType != '起始' &&
+              {task.approveType != '起始' && task.approveType != '子流程' &&
                 task.records
                   ?.sort((a, b) => (a.createTime < b.createTime ? -1 : 1))
                   .map((record) => {
@@ -459,6 +461,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
       <>
         <div className={cls.flowTitle}>
           <EntityIcon showName entityId={instance.shareId} />
+          <span style={{color: "#888", fontSize: 14, marginLeft: 20}}>{instance.title}</span>
         </div>
         <div style={{ padding: '0px 20px' }}>
           <Timeline>
