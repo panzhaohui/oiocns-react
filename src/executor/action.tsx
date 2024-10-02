@@ -385,16 +385,17 @@ const copyBoard = (dir: IDirectory) => {
 };
 
 /** 打开会话 */
-const openChat = (entity: IMemeber | ITarget) => {
-  if (entity.session) {
-    entity.session.chatdata.recently = true;
-    entity.session.chatdata.lastMsgTime = new Date().getTime();
-    entity.session.cacheChatData();
+const openChat = (entity: IMemeber | ITarget | ISession) => {
+  const session = 'sessionId' in entity ? entity : entity.session;
+  if (session) {
+    session.chatdata.recently = true;
+    session.chatdata.lastMsgTime = new Date().getTime();
+    session.cacheChatData();
+    command.emitter('executor', 'link', '/chat');
+    setTimeout(() => {
+      command.emitter('session', 'open', session);
+    }, 200);
   }
-  command.emitter('executor', 'link', '/chat');
-  setTimeout(() => {
-    command.emitter('session', 'open', entity.session);
-  }, 200);
 };
 
 /** 恢复实体 */

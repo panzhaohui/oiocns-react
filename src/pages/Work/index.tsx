@@ -139,7 +139,12 @@ const WorkContent: React.FC = () => {
       reload = true;
     }
     orgCtrl.work
-      .loadContent(tag as TaskTypeName, args.length, reload)
+      .loadContent(
+        tag as TaskTypeName,
+        autoName == '-' ? '' : autoName,
+        args.length,
+        reload,
+      )
       .then((tasks) => {
         tasks.forEach((task) => {
           if (ids.includes(task.taskdata.instanceId)) {

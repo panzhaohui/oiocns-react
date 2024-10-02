@@ -1,4 +1,14 @@
-import { Card, Collapse, Empty, Spin, Timeline, Space, message, Popconfirm } from 'antd';
+import {
+  Card,
+  Collapse,
+  Empty,
+  Spin,
+  Timeline,
+  Space,
+  message,
+  Popconfirm,
+  Modal,
+} from 'antd';
 import React, { useEffect, useRef, useState } from 'react';
 import cls from './index.module.less';
 import { IWorkTask, TaskStatus } from '@/ts/core';
@@ -20,10 +30,9 @@ import Print from './print';
 import ApprovalReview from './approvalReview';
 const { Panel } = Collapse;
 import orgCtrl from '@/ts/controller';
-import { SelectBox, TextBox } from 'devextreme-react';
-import { Member } from '@/ts/core/target/base/member';
 import { executeCmd } from '@/executor/action';
 import { WorkTask } from '@/ts/core/work/task';
+import { logger } from '@/ts/base/common';
 export interface TaskDetailType {
   current: IWorkTask;
   finished: () => void;
@@ -96,15 +105,37 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
     }
   }, [current.instance?.tasks]);
 
-  const onChat = async (selectTarget?: schema.XTarget, _belongId?: string) => {
-    const company = orgCtrl.user.companys.filter((i) => i.belongId === _belongId)[0];
-    if (!selectTarget || !company) {
-      message.error('请选择需要联系的审批人');
-      return;
+  const onChat = async (memberId: string, _belongId: string) => {
+    const space = [orgCtrl.user, ...orgCtrl.user.companys].find((i) => i.id == _belongId);
+    if (space) {
+      await space.loadMembers();
+      let chat = space.memberChats.find((i) => i.id === memberId);
+      if (!chat) {
+        chat = orgCtrl.user.memberChats.find((i) => i.id === memberId);
+      }
+      if (chat) {
+        executeCmd('openChat', chat);
+      } else {
+        const member = await orgCtrl.user.findEntityAsync(memberId);
+        if (member) {
+          const modal = Modal.confirm({
+            title: '申请加为好友',
+            content: `您和${member.name}不是同事或好友关系，暂时无法沟通，是否添加为好友并进行沟通呢？`,
+            okText: '确认',
+            cancelText: '取消',
+            onOk: async () => {
+              if (await orgCtrl.user.applyJoin([member as schema.XTarget])) {
+                logger.info('申请成功！请等待审批...');
+                finished();
+              }
+            },
+            onCancel: () => {
+              modal.destroy();
+            },
+          });
+        }
+      }
     }
-    await company.loadMembers();
-    const entity = new Member(selectTarget, company);
-    executeCmd('openChat', entity);
   };
   /** 加载时间条 */
   const LoadTimeline: React.FC<{ current: IWorkTask }> = ({ current }) => {
@@ -127,7 +158,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
     ) => {
       if (record && current.instance) {
         var recordData = current.instanceData;
-        let content = renderApproverInfo(node, task, record.status, record.comment);
+        let content = renderApproverInfo(node, task, record);
         if (record.data && record.data[0] !== '$') {
           recordData = eval(`(${record.data})`);
         }
@@ -192,64 +223,17 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
         });
     };
 
-    const renderApproverList = (task: schema.XWorkTask) => {
-      const [selectTarget, setSelectTarget] = useState<schema.XTarget>();
-      let members: schema.XTarget[] = [];
-      if (membersObj) {
-        members = membersObj[task.identityId]?.members;
-      }
-      if (!members?.length) return <></>;
-      return (
-        <div className={cls.approver}>
-          <SelectBox
-            width={130}
-            displayExpr={'name'}
-            valueExpr={'id'}
-            itemRender={(item) => {
-              return <EntityIcon entity={item} showName />;
-            }}
-            dataSource={members}
-            onSelectionChanged={(e) => {
-              console.log(e.selectedItem, 'e.selectedItem');
-              setSelectTarget(e.selectedItem);
-            }}
-            labelMode="floating"
-            label="联系审批人"
-            fieldRender={(item) => {
-              return (
-                <div className={cls.approverList}>
-                  {item && <EntityIcon entity={item} />}
-                  <TextBox value={item?.name}></TextBox>
-                </div>
-              );
-            }}
-          />
-          &nbsp;
-          <img
-            src="/svg/dot/chatActive.svg"
-            style={{ cursor: 'pointer', width: '20px' }}
-            onClick={onChat.bind(
-              this,
-              selectTarget,
-              membersObj?.[task.identityId]?.originId,
-            )}></img>
-        </div>
-      );
-    };
-
     const renderApproverInfo = (
       node: model.WorkNodeModel | undefined,
       task: schema.XWorkTask,
-      status: TaskStatus,
-      comment?: string,
+      record?: schema.XWorkRecord,
     ) => {
       let approvalStatus = <></>;
-      let chat = <></>;
       const isTodo = current
         .instance!.tasks!.filter((a) => a.status < 100)
         .find((i) => i.id === task.id);
       const _isSendInfo = isSendInfo && isTodo;
-      switch (status) {
+      switch (record?.status) {
         case TaskStatus.BackStartStatus:
           approvalStatus = (
             <div
@@ -281,26 +265,35 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
           </div>
         );
       }
-      if (node?.destName?.includes('单位')) {
-        chat = renderApproverList(task);
-      } else if (node?.destName?.includes('发起人') || task.approveType === '起始') {
-        chat = <EntityIcon entityId={task.createUser} showName />;
-      }
       return (
         <div className={cls.approverInfo}>
           <Space size={8} direction="vertical" style={{ width: '100%' }}>
             <div className={cls.approverHeader}>
               <div className={cls.approverLeft}>
                 <div className={cls.approveType}>{task.approveType}</div>
-                {approvalStatus}
                 <div className={cls.destName}>{node?.destName}</div>
               </div>
-              <div className={cls.approverTime}>
-                {task.createTime.substring(0, task.createTime.length - 4)}
-              </div>
             </div>
-            <div className={cls.information}>
-              {chat}
+            <div>
+              {(record?.createUser?.length ?? 0) > 10 && (
+                <>
+                  <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
+                    <EntityIcon entityId={record!.createUser} showName />
+                    <span>
+                      <img
+                        src="/svg/dot/chatActive.svg"
+                        style={{ cursor: 'pointer', width: '20px' }}
+                        onClick={() => {
+                          onChat(record!.createUser, task.belongId);
+                        }}></img>
+                      沟通
+                    </span>
+                    {approvalStatus}
+                    <div className={cls.approverTime}>{task.createTime}</div>
+                  </div>
+                  <div className={cls.comment}>审批意见：{record!.comment || '通过'}</div>
+                </>
+              )}
               {_isSendInfo && (
                 <div onClick={(e) => e.stopPropagation()}>
                   &nbsp;|
@@ -318,7 +311,6 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
                 </div>
               )}
             </div>
-            {comment && <div className={cls.comment}>审批意见：{comment}</div>}
           </Space>
         </div>
       );
@@ -332,7 +324,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
           const node = getNodeByNodeId(task.nodeId, current.instanceData?.node);
           const header = (
             <>
-              {renderApproverInfo(node, task, 1)}
+              {renderApproverInfo(node, task)}
               <Executors
                 nodeId={task.nodeId}
                 trigger={'before'}
@@ -498,7 +490,9 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
             <ApprovalReview
               task={current}
               membersObj={membersObj}
-              onChat={onChat}></ApprovalReview>
+              onChat={(memberId, belongId) => {
+                onChat(memberId, belongId ?? orgCtrl.user.id);
+              }}></ApprovalReview>
           </>
         ),
       },

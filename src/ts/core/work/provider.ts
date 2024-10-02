@@ -6,6 +6,7 @@ import { IReception } from './assign/reception';
 import { IWorkDarft, WorkDarft } from './draft';
 import { IWorkTask, TaskTypeName, WorkTask } from './task';
 import { sleep } from '@/ts/base/common';
+import { title } from 'process';
 
 /** 任务集合名 */
 const TaskCollName = 'work-task';
@@ -35,6 +36,7 @@ export interface IWorkProvider {
   /** 加载任务事项 */
   loadContent(
     typeName: TaskTypeName,
+    filter?: string,
     skip?: number,
     reload?: boolean,
   ): Promise<IWorkTask[]>;
@@ -134,6 +136,7 @@ export class WorkProvider implements IWorkProvider {
   }
   async loadContent(
     typeName: TaskTypeName,
+    filter?: string,
     skip: number = 0,
     reload: boolean = false,
   ): Promise<IWorkTask[]> {
@@ -141,16 +144,23 @@ export class WorkProvider implements IWorkProvider {
       return await this.loadTodos(reload);
     }
     const tasks: IWorkTask[] = [];
+    const match = this._typeMatch(typeName);
+    if (filter && filter.length > 0) {
+      match.title = {
+        _regex_: filter,
+        _options_: 'i',
+      };
+    }
     const result = await this.loadTasks({
       options: {
-        match: this._typeMatch(typeName),
+        match: match,
         sort: {
           createTime: -1,
         },
       },
       skip: skip,
       take: 30,
-    }); 
+    });
     if (result.success && result.data && result.data.length > 0) {
       result.data.forEach((item) => {
         if (tasks.every((i) => i.id != item.id)) {

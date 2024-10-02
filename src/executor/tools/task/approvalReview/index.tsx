@@ -9,7 +9,7 @@ import type { IMembersObj } from '@/executor/tools/task';
 interface IApprovalReview {
   task: IWorkTask;
   membersObj?: IMembersObj;
-  onChat: (selectTarget?: schema.XTarget, _belongId?: string) => void;
+  onChat: (memberId: string, _belongId?: string) => void;
 }
 
 const ApprovalReview = ({ membersObj, onChat, task }: IApprovalReview) => {
@@ -22,7 +22,7 @@ const ApprovalReview = ({ membersObj, onChat, task }: IApprovalReview) => {
   const menus = useMemo(() => {
     let members: schema.XTarget[] = [];
     if (membersObj) {
-      members = membersObj[task.metadata?.identityId]?.members || [];
+      members = membersObj[task.taskdata.identityId]?.members || [];
     }
     return members.map((member) => {
       return {
@@ -53,10 +53,7 @@ const ApprovalReview = ({ membersObj, onChat, task }: IApprovalReview) => {
             menu={{
               items: menus,
               onClick: (e) => {
-                const selectTarget = membersObj[task.metadata?.identityId]?.members.find(
-                  (member) => member.id === e.key,
-                );
-                onChat(selectTarget, membersObj?.[task.metadata?.identityId]?.originId);
+                onChat(e.key, membersObj?.[task.taskdata.identityId]?.originId);
               },
             }}>
             <div>
