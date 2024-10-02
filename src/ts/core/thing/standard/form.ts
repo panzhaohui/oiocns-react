@@ -583,14 +583,10 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
       }
     }
     const res = await this.thingColl.loadResult(loadOptions);
-    if (!Array.isArray(res.data)) {
-      res.data = [];
-    }
     res.totalCount = res.totalCount ?? 0;
     res.groupCount = res.groupCount ?? 0;
-    if (!loadOptions.isExporting) {
-      res.summary = await this.filterSummary(loadOptions);
-    }
+    res.data = Array.isArray(res.data) ? res.data : [];
+    res.summary = Array.isArray(res.summary) ? res.summary : [];
     return res;
   }
   //获取集群数据
