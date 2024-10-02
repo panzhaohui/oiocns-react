@@ -144,7 +144,8 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
     current?: IWorkTask;
     direction?: 'before' | 'after';
     children?: ReactNode;
-  }> = ({ current, instance, direction, children }) => {
+    taskId?: string;
+  }> = ({ current, instance, direction, children, taskId }) => {
     if (!instance || !current) return <></>;
 
     const styleDisplay = { display: 'flex', alignItems: 'center' };
@@ -154,8 +155,9 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
       task: schema.XWorkTask;
       current?: IWorkTask;
       direction?: 'before' | 'after';
-      subNode?: ReactNode;
-    }> = ({ task, current, subNode, direction }) => {
+      subNode: ReactNode;
+      taskId?: string;
+    }> = ({ task, current, subNode, direction, taskId }) => {
       if (!current) return <></>;
       const [loaded, data] = useAsyncLoad(() => current.loadAllNodes(task.id));
       return (
@@ -167,9 +169,10 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
                 current={current}
                 direction={direction}
                 children={subNode}
+                taskId={taskId}
               />
             ) : (
-              subNode ?? <></>
+              subNode
             ))}
         </Spin>
       );
@@ -202,17 +205,15 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
         }
         return (
           <>
-            {task.approveType === '子流程' ? (
-              direction != 'before' ? (
-                <RenderOtherWorkInstance
-                  task={task}
-                  current={current}
-                  direction={'after'}
-                  subNode={subNode ?? <Card>{renderApproverInfo(node, task)}</Card>}
-                />
-              ) : (
-                subNode
-              )
+            {task.approveType === '子流程' && direction != 'before' ? (
+              <RenderOtherWorkInstance
+                task={task}
+                current={current}
+                direction={'after'}
+                subNode={<Card>{renderApproverInfo(node, task)}</Card>}
+              />
+            ) : task.id === taskId ? (
+              subNode
             ) : (
               <Card>{renderApproverInfo(node, task)}</Card>
             )}
@@ -282,40 +283,58 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
           <Space size={8} direction="vertical" style={{ width: '100%' }}>
             <div className={cls.approverHeader}>
               <div className={cls.approverLeft}>
-                <div className={cls.approveType}>{task.approveType}</div>
+                <div className={cls.approveType}>
+                  {task.approveType === '起始' ? task.title : task.approveType}
+                </div>
                 <div className={cls.destName}>{node?.destName}</div>
+                {task.approveType === '起始' && (
+                  <div style={{ display: 'flex', gap: 16, alignItems: 'center', marginTop: -2 }}>
+                    <EntityIcon entityId={task!.createUser} showName />
+                    <span
+                      style={{ cursor: 'pointer' }}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        onChat(task!.createUser, task.belongId);
+                      }}>
+                      <img src="/svg/dot/chatActive.svg" style={{ width: '20px' }}></img>
+                      沟通
+                    </span>
+                    <div className={cls.destName}>{task.createTime}</div>
+                  </div>
+                )}
               </div>
             </div>
             <div>
-              {task.records
-                ?.sort((a, b) => (a.createTime < b.createTime ? -1 : 1))
-                .map((record) => {
-                  if (record && record.createUser && record.createUser.length > 0) {
-                    return (
-                      <>
-                        <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
-                          <EntityIcon entityId={record!.createUser} showName />
-                          <span
-                            style={{ cursor: 'pointer' }}
-                            onClick={(event) => {
-                              event.stopPropagation();
-                              onChat(record!.createUser, task.belongId);
-                            }}>
-                            <img
-                              src="/svg/dot/chatActive.svg"
-                              style={{ width: '20px' }}></img>
-                            沟通
-                          </span>
-                          {approvalStatus(record.status)}
-                          <div className={cls.approverTime}>{record.createTime}</div>
-                        </div>
-                        <div className={cls.comment}>
-                          审批意见：{record!.comment || '通过'}
-                        </div>
-                      </>
-                    );
-                  }
-                })}
+              {task.approveType != '起始' &&
+                task.records
+                  ?.sort((a, b) => (a.createTime < b.createTime ? -1 : 1))
+                  .map((record) => {
+                    if (record && record.createUser && record.createUser.length > 0) {
+                      return (
+                        <>
+                          <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
+                            <EntityIcon entityId={record!.createUser} showName />
+                            <span
+                              style={{ cursor: 'pointer' }}
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                onChat(record!.createUser, task.belongId);
+                              }}>
+                              <img
+                                src="/svg/dot/chatActive.svg"
+                                style={{ width: '20px' }}></img>
+                              沟通
+                            </span>
+                            {approvalStatus(record.status)}
+                            <div className={cls.approverTime}>{record.createTime}</div>
+                          </div>
+                          <div className={cls.comment}>
+                            审批意见：{record!.comment || '通过'}
+                          </div>
+                        </>
+                      );
+                    }
+                  })}
               {isTodo && (
                 <div
                   className={cls.approval}
@@ -464,6 +483,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
             task={startTask}
             current={current}
             direction={'before'}
+            taskId={instance.taskId}
             subNode={mainContent}></RenderOtherWorkInstance>
         );
       }
