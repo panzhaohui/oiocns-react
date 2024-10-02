@@ -32,7 +32,6 @@ const { Panel } = Collapse;
 import orgCtrl from '@/ts/controller';
 import { executeCmd } from '@/executor/action';
 import { logger } from '@/ts/base/common';
-import { direction } from 'html2canvas/dist/types/css/property-descriptors/direction';
 export interface TaskDetailType {
   current: IWorkTask;
   finished: () => void;
@@ -153,25 +152,30 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
       task: schema.XWorkTask;
       current?: IWorkTask;
       direction?: 'before' | 'after';
-      children?: ReactNode;
-    }> = ({ task, current, children, direction }) => {
+      subNode?: ReactNode;
+    }> = ({ task, current, subNode, direction }) => {
       if (!current) return <></>;
       const [loaded, data] = useAsyncLoad(() => current.loadAllNodes(task.id));
       return (
         <Spin spinning={!loaded}>
-          <LoadTimeline
-            instance={data?.instance}
-            current={current}
-            direction={direction}
-            children={children}
-          />
+          {loaded &&
+            (data ? (
+              <LoadTimeline
+                instance={data?.instance}
+                current={current}
+                direction={direction}
+                children={subNode}
+              />
+            ) : (
+              subNode ?? <></>
+            ))}
         </Spin>
       );
     };
     const loadTaskRecordInfo = (
       task: schema.XWorkTask,
       node?: model.WorkNodeModel,
-      children?: ReactNode,
+      subNode?: ReactNode,
     ) => {
       if (instance) {
         var recordData = eval(`(${instance.data})`);
@@ -202,10 +206,10 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
                   task={task}
                   current={current}
                   direction={'after'}
-                  children={children}
+                  subNode={subNode ?? <Card>{renderApproverInfo(node, task)}</Card>}
                 />
               ) : (
-                children
+                subNode
               )
             ) : (
               <Card>{renderApproverInfo(node, task)}</Card>
@@ -224,7 +228,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
       }
       return <></>;
     };
-    const loadTaskInfo = () => {
+    const loadTaskInfo = (subNode: ReactNode) => {
       var recordData = eval(`(${instance.data})`);
       return instance.tasks
         ?.filter((a) => a.status >= 100)
@@ -235,7 +239,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
               key={a.id}
               className={cls[loadWorkStatus(a.status)?.className]}
               dot={<img src={loadWorkStatus(a.status)?.img}></img>}>
-              {loadTaskRecordInfo(a, node, children)}
+              {loadTaskRecordInfo(a, node, subNode)}
             </Timeline.Item>
           );
         });
@@ -441,7 +445,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
               direction="vertical"
               style={{ width: '100%' }}>
               {loadBeginInfo()}
-              {loadTaskInfo()}
+              {loadTaskInfo(children)}
               {loadTodoTaskInfo()}
             </Space>
           </Timeline>
@@ -456,7 +460,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
             task={startTask}
             current={current}
             direction={'before'}
-            children={mainContent}></RenderOtherWorkInstance>
+            subNode={mainContent}></RenderOtherWorkInstance>
         );
       }
     }
