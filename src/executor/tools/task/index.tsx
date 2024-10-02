@@ -114,26 +114,28 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
       }
       if (chat) {
         executeCmd('openChat', chat);
-      } else {
-        const member = await orgCtrl.user.findEntityAsync(memberId);
-        if (member) {
-          const modal = Modal.confirm({
-            title: '申请加为好友',
-            content: `您和${member.name}不是同事或好友关系，暂时无法沟通，是否添加为好友并进行沟通呢？`,
-            okText: '确认',
-            cancelText: '取消',
-            onOk: async () => {
-              if (await orgCtrl.user.applyJoin([member as schema.XTarget])) {
-                logger.info('申请成功！请等待审批...');
-                finished();
-              }
-            },
-            onCancel: () => {
-              modal.destroy();
-            },
-          });
-        }
+        return;
       }
+    }
+    const member = await orgCtrl.user.findEntityAsync(memberId);
+    if (member) {
+      const modal = Modal.confirm({
+        title: '申请加为好友',
+        content: `您和${member.name}不是同事或好友关系，暂时无法沟通，是否添加为好友并进行沟通呢？`,
+        okText: '确认',
+        cancelText: '取消',
+        onOk: async () => {
+          if (await orgCtrl.user.applyJoin([member as schema.XTarget])) {
+            logger.info('申请成功！请等待审批...');
+            finished();
+          }
+        },
+        onCancel: () => {
+          modal.destroy();
+        },
+      });
+    } else {
+      message.info('没有找到' + memberId);
     }
   };
   /** 加载时间条 */
@@ -159,9 +161,9 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
       return (
         <Spin spinning={!loaded}>
           {loaded &&
-            (data ? (
+            (data && data.instance ? (
               <LoadTimeline
-                instance={data?.instance}
+                instance={data.instance}
                 current={current}
                 direction={direction}
                 children={subNode}
@@ -293,13 +295,15 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
                       <>
                         <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
                           <EntityIcon entityId={record!.createUser} showName />
-                          <span>
+                          <span
+                            style={{ cursor: 'pointer' }}
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              onChat(record!.createUser, task.belongId);
+                            }}>
                             <img
                               src="/svg/dot/chatActive.svg"
-                              style={{ cursor: 'pointer', width: '20px' }}
-                              onClick={() => {
-                                onChat(record!.createUser, task.belongId);
-                              }}></img>
+                              style={{ width: '20px' }}></img>
                             沟通
                           </span>
                           {approvalStatus(record.status)}
