@@ -6,7 +6,6 @@ import { IReception } from './assign/reception';
 import { IWorkDarft, WorkDarft } from './draft';
 import { IWorkTask, TaskTypeName, WorkTask } from './task';
 import { sleep } from '@/ts/base/common';
-import { title } from 'process';
 
 /** 任务集合名 */
 const TaskCollName = 'work-task';
@@ -146,10 +145,20 @@ export class WorkProvider implements IWorkProvider {
     const tasks: IWorkTask[] = [];
     const match = this._typeMatch(typeName);
     if (filter && filter.length > 0) {
-      match.title = {
-        _regex_: filter,
-        _options_: 'i',
-      };
+      match._or_ = [
+        {
+          title: {
+            _regex_: filter,
+            _options_: 'i',
+          },
+        },
+        {
+          content: {
+            _regex_: filter,
+            _options_: 'i',
+          },
+        },
+      ];
     }
     const result = await this.loadTasks({
       options: {

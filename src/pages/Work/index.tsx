@@ -59,6 +59,12 @@ const WorkContent: React.FC = () => {
       message.info(msg),
     );
   }, [autoApproval, viewContent]);
+  
+  useEffect(() => {
+    if(['已办','抄送','已发起', '已完结'].includes(currentTag.current)) {
+      loadContent(currentTag.current);
+    }
+  },[autoName]);
 
   useEffect(() => {
     if (!focusFile) {
