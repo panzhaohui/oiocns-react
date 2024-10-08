@@ -68,6 +68,7 @@ const DepartmentBox: React.FC<DepartmentBoxProps> = (props) => {
         selectionMode="single"
         selectByClick={true}
         searchEnabled={props.searchEnabled ?? false}
+        searchExpr="name"
         onItemClick={() => setOpened(false)}
         itemRender={(e) => itemRender(e, false)}
         onItemSelectionChanged={(e) => {
