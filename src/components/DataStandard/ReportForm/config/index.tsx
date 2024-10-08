@@ -6,6 +6,9 @@ import AttributeConfig from '../../WorkForm/Design/config/attribute';
 import FormConfig from '../../WorkForm/Design/config/form';
 import FloatRowsConfig from './floatRows';
 import { XFloatRowsInfo } from '../types';
+import { SimpleItem } from 'devextreme-react/form';
+import { ReportTreeNodeTypes } from '@/ts/base/enum';
+import { ReportType } from '@/ts/base/enum';
 
 interface IAttributeProps {
   current: IForm;
@@ -30,7 +33,25 @@ const Config: React.FC<IAttributeProps> = (props) => {
         key: 'form',
         label: '表单设置',
         forceRender: true,
-        children: <FormConfig {...props} />,
+        children: (
+          <FormConfig
+            {...props}
+            extraFields={[
+              <SimpleItem
+                dataField="reportType"
+                editorType="dxSelectBox"
+                isRequired={false}
+                label={{ text: '报表类型' }}
+                editorOptions={{
+                  items: Object.values(ReportType).map((type) => {
+                    return ReportTreeNodeTypes[type as keyof typeof ReportTreeNodeTypes];
+                  }),
+                }}
+                key="reportType"
+              />,
+            ]}
+          />
+        ),
       },
     ];
     if (props.index > -1) {
