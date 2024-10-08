@@ -52,6 +52,8 @@ export interface IForm extends IStandardFileInfo<schema.XForm> {
   save(): Promise<boolean>;
   /** 新建表单特性 */
   createAttribute(propertys: schema.XProperty[]): Promise<schema.XAttribute[]>;
+  /** 创建表单视图 */
+  generateView(destination: IDirectory): Promise<boolean>;
   /** 更新表单特性 */
   updateAttribute(
     data: model.AttributeModel,
@@ -530,7 +532,7 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
     }
     if (this.typeName == '表单') {
       const operates = super.operates().filter((i) => i !== entityOperates.Open);
-      operates.push(entityOperates.FormOpen);
+      operates.push(entityOperates.FormOpen, fileOperates.GenerateView);
       return operates;
     }
     if (this.canDesign) {
@@ -959,6 +961,25 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
       directoryId: this.metadata.id,
     });
     return result;
+  }
+  async generateView(destination: IDirectory): Promise<boolean> {
+    const viewColl = this.directory.resource.viewColl;
+    const params = {
+      ...this.metadata,
+      directoryId: destination.id,
+      id: 'snowId()',
+      typeName: '视图',
+      subTypeName: '表单',
+    } as schema.XView;
+    delete params.applicationId;
+    const data = await viewColl.insert(params);
+    if (data) {
+      return await destination.resource.viewColl.notity({
+        data: data,
+        operate: 'insert',
+      });
+    }
+    return false;
   }
 }
 // 函数：提取匹配的数据

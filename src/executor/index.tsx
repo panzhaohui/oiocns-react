@@ -70,6 +70,23 @@ const Executor: React.FC = () => {
               );
             }
             break;
+          case 'generateView':
+            if ('generateView' in args[0]) {
+              setContent(
+                <OpenFileDialog
+                  multiple={false}
+                  title="选择保存位置"
+                  accepts={['目录']}
+                  rootKey={args[0].target.directory.key}
+                  onOk={async (files) => {
+                    await args[0].generateView(files[0]);
+                    resetCtx();
+                  }}
+                  onCancel={resetCtx}
+                />,
+              );
+            }
+            return;
           default:
             setContent(<OperateExecutor cmd={cmd} args={args} finished={resetCtx} />);
             return;
