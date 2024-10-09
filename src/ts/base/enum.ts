@@ -61,3 +61,11 @@ export enum ViewType {
   Total = '总账',
   Summary = '汇总',
 }
+
+// 报表类型
+export enum ReportType {
+  // 单户表
+  'Normal',
+  // 汇总表
+  'Summary',
+}
