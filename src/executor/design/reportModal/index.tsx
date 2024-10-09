@@ -8,7 +8,6 @@ interface IProps {
   finished: () => void;
 }
 const ReportModal: React.FC<IProps> = ({ current, finished }: IProps) => {
-  console.log(current, 'current====>');
   return (
     <FullScreenModal
       open
