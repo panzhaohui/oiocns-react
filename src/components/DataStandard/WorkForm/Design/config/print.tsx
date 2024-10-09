@@ -93,12 +93,6 @@ const PrintConfig: React.FC<Iprops> = ({ current }) => {
 
   /** 预览渲染 */
   const renderPreview = () => {
-    console.log(formData);
-    console.log(formData.unitVertical);
-    console.log(Number(formData.unitVertical) - 1);
-    console.log(unitVerticalList[Number(formData.unitVertical) - 1]);
-
-    console.log('二维码id===', current.id)
     Modal.info({
       icon: <></>,
       title: '模板打印预览',

@@ -314,7 +314,6 @@ function ListTableDesign(props: Props) {
     }
 
     // table.children = children;
-    console.log(table.children);
 
     setChildProps([]);
     setRefresh(!refresh);

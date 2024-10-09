@@ -86,7 +86,6 @@ const TreeManager: React.FC<{}> = () => {
   const prop = useRef();
 
   function canAdd({ typeName, item }: any) {
-    console.log(item)
     return (
       ['ArraySlot', 'Container', 'Document'].includes(typeName) &&
       !['Table', 'ListTable'].includes(item.kind)

@@ -141,7 +141,6 @@ export class ReportDistribution
       return [];
     }
     const roots = await this.holder.tree.nodeColl.loadSpace(options);
-    console.warn(roots)
     if (roots.length == 0) {
       console.warn(`${belongId} 不在当前树形中`);
       return [];

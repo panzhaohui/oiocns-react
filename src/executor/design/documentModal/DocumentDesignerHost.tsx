@@ -70,12 +70,6 @@ export function DocumentDesignerHost({ ctx }: DesignerProps) {
   };
 
   const handleOk = () => {
-    console.log(
-      'fontSize:' + fontSize,
-      'fontFamily:' + fontFamily,
-      'pageNumber:' + pageNumber,
-      'header:' + header,
-    );
     setIsModalOpen(false);
     (ctx.view.page as XDocumentTemplate).setting = {
       fontSize: fontSize,
