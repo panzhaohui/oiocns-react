@@ -72,6 +72,9 @@ export class BaseView extends StandardFileInfo<schema.XView> implements IBaseVie
   }
 
   get groupTags(): string[] {
+    if ('isDeleted' in this.metadata && this.metadata.isDeleted === true) {
+      return ['已删除'];
+    }
     return [this.typeName, this.metadata.subTypeName + '视图'];
   }
 
