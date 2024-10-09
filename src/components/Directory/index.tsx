@@ -53,7 +53,7 @@ const Directory: React.FC<IProps> = ({ root }) => {
         if (
           AuthApps.includes(item.typeName)
         ) {
-          return (item as IDirectory | IApplication).isAuth;
+          return (item as IDirectory | IApplication).isAuth ?? true;
         }
         return true;
       });
