@@ -1023,7 +1023,7 @@ export type WorkNodeModel = {
   /** 自定义按钮 */
   buttons?: WorkNodeButton[];
   documentConfig: WorkDocumentConfig;
-}; 
+};
 
 export interface DocumentPropertyMapping {
   propId: string;
@@ -1777,6 +1777,7 @@ export interface LoadOptions<T extends {} = Dictionary<any>> {
   isCountQuery?: boolean;
   sort?: SortOptions[];
   extraReations?: string;
+  isExporting?: boolean;
 }
 
 export type DirectoryContent = {
