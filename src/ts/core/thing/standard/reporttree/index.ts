@@ -7,7 +7,7 @@ import { IDirectory } from '../../directory';
 import { IStandardFileInfo, StandardFileInfo } from '../../fileinfo';
 import { ReportTreeGenerator } from './ReportTreeGenerator';
 import { getTreeNodeType, treeTypeNames } from './consts';
-import { IReceptionProvider } from '@/ts/core/work/assign/reception/IReceptionProvider';
+import { IReceptionProvider, IReceptionStatus } from '@/ts/core/work/assign/reception/IReceptionProvider';
 import { getAllNodes } from '@/ts/base/common/tree';
 import { TaskSnapshotInfo } from '@/ts/base/model';
 import {
@@ -67,6 +67,11 @@ export interface IReportTree extends IStandardFileInfo<XReportTree> {
     rootNode: XReportTreeNode,
     dist: IReceptionProvider,
     onlyDirectChildren?: boolean,
+  ): Promise<[model.ReportTaskTreeNodeView[], ReportTaskTreeSummary]>;
+  /** 加载群空间状态 */
+  loadDistributionSimpleTree(
+    rootNode: XReportTreeNode,
+    dist: IReceptionStatus
   ): Promise<[model.ReportTaskTreeNodeView[], ReportTaskTreeSummary]>;
   /** 判断有没有下级 */
   hasChildren(node: XReportTreeNode): Promise<boolean>;
@@ -128,7 +133,7 @@ abstract class ReportTreeBase<T extends XReportTree, N extends XReportTreeNode>
           },
           skip: res.length,
           take: 5000,
-        });
+        } as model.LoadOptions<XReportTreeNode>);
         if (data.length == 0) {
           break;
         }
@@ -254,7 +259,7 @@ abstract class ReportTreeBase<T extends XReportTree, N extends XReportTreeNode>
           treeId: this.id,
         },
       },
-    });
+    } as model.LoadOptions<XReportTreeNode>);
     await destination.resource.reportTreeNodeColl.replaceMany(items);
     return true;
   }
@@ -434,7 +439,7 @@ abstract class ReportTreeBase<T extends XReportTree, N extends XReportTreeNode>
       options: {
         match: { parentId: parentNode.id },
       },
-    });
+    } as model.LoadOptions<XReportTreeNode>);
 
     if (!onlyDirectChildren && nodes.length > 0) {
       nodes = await this.loadNodes();
@@ -489,12 +494,67 @@ abstract class ReportTreeBase<T extends XReportTree, N extends XReportTreeNode>
     return [[root], summary];
   }
 
+  async loadDistributionSimpleTree(
+    parentNode: N,
+    dist: IReceptionStatus,
+  ): Promise<[model.ReportTaskTreeNodeView[], ReportTaskTreeSummary]> {
+    const summary: ReportTaskTreeSummary = getEmptySummary();
+
+    let nodes: N[] = await this.loadNodes();
+
+    const nodeMap = nodes.reduce<Dictionary<model.ReportTaskTreeNodeView>>((a, v) => {
+      a[v.id] = {
+        ...v,
+        children: [],
+        count: 0,
+        isLeaf: true,
+      };
+      return a;
+    }, {});
+
+    const root = nodeMap[parentNode.id];
+    if (!root) {
+      console.warn(`找不到节点 ${parentNode.id}(${parentNode.name})`);
+      return [[], summary];
+    }
+
+    // 公共集合只有新的数据
+    const nodeIds = nodes.map((n) => n.id);
+    const receptionMap = await dist.findReportReceptionInfo(nodeIds);
+
+    const pool = Object.values(nodeMap);
+    for (const node of pool) {
+      let reception = receptionMap[node.id];
+      // 如果有新的刷新状态
+      if (reception) {
+        node.taskStatus = getStatus(reception);
+      }
+
+      const parent = nodeMap[node.parentId!];
+      if (!parent) {
+        continue;
+      }
+      parent.children.push(node);
+    }
+
+    await nextTick();
+    // 筛选子树的情况
+    const subNodes = getAllNodes([root]);
+    for (const node of subNodes) {
+      node.isLeaf = node.children.length == 0;
+      summary.total++;
+      const status = node.taskStatus || getStatus(node.reception);
+      summary[status]++;
+    }
+    return [[root], summary];
+  }
+
   async hasChildren(node: N): Promise<boolean> {
     const count = await this.nodeColl.count({
       options: {
         match: { parentId: node.id },
       },
-    });
+    } as model.LoadOptions<XReportTreeNode>);
     return count > 0;
   }
 }

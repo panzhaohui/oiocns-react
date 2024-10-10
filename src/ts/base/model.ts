@@ -2214,6 +2214,23 @@ export interface TaskSnapshotInfo {
   period: string;
 }
 
+export interface ReceptionStatusModel {
+  /** 接收用户ID */
+  receiveUserId: string;
+  /** 办事实例ID */
+  instanceId?: string;
+  /** 变更前的 */
+  previousInstanceId?: string;
+  /** 是否被驳回 */
+  isReject?: boolean;
+  /** 数据的ID */
+  thingId?: {
+    [formId: string]: string[];
+  };
+  /** 是否自动补全 */
+  isAutoFill?: boolean;
+}
+
 // 命令
 export interface Command<T = any> {
   // 命令类型

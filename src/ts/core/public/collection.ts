@@ -87,10 +87,10 @@ export class XCollection<T extends schema.Xbase> {
     );
   }
 
-  async loadSpace(options: LoadOptions<T>): Promise<T[]> {
+  async loadSpace<U = T>(options: LoadOptions<T>): Promise<U[]> {
     const res = await this.loadResult(options);
     if (res.success && res.data) {
-      return res.data || [];
+      return res.data as any as U[] || [];
     }
     return [];
   }
