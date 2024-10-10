@@ -563,8 +563,9 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
     }
     if (this._metadata.sort && this._metadata.sort !== '不排序') {
       if (
-        !loadOptions.sort?.filter((i) => i.selector === 'updateTime')?.length &&
-        loadOptions.sort
+        !loadOptions.isExporting &&
+        loadOptions.sort &&
+        loadOptions.sort?.filter((i) => i.selector === 'updateTime')?.length
       ) {
         loadOptions.sort = [
           { selector: 'updateTime', desc: this._metadata.sort === '降序' },
@@ -578,7 +579,9 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
     }
     res.totalCount = res.totalCount ?? 0;
     res.groupCount = res.groupCount ?? 0;
-    res.summary = await this.filterSummary(loadOptions);
+    if (!loadOptions.isExporting) {
+      res.summary = await this.filterSummary(loadOptions);
+    }
     return res;
   }
   //获取集群数据
@@ -853,8 +856,8 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
             tableIdIndex >= 0
               ? filterExpData[tableIdIndex]
               : filterExpData.filter(
-                (a: string | string[]) => Array.isArray(a) && a.indexOf('person') >= 0,
-              )[0]?.[0];
+                  (a: string | string[]) => Array.isArray(a) && a.indexOf('person') >= 0,
+                )[0]?.[0];
           if (value && this.fields) {
             const lookups = this.fields.find((a) => a.code === value)?.lookups;
             const dictId = lookups?.find((a) => a.code === orgCtrl.user.code)?.id;
