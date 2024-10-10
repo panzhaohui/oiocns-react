@@ -14,10 +14,12 @@ import {
 import { StarOutlined } from '@ant-design/icons';
 import ProTable from '@ant-design/pro-table';
 import { Button, Card, Input, Modal, Space, message, Dropdown } from 'antd';
-import React, { ReactNode, useEffect, useState } from 'react';
+import type { ItemType } from 'antd/lib/menu/hooks/useItems';
+import React, { ReactNode, useEffect, useMemo, useState } from 'react';
 import cls from './index.module.less';
 import orgCtrl from '@/ts/controller';
 import lodash from 'lodash';
+import { XWorkTask } from '@/ts/base/schema';
 
 export interface TaskDetailType {
   task: IWorkTask;
@@ -246,6 +248,43 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
     orgCtrl.user.cacheObj.set('commonLanguage', _commonLanguage);
     orgCtrl.user.cacheObj.notity('commonLanguage', _commonLanguage);
   };
+
+  const findTasks = (id: string, tasks: XWorkTask[]) => {
+    const items: ItemType[] = [
+      {
+        key: '1',
+        label: <>退至发起人</>,
+        onClick: () => {
+          approvalTask(TaskStatus.BackStartStatus, '1', false);
+        },
+      },
+    ];
+
+    const find = (id: string) => {
+      tasks.find((i) => {
+        if (i.id === id) {
+          items.push({
+            key: i.id,
+            label: i.title.split('-').slice(1),
+            onClick: () => {
+              approvalTask(TaskStatus.BackStartStatus, i.id, false);
+            },
+          });
+          find(JSON.parse(i.resource).preTaskId);
+        }
+      });
+    };
+    find(id);
+    return items;
+  };
+
+  const memus = useMemo(() => {
+    const tasks =
+      task.instance?.tasks?.filter((i) => {
+        if (i.resource !== '{}') return true;
+      }) || [];
+    return findTasks(JSON.parse(task.metadata.resource).preTaskId, tasks);
+  }, [task]);
   return (
     <>
       <Modal
@@ -301,6 +340,7 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
                     commonLanguage.map((v, i) => {
                       return (
                         <div
+                          key={i}
                           className={cls.commonLanguageItem}
                           onMouseOut={() => {
                             setCurrentCommon(null);
@@ -357,22 +397,7 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
               <>
                 <Dropdown
                   menu={{
-                    items: [
-                      {
-                        key: '1',
-                        label: <>退至上一级</>,
-                        onClick: () => {
-                          approvalTask(TaskStatus.BackStartStatus, '2', false);
-                        },
-                      },
-                      {
-                        key: '2',
-                        label: <>退至发起人</>,
-                        onClick: () => {
-                          approvalTask(TaskStatus.BackStartStatus, '1', false);
-                        },
-                      },
-                    ],
+                    items: memus,
                   }}
                   placement="topLeft">
                   <Button danger type="primary">
