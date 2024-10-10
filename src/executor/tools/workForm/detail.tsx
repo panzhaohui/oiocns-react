@@ -674,7 +674,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
                         templateName={form.name}
                         excel={excel}
                         belondId={form.shareId}
-                        finished={(_, errors, conditions) => {
+                        finished={(_, errors, conditions, cardconditions) => {
                           modal.destroy();
                           if (errors.length > 0) {
                             showErrors(errors);
@@ -688,6 +688,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
                             formData.current,
                             () => setData({ ...formData.current }),
                             conditions,
+                            cardconditions,
                           );
                         }}
                         type="add"

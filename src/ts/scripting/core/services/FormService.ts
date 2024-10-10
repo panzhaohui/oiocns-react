@@ -6,13 +6,14 @@ import { getAsyncTime } from '@/ts/base/common';
 import { Sequence } from '@/ts/core/thing/standard/sequence';
 import { XForm, XThing } from '@/ts/base/schema';
 import { FormChangeEvent } from '../types/rule';
-import { ConditionsType } from '@/executor/tools/uploadTemplate';
+import { ConditionsType, CardConditionsType } from '@/executor/tools/uploadTemplate';
 
 export async function setDefaultField(
   thing: schema.XThing,
   fields: model.FieldModel[],
   belong: IBelong,
   conditions: ConditionsType = 'allnew',
+  cardconditions: CardConditionsType = 'allnew',
 ): Promise<Omit<FormChangeEvent, 'formId'>[]> {
   const changes: Omit<FormChangeEvent, 'formId'>[] = [];
 
@@ -77,19 +78,50 @@ export async function setDefaultField(
       case '文本框':
         switch (conditions) {
           case 'allnew': {
-            let result = await genCode(field, belong);
-            if (result) {
-              thing[field.id] = result;
-              onChange(field.id, result);
+            if(field.name!=='卡片编号'){
+              let result = await genCode(field, belong);
+              if (result) {
+                thing[field.id] = result;
+                onChange(field.id, result);
+              }
             }
             break;
           }
           case 'partnew':
             if (!thing[field.id]) {
-              let result = await genCode(field, belong);
-              if (result) {
-                thing[field.id] = result;
-                onChange(field.id, result);
+              if(field.name!=='卡片编号'){
+                let result = await genCode(field, belong);
+                if (result) {
+                  thing[field.id] = result;
+                  onChange(field.id, result);
+                }
+              }
+            }
+            break;
+          default:
+            break;
+        }
+        switch (cardconditions) {
+          case 'allnew': {
+            switch(field.name){
+              case '卡片编号':
+                let result = await genCode(field, belong);
+                if (result) {
+                  thing[field.id] = result;
+                  onChange(field.id, result);
+                }
+            }
+            break;
+          }
+          case 'partnew':
+            if (!thing[field.id]) {
+              switch(field.name){
+                case '卡片编号':
+                  let result = await genCode(field, belong);
+                  if (result) {
+                    thing[field.id] = result;
+                    onChange(field.id, result);
+                  }
               }
             }
             break;
