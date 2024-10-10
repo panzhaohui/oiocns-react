@@ -46,16 +46,15 @@ const ReportViewer: React.FC<ViewContentType> = ({
     undefined,
   );
   const [formData, setFormData] = useState<any>([]);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    if (metaForm.metadata.reportDatas) {
-      const sheetListData = JSON.parse(metaForm.metadata.reportDatas ?? {});
-      const selectItem = Object.values(sheetListData)[0] as ReportInfo;
-      if (selectItem) {
-        const setting = selectItem.data?.setting || {};
-        const datas = selectItem.data?.data || [[]];
-        updateHot(setting, datas, setting.floatRowsSetting || []);
-      }
+    const sheetListData = JSON.parse(metaForm.metadata.reportDatas ?? {});
+    const selectItem = Object.values(sheetListData)[0] as ReportInfo;
+    if (selectItem) {
+      const setting = selectItem.data?.setting || {};
+      const datas = selectItem.data?.data || [[]];
+      updateHot(setting, datas, setting.floatRowsSetting || []);
     }
   }, []);
 
@@ -107,13 +106,12 @@ const ReportViewer: React.FC<ViewContentType> = ({
       }
     });
     hot.updateSettings({
-      // cell: cells,
       data,
       minCols: setting.col_w.length,
       minRows: setting.row_h.length,
       mergeCells: setting.mergeCells || [],
       rowHeights: setting.row_h,
-      colWidths: setting.col_w,
+      // colWidths: setting.col_w,
     });
     const reportData = await getReportData();
     setFormData(reportData.data);
@@ -181,27 +179,33 @@ const ReportViewer: React.FC<ViewContentType> = ({
     }
 
     adjustColumnWidths();
+
+    setTimeout(() => {
+      setReady(true);
+    }, 20);
   };
 
   useEffect(() => {
-    const hot = hotRef.current.hotInstance;
-    const sheetListData: any = JSON.parse(metaForm.metadata?.reportDatas);
-    const selectItem = Object.values(sheetListData)[0] as ReportInfo;
-    const setting = selectItem?.data?.setting || {};
-    const floatRowsSetting = setting.floatRowsSetting || [];
-    hot.batch(() => {
-      floatRowsSetting.forEach((infos: XFloatRowsInfo) => {
-        if (infos.isFloatRows && infos.id) {
-          const mergeCells = infos.mergeCells;
-          hot.getCellMeta(mergeCells.xMin, mergeCells.yMin).floatSetting = infos;
-          hot.getCellMeta(mergeCells.xMin, mergeCells.yMin).renderer = customRenderer;
-        }
+    if (floatRowsData) {
+      const hot = hotRef.current.hotInstance;
+      const sheetListData: any = JSON.parse(metaForm.metadata?.reportDatas);
+      const selectItem = Object.values(sheetListData)[0] as ReportInfo;
+      const setting = selectItem?.data?.setting || {};
+      const floatRowsSetting = setting.floatRowsSetting || [];
+      hot.batch(() => {
+        floatRowsSetting.forEach((infos: XFloatRowsInfo) => {
+          if (infos.isFloatRows && infos.id) {
+            const mergeCells = infos.mergeCells;
+            hot.getCellMeta(mergeCells.xMin, mergeCells.yMin).floatSetting = infos;
+            hot.getCellMeta(mergeCells.xMin, mergeCells.yMin).renderer = customRenderer;
+          }
+        });
       });
-    });
+    }
   }, [floatRowsData]);
 
   const customRenderer = async (
-    _instance: Handsontable.Core,
+    instance: Handsontable.Core,
     TD: HTMLTableCellElement,
     _row: number,
     _col: number,
@@ -210,6 +214,15 @@ const ReportViewer: React.FC<ViewContentType> = ({
     cellProperties: Handsontable.CellProperties,
   ) => {
     const floatSetting = cellProperties.floatSetting;
+    const colWidths = [];
+    for (
+      var col = floatSetting.startColumn;
+      col < floatSetting.floatRowNumber + floatSetting.startColumn;
+      col++
+    ) {
+      var width = instance.getColWidth(col);
+      colWidths.push(width);
+    }
     TD.style.padding = '0';
     let fields = await metaForm.loadFields();
     while (TD.firstChild) {
@@ -218,8 +231,8 @@ const ReportViewer: React.FC<ViewContentType> = ({
     // 如果value不是一个Handsontable实例，则创建一个新的
     if (!cellProperties.subTableInstance && floatRowsData) {
       let floatSet = floatRowsData[floatSetting.id];
-      let subData: any[] = floatSet.data; // 表格数据
-      let tableData: any[] = []; // 展示数据
+      let subData: any[] = floatSet.data;
+      let tableData: any[] = [];
       let currentPage: number = floatSet.currentPage || 1;
       let limit: number = floatSet.limit;
       let pageNum: number = Math.ceil(subData.length / limit) || 1;
@@ -283,12 +296,10 @@ const ReportViewer: React.FC<ViewContentType> = ({
       subContainer.style.height = '235px';
       subContainer.style.overflowY = 'auto';
 
-      // 创建分页控件的容器
       let paginationContainer = document.createElement('div');
       paginationContainer.id = 'paginationContainer';
       paginationContainer.style.display = 'flex';
       paginationContainer.style.flexWrap = 'nowrap';
-      // paginationContainer.style.justifyContent = 'flex-end';
 
       let prevButton = document.createElement('button');
       prevButton.textContent = '上一页';
@@ -322,9 +333,29 @@ const ReportViewer: React.FC<ViewContentType> = ({
         columns: columns,
         width: '100%',
         stretchH: 'all',
-        colWidths: floatSetting.colWidths,
         licenseKey: 'non-commercial-and-evaluation',
       });
+
+      const adjustColumnWidths = () => {
+        const containerWidth = document.getElementById('hot-container')?.offsetWidth || 0;
+        const columnCount = value.countCols();
+        const minColumnWidth = 50;
+        const totalMinWidth = minColumnWidth * columnCount;
+
+        if (totalMinWidth <= containerWidth) {
+          value.updateSettings({
+            colWidths: Array.from({ length: columnCount }, () => minColumnWidth),
+          });
+        } else {
+          let newColWidth = Math.floor((containerWidth - 120) / columnCount);
+          newColWidth = Math.max(newColWidth, minColumnWidth);
+          value.updateSettings({
+            colWidths: Array.from({ length: columnCount }, () => newColWidth),
+          });
+        }
+      };
+
+      adjustColumnWidths();
 
       cellProperties.subTable = {
         instance: value,
