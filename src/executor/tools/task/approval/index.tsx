@@ -247,23 +247,13 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
     orgCtrl.user.cacheObj.notity('commonLanguage', _commonLanguage);
   };
 
-  const findTasks = (id: string, tasks: XWorkTask[]) => {
-    const items: ItemType[] = [
-      {
-        key: '1',
-        label: <>退至发起人</>,
-        onClick: () => {
-          approvalTask(TaskStatus.BackStartStatus, '1', false);
-        },
-      },
-    ];
-
+  const findTasks = (id: string, tasks: XWorkTask[], items: ItemType[]) => {
     const find = (id: string) => {
       tasks.find((i) => {
         if (i.id === id) {
           items.push({
             key: i.id,
-            label: i.title.split('-').slice(1),
+            label: i.title.replace('[驳回重批]-', ''),
             onClick: () => {
               approvalTask(TaskStatus.BackStartStatus, i.id, false);
             },
@@ -277,11 +267,21 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
   };
 
   const memus = useMemo(() => {
+    const items: ItemType[] = [
+      {
+        key: '1',
+        label: <>退至发起人</>,
+        onClick: () => {
+          approvalTask(TaskStatus.BackStartStatus, '1', false);
+        },
+      },
+    ]
     const tasks =
       task.instance?.tasks?.filter((i) => {
         if (i.resource !== '{}') return true;
       }) || [];
-      return findTasks(JSON.parse(task.taskdata.resource ?? '{}').preTaskId, tasks);
+      if (!tasks.length) return items
+      return findTasks(JSON.parse(task.taskdata.resource ?? '{}').preTaskId, tasks, items);
   }, [task]);
   return (
     <>
