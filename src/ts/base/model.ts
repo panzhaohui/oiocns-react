@@ -1754,7 +1754,9 @@ export type FilterQuery<T> = {
 
 export interface QueryOptions<T> {
   match?: FilterQuery<T> & RootQuerySelector & Dictionary<any>;
-  project?: any;
+  project?: {
+    [P in keyof T]?: number | string;
+  } & Dictionary<string | number>;
   group?: any;
   sort?: {
     [P in keyof T]?: number;
