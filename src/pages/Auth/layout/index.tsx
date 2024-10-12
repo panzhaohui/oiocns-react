@@ -69,7 +69,7 @@ const authLayout: React.FC<{ children: ReactNode }> = ({ children }) => {
           </div>
           <div className={cls.copyrightEn}>
             <a
-              href="https://www.miit.gov.cn"
+              href="https://beian.miit.gov.cn"
               target="_blank"
               style={{ color: '#8a8a8a' }}
               rel="noopener noreferrer">
