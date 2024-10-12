@@ -69,7 +69,6 @@ const DictFormView: React.FC<IProps> = ({ form, directory, finished }) => {
   const [loaded] = useAsyncLoad(async () => {
     setFields(await metaForm.loadFields());
   });
-  const [select, setSelcet] = useState();
   const editData: { rows: schema.XThing[] } = { rows: [] };
   let ref = useRef<DataGrid<schema.XThing, string>>(null);
   const treeViewRef = createRef<TreeView<any>>();
@@ -78,6 +77,7 @@ const DictFormView: React.FC<IProps> = ({ form, directory, finished }) => {
   const FormBrower: React.FC = () => {
     const [treeData, setTreeData] = useState<any>([]);
     const [selectMenu, setSelcetMenu] = useState<any>([]);
+    const [select, setSelcet] = useState();
 
     const loadSpeciesItemMenu = () => {
       const speciesFields = fields.filter((i) => i.options?.species);
