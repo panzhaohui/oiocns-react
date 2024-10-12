@@ -3,7 +3,7 @@ import { nextTick } from '@/ts/base/common/timer';
 import { getAllNodes } from '@/ts/base/common/tree';
 import { NodeType } from '@/ts/base/enum';
 import { InstanceDataModel, ReportStatus, ReportTaskTreeNodeView, TaskContentType } from '@/ts/base/model';
-import { XReception, XThing } from '@/ts/base/schema';
+import { XReception, XReportTaskTreeNode, XThing } from '@/ts/base/schema';
 import { IForm } from '@/ts/core';
 import { IReportDistribution } from '@/ts/core/work/assign/distribution/report';
 import { ReportReception } from '@/ts/core/work/assign/reception/report';
@@ -15,7 +15,7 @@ import React, { useState } from 'react';
 
 interface Props {
   distribution: IReportDistribution;
-  treeNode: ReportTaskTreeNodeView;
+  treeNode: XReportTaskTreeNode;
   visible: boolean;
   onClose: () => void;
 }
@@ -46,15 +46,26 @@ export function FillDataModal(props: Props) {
 
   async function startSync() {
     try {
+      setMsg('加载完整树形及任务接收');
+      const [tree] = await props.distribution.holder.tree!.loadDistributionTree(
+        props.treeNode,
+        props.distribution,
+      );
+      if (!tree.length) {
+        setErrors(['加载树形失败']);
+        return;
+      }
+
       setMsg('查找办事信息');
 
-      const allNodes = getAllNodes([props.treeNode]);
+      const treeNode = tree[0];
+      const allNodes = getAllNodes(tree);
       const total = allNodes.length;
       let err: string[] = [];
       let current = 0;
 
       const report = new ReportReception(
-        props.treeNode.reception!,
+        treeNode.reception!,
         props.distribution.target,
         props.distribution.holder,
       );
@@ -270,7 +281,7 @@ export function FillDataModal(props: Props) {
 
       await nextTick();
 
-      for await (const [nodeId, success] of recursiveSync(props.treeNode)) {
+      for await (const [nodeId, success] of recursiveSync(treeNode)) {
         console.error(success ? true : nodeId)
         current++;
         setProgress(parseFloat(((current / total) * 100).toFixed(2)));
@@ -336,7 +347,7 @@ export function FillDataModal(props: Props) {
               setIsStart(true);
               setErrors([]);
               setMsg('');
-              if (!props.treeNode.reception) {
+              if (!props.treeNode.taskStatus || props.treeNode.taskStatus == "empty") {
                 message.warning('当前节点未接收');
                 return;
               }
