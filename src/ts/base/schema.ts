@@ -341,8 +341,6 @@ export type XTreeInfo = {
   key: 'id' | 'sourceId' | 'or';
   // 树的名称
   name: string;
-  // 树的节点信息
-  nodes: XReportTreeNode[];
 };
 
 //视图定义

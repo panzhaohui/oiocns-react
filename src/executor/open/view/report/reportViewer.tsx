@@ -20,19 +20,17 @@ interface ViewContentType {
   form: schema.XFormOptions;
   directory: IDirectory;
   readonly: boolean;
+  node: schema.XReportTreeNode | undefined;
   height: string;
-  selectMenu: any;
 }
 const ReportViewer: React.FC<ViewContentType> = ({
   form,
   directory,
   readonly,
+  node,
   height,
-  selectMenu,
 }) => {
-  const [fields, setFields] = useState<model.FieldModel[]>([]);
   const metaForm: IForm = new Form(form.metadata, directory);
-  metaForm.fields = fields;
 
   const attrMap = useMemo(() => {
     return metaForm.attributes.reduce<Dictionary<XAttribute>>((a, v) => {
@@ -46,7 +44,7 @@ const ReportViewer: React.FC<ViewContentType> = ({
     undefined,
   );
   const [formData, setFormData] = useState<any>([]);
-  const [ready, setReady] = useState(false);
+  const [_ready, setReady] = useState(false);
 
   useEffect(() => {
     const sheetListData = JSON.parse(metaForm.metadata.reportDatas ?? {});
@@ -56,7 +54,7 @@ const ReportViewer: React.FC<ViewContentType> = ({
       const datas = selectItem.data?.data || [[]];
       updateHot(setting, datas, setting.floatRowsSetting || []);
     }
-  }, []);
+  }, [node]);
 
   const getReportData = async () => {
     const loadOptions: any = {};
@@ -66,13 +64,7 @@ const ReportViewer: React.FC<ViewContentType> = ({
       return { data: [], totalCount: 0 };
     }
     loadOptions.userData = [];
-    if (selectMenu.item?.value) {
-      loadOptions.userData.push(selectMenu.item.value);
-    } else if (selectMenu.item?.code) {
-      loadOptions.options = loadOptions.options || {};
-      loadOptions.options.match = loadOptions.options.match || {};
-      loadOptions.options.match[selectMenu.item.code] = { _exists_: true };
-    }
+    loadOptions.filter[2] = ['belongId', '=', node?.belongId];
     try {
       return await metaForm.loadThing(loadOptions);
     } catch (error) {
@@ -86,6 +78,7 @@ const ReportViewer: React.FC<ViewContentType> = ({
     floatRowsSetting: XFloatRowsInfo[],
   ) => {
     const hot = hotRef.current.hotInstance;
+    const fields = await metaForm.loadFields();
     const result = updataCells(setting, data, attrMap, fields, true, null);
     const cells: CellSettings[] = result.cells;
     data = result.data;
@@ -111,7 +104,6 @@ const ReportViewer: React.FC<ViewContentType> = ({
       minRows: setting.row_h.length,
       mergeCells: setting.mergeCells || [],
       rowHeights: setting.row_h,
-      // colWidths: setting.col_w,
     });
     const reportData = await getReportData();
     setFormData(reportData.data);
@@ -135,6 +127,7 @@ const ReportViewer: React.FC<ViewContentType> = ({
       setting?.cells || [],
       'primary',
     );
+
     hot.batch(() => {
       for (const change of changes) {
         hot.setDataAtCell(...change);
