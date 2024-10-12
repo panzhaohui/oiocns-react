@@ -217,12 +217,16 @@ export default class FormService {
 
   onValueChange = (fieldId: string, value: any, data: any) => {
     if (data) {
+      const field = this.fields.find((field) => field.id == fieldId);
       if (value === undefined || value === null) {
-        delete data[fieldId];
+        if (['用户型', '分类型', '选择型'].includes(field?.valueType ?? '')) {
+          data[fieldId] = '';
+        } else {
+          delete data[fieldId];
+        }
       } else {
         data[fieldId] = value;
       }
-      const field = this.fields.find((field) => field.id == fieldId);
       const accuracy: number | undefined = field?.options?.accuracy;
       let fieldValue = data[fieldId];
       if (accuracy) {
