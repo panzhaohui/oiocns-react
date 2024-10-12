@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { IDirectory, IReportTree } from '@/ts/core';
 import { schema } from '@/ts/base';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
-import { Input, Layout, Spin, Tabs, Typography } from 'antd';
+import { Empty, Input, Layout, Spin, Tabs, Typography } from 'antd';
 import useAsyncLoad from '@/hooks/useAsyncLoad';
 import Sider from 'antd/lib/layout/Sider';
 import 'handsontable/dist/handsontable.min.css';
@@ -74,9 +74,13 @@ const ReportView: React.FC<ViewContentType> = ({ current, form, directory }) => 
 
     const formOptions = useMemo(() => {
       const options = form.options?.formOptions ?? [];
-      return options.filter(
-        (item: any) => item.metadata.reportType === node?.nodeTypeName,
-      );
+      if (node) {
+        return options.filter(
+          (item: any) => item.metadata.reportType === node?.nodeTypeName,
+        );
+      } else {
+        return options;
+      }
     }, [node]);
 
     const customTreeView = () => {
@@ -119,25 +123,29 @@ const ReportView: React.FC<ViewContentType> = ({ current, form, directory }) => 
               </div>
             </Sider>
             <div className={'content'} style={{ width: 'calc(100% - 250px)' }}>
-              <Tabs
-                type={'card'}
-                tabPosition={'bottom'}
-                items={formOptions?.map((item, _index) => {
-                  return {
-                    label: item.name,
-                    key: item.id,
-                    children: (
-                      <ReportViewer
-                        form={item}
-                        directory={directory}
-                        readonly={true}
-                        node={node}
-                        height={'calc(85vh - 40px)'}
-                      />
-                    ),
-                  };
-                })}
-              />
+              {formOptions.length > 0 ? (
+                <Tabs
+                  type={'card'}
+                  tabPosition={'bottom'}
+                  items={formOptions?.map((item, _index) => {
+                    return {
+                      label: item.name,
+                      key: item.id,
+                      children: (
+                        <ReportViewer
+                          form={item}
+                          directory={directory}
+                          readonly={true}
+                          node={node}
+                          height={'calc(85vh - 40px)'}
+                        />
+                      ),
+                    };
+                  })}
+                />
+              ) : (
+                <Empty>暂未获取到信息</Empty>
+              )}
             </div>
           </Layout>
         </Layout>

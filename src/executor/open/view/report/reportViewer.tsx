@@ -64,12 +64,14 @@ const ReportViewer: React.FC<ViewContentType> = ({
       return { data: [], totalCount: 0 };
     }
     loadOptions.userData = [];
-    for (let i = 0; i < loadOptions.filter.length; i++) {
-      if (
-        Array.isArray(loadOptions.filter[i]) &&
-        loadOptions.filter[i][0] === 'belongId'
-      ) {
-        loadOptions.filter[i][2] = node?.belongId;
+    if (node) {
+      for (let i = 0; i < loadOptions.filter.length; i++) {
+        if (
+          Array.isArray(loadOptions.filter[i]) &&
+          loadOptions.filter[i][0] === 'belongId'
+        ) {
+          loadOptions.filter[i][2] = node?.belongId;
+        }
       }
     }
     try {
@@ -113,6 +115,7 @@ const ReportViewer: React.FC<ViewContentType> = ({
       rowHeights: setting.row_h,
     });
     const reportData = await getReportData();
+    console.log(reportData, '3333====>');
     setFormData(reportData.data);
     let formData: any = {
       after: [],
