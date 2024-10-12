@@ -70,45 +70,55 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
         oldIframe.remove();
       }
     };
-    useEffect(() => {
-      const fetchData = async () => {
-        try {
-          const work = (await current.findWorkById(
-            current.taskdata.defineId,
-          )) as unknown as IWork;
-          if (work.application.prints.length == 0 && current.instanceData) {
-            work.application.prints = JSON.parse(
-              current.instanceData!.node.resource,
-            ).print;
-          }
-          const printsData = await work.application.loadAllPrint();
-          if (printsData && !printLoaded) {
-            printsData.forEach((item: any) => {
-              if (current.instanceData && current.instanceData.node.print) {
-                setPrintType(
-                  JSON.parse(current.instanceData.node.resource).printData.type,
-                );
-                if (current.instanceData.node.print.length > 0) {
-                  current.instanceData.node.print.forEach((item2: any) => {
-                    if (item.id === item2.id) {
-                      item2 = item;
-                    }
-                  });
-                  setPrint(current.instanceData.node.print);
-                  setPrintLoaded(true);
-                }
-              }
-            });
-          }
-        } catch (error) {
-          console.error('Error fetching data:', error);
+    const fetchData = async () => {
+      try {
+        const work = (await current.findWorkById(
+          current.taskdata.defineId,
+        )) as unknown as IWork;
+        if (work.application.prints.length == 0 && current.instanceData) {
+          work.application.prints = JSON.parse(current.instanceData!.node.resource).print;
         }
-      };
-      fetchData();
+        const printsData = await work.application.loadAllPrint();
+        if (printsData && !printLoaded) {
+          printsData.forEach((item: any) => {
+            if (current.instanceData && current.instanceData.node.print) {
+              setPrintType(JSON.parse(current.instanceData.node.resource).printData.type);
+              if (current.instanceData.node.print.length > 0) {
+                current.instanceData.node.print.forEach((item2: any) => {
+                  if (item.id === item2.id) {
+                    item2 = item;
+                  }
+                });
+                setPrint(current.instanceData.node.print);
+                setPrintLoaded(true);
+              }
+            }
+          });
+        }
+      } catch (error) {
+        console.error('Error fetching data:', error);
+      }
+    };
+    useEffect(() => {
+      try {
+        fetchData();
+      } catch (error) {
+        console.error('Error fetching data:', error);
+      }
       return () => {
         removePrintIframe();
       };
     }, [current.instanceData]);
+    useEffect(() => {
+      try {
+        fetchData();
+      } catch (error) {
+        console.error('Error fetching data:', error);
+      }
+      return () => {
+        removePrintIframe();
+      };
+    }, []);
     const handleRemoveItem = (
       e: React.MouseEvent<HTMLSpanElement, MouseEvent>,
       data: { id: string },

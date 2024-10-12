@@ -642,7 +642,6 @@ export class Application extends Container<schema.XApplication> implements IAppl
   }
   async loadAllPrint(reload?: boolean | undefined): Promise<IPrint[]> {
     await this.loadPrint(reload);
-    if (!Array.isArray(this.prints)) return [];
     var allPrints = [...this.prints];
     for (const child of this.children) {
       allPrints.push(...(await child.loadAllPrint(reload)));
