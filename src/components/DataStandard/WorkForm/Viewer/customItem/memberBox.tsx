@@ -78,7 +78,7 @@ const MemberBox: React.FC<MemberBoxProps> = (props) => {
     <DropDownBox
       {...props}
       readOnly={props.readOnly}
-      showClearButton={false}
+      showClearButton={true}
       value={selectTarget?.id}
       displayExpr={'name'}
       valueExpr={'id'}

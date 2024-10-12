@@ -84,6 +84,7 @@ const DepartmentBox: React.FC<DepartmentBoxProps> = (props) => {
     <DropDownBox
       {...props}
       opened={opened}
+      showClearButton={true}
       dataSource={targets}
       readOnly={props.readOnly}
       value={selectTarget?.id}
