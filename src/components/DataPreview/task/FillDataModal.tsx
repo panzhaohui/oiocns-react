@@ -9,7 +9,7 @@ import { IReportDistribution } from '@/ts/core/work/assign/distribution/report';
 import { ReportReception } from '@/ts/core/work/assign/reception/report';
 import { getStatus } from '@/ts/core/work/assign/reception/status';
 import { formatDate } from '@/utils';
-import { Button, Modal, Progress, Typography, message } from 'antd';
+import { Button, Modal, Progress, Switch, Typography, message } from 'antd';
 import _ from 'lodash';
 import React, { useState } from 'react';
 
@@ -37,6 +37,8 @@ function isNeedFill(n: ReportTaskTreeNodeView) {
 }
 
 export function FillDataModal(props: Props) {
+  const [skipSubmitted, setSkipSubmitted] = useState(false);
+
   const [progress, setProgress] = useState(0);
   const [msg, setMsg] = useState('');
   const [errors, setErrors] = useState<string[]>([]);
@@ -138,7 +140,7 @@ export function FillDataModal(props: Props) {
           props.distribution.holder
         );
 
-        if (reception.instanceId) {
+        if (reception.instanceId && !skipSubmitted) {
           setMsg(`正在保存 ${node.name} ${node.nodeTypeName}`);
 
           const detail = await r.loadInstanceDetail(reception.instanceId);
@@ -297,6 +299,13 @@ export function FillDataModal(props: Props) {
           <div>补全前请刷新页面确保数据最新，且不要进行树形筛选</div>
           <div>耗时极长，请在系统空闲时进行，一旦开始操作不可撤销！</div>
           <div>完成后根据错误提示检查未成功的节点，如遇网络问题可以重试</div>
+          <div style={{ marginTop: '16px' }}>
+            <Switch 
+              checked={skipSubmitted} 
+              onChange={setSkipSubmitted}
+            />
+            <span> 跳过审批中单位，直接取上期数</span>
+          </div>
         </div>
         {isStart ? (
           <div className="flex flex-col flex-auto justify-center items-center">
