@@ -68,7 +68,7 @@ export interface IReportTree extends IStandardFileInfo<XReportTree> {
     dist: IReceptionProvider,
     onlyDirectChildren?: boolean,
   ): Promise<[model.ReportTaskTreeNodeView[], ReportTaskTreeSummary]>;
-  /** 加载群空间状态 */
+  /** 加载群空间任务分发树，查询更简单 */
   loadDistributionSimpleTree(
     rootNode: XReportTreeNode,
     dist: IReceptionStatus
@@ -500,7 +500,17 @@ abstract class ReportTreeBase<T extends XReportTree, N extends XReportTreeNode>
   ): Promise<[model.ReportTaskTreeNodeView[], ReportTaskTreeSummary]> {
     const summary: ReportTaskTreeSummary = getEmptySummary();
 
-    let nodes: N[] = await this.loadNodes();
+    let nodes: N[] = await this.nodeColl.loadSpace({
+      options: {
+        match: { parentId: parentNode.id },
+      },
+    } as model.LoadOptions<XReportTreeNode>);
+
+    if (nodes.length > 0) {
+      nodes = await this.loadNodes();
+    } else {
+      nodes.unshift(parentNode);
+    }
 
     const nodeMap = nodes.reduce<Dictionary<model.ReportTaskTreeNodeView>>((a, v) => {
       a[v.id] = {
@@ -518,7 +528,6 @@ abstract class ReportTreeBase<T extends XReportTree, N extends XReportTreeNode>
       return [[], summary];
     }
 
-    // 公共集合只有新的数据
     const nodeIds = nodes.map((n) => n.id);
     const receptionMap = await dist.findReportReceptionInfo(nodeIds);
 
