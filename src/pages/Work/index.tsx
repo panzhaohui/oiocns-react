@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { IFile, IWork, IWorkTask, TaskStatus, TaskTypeName } from '@/ts/core';
+import { IFile, IWork, IWorkTask, TaskTypeName } from '@/ts/core';
 import { command } from '@/ts/base';
 import orgCtrl from '@/ts/controller';
 import { Spin, Image } from 'antd';
@@ -55,7 +55,9 @@ const WorkContent: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    orgCtrl.work.tiggleAutoApproval(autoApproval, viewContent as IWorkTask[], (msg) => message.info(msg));
+    orgCtrl.work.tiggleAutoApproval(autoApproval, viewContent as IWorkTask[], (msg) =>
+      message.info(msg),
+    );
   }, [autoApproval, viewContent]);
 
   useEffect(() => {

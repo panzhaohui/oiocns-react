@@ -183,6 +183,19 @@ export type PageResult<T> = {
   result: T[];
 };
 
+export type NoticeModel = {
+  // 动态密码Id
+  shareId: string;
+  // 动态密码Id
+  authId: string;
+  // 账户(手机号)
+  data: string;
+  // 账户(手机号)
+  type: string;
+  // 平台入口
+  platName: string;
+};
+
 export type DynamicCodeModel = {
   // 动态密码Id
   dynamicId: string;
@@ -1023,7 +1036,7 @@ export type WorkNodeModel = {
   /** 自定义按钮 */
   buttons?: WorkNodeButton[];
   documentConfig: WorkDocumentConfig;
-}; 
+};
 
 export interface DocumentPropertyMapping {
   propId: string;
@@ -1777,6 +1790,7 @@ export interface LoadOptions<T extends {} = Dictionary<any>> {
   isCountQuery?: boolean;
   sort?: SortOptions[];
   extraReations?: string;
+  isExporting?: boolean;
 }
 
 export type DirectoryContent = {
