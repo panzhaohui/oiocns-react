@@ -5,10 +5,7 @@ import { command, model, schema } from '@/ts/base';
 import { IWorkTask, TaskStatus } from '@/ts/core';
 import { IExecutor } from '@/ts/core/work/executor';
 import { ReceptionChange } from '@/ts/core/work/executor/reception';
-import {
-  AddNodeType,
-  convertToFields,
-} from '@/utils/work';
+import { AddNodeType, convertToFields } from '@/utils/work';
 import { StarOutlined } from '@ant-design/icons';
 import ProTable from '@ant-design/pro-table';
 import { Button, Card, Input, Modal, Space, message, Dropdown } from 'antd';
@@ -247,23 +244,14 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
     orgCtrl.user.cacheObj.notity('commonLanguage', _commonLanguage);
   };
 
-  const findTasks = (id: string, tasks: XWorkTask[]) => {
-    const items: ItemType[] = [
-      {
-        key: '1',
-        label: <>退至发起人</>,
-        onClick: () => {
-          approvalTask(TaskStatus.BackStartStatus, '1', false);
-        },
-      },
-    ];
-
+  const findTasks = (id: string, tasks: XWorkTask[], items: ItemType[]) => {
     const find = (id: string) => {
       tasks.find((i) => {
         if (i.id === id) {
+          const title = i.title.replace('[驳回重批]-', '');
           items.push({
             key: i.id,
-            label: i.title.split('-').slice(1),
+            label: title.slice(0, title.lastIndexOf(']') + 1),
             onClick: () => {
               approvalTask(TaskStatus.BackStartStatus, i.id, false);
             },
@@ -277,11 +265,22 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
   };
 
   const memus = useMemo(() => {
+    const items: ItemType[] = [
+      {
+        key: '1',
+        label: '[起始：发起人]',
+        onClick: () => {
+          approvalTask(TaskStatus.BackStartStatus, '1', false);
+        },
+      },
+    ];
     const tasks =
       task.instance?.tasks?.filter((i) => {
-        if (i.resource !== '{}') return true;
+        if (i.resource !== '{}' && !i.title.includes('起始')) return true;
       }) || [];
-      return findTasks(JSON.parse(task.taskdata.resource ?? '{}').preTaskId, tasks);
+    if (!tasks.length) return items;
+
+    return findTasks(JSON.parse(task.taskdata.resource ?? '{}').preTaskId, tasks, items);
   }, [task]);
   return (
     <>
