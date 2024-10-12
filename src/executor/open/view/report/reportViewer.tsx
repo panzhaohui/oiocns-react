@@ -64,7 +64,14 @@ const ReportViewer: React.FC<ViewContentType> = ({
       return { data: [], totalCount: 0 };
     }
     loadOptions.userData = [];
-    loadOptions.filter[2] = ['belongId', '=', node?.belongId];
+    for (let i = 0; i < loadOptions.filter.length; i++) {
+      if (
+        Array.isArray(loadOptions.filter[i]) &&
+        loadOptions.filter[i][0] === 'belongId'
+      ) {
+        loadOptions.filter[i][2] = node?.belongId;
+      }
+    }
     try {
       return await metaForm.loadThing(loadOptions);
     } catch (error) {
