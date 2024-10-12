@@ -78,6 +78,7 @@ const ReportViewConfig: React.FC<IAttributeProps> = ({ notifyEmitter, current })
                       title={`选择报表`}
                       rootKey={current?.directory?.key}
                       multiple={true}
+                      allowInherited
                       accepts={['报表']}
                       excludeIds={current.metadata.options.formOptions?.map(
                         (form) => form.id,
@@ -92,14 +93,6 @@ const ReportViewConfig: React.FC<IAttributeProps> = ({ notifyEmitter, current })
                             metadata: file.metadata,
                           })),
                         ];
-                        // setFormOptions(
-                        //   ...formOptions,
-                        //   ...files.map((file) => ({
-                        //     name: file.name,
-                        //     id: file.id,
-                        //     metadata: file.metadata,
-                        //   })),
-                        // );
                         notityAttrChanged();
                         setCenter(<></>);
                       }}
