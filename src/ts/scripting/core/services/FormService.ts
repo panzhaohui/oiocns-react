@@ -219,7 +219,7 @@ export default class FormService {
     if (data) {
       const field = this.fields.find((field) => field.id == fieldId);
       if (value === undefined || value === null) {
-        if (['用户型', '分类型'].includes(field?.valueType ?? '')) {
+        if (['用户型', '分类型', '选择型'].includes(field?.valueType ?? '')) {
           data[fieldId] = '';
         } else {
           delete data[fieldId];
