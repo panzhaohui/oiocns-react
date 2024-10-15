@@ -1,14 +1,14 @@
-import React, { createRef, useState } from 'react';
-import { IDirectory } from '@/ts/core';
+import React, { useMemo, useState } from 'react';
+import { IDirectory, IReportTree } from '@/ts/core';
 import { schema } from '@/ts/base';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
-import { Layout, Spin, Tabs, Typography } from 'antd';
+import { Empty, Input, Layout, Spin, Tabs, Typography } from 'antd';
 import useAsyncLoad from '@/hooks/useAsyncLoad';
 import Sider from 'antd/lib/layout/Sider';
-import { TreeView } from 'devextreme-react';
 import 'handsontable/dist/handsontable.min.css';
 import ReportViewer from './reportViewer';
 import { IReportView } from '@/ts/core/thing/standard/view/reportView';
+import ReportTree from '@/executor/design/reportTreeModal/ReportTree';
 
 interface ViewContentType {
   current: IReportView;
@@ -16,49 +16,91 @@ interface ViewContentType {
   directory: IDirectory;
 }
 const ReportView: React.FC<ViewContentType> = ({ current, form, directory }) => {
-  const formOptions = form.options?.formOptions ?? [];
   const [treeData, setTreeData] = useState<schema.XReportTreeNode[]>([]);
-  const [loaded] = useAsyncLoad(async () => {
+  const [loaded] = useAsyncLoad(() => loadNodes());
+  // const [searchText, setSearchText] = useState('');
+
+  const loadNodes = async () => {
     const treeInfo = form.options?.treeInfo ?? ({} as schema.XTreeInfo);
     if (treeInfo.directoryId) {
       try {
-        // const tree = await directory.searchFile(
-        //   treeInfo.directoryId,
-        //   treeInfo.applicationId,
-        //   treeInfo.id,
-        //   treeInfo.key,
-        // );
-        const treeNodes = await current.loadNodes(treeInfo.nodes);
-        setTreeData(treeNodes ?? []);
+        const treeCurrent: any = await directory.searchFile(
+          treeInfo.directoryId,
+          treeInfo.applicationId,
+          treeInfo.id,
+          treeInfo.key,
+        );
+        const tree = await (treeCurrent as IReportTree).loadNodes();
+        let rootNode = tree.find((item) => {
+          return item.id == treeCurrent?.metadata?.rootNodeId;
+        });
+        if (rootNode) {
+          let subTree = await (treeCurrent as IReportTree).loadSubTree(rootNode);
+          setTreeData(subTree);
+        }
       } catch (error) {
         console.error('Failed to fetch tree:', error);
       }
     }
-  });
-  const treeViewRef = createRef<TreeView<any>>();
+  };
+
+  const loopFilterTree = (id: string) => {
+    function findElementById(array: any, id: string) {
+      for (let i = 0; i < array.length; i++) {
+        if (array[i].belongId === id) {
+          return array[i];
+        }
+        if (array[i].children && array[i].children.length > 0) {
+          const result: any = findElementById(array[i].children, id);
+          if (result) {
+            return result;
+          }
+        }
+      }
+      return null;
+    }
+    const result = findElementById(treeData, id);
+    // setFilterNodes(result ? [result] : []);
+    return result ? [result] : [];
+  };
+
+  const filterNodes = useMemo(() => {
+    const tree = loopFilterTree(current.spaceId);
+    return tree;
+  }, [treeData]);
 
   const FormBrower: React.FC = () => {
-    const [selectMenu, setSelectMenu] = useState<any>([]);
+    const [node, setNode] = useState<schema.XReportTreeNode>(filterNodes[0]);
+
+    const formOptions = useMemo(() => {
+      const options = form.options?.formOptions ?? [];
+      if (node) {
+        return options.filter(
+          (item: any) => item.metadata.reportType === node?.nodeTypeName,
+        );
+      } else {
+        return options;
+      }
+    }, [node]);
 
     const customTreeView = () => {
       return (
         <div style={{ height: 'calc(100vh - 150px)', overflow: 'auto' }}>
-          <TreeView
-            ref={treeViewRef}
-            dataStructure="plain"
-            dataSource={treeData}
-            expandNodesRecursive={false}
-            keyExpr="key"
-            parentIdExpr="parentId"
-            selectionMode="single"
-            selectNodesRecursive={false}
-            displayExpr="label"
-            selectByClick={true}
-            searchEnabled
-            onItemClick={(item) => {
-              setSelectMenu(item.itemData);
-            }}
-          />
+          {/* <Input.Search
+            placeholder="搜索节点"
+            allowClear
+            style={{ marginBottom: '8px' }}
+            onSearch={(e) => setSearchText(e)}
+          /> */}
+          <div>
+            <ReportTree
+              nodes={filterNodes}
+              selectedKeys={node ? [node.id] : []}
+              onSelect={(_, n) => {
+                setNode(n.node);
+              }}
+            />
+          </div>
         </div>
       );
     };
@@ -81,25 +123,29 @@ const ReportView: React.FC<ViewContentType> = ({ current, form, directory }) => 
               </div>
             </Sider>
             <div className={'content'} style={{ width: 'calc(100% - 250px)' }}>
-              <Tabs
-                type={'card'}
-                tabPosition={'bottom'}
-                items={formOptions?.map((item, _index) => {
-                  return {
-                    label: item.name,
-                    key: item.id,
-                    children: (
-                      <ReportViewer
-                        form={item}
-                        directory={directory}
-                        readonly={true}
-                        height={'calc(85vh - 40px)'}
-                        selectMenu={selectMenu}
-                      />
-                    ),
-                  };
-                })}
-              />
+              {formOptions.length > 0 ? (
+                <Tabs
+                  type={'card'}
+                  tabPosition={'bottom'}
+                  items={formOptions?.map((item, _index) => {
+                    return {
+                      label: item.name,
+                      key: item.id,
+                      children: (
+                        <ReportViewer
+                          form={item}
+                          directory={directory}
+                          readonly={true}
+                          node={node}
+                          height={'calc(85vh - 40px)'}
+                        />
+                      ),
+                    };
+                  })}
+                />
+              ) : (
+                <Empty>暂未获取到信息</Empty>
+              )}
             </div>
           </Layout>
         </Layout>
