@@ -256,7 +256,7 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
               approvalTask(TaskStatus.BackStartStatus, i.id, false);
             },
           });
-          find(JSON.parse(i.resource).preTaskId);
+          find(JSON.parse(i.resource ?? '{}').preTaskId);
         }
       });
     };
