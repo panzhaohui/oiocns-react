@@ -20,7 +20,7 @@ import TreeSelectItem from './customItem/treeItem';
 import TreeModal from './customItem/treeModal';
 import { DisplayType } from '@/utils/work';
 import TreeSelect from './customItem/treeSelect';
-import { isNil, isNaN } from 'lodash';
+import { isNumber } from 'lodash';
 
 interface IFormItemProps {
   data: any;
@@ -136,10 +136,6 @@ const FormItem: React.FC<IFormItemProps> = (props) => {
     return props.field.lookups?.some((a) => a.relevanceId);
   }, [props.field.lookups]);
 
-  function validNumber(value: number) {
-    return isNaN(value) || isNil(value) || value === 0;
-  }
-
   if (visible) {
     switch (getWidget(props.field.valueType, props.field.widget)) {
       case '数字框':
@@ -147,7 +143,9 @@ const FormItem: React.FC<IFormItemProps> = (props) => {
           <NumberBox
             {...mixOptions}
             format={
-              !validNumber(value) && `#.${'0'.repeat(props.field.options?.accuracy ?? 2)}`
+              isNumber(value) &&
+              value !== 0 &&
+              `#.${'0'.repeat(props.field.options?.accuracy ?? 2)}`
             }
           />
         );
