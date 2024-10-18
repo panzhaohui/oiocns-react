@@ -2,9 +2,11 @@ import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
 import FullScreenModal from '@/components/Common/fullScreen';
 import { schema } from '@/ts/base';
 import { IDirectory } from '@/ts/core';
-import React from 'react';
+import React, { useState } from 'react';
 import ReportView from './reportView';
 import { IReportView } from '@/ts/core/thing/standard/view/reportView';
+import { Spin } from 'antd';
+import useAsyncLoad from '@/hooks/useAsyncLoad';
 
 interface IProps {
   current: IReportView;
@@ -14,6 +16,13 @@ interface IProps {
 }
 
 const ReportViewModal: React.FC<IProps> = ({ current, form, directory, finished }) => {
+  const [formView, setFormView] = useState<schema.XView>(form);
+  const fetchData = async () => {
+    const data = await current.load();
+    setFormView(data);
+  };
+  const [loaded] = useAsyncLoad(() => fetchData());
+
   return (
     <FullScreenModal
       centered
@@ -25,7 +34,13 @@ const ReportViewModal: React.FC<IProps> = ({ current, form, directory, finished 
       icon={<EntityIcon entityId={form.id} />}
       destroyOnClose
       onCancel={() => finished()}>
-      <ReportView current={current} form={form} directory={directory} />
+      {loaded ? (
+        <ReportView current={current} form={formView} directory={directory} />
+      ) : (
+        <Spin tip={'配置信息加载中...'}>
+          <div style={{ width: '100%', height: '100%' }}></div>
+        </Spin>
+      )}
     </FullScreenModal>
   );
 };

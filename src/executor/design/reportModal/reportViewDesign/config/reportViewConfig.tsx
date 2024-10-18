@@ -87,11 +87,15 @@ const ReportViewConfig: React.FC<IAttributeProps> = ({ notifyEmitter, current })
                       onOk={(files) => {
                         current.metadata.options.formOptions = [
                           ...(current.metadata.options.formOptions ?? []),
-                          ...files.map((file) => ({
-                            name: file.name,
-                            id: file.id,
-                            metadata: file.metadata,
-                          })),
+                          ...files.map((file) => {
+                            const newMetadata: any = { ...file.metadata };
+                            delete newMetadata.reportDatas;
+                            return {
+                              name: file.name,
+                              id: file.id,
+                              metadata: newMetadata,
+                            };
+                          }),
                         ];
                         notityAttrChanged();
                         setCenter(<></>);

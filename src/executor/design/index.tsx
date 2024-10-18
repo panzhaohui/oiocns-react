@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { schema } from '@/ts/base';
 import { IEntity } from '@/ts/core';
 import SpeciesModal from './speciesModal';
@@ -20,18 +20,39 @@ interface IProps {
 }
 
 const OperateModal: React.FC<IProps> = ({ cmd, entity, finished }) => {
+  const [loaded, setLoaded] = useState<boolean>(false);
+
+  useEffect(() => {
+    const load = async () => {
+      await (entity as any)?.load();
+      setLoaded(true);
+    };
+    if (
+      ['表单', '报表', '视图'].includes((entity as IEntity<schema.XEntity>)?.typeName)
+    ) {
+      load();
+    }
+  }, [entity]);
   switch (entity.typeName) {
     case '视图':
     case '表单':
-      if (cmd == 'dataAnalysis') {
-        return <DataAnalysisModal finished={finished} current={entity as any} />;
+      if (loaded) {
+        if (cmd == 'dataAnalysis') {
+          return <DataAnalysisModal finished={finished} current={entity as any} />;
+        }
+        if (cmd == 'design' && (entity as any).subTypeName == '报表') {
+          return <ReportModal finished={finished} current={entity as any} />;
+        }
+        return <FormModal finished={finished} current={entity as any} />;
+      } else {
+        return <></>;
       }
-      if (cmd == 'design' && (entity as any).subTypeName == '报表') {
-        return <ReportModal finished={finished} current={entity as any} />;
-      }
-      return <FormModal finished={finished} current={entity as any} />;
     case '报表':
-      return <ReportModal finished={finished} current={entity as any} />;
+      if (loaded) {
+        return <ReportModal finished={finished} current={entity as any} />;
+      } else {
+        return <></>;
+      }
     case '迁移配置':
       return <TransferModal finished={finished} current={entity as any} />;
     case '页面模板':

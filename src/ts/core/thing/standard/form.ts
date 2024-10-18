@@ -31,6 +31,8 @@ export interface IForm extends IStandardFileInfo<schema.XForm> {
   thingColl: XCollection<schema.XThing>;
   /** 是否有权限 */
   isAuth: boolean;
+  /** 加载完整表单信息 */
+  load(): Promise<schema.XForm>;
   /** 加载分类字典项 */
   loadItems(speciesIds: string[]): Promise<schema.XSpeciesItem[]>;
   /** 根据名称模糊搜索分类字典项 */
@@ -204,8 +206,8 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
     return 'forms';
   }
   get isAuth(): boolean {
-    if (!this._metadata.applyAuths || this._metadata.applyAuths[0] === '0') return true
-    return this.target.hasAuthoritys(this._metadata.applyAuths)
+    if (!this._metadata.applyAuths || this._metadata.applyAuths[0] === '0') return true;
+    return this.target.hasAuthoritys(this._metadata.applyAuths);
   }
   override update(data: schema.XForm): Promise<boolean> {
     if (data.attributes) {
@@ -218,6 +220,15 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
     }
 
     return super.update(data);
+  }
+  async load(): Promise<schema.XForm> {
+    const data = await this.coll.loadSpace({
+      options: { match: { id: this.id } },
+    });
+    if (data.length > 0) {
+      this._metadata = data[0];
+    }
+    return data[0];
   }
   async save(): Promise<boolean> {
     resetFormRule(this.metadata);

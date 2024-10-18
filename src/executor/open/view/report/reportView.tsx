@@ -1,14 +1,15 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { IDirectory, IReportTree } from '@/ts/core';
 import { schema } from '@/ts/base';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
-import { Empty, Input, Layout, Spin, Tabs, Typography } from 'antd';
+import { Empty, Layout, Spin, Tabs, Typography } from 'antd';
 import useAsyncLoad from '@/hooks/useAsyncLoad';
 import Sider from 'antd/lib/layout/Sider';
 import 'handsontable/dist/handsontable.min.css';
 import ReportViewer from './reportViewer';
 import { IReportView } from '@/ts/core/thing/standard/view/reportView';
 import ReportTree from '@/executor/design/reportTreeModal/ReportTree';
+import { Form } from '@/ts/core/thing/standard/form';
 
 interface ViewContentType {
   current: IReportView;
@@ -71,6 +72,8 @@ const ReportView: React.FC<ViewContentType> = ({ current, form, directory }) => 
 
   const FormBrower: React.FC = () => {
     const [node, setNode] = useState<schema.XReportTreeNode>(filterNodes[0]);
+    const [proOptions, setProOptions] = useState<any[]>([]);
+    const [loaded, setLoaded] = useState<boolean>(false);
 
     const formOptions = useMemo(() => {
       const options = form.options?.formOptions ?? [];
@@ -83,15 +86,31 @@ const ReportView: React.FC<ViewContentType> = ({ current, form, directory }) => 
       }
     }, [node]);
 
+    const getFormOptions = async (formOptions: schema.XFormOptions[]) => {
+      const newOptions = await Promise.all(
+        formOptions.map(async (item) => {
+          let metaForm = new Form(item.metadata, current.directory);
+          const data = await metaForm.load();
+          return {
+            ...item,
+            data: data,
+          };
+        }),
+      );
+      return newOptions;
+    };
+
+    useEffect(() => {
+      (async () => {
+        const result = await getFormOptions(formOptions);
+        setProOptions(result);
+        setLoaded(true);
+      })();
+    }, [formOptions]);
+
     const customTreeView = () => {
       return (
         <div style={{ height: 'calc(100vh - 150px)', overflow: 'auto' }}>
-          {/* <Input.Search
-            placeholder="搜索节点"
-            allowClear
-            style={{ marginBottom: '8px' }}
-            onSearch={(e) => setSearchText(e)}
-          /> */}
           <div>
             <ReportTree
               nodes={filterNodes}
@@ -104,6 +123,14 @@ const ReportView: React.FC<ViewContentType> = ({ current, form, directory }) => 
         </div>
       );
     };
+
+    if (!loaded) {
+      return (
+        <Spin tip="配置信息加载中...">
+          <div style={{ width: '100%', height: '100%' }} />
+        </Spin>
+      );
+    }
 
     return (
       <React.Fragment>
@@ -127,13 +154,13 @@ const ReportView: React.FC<ViewContentType> = ({ current, form, directory }) => 
                 <Tabs
                   type={'card'}
                   tabPosition={'bottom'}
-                  items={formOptions?.map((item, _index) => {
+                  items={proOptions?.map((item, _index) => {
                     return {
                       label: item.name,
                       key: item.id,
                       children: (
                         <ReportViewer
-                          form={item}
+                          form={item.data}
                           directory={directory}
                           readonly={true}
                           node={node}
