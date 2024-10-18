@@ -240,7 +240,7 @@ export const GenerateColumn = (
                   gap: 2,
                 }}>
                 <span style={{ marginRight: 6 }}>{beforeText}</span>
-                <a>{text}</a>
+                <a>{!data.text ? '（置空）' : text}</a>
               </span>
             );
           }

@@ -2,7 +2,11 @@ import { Distribution, IDistribution } from '.';
 import { ITreeHolder, TreeHolder } from '../reception/TreeHolder';
 import { model, schema } from '../../../../base';
 import { IDistributionTask } from '../../../thing/standard/distributiontask';
-import { IReceptionProvider } from '../reception/IReceptionProvider';
+import {
+  IReceptionProvider,
+  IReceptionStatus,
+  ReportReceptionInfo,
+} from '../reception/IReceptionProvider';
 import { Workbook } from 'exceljs';
 import _ from 'lodash';
 import { ISession } from '@/ts/core';
@@ -12,7 +16,8 @@ import { nextTick } from '@/ts/base/common/timer';
 
 export interface IReportDistribution
   extends IDistribution<model.ReportDistributionContent>,
-    IReceptionProvider {
+    IReceptionProvider,
+    IReceptionStatus {
   /** 持有树 */
   holder: ITreeHolder;
   /** 通过会话接收任务 */
@@ -67,25 +72,23 @@ export class ReportDistribution
         }
       }
       const application = work.application.metadata;
-      let reception = await receptionColl.replace(
-        {
-          ...(result.length > 0 && result[0]),
-          ...match,
-          sessionId: work.metadata.shareId,
-          belongId: this.task.spaceId,
-          periodType: this.periodType,
-          distId: this.id,
-          typeName: '接收任务',
-          name: this.metadata.name,
-          receiveUserId: this.target.userId,
-          content: {
-            type: model.TaskContentType.Report,
-            directoryId: application.directoryId,
-            workId: work.metadata.sourceId ?? work.metadata.id,
-            treeNode: node,
-          },
+      let reception = await receptionColl.replace({
+        ...(result.length > 0 && result[0]),
+        ...match,
+        sessionId: work.metadata.shareId,
+        belongId: this.task.spaceId,
+        periodType: this.periodType,
+        distId: this.id,
+        typeName: '接收任务',
+        name: this.metadata.name,
+        receiveUserId: this.target.userId,
+        content: {
+          type: model.TaskContentType.Report,
+          directoryId: application.directoryId,
+          workId: work.metadata.sourceId ?? work.metadata.id,
+          treeNode: node,
         },
-      );
+      });
       if (reception) {
         receptions.push(reception);
         await receptionColl.notity({ data: reception, operate: 'replace' });
@@ -201,6 +204,61 @@ export class ReportDistribution
     let ids = [...nodeIds];
     for (const reception of res) {
       const nodeId = (reception.content as model.ReportStatus).treeNode.id;
+      ids.splice(ids.indexOf(nodeId), 1);
+      ret[nodeId] = reception;
+    }
+    for (const nodeId of ids) {
+      ret[nodeId] = null;
+    }
+    return ret;
+  }
+
+  async findReportReceptionInfo(
+    nodeIds: string[],
+  ): Promise<Dictionary<ReportReceptionInfo | null>> {
+    if (this.metadata.content.type != model.TaskContentType.Report) {
+      return {};
+    }
+
+    const ret: Dictionary<ReportReceptionInfo | null> = {};
+
+    const coll = this.target.resource.genTargetColl<schema.XReception>(
+      '-' + this.target.resource.receptionColl.collName,
+    );
+
+    let res: ReportReceptionInfo[] = [];
+    const chunks = _.chunk(nodeIds, 2000);
+    const result = await Promise.all(chunks.map(async chunk => {
+      const data = await coll.loadSpace<ReportReceptionInfo>({
+        options: {
+          match: {
+            'content.treeNode.id': {
+              _in_: chunk,
+            },
+            period: this.metadata.period,
+            taskId: this.metadata.taskId,
+          },
+          project: {
+            receiveUserId: 1,
+            instanceId: 1,
+            previousInstanceId: 1,
+            isReject: 1,
+            thingId: 1,
+            isAutoFill: 1,
+
+            // 简化返回内容，丢掉不需要的信息
+            nodeId: '$content.treeNode.id',
+          },
+        },
+      });
+      console.warn(data);
+      return data;
+    }))
+    res = result.flat(1);
+
+    let ids = [...nodeIds];
+    for (const reception of res) {
+      const nodeId = reception.nodeId;
       ids.splice(ids.indexOf(nodeId), 1);
       ret[nodeId] = reception;
     }

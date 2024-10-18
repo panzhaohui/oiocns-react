@@ -165,7 +165,7 @@ export class ReportReception
           return id;
         }, 1);
 
-        const chunks = _.chunk(ids, 2000);
+        const chunks = _.chunk(ids, 1000);
         const summaries = await Promise.all(
           chunks.map(async (chunk) => {
             const loadOptions: LoadOptions<schema.XThing> = {

@@ -1754,7 +1754,9 @@ export type FilterQuery<T> = {
 
 export interface QueryOptions<T> {
   match?: FilterQuery<T> & RootQuerySelector & Dictionary<any>;
-  project?: any;
+  project?: {
+    [P in keyof T]?: number | string;
+  } & Dictionary<string | number>;
   group?: any;
   sort?: {
     [P in keyof T]?: number;
@@ -2212,6 +2214,23 @@ export type ReceptionContent = ReportStatus | FinancialContent;
 export interface TaskSnapshotInfo {
   taskId: string;
   period: string;
+}
+
+export interface ReceptionStatusModel {
+  /** 接收用户ID */
+  receiveUserId: string;
+  /** 办事实例ID */
+  instanceId?: string;
+  /** 变更前的 */
+  previousInstanceId?: string;
+  /** 是否被驳回 */
+  isReject?: boolean;
+  /** 数据的ID */
+  thingId?: {
+    [formId: string]: string[];
+  };
+  /** 是否自动补全 */
+  isAutoFill?: boolean;
 }
 
 // 命令

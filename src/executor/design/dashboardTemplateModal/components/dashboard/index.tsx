@@ -28,6 +28,7 @@ import {
   renderSmallPieChart,
 } from '../../../dataAnalysisModal/utils/chart';
 import styles from './index.module.less';
+import orgCtrl from '@/ts/controller';
 interface IProps {
   current: IDashboardTemplate;
   pageConfig: any;
@@ -50,8 +51,7 @@ const Dashboard: React.FC<IProps> = ({
   const [pageStyles, setPageStyles] = useState<any>({});
   const [dataSource, setDataSource] = useState<any>({});
   const [newChartList, setNewChartList] = useState<any>([]);
-  const metaForm = new Form((current as any).metadata, current?.directory);
-
+  let metaForm = new Form((current as any).metadata, current?.directory);
   useEffect(() => {
     if (pageConfig) {
       let newBgImg = null;
@@ -82,9 +82,18 @@ const Dashboard: React.FC<IProps> = ({
     let tempDataSource: any = {};
     if (Array.isArray(list) && list.length > 0) {
       for (const item of list) {
+        // 找到表单所在目录
+        const currentCompanys = orgCtrl.user.companys.find(
+          (cItem) => cItem.belongId === item.spaceId,
+        );
+        if (currentCompanys && currentCompanys?.targets) {
+          const subCompanys = currentCompanys?.targets.find(
+            (dItem) => dItem.id === item.targetId,
+          );
+          metaForm = new Form((current as any).metadata, subCompanys!.directory);
+        }
         const { aggregateDimensionRaw } = item;
         const metaData = await metaForm.loadReferenceForm(item.formId);
-
         const dirs = await metaForm.directory.loadAllDirectory();
         const dirItem = dirs.filter((item) => item.id === metaData.directoryId);
         if (Array.isArray(dirItem) && dirItem.length > 0) {

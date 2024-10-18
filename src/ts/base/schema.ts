@@ -10,6 +10,7 @@ import {
   ReportTreeTypes,
   ViewType,
 } from './enum';
+import { ReceptionStatusModel } from './model';
 
 export type Xbase = {
   // 雪花ID
@@ -1128,7 +1129,7 @@ export interface XDistribution extends XEntity {
 }
 
 // 接收
-export interface XReception extends XEntity {
+export interface XReception extends XEntity, ReceptionStatusModel {
   typeName: '接收任务';
   /** 储存任务文件的群，不一定是接收的群 */
   sessionId: string;
@@ -1142,22 +1143,8 @@ export interface XReception extends XEntity {
   period: string;
   /** 接收内容 */
   content: model.ReceptionContentBase<model.TaskContentType>;
-  /** 接收用户ID */
-  receiveUserId: string;
-  /** 办事实例ID */
-  instanceId?: string;
-  /** 变更前的 */
-  previousInstanceId?: string;
-  /** 是否被驳回 */
-  isReject?: boolean;
   /** 草稿 */
   draftId?: string;
-  /** 数据的ID */
-  thingId?: {
-    [formId: string]: string[];
-  };
-  /** 是否自动补全 */
-  isAutoFill?: boolean;
 }
 
 /** 卡片快照 */
