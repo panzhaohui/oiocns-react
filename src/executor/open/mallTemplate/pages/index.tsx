@@ -354,7 +354,7 @@ const Map:React.FC<MapProps> = ({ current, products }) => {
 
   const initMap = () => {
     map = new AMap.Map('map', {
-      center: [120.139327,30.28718],
+      center: product.longitude ? [product.longitude,product.latitude] : [120.139327,30.28718],
       zoom: 15,
     });
 
