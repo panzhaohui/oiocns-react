@@ -47,7 +47,18 @@ export class FieldsChange extends Executor<FieldsChangeExecutor> {
                           'yyyy-MM-dd HH:mm:ss.SSS',
                         );
                         item['T' + fieldChange.id] = formatAuditTime;
-                        console.log(item[fieldChange.id]);
+                        const fileds = instance.node.primaryForms[0].attributes;
+                        let targetId;
+                        for (const field of fileds) {
+                          if (field.propId == fieldChange.id) {
+                            targetId = field.id;
+                          }
+                        }
+                        if (targetId) {
+                          item['T' + fieldChange.id] = formatAuditTime;
+                          item[targetId] = formatAuditTime;
+                          console.log(item[targetId], fieldChange.id);
+                        }
                       } else {
                         item[fieldChange.id] = fieldChange.after;
                       }

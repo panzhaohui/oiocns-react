@@ -3,7 +3,7 @@ import FormValidateMessage from '@/components/DataStandard/ReportForm/Viewer/com
 import FormItem from '@/components/DataStandard/WorkForm/Viewer/formItem';
 import Confirm from '@/executor/open/reconfirm';
 import WorkForm from '@/executor/tools/workForm';
-import { command } from '@/ts/base';
+import { command, kernel } from '@/ts/base';
 import {
   FieldModel,
   NodeCodeRule,
@@ -12,7 +12,7 @@ import {
 } from '@/ts/base/model';
 import { NodeType } from '@/ts/base/enum';
 import orgCtrl from '@/ts/controller';
-import { IWork, IWorkApply, IWorkTask } from '@/ts/core';
+import { IFinancial, IWork, IWorkApply, IWorkTask } from '@/ts/core';
 import { DealGatewayFields } from '@/utils/work';
 import { Button, Dropdown, Input, Modal, Spin, message } from 'antd';
 import 'lodash';
@@ -47,6 +47,7 @@ interface IProps {
   content?: string;
   children?: ReactElement;
   splitDetailFormId?: string;
+  financial: IFinancial;
 }
 
 /** 办事发起-默认类型 */
@@ -59,6 +60,7 @@ const DefaultWayStart: React.FC<IProps> = ({
   content = '',
   children,
   splitDetailFormId,
+  financial,
 }) => {
   const gatewayData = useRef(new Map<string, string[]>());
   const [openGatewayModal, setOpenGatewayModal] = useState<boolean>();
@@ -73,15 +75,32 @@ const DefaultWayStart: React.FC<IProps> = ({
   const [resource, setResource] = useState<any>();
   const [ser, setSer] = useState<any>();
   const [printModal, setPrintModal] = useState(false);
+  const [lock, setLock] = useState(false);
   const service = useRef(
     new WorkFormService(apply.target, apply.instanceData, true, apply.reception),
   );
-
   const hasReport = useMemo(
     () => apply.primaryForms.some((f) => f.typeName === '报表'),
     [apply.instanceData.node],
   );
-
+  //办事锁
+  const getlock = async () => {
+    financial = work.directory.target.space.financial;
+    const periods = financial.periods;
+    const targetPeriod = financial.current;
+    for (const item of periods) {
+      await item.loadMetadata();
+      if (item.metadata.period == targetPeriod && item.metadata.depreciated == true) {
+        setLock(true);
+      } else if (
+        item.metadata.period == targetPeriod &&
+        item.metadata.depreciated == false
+      ) {
+        setLock(false);
+      }
+    }
+    console.log(financial, periods, targetPeriod, lock);
+  };
   // 是否为资产合并办事
   const hasMerge = useMemo(
     () =>
@@ -550,17 +569,24 @@ const DefaultWayStart: React.FC<IProps> = ({
           <Button
             type="primary"
             onClick={async () => {
-              let errors = service.current.validateAll();
-              if (errors.some((e) => e.errorLevel == 'error')) {
-                message.error('校验失败');
+              await getlock();
+              if (lock) {
+                message.error(
+                  '单位当前账期处于已折旧状态，不允许做任何业务，若要做业务，请先取消折旧',
+                );
               } else {
-                await filterFormRules();
-                var gateways = DealGatewayFields(apply);
-                if (gateways.length > 0) {
-                  setGatewayFields(gateways);
-                  setOpenGatewayModal(true);
+                let errors = service.current.validateAll();
+                if (errors.some((e) => e.errorLevel == 'error')) {
+                  message.error('校验失败');
                 } else {
-                  setIsModalOpen(true);
+                  await filterFormRules();
+                  var gateways = DealGatewayFields(apply);
+                  if (gateways.length > 0) {
+                    setGatewayFields(gateways);
+                    setOpenGatewayModal(true);
+                  } else {
+                    setIsModalOpen(true);
+                  }
                 }
               }
             }}>
