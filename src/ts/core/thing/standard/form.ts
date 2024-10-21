@@ -204,8 +204,8 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
     return 'forms';
   }
   get isAuth(): boolean {
-    if (!this._metadata.applyAuths || this._metadata.applyAuths[0] === '0') return true
-    return this.target.hasAuthoritys(this._metadata.applyAuths)
+    if (!this._metadata.applyAuths || this._metadata.applyAuths[0] === '0') return true;
+    return this.target.hasAuthoritys(this._metadata.applyAuths);
   }
   override update(data: schema.XForm): Promise<boolean> {
     if (data.attributes) {
@@ -646,10 +646,18 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
       }
     }
     const options = [{ match }, { group }, { limit: 1 }];
+    let _targetId = this.target.id;
+    let _relations = [...this.target.relations];
+    if (loadOptions?.extraReations && loadOptions.extraReations.length > 5) {
+      _relations.push(loadOptions.extraReations);
+      _targetId = loadOptions.extraReations;
+      delete loadOptions.extraReations;
+    }
+    
     const result = await kernel.collectionAggregate(
-      this.target.id,
+      _targetId,
       this.target.spaceId,
-      this.target.relations,
+      _relations,
       this.thingColl.collName,
       options,
     );
