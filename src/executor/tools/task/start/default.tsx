@@ -75,7 +75,6 @@ const DefaultWayStart: React.FC<IProps> = ({
   const [resource, setResource] = useState<any>();
   const [ser, setSer] = useState<any>();
   const [printModal, setPrintModal] = useState(false);
-  const [lock, setLock] = useState(false);
   const service = useRef(
     new WorkFormService(apply.target, apply.instanceData, true, apply.reception),
   );
@@ -86,20 +85,24 @@ const DefaultWayStart: React.FC<IProps> = ({
   //办事锁
   const getlock = async () => {
     financial = work.directory.target.space.financial;
+    await financial.loadPeriods();
     const periods = financial.periods;
     const targetPeriod = financial.current;
+    let lock = false;
     for (const item of periods) {
       await item.loadMetadata();
+      console.log(item, item.metadata.depreciated, targetPeriod);
       if (item.metadata.period == targetPeriod && item.metadata.depreciated == true) {
-        setLock(true);
+        lock = true;
       } else if (
         item.metadata.period == targetPeriod &&
         item.metadata.depreciated == false
       ) {
-        setLock(false);
+        lock = false;
       }
     }
     console.log(financial, periods, targetPeriod, lock);
+    return lock;
   };
   // 是否为资产合并办事
   const hasMerge = useMemo(
@@ -569,7 +572,7 @@ const DefaultWayStart: React.FC<IProps> = ({
           <Button
             type="primary"
             onClick={async () => {
-              await getlock();
+              const lock = await getlock();
               if (lock) {
                 message.error(
                   '单位当前账期处于已折旧状态，不允许做任何业务，若要做业务，请先取消折旧',
