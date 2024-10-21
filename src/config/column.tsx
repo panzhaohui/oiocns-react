@@ -407,6 +407,20 @@ export const ProductProperties = () => {
       valueType: '附件型',
       remark: '功能介绍图',
     },
+    {
+      id: 'longitude',
+      name: '经度',
+      code: 'longitude',
+      valueType: '数值型',
+      remark: '经度',
+    },
+    {
+      id: 'latitude',
+      name: '维度',
+      code: 'latitude',
+      valueType: '数值型',
+      remark: '维度',
+    },
   ] as schema.XProperty[];
 };
 
