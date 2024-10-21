@@ -165,8 +165,8 @@ export const Uploader: React.FC<IProps> = ({
                 setSelectCardItem(e);
               }}
               options={[
-                { value: 'allnew', label: '全部采用卡片编号' },
-                { value: 'partnew', label: '仅卡片编号空白项' },
+                { value: 'allnew', label: '全部采用新增卡片编号' },
+                { value: 'partnew', label: '仅新增卡片编号空白项' },
               ]}
             />
           </div>
