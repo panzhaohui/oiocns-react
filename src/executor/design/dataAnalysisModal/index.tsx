@@ -87,7 +87,7 @@ const DataAnalysisModal: React.FC<IProps> = ({ current, chart, finished }: IProp
         directoryId: current.directory.directoryId,
         targetId: current.directory.target.id,
         spaceId: current.directory.target.spaceId,
-        thumbnail: '/public/img/dashboardTemplate/pie_chart_img.png',
+        thumbnail: '/img/dashboardTemplate/pie_chart_img.png',
       });
     }
     // 不覆盖表单的数据过滤条件
