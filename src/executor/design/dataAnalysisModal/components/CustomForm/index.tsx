@@ -717,7 +717,7 @@ const CustomForm: React.FC<IProps> = ({
                         scatterDimension: null,
                         scatterDimensionIndex: null,
                         scatterDimensionRaw: 'null',
-                        thumbnail: '/public/img/dashboardTemplate/pie_chart_img.png',
+                        thumbnail: '/img/dashboardTemplate/pie_chart_img.png',
                       });
                     form.resetFields();
                   }}>
