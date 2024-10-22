@@ -6,6 +6,7 @@ import { XFormOptions } from '@/ts/base/schema';
 import { Empty, Spin, Tabs } from 'antd';
 import { Form } from '@/ts/core/thing/standard/form';
 import { schema } from '@/ts/base';
+import useAsyncLoad from '@/hooks/useAsyncLoad';
 
 interface IProps {
   current: IView;
@@ -17,7 +18,6 @@ const ReportRender: React.FC<IProps> = ({ current, notityEmitter }: IProps) => {
     current.metadata.options?.formOptions ?? [],
   );
   const [proOptions, setProOptions] = useState<any[]>([]);
-  const [loaded, setLoaded] = useState<boolean>(false);
 
   useEffect(() => {
     const id = notityEmitter.subscribe((_, type, _data) => {
@@ -44,12 +44,9 @@ const ReportRender: React.FC<IProps> = ({ current, notityEmitter }: IProps) => {
     return newOptions;
   };
 
-  useEffect(() => {
-    (async () => {
-      const result = await getFormOptions(formOptions);
-      setProOptions(result);
-      setLoaded(true);
-    })();
+  const [loaded] = useAsyncLoad(async () => {
+    const result = await getFormOptions(formOptions);
+    setProOptions(result);
   }, [formOptions]);
 
   if (!loaded) {
