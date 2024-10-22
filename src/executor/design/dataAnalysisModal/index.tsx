@@ -35,6 +35,7 @@ const DataAnalysisModal: React.FC<IProps> = ({ current, chart, finished }: IProp
   const [fields, setFields] = useState<FieldInfo[]>([]);
   const [loading, setLoading] = useState(false);
   const [loaded] = useAsyncLoad(async () => {
+    await current.load();
     let resultFields;
     // 编辑图表
     if (chart) {

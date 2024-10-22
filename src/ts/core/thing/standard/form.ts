@@ -222,9 +222,7 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
     return super.update(data);
   }
   async load(): Promise<schema.XForm> {
-    const data = await this.coll.loadSpace({
-      options: { match: { id: this.id } },
-    });
+    const data = await this.directory.resource.formColl.find([this.id]);
     if (data.length > 0) {
       this._metadata = data[0];
     }

@@ -115,7 +115,6 @@ const ReportViewer: React.FC<ViewContentType> = ({
       rowHeights: setting.row_h,
     });
     const reportData = await getReportData();
-    console.log(reportData, '3333====>');
     setFormData(reportData.data);
     let formData: any = {
       after: [],

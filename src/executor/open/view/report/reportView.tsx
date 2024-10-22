@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { IDirectory, IReportTree } from '@/ts/core';
 import { schema } from '@/ts/base';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
@@ -19,7 +19,6 @@ interface ViewContentType {
 const ReportView: React.FC<ViewContentType> = ({ current, form, directory }) => {
   const [treeData, setTreeData] = useState<schema.XReportTreeNode[]>([]);
   const [loaded] = useAsyncLoad(() => loadNodes());
-  // const [searchText, setSearchText] = useState('');
 
   const loadNodes = async () => {
     const treeInfo = form.options?.treeInfo ?? ({} as schema.XTreeInfo);
@@ -61,7 +60,6 @@ const ReportView: React.FC<ViewContentType> = ({ current, form, directory }) => 
       return null;
     }
     const result = findElementById(treeData, id);
-    // setFilterNodes(result ? [result] : []);
     return result ? [result] : [];
   };
 
@@ -73,7 +71,6 @@ const ReportView: React.FC<ViewContentType> = ({ current, form, directory }) => 
   const FormBrower: React.FC = () => {
     const [node, setNode] = useState<schema.XReportTreeNode>(filterNodes[0]);
     const [proOptions, setProOptions] = useState<any[]>([]);
-    const [loaded, setLoaded] = useState<boolean>(false);
 
     const formOptions = useMemo(() => {
       const options = form.options?.formOptions ?? [];
@@ -100,12 +97,9 @@ const ReportView: React.FC<ViewContentType> = ({ current, form, directory }) => 
       return newOptions;
     };
 
-    useEffect(() => {
-      (async () => {
-        const result = await getFormOptions(formOptions);
-        setProOptions(result);
-        setLoaded(true);
-      })();
+    const [loaded] = useAsyncLoad(async () => {
+      const result = await getFormOptions(formOptions);
+      setProOptions(result);
     }, [formOptions]);
 
     const customTreeView = () => {

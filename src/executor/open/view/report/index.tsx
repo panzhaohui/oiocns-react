@@ -17,11 +17,11 @@ interface IProps {
 
 const ReportViewModal: React.FC<IProps> = ({ current, form, directory, finished }) => {
   const [formView, setFormView] = useState<schema.XView>(form);
-  const fetchData = async () => {
+
+  const [loaded] = useAsyncLoad(async () => {
     const data = await current.load();
     setFormView(data);
-  };
-  const [loaded] = useAsyncLoad(() => fetchData());
+  });
 
   return (
     <FullScreenModal

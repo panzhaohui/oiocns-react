@@ -118,9 +118,7 @@ export class BaseView extends StandardFileInfo<schema.XView> implements IBaseVie
     return attrs;
   }
   async load(): Promise<schema.XView> {
-    const data = await this.coll.loadSpace({
-      options: { match: { id: this.id } },
-    });
+    const data = await this.directory.resource.viewColl.find([this.id]);
     if (data.length > 0) {
       this._metadata = data[0];
     }

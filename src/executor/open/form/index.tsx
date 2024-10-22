@@ -7,7 +7,7 @@ import DataAnalysisModal from '@/executor/design/dataAnalysisModal';
 import GenerateThingTable from '@/executor/tools/generate/thingTable';
 import useAsyncLoad from '@/hooks/useAsyncLoad';
 import useMenuUpdate from '@/hooks/useMenuUpdate';
-import { command, schema } from '@/ts/base';
+import { command, model, schema } from '@/ts/base';
 import { Controller } from '@/ts/controller';
 import { IForm } from '@/ts/core';
 import { Spin, message } from 'antd';
@@ -27,6 +27,7 @@ import PrintTemplate from './printTemplate';
 import { TableModel } from '@/ts/base/model';
 import { userFormatFilter } from '@/utils/tools';
 import ArrayStore from 'devextreme/data/array_store';
+import { Form } from '@/ts/core/thing/standard/form';
 
 interface IProps {
   form: IForm;
@@ -35,6 +36,7 @@ interface IProps {
 
 /** 表单查看 */
 const FormView: React.FC<IProps> = ({ form, finished }) => {
+  const [fields, setFields] = useState<model.FieldModel[]>([]);
   useEffect(() => {
     if (form.metadata.primaryPrints) {
       //所有的打印模板拿到后做自动更新
@@ -54,7 +56,12 @@ const FormView: React.FC<IProps> = ({ form, finished }) => {
   }, []);
   const [select, setSelcet] = useState();
   const editData: { rows: schema.XThing[] } = { rows: [] };
-  const [loaded] = useAsyncLoad(() => form.loadContent());
+  const [loaded] = useAsyncLoad(async () => {
+    form.loadContent();
+    await form.load();
+    const metaForm: IForm = new Form(form.metadata, form.directory);
+    setFields(await metaForm.loadFields());
+  });
   const [showHighLight, setShowHlighLight] = useState<boolean>(false);
   const [hasRedRowRule, setHasRedRowRule] = useState<boolean>(false);
   const [visibleDataAnalysisModal, setVisibleDataAnalysisModal] =
@@ -93,7 +100,7 @@ const FormView: React.FC<IProps> = ({ form, finished }) => {
             showCheckBoxesMode: 'always',
           }}
           form={form.metadata}
-          fields={form.fields}
+          fields={fields}
           onSelectionChanged={(e) => {
             editData.rows = e.selectedRowsData;
           }}
@@ -140,7 +147,7 @@ const FormView: React.FC<IProps> = ({ form, finished }) => {
           }
           remoteOperations={true}
           summary={{
-            totalItems: form.fields
+            totalItems: fields
               .filter((item) => item.options?.isSummary)
               .map((item) => {
                 return {
