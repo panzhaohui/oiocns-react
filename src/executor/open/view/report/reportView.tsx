@@ -75,9 +75,13 @@ const ReportView: React.FC<ViewContentType> = ({ current, form, directory }) => 
     const formOptions = useMemo(() => {
       const options = form.options?.formOptions ?? [];
       if (node) {
-        return options.filter(
-          (item: any) => item.metadata.reportType === node?.nodeTypeName,
-        );
+        if (node?.nodeTypeName === '单户表') {
+          return options;
+        } else {
+          return options.filter(
+            (item: any) => item.metadata.reportType === node?.nodeTypeName,
+          );
+        }
       } else {
         return options;
       }

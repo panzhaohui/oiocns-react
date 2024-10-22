@@ -70,7 +70,7 @@ const ReportViewer: React.FC<ViewContentType> = ({
           Array.isArray(loadOptions.filter[i]) &&
           loadOptions.filter[i][0] === 'belongId'
         ) {
-          loadOptions.filter[i][2] = node?.belongId;
+          loadOptions.filter[i][2] = node?.targetId;
         }
       }
     }
