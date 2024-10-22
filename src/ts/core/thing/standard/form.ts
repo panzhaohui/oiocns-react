@@ -655,10 +655,18 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
       }
     }
     const options = [{ match }, { group }, { limit: 1 }];
+    let _targetId = this.target.id;
+    let _relations = [...this.target.relations];
+    if (loadOptions?.extraReations && loadOptions.extraReations.length > 5) {
+      _relations.push(loadOptions.extraReations);
+      _targetId = loadOptions.extraReations;
+      delete loadOptions.extraReations;
+    }
+    
     const result = await kernel.collectionAggregate(
-      this.target.id,
+      _targetId,
       this.target.spaceId,
-      this.target.relations,
+      _relations,
       this.thingColl.collName,
       options,
     );

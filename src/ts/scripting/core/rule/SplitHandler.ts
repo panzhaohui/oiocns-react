@@ -155,6 +155,7 @@ export default class SplitHandler implements IService {
         newAsset['id'] = res.data[i].id;
         newAsset['updateTime'] = res.data[i].updateTime;
         newAsset[this.detailConditions[0].id] = await this.asyncSplitGeneateConditions();
+        this?.detailConditions[1]?.id?newAsset[this?.detailConditions[1]?.id] = await this.asyncSplitKeyGeneateConditions():'';
       }
       if (i === splitNum - 1) {
         newAsset['id'] = JSON.parse(
@@ -205,6 +206,37 @@ export default class SplitHandler implements IService {
           ).genValue();
           if (se == '') {
             console.error('生成序号失败!');
+          }
+          ret += se;
+          break;
+        default:
+          break;
+      }
+    }
+    return ret;
+  }
+
+  /** 拆分资产编号生成 */
+  async asyncSplitKeyGeneateConditions() {
+    let ret = '';
+    for (const rule of this.detailConditions[1].options!.asyncGeneateConditions!.sort(
+      (pre: { order: any }, next: { order: any }) =>
+        Number(pre.order) - Number(next.order),
+    )) {
+      switch (rule.encodeType.label) {
+        case '常量':
+          ret += rule.encodeValue;
+          break;
+        case '时间':
+          ret += getAsyncTime(rule.dimensionalAccuracy.label);
+          break;
+        case '流水':
+          var se = await new Sequence(
+            rule.sequence,
+            this.service.belong.directory,
+          ).genValue();
+          if (se == '') {
+            console.error('生成资产编号失败!');
           }
           ret += se;
           break;

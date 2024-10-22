@@ -179,7 +179,7 @@ const FormView: React.FC<IProps> = ({ form, finished }) => {
                 location: 'after',
                 widget: 'dxButton',
                 options: {
-                  icon: 'datausage',
+                  icon: 'chart',
                   onClick: () => {
                     setVisibleDataAnalysisModal(true);
                   },

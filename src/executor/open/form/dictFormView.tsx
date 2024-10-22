@@ -211,7 +211,7 @@ const DictFormView: React.FC<IProps> = ({ form, directory, finished }) => {
                 location: 'after',
                 widget: 'dxButton',
                 options: {
-                  icon: 'datausage',
+                  icon: 'chart',
                   onClick: () => {
                     setVisibleDataAnalysisModal(true);
                   },

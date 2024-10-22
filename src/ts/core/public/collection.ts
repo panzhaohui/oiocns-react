@@ -76,7 +76,7 @@ export class XCollection<T extends schema.Xbase> {
     if (options.extraReations && options.extraReations.length > 5) {
       _relations.push(options.extraReations);
       _targetId = options.extraReations;
-      delete options.extraReations;
+      // delete options.extraReations;
     }
     return await kernel.collectionLoad<T[]>(
       _targetId,
