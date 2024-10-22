@@ -21,7 +21,7 @@ const ReportViewModal: React.FC<IProps> = ({ current, form, directory, finished 
   const [loaded] = useAsyncLoad(async () => {
     const data = await current.load();
     setFormView(data);
-  });
+  }, []);
 
   return (
     <FullScreenModal

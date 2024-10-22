@@ -2,7 +2,7 @@ import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
 import FullScreenModal from '@/components/Common/fullScreen';
 import { schema } from '@/ts/base';
 import { IDirectory } from '@/ts/core';
-import React from 'react';
+import React, { useState } from 'react';
 import DictFormView from './DictFormView';
 import useAsyncLoad from '@/hooks/useAsyncLoad';
 import { Spin } from 'antd';
@@ -23,9 +23,12 @@ const DictFormViewModal: React.FC<IProps> = ({
   isMemberView,
   finished,
 }) => {
+  const [formView, setFormView] = useState<schema.XView>(form);
+
   const [loaded] = useAsyncLoad(async () => {
-    await current.load();
-  });
+    const data = await current.load();
+    setFormView(data);
+  }, []);
   return (
     <FullScreenModal
       centered
@@ -38,7 +41,7 @@ const DictFormViewModal: React.FC<IProps> = ({
       destroyOnClose
       onCancel={() => finished()}>
       {loaded ? (
-        <DictFormView form={form} directory={directory} isMemberView={isMemberView} />
+        <DictFormView form={formView} directory={directory} isMemberView={isMemberView} />
       ) : (
         <Spin tip={'配置信息加载中...'}>
           <div style={{ width: '100%', height: '100%' }}></div>
