@@ -16,6 +16,7 @@ const ReportViewDesign: React.FC<IProps> = ({ current }) => {
   const [key] = useCtrlUpdate(current);
   const [mainWidth, setMainWidth] = React.useState<number>(400);
   const [notifyEmitter] = useState(new Emitter());
+
   return (
     <Layout key={key}>
       <Layout.Content>

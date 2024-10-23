@@ -24,7 +24,7 @@ import '@/components/DataStandard/ReportForm/register';
 const ReportViewer: React.FC<{
   current: IView;
   allowEdit: boolean;
-  form: schema.XFormOptions;
+  form: schema.XForm;
   info?: model.FormInfo;
   readonly?: boolean;
   showTitle?: boolean;
@@ -36,9 +36,7 @@ const ReportViewer: React.FC<{
   const [floatRowsData, setFloatRowsData] = useState<floatRowsData | undefined>(
     undefined,
   );
-
-  let metaForm = new Form(props.form.metadata, props.current.directory);
-
+  let metaForm = new Form(props.form, props.current.directory);
   const attrMap = useMemo(() => {
     return metaForm.attributes.reduce<Dictionary<XAttribute>>((a, v) => {
       a[v.id] = v;

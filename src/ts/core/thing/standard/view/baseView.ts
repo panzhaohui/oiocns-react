@@ -20,6 +20,8 @@ export interface IBaseView extends IStandardFileInfo<schema.XView> {
   thingColl: XCollection<schema.XThing>;
   /** 是否为集群空间 */
   isGroupSpace: boolean;
+  /** 加载完整表单信息 */
+  load(): Promise<schema.XView>;
   /** 加载字段 */
   loadFields(reload?: boolean): Promise<model.FieldModel[]>;
   /** 加载分类字典项 */
@@ -114,6 +116,13 @@ export class BaseView extends StandardFileInfo<schema.XView> implements IBaseVie
       }
     }
     return attrs;
+  }
+  async load(): Promise<schema.XView> {
+    const data = await this.directory.resource.viewColl.find([this.id]);
+    if (data.length > 0) {
+      this._metadata = data[0];
+    }
+    return data[0];
   }
   async save(): Promise<boolean> {
     resetFormRule(this.metadata as any);

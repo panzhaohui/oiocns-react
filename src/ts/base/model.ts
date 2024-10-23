@@ -1784,7 +1784,7 @@ export interface LoadOptions<T extends {} = Dictionary<any>> {
   belongId?: string;
   filter?: string[];
   group?: any;
-  options?: QueryOptions<T>;
+  options?: QueryOptions<T> | any;
   userData?: string[];
   skip?: number;
   take?: number;

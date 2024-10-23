@@ -3,11 +3,17 @@ import { IForm, IView } from '@/ts/core';
 import FullScreenModal from '@/components/Common/fullScreen';
 import ReportDesign from '@/components/DataStandard/ReportForm';
 import ReportViewDesign from './reportViewDesign';
+import useAsyncLoad from '@/hooks/useAsyncLoad';
 interface IProps {
   current: IForm | IView;
   finished: () => void;
 }
 const ReportModal: React.FC<IProps> = ({ current, finished }: IProps) => {
+  const [loaded] = useAsyncLoad(async () => {
+    await current.load();
+  }, []);
+
+  if (!loaded) return <></>;
   return (
     <FullScreenModal
       open

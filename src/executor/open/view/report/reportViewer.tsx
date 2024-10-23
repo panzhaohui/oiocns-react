@@ -17,7 +17,7 @@ import { XAttribute } from '@/ts/base/schema';
 import { floatRowsData, XRowsInfo } from '@/components/DataStandard/ReportForm/types';
 
 interface ViewContentType {
-  form: schema.XFormOptions;
+  form: schema.XForm;
   directory: IDirectory;
   readonly: boolean;
   node: schema.XReportTreeNode | undefined;
@@ -30,7 +30,7 @@ const ReportViewer: React.FC<ViewContentType> = ({
   node,
   height,
 }) => {
-  const metaForm: IForm = new Form(form.metadata, directory);
+  const metaForm: IForm = new Form(form, directory);
 
   const attrMap = useMemo(() => {
     return metaForm.attributes.reduce<Dictionary<XAttribute>>((a, v) => {
@@ -70,7 +70,7 @@ const ReportViewer: React.FC<ViewContentType> = ({
           Array.isArray(loadOptions.filter[i]) &&
           loadOptions.filter[i][0] === 'belongId'
         ) {
-          loadOptions.filter[i][2] = node?.belongId;
+          loadOptions.filter[i][2] = node?.targetId;
         }
       }
     }
@@ -115,7 +115,6 @@ const ReportViewer: React.FC<ViewContentType> = ({
       rowHeights: setting.row_h,
     });
     const reportData = await getReportData();
-    console.log(reportData, '3333====>');
     setFormData(reportData.data);
     let formData: any = {
       after: [],
