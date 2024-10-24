@@ -82,27 +82,31 @@ const DefaultWayStart: React.FC<IProps> = ({
     () => apply.primaryForms.some((f) => f.typeName === '报表'),
     [apply.instanceData.node],
   );
-  //办事锁
+  //针对办事发起时的校验规则
   const getlock = async () => {
     financial = work.directory.target.space.financial;
-    await financial.loadPeriods();
-    const periods = financial.periods;
-    const targetPeriod = financial.current;
+    console.log(work);
     let lock = false;
-    for (const item of periods) {
-      await item.loadMetadata();
-      console.log(item, item.metadata.depreciated, targetPeriod);
-      if (item.metadata.period == targetPeriod && item.metadata.depreciated == true) {
-        lock = true;
-      } else if (
-        item.metadata.period == targetPeriod &&
-        item.metadata.depreciated == false
-      ) {
-        lock = false;
+    if (work.directory.metadata.name == '预算一体化资产管理模块') {
+      await financial.loadPeriods();
+      await financial.loadContent();
+      const periods = financial.periods;
+      const targetPeriod = financial.current;
+      for (const item of periods) {
+        await item.loadMetadata();
+        console.log(item, item.metadata.depreciated, targetPeriod);
+        if (item.metadata.period == targetPeriod && item.metadata.depreciated == true) {
+          lock = true;
+        } else if (
+          item.metadata.period == targetPeriod &&
+          item.metadata.depreciated == false
+        ) {
+          lock = false;
+        }
+        console.log(financial, periods, targetPeriod, lock);
       }
+      return lock;
     }
-    console.log(financial, periods, targetPeriod, lock);
-    return lock;
   };
   // 是否为资产合并办事
   const hasMerge = useMemo(
