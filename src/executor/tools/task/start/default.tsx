@@ -83,10 +83,9 @@ const DefaultWayStart: React.FC<IProps> = ({
     [apply.instanceData.node],
   );
   //针对办事发起时的校验规则
-  const getlock = async () => {
+  const getCheck = async () => {
     financial = work.directory.target.space.financial;
-    console.log(work);
-    let lock = false;
+    let check = false;
     if (work.directory.metadata.name == '预算一体化资产管理模块') {
       await financial.loadPeriods();
       await financial.loadContent();
@@ -94,18 +93,16 @@ const DefaultWayStart: React.FC<IProps> = ({
       const targetPeriod = financial.current;
       for (const item of periods) {
         await item.loadMetadata();
-        console.log(item, item.metadata.depreciated, targetPeriod);
         if (item.metadata.period == targetPeriod && item.metadata.depreciated == true) {
-          lock = true;
+          check = true;
         } else if (
           item.metadata.period == targetPeriod &&
           item.metadata.depreciated == false
         ) {
-          lock = false;
+          check = false;
         }
-        console.log(financial, periods, targetPeriod, lock);
       }
-      return lock;
+      return check;
     }
   };
   // 是否为资产合并办事
@@ -576,10 +573,10 @@ const DefaultWayStart: React.FC<IProps> = ({
           <Button
             type="primary"
             onClick={async () => {
-              const lock = await getlock();
-              if (lock) {
+              const check = await getCheck();
+              if (check) {
                 message.error(
-                  '单位当前账期处于已折旧状态，不允许做任何业务，若要做业务，请先取消折旧',
+                  '单位当前账期处于已折旧状态，不允许做预算一体化资产管理模块下的任何业务',
                 );
               } else {
                 let errors = service.current.validateAll();
