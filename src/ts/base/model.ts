@@ -1795,6 +1795,14 @@ export interface LoadOptions<T extends {} = Dictionary<any>> {
   isExporting?: boolean;
 }
 
+
+export interface SummaryOptions<T extends {} = Dictionary<any>> {
+  collName: string;
+  match?: FilterQuery<T> & RootQuerySelector & Dictionary<any>;
+  fields: string[];
+  ids?: string[];
+}
+
 export type DirectoryContent = {
   forms: XForm[];
   specieses: XSpecies[];
