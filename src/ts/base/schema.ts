@@ -166,6 +166,8 @@ export type XAttribute = {
 // 度量特性配置参数
 export type XAttributeProps = {
   /** 表单参数 */
+  // 是否可设置空值
+  allowNull?: boolean;
   // 是否只读
   readOnly?: boolean;
   // 是否只读条件

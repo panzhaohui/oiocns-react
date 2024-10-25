@@ -9,14 +9,12 @@ import { IWork } from '@/ts/core';
 import { ShareIdSet } from '@/ts/core/public/entity';
 import { ProFormInstance } from '@ant-design/pro-form';
 import ProTable from '@ant-design/pro-table';
-import { Button, Card, Checkbox, Empty, Input, Modal, Space, Table } from 'antd';
+import { Button, Card, Checkbox, Empty, Input, message, Modal, Space, Table } from 'antd';
 import { SelectBox } from 'devextreme-react';
 import React, { ReactNode, useEffect, useRef, useState } from 'react';
 import { AiOutlineCloseCircle } from 'react-icons/ai';
 import EntityIcon from '../GlobalComps/entityIcon';
 import cls from './index.module.less';
-import { ItemReorderedEvent } from 'devextreme/ui/list_types';
-import { data } from '@/components/PageElement/elements/widgets/card/type';
 import FullScreenModal from '../fullScreen';
 
 interface IProps {
@@ -464,7 +462,7 @@ const FormChangesTable: React.FC<FormChangesProps> = (props) => {
 interface FieldChangeTableProps {
   work: IWork;
   formChange: model.FormChange;
-  finished: (e:model.FieldChange[]) => void;
+  finished: (e: model.FieldChange[]) => void;
 }
 
 export const FieldChangeTable: React.FC<FieldChangeTableProps> = (props) => {
@@ -477,8 +475,8 @@ export const FieldChangeTable: React.FC<FieldChangeTableProps> = (props) => {
         title={'配置变更字段'}
         width={'80vw'}
         destroyOnClose
-        onCancel={()=>props.finished(fieldChanges)}
-        onOk={()=>props.finished(fieldChanges)}>
+        onCancel={() => props.finished(fieldChanges)}
+        onOk={() => props.finished(fieldChanges)}>
         <ProTable<model.FieldChange>
           search={false}
           options={false}
@@ -786,13 +784,16 @@ export const ExecutorForm: React.FC<FieldChangeFormProps> = (props) => {
             dataIndex: 'after',
             colProps: { span: 24 },
             formItemProps: {
-              rules: [{ required: true, message: '变动后值为必填项' }],
+              rules: [{ required: false, message: '变动后值为必填项' }],
             },
-            renderFormItem: (_) => {
+            renderFormItem: (schema: any) => {
               const id = formRef.current?.getFieldValue('id');
               const field = fields.find((item) => item.id == id);
               if (field) {
                 const clone = cloneField(field);
+                if (schema?.formItemProps) {
+                  schema.formItemProps['required'] = !clone.options?.allowNull;
+                }
                 return (
                   <FormItem
                     data={{}}
@@ -829,6 +830,11 @@ export const ExecutorForm: React.FC<FieldChangeFormProps> = (props) => {
         }}
         onFinish={async (values) => {
           if (values) {
+            const field = fields.find((item) => item.id == values.id)!;
+            if (!field.options?.allowNull && !values.after) {
+              message.error('变动后值不能为空');
+              return false;
+            }
             props.onSave(values);
           }
           props.onFinished();
