@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { IDirectory, IReportTree } from '@/ts/core';
 import { schema } from '@/ts/base';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
@@ -71,6 +71,7 @@ const ReportView: React.FC<ViewContentType> = ({ current, form, directory }) => 
   const FormBrower: React.FC = () => {
     const [node, setNode] = useState<schema.XReportTreeNode>(filterNodes[0]);
     const [proOptions, setProOptions] = useState<any[]>([]);
+    const [loaded, setLoaded] = useState<boolean>(false);
 
     const formOptions = useMemo(() => {
       const options = form.options?.formOptions ?? [];
@@ -101,9 +102,12 @@ const ReportView: React.FC<ViewContentType> = ({ current, form, directory }) => 
       return newOptions;
     };
 
-    const [loaded] = useAsyncLoad(async () => {
-      const result = await getFormOptions(formOptions);
-      setProOptions(result);
+    useEffect(() => {
+      (async () => {
+        const result = await getFormOptions(formOptions);
+        setProOptions(result);
+        setLoaded(true);
+      })();
     }, [formOptions]);
 
     const customTreeView = () => {
