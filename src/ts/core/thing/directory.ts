@@ -430,6 +430,7 @@ export class Directory extends Container<schema.XDirectory> implements IDirector
           }
         });
       } else {
+        await this.loadAllApplication();
         for (const item of this.standard.applications) {
           const file = await item.searchFile(applicationId, id, key);
           if (file) {
