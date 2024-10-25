@@ -587,6 +587,37 @@ export default class KernelApi {
     });
   }
   /**
+   * 根据审批查询关联的流程实例（子流程任务查看子流程或根据起始节点查询主流程）
+   * @param {model.IdShareModel} params 请求参数
+   * id:审批任务的Id
+   * shareId:审批任务的shareId
+   * @returns {model.ResultType<model.RelationInstanceModel>} 请求结果
+   */
+  public async queryRelationInstance(
+    params: model.IdShareModel,
+  ): Promise<model.ResultType<model.RelationInstanceModel>> {
+    return await this.request({
+      module: 'work',
+      action: 'QueryRelationInstance',
+      params: params,
+    });
+  }
+
+  /**
+   * 待办短信催办(根据流程实例Id催报)
+   * @param {model.IdShareModel} params 请求参数
+   * @returns {model.ResultType<boolean>} 请求结果
+   */
+  public async urgeApproval(
+    params: model.UrgeApprovalModel,
+  ): Promise<model.ResultType<model.RelationInstanceModel>> {
+    return await this.request({
+      module: 'work',
+      action: 'UrgeApproval',
+      params: params,
+    });
+  }
+  /**
    * 查询办事节点
    * @param {model.IdShareModel} params 请求参数
    * @returns {model.ResultType<model.WorkNodeModel>} 请求结果

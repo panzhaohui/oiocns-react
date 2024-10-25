@@ -34,7 +34,7 @@ export interface IApplication extends IContainer<schema.XApplication> {
   /** 应用归属标签 */
   belongTags: string[];
   /** 是否有权限 */
-  isAuth: boolean
+  isAuth: boolean;
   /** 根据id查找办事 */
   findWork(id: string, applicationId?: string): Promise<IWork | undefined>;
   /** 加载办事 */
@@ -121,8 +121,8 @@ export class Application extends Container<schema.XApplication> implements IAppl
     return true;
   }
   get isAuth(): boolean {
-    if (!this._metadata.applyAuths || this._metadata.applyAuths[0] === '0') return true
-    return this.target.hasAuthoritys(this._metadata.applyAuths)
+    if (!this._metadata.applyAuths || this._metadata.applyAuths[0] === '0') return true;
+    return this.target.hasAuthoritys(this._metadata.applyAuths);
   }
   get superior(): IFile {
     return this.parent ?? this.directory;

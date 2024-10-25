@@ -21,6 +21,8 @@ import {
   XPrint,
   XReportTaskTreeNode,
   XDocumentTemplate,
+  XWorkInstance,
+  XWorkDefine,
 } from './schema';
 // 请求类型定义
 export type ReqestType = {
@@ -977,6 +979,8 @@ export type WorkGatewayModel = {
 export type GetWorkGatewaysModel = {
   // 流程ID
   defineId: string;
+  // 流程共享组织
+  shareId: string;
   // 组织ID
   targetId: string;
 };
@@ -1036,6 +1040,20 @@ export type WorkNodeModel = {
   /** 自定义按钮 */
   buttons?: WorkNodeButton[];
   documentConfig: WorkDocumentConfig;
+};
+
+export type RelationInstanceModel = {
+  // 流程实例
+  instance: XWorkInstance;
+  // 流程定义
+  define: XWorkDefine & { node: WorkNodeModel };
+};
+
+export type UrgeApprovalModel = {
+  // 流程实例Id
+  instanceId: string;
+  // 平台名称
+  platName: string;
 };
 
 export interface DocumentPropertyMapping {

@@ -268,19 +268,21 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
     const items: ItemType[] = [
       {
         key: '1',
-        label: '[起始：发起人]',
+        label: '发起人',
         onClick: () => {
           approvalTask(TaskStatus.BackStartStatus, '1', false);
         },
       },
+      {
+        key: '2',
+        label: '上一审批节点',
+        onClick: () => {
+          approvalTask(TaskStatus.BackStartStatus, '2', false);
+        },
+      },
     ];
-    const tasks =
-      task.instance?.tasks?.filter((i) => {
-        if (i.resource !== '{}' && !i.title.includes('起始')) return true;
-      }) || [];
-    if (!tasks.length) return items;
-
-    return findTasks(JSON.parse(task.taskdata.resource ?? '{}').preTaskId, tasks, items);
+    //TODO 多个节点
+    return items;
   }, [task]);
   return (
     <>

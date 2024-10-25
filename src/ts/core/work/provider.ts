@@ -150,7 +150,7 @@ export class WorkProvider implements IWorkProvider {
       },
       skip: skip,
       take: 30,
-    });
+    }); 
     if (result.success && result.data && result.data.length > 0) {
       result.data.forEach((item) => {
         if (tasks.every((i) => i.id != item.id)) {
