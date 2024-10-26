@@ -10,13 +10,13 @@
       /* HACK: 部分依赖（如@bable/types）需要访问process.env来检查参数；
        * 而monaco-editor需要通过通过是否存在process对象来检查是否node环境，并调整部分功能的实现（如粘贴），
        * 见monaco-editor/esm/vs/base/common/platform.js
-       * 
+       *
        * 通过暴露特殊的配置对象骗过MonacoEditor强制使其判断为web环境
        */
       (() => {
         let p = '';
         p.versions = null;
-        
+
         window.vscode = {
           process: p,
         };
@@ -33,7 +33,7 @@
 
     </script>
     <script type="module">
-      import Buffer from 'buffer';
+      import {Buffer} from 'buffer';
       window.Buffer = Buffer;
     </script>
     <div id="root"></div>
