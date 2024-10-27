@@ -1017,6 +1017,28 @@ export default class KernelApi {
     });
   }
   /**
+   * 从数据集汇总数据
+   * @param {string} collName 数据集名称（eg: history-message）
+   * @param {any} options 聚合管道(eg: {match:{a:1},skip:10,limit:10})
+   * @param {string} belongId 对象所在的归属用户ID
+   * @returns {model.ResultType<T>} 对象异步结果
+   */
+  public async collectionSummary(
+    targetId: string,
+    belongId: string,
+    relations: string[],
+    options: model.SummaryOptions,
+  ): Promise<model.ResultType<any>> {
+    return await this.dataProxy({
+      module: 'Collection',
+      action: 'Summary',
+      belongId,
+      targetId,
+      relations,
+      params: options,
+    });
+  }
+  /**
    * 桶操作
    * @param data 操作携带的数据
    * @returns {ResultType<T>} 移除异步结果

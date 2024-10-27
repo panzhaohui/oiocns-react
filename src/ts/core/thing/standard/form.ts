@@ -1,4 +1,4 @@
-import { LoadOptions, LoadResult, NodeCalcRule } from '@/ts/base/model';
+import { LoadOptions, LoadResult, NodeCalcRule, SummaryOptions } from '@/ts/base/model';
 import { schema, model, kernel, common } from '../../../base';
 import { entityOperates, fileOperates, orgAuth } from '../../../core/public';
 import { IDirectory } from '../directory';
@@ -66,7 +66,7 @@ export interface IForm extends IStandardFileInfo<schema.XForm> {
   /** 查询表数据 */
   loadThing(loadOptions: LoadOptions<XThing>): Promise<LoadResult<XThing[]>>;
   /** 查询表汇总数据 */
-  loadSummary(loadOptions: LoadOptions): Promise<{ [key: string]: number } | undefined>;
+  loadSummary(loadOptions: LoadOptions & { ids?: string[] }): Promise<{ [key: string]: number } | undefined>;
   /** 查询历史流程 */
   loadHistoryFlows(id: string): Promise<LoadResult<schema.XHistoryFlow[]>>;
   /** 加载历史文件 */
@@ -636,10 +636,12 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
     if (filters.length == 0) {
       return {};
     }
-    const group: { [key: string]: any } = { key: [] };
-    for (const field of filters) {
-      group[field.code] = { _sum_: '$' + field.code };
-    }
+
+    const options: SummaryOptions = {
+      collName: this.thingColl.collName,
+      fields: filters.map((f) => f.code),
+    };
+
     const match = {
       ...loadOptions.options?.match,
       ...common.filterConvert(JSON.stringify(loadOptions.filter ?? '[]')),
@@ -654,7 +656,6 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
         match.labels = { _in_: loadOptions.userData };
       }
     }
-    const options = [{ match }, { group }, { limit: 1 }];
     let _targetId = this.target.id;
     let _relations = [...this.target.relations];
     if (loadOptions?.extraReations && loadOptions.extraReations.length > 5) {
@@ -662,20 +663,20 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
       _targetId = loadOptions.extraReations;
       delete loadOptions.extraReations;
     }
-    
-    const result = await kernel.collectionAggregate(
+
+    if (Array.isArray(loadOptions.ids) && loadOptions.ids.length > 0) {
+      options.ids = loadOptions.ids;
+    }
+
+    options.match = match;
+    const result = await kernel.collectionSummary(
       _targetId,
       this.target.spaceId,
       _relations,
-      this.thingColl.collName,
       options,
     );
 
-    if (!result.data || !result.data[0]) {
-      // console.log(options, result);
-      return;
-    }
-    return result.data[0];
+    return result.data;
   }
 
   async loadAssetClassSummary(
