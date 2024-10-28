@@ -1,30 +1,29 @@
-import { Card, Collapse, Empty, Spin, Timeline, Button, Space, Typography } from 'antd';
+import { Card, Collapse, Empty, Spin, Timeline, Space } from 'antd';
 import React, { useEffect, useRef, useState } from 'react';
 import cls from './index.module.less';
-import { IWorkTask, IWork } from '@/ts/core';
+import { IWorkTask, TaskStatus } from '@/ts/core';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
 import WorkForm from '@/executor/tools/workForm';
-import ProcessTree from '@/components/Common/FlowDesign/ProcessTree';
-import { WorkNodeDisplayModel, loadResource, loadWorkStatus } from '@/utils/work';
+import { WorkNodeDisplayModel, loadWorkStatus } from '@/utils/work';
 import TaskDrawer from './drawer';
 import useAsyncLoad from '@/hooks/useAsyncLoad';
-import { correctWorkNode, getNodeByNodeId } from '@/utils/work';
+import { getNodeByNodeId } from '@/utils/work';
 import TaskApproval from './approval';
 import { model, schema } from '@/ts/base';
 import { generateUuid } from '@/utils/excel';
 import { Controller } from '@/ts/controller';
 import { Executors } from './executor';
-import { createRoot } from 'react-dom/client';
-import PrintTemplate from '@/components/Common/FlowDesign/Config/Components/PrintNode/printTemplate';
-import PrintConfigModal from '@/components/Common/FlowDesign/Config/Components/PrintNode/PrintModal';
-import { SelectBox } from 'devextreme-react';
-import OpenFileDialog from '@/components/OpenFileDialog';
-import { CloseOutlined } from '@ant-design/icons';
-import { DocumentContent } from './document';
 import { useRefInit } from '@/hooks/useRefInit';
 import WorkFormService from '@/ts/scripting/core/services/WorkFormService';
 import PreviewLayout from '@/components/DataPreview/layout';
+import Print from './print';
+import ApprovalReview from './approvalReview';
 const { Panel } = Collapse;
+import orgCtrl from '@/ts/controller';
+import { SelectBox, TextBox } from 'devextreme-react';
+import { Member } from '@/ts/core/target/base/member';
+import { executeCmd } from '@/executor/action';
+import message from '@/utils/message';
 export interface TaskDetailType {
   current: IWorkTask;
   finished: () => void;
@@ -33,6 +32,12 @@ export interface TaskDetailType {
 interface IActions {
   key: string;
   label: string;
+}
+export interface IMembersObj {
+  [key: string]: {
+    members: schema.XTarget[];
+    originId: string;
+  };
 }
 
 const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
@@ -43,6 +48,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
   const [actions, setActions] = useState<IActions[]>([]);
   const [selectKey, setSelectKey] = useState('');
   const [item, setItem] = useState<any>();
+  const [membersObj, setMembersObj] = useState<IMembersObj>();
 
   const service = useRefInit(() => {
     if (!current.instanceData) {
@@ -53,84 +59,43 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
     return svc;
   });
 
+  const loadMembers = () => {
+    const company = orgCtrl.user.companys.filter(
+      (company) => company.id === current.metadata.belongId,
+    )[0];
+    company?.identitys
+      .filter((i) => current.instance?.tasks?.find((task) => task.identityId === i.id))
+      .forEach(async (identity) => {
+        const _members = await identity.loadMembers();
+        setMembersObj({
+          [identity.id]: {
+            members: _members,
+            originId: identity.belongId,
+          },
+        });
+      });
+  };
+
+  useEffect(() => {
+    loadMembers();
+  }, []);
+
+  const onChat = async (selectTarget?: schema.XTarget, _belongId?: string) => {
+    const company = orgCtrl.user.companys.filter((i) => i.belongId === _belongId)[0];
+    if (!selectTarget || !company) {
+      message.error('请选择需要联系的审批人');
+      return;
+    }
+    await company.loadMembers();
+    const entity = new Member(selectTarget, company);
+    executeCmd('openChat', entity);
+  };
   /** 加载时间条 */
   const LoadTimeline: React.FC<{ current: IWorkTask }> = ({ current }) => {
-    const [printModalCreate, setPrintModalCreate] = useState(false);
-    const [printType, setPrintType] = useState<string>('');
-    const [print, setPrint] = useState<any>([]);
-    const [printModal, setPrintModal] = useState(false);
-    const [printLoaded, setPrintLoaded] = useState<boolean>(false);
     if (!current.instance) return <></>;
+
     const styleDisplay = { display: 'flex', alignItems: 'center' };
     const stylePaddding = { paddingRight: '24px' };
-    const resource = JSON.parse(current.instanceData?.node.resource ?? '{}');
-    const removePrintIframe = () => {
-      const oldIframe = document.getElementById('printedIframe');
-      if (oldIframe) {
-        oldIframe.remove();
-      }
-    };
-    useEffect(() => {
-      const fetchData = async () => {
-        try {
-          const work = (await current.findWorkById(
-            current.taskdata.defineId,
-          )) as unknown as IWork;
-          if (work.application.prints.length == 0 && current.instanceData) {
-            work.application.prints = JSON.parse(
-              current.instanceData!.node.resource,
-            ).print;
-          }
-          const printsData = await work.application.loadAllPrint();
-          if (printsData && !printLoaded) {
-            printsData.forEach((item: any) => {
-              if (current.instanceData && current.instanceData.node.print) {
-                setPrintType(
-                  JSON.parse(current.instanceData.node.resource).printData.type,
-                );
-                if (current.instanceData.node.print.length > 0) {
-                  current.instanceData.node.print.forEach((item2: any) => {
-                    if (item.id === item2.id) {
-                      item2 = item;
-                    }
-                  });
-                  setPrint(current.instanceData.node.print);
-                  setPrintLoaded(true);
-                }
-              }
-            });
-          }
-        } catch (error) {
-          console.error('Error fetching data:', error);
-        }
-      };
-      fetchData();
-      return () => {
-        removePrintIframe();
-      };
-    }, [current.instanceData]);
-    const handleRemoveItem = (
-      e: React.MouseEvent<HTMLSpanElement, MouseEvent>,
-      data: { id: string },
-    ) => {
-      e.stopPropagation();
-      const newPrintData = print.filter(
-        (option: { id: string }) => option.id !== data.id,
-      );
-      //删除保存
-      const parsedResource = JSON.parse(current.instanceData!.node.resource);
-      let newAttributes = [...parsedResource.printData.attributes].filter(
-        (option: { title: string }) => option.title !== data.id,
-      );
-      let newPrints = [...parsedResource.print].filter(
-        (option: { id: string }) => option.id !== data.id,
-      );
-      parsedResource.printData.attributes = newAttributes;
-      parsedResource.print = newPrints;
-      const updatedResourceString = JSON.stringify(parsedResource);
-      current.instanceData!.node.resource = updatedResourceString;
-      setPrint(newPrintData);
-    };
     const loadTaskRecordInfo = (
       task: schema.XWorkTask,
       record: schema.XWorkRecord,
@@ -138,66 +103,26 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
     ) => {
       if (record && current.instance) {
         var recordData = current.instanceData;
+        let content = renderApproverInfo(node, task, record.status, record.comment);
         if (record.data && record.data[0] !== '$') {
           recordData = eval(`(${record.data})`);
         }
         if (task.approveType == '起始') {
           return (
-            <Collapse>
-              <Panel
-                header={
-                  <div style={{ justifyContent: 'space-between', ...styleDisplay }}>
-                    <div style={{ display: 'flex' }}>
-                      <div style={{ ...stylePaddding }}>发起人</div>
-                      <div style={{ ...stylePaddding }}>
-                        {current.instance.createTime.substring(
-                          0,
-                          current.instance.createTime.length - 4,
-                        )}
-                      </div>
-                      <div style={{ ...stylePaddding }}>
-                        发起人：
-                        <EntityIcon entityId={current.instance.createUser} showName />
-                      </div>
-                      <div style={{ ...stylePaddding }}>{current.instance.content}</div>
-                    </div>
-                  </div>
-                }
-                key="1">
-                {recordData && (
-                  <WorkForm
-                    allowEdit={false}
-                    belong={current.belong}
-                    nodeId={task.nodeId}
-                    data={recordData}
-                    allowLabelPrint={current.metadata.status < 200}
-                  />
-                )}
-              </Panel>
-            </Collapse>
+            <>
+              {content}
+              {recordData && (
+                <WorkForm
+                  allowEdit={false}
+                  belong={current.belong}
+                  nodeId={task.nodeId}
+                  data={recordData}
+                  allowLabelPrint={current.metadata.status < 200}
+                />
+              )}
+            </>
           );
         }
-        var content = (
-          <div style={{ display: 'flex' }}>
-            <div style={{ ...stylePaddding }}>{node?.type}</div>
-            <div style={{ ...stylePaddding }}>
-              {record.updateTime.substring(0, record.updateTime.length - 4)}
-            </div>
-            <div style={{ ...stylePaddding }}>{task.title}</div>
-            <div style={{ ...stylePaddding }}>
-              审批人：
-              <EntityIcon entityId={record.createUser} showName />
-            </div>
-            <div
-              style={{
-                ...stylePaddding,
-                color: `${record.status < 200 ? '' : 'red'}`,
-              }}>
-              审批结果：{loadWorkStatus(record.status).text}
-            </div>
-            <div>{record.comment && <div>审批意见：{record.comment}</div>}</div>
-          </div>
-        );
         if (node && node.forms.length > 0) {
           content = (
             <Collapse>
@@ -213,8 +138,6 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
               </Panel>
             </Collapse>
           );
-        } else {
-          content = <Card>{content}</Card>;
         }
         return (
           <>
@@ -250,6 +173,114 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
             });
         });
     };
+
+    const renderApproverList = (task: schema.XWorkTask) => {
+      const [selectTarget, setSelectTarget] = useState<schema.XTarget>();
+      let members: schema.XTarget[] = [];
+      if (membersObj) {
+        members = membersObj[task.identityId]?.members;
+      }
+      if (!members?.length) return <></>;
+      return (
+        <div className={cls.approver}>
+          <SelectBox
+            width={130}
+            displayExpr={'name'}
+            valueExpr={'id'}
+            itemRender={(item) => {
+              return <EntityIcon entity={item} showName />;
+            }}
+            dataSource={members}
+            onSelectionChanged={(e) => {
+              setSelectTarget(e.selectedItem);
+            }}
+            labelMode="floating"
+            label="联系审批人"
+            fieldRender={(item) => {
+              return (
+                <div className={cls.approverList}>
+                  {item && <EntityIcon entity={item} />}
+                  <TextBox value={item?.name}></TextBox>
+                </div>
+              );
+            }}
+          />
+          &nbsp;
+          <img
+            src="/svg/dot/chat.svg"
+            style={{ cursor: 'pointer' }}
+            onClick={onChat.bind(
+              this,
+              selectTarget,
+              membersObj?.[task.identityId]?.originId,
+            )}></img>
+        </div>
+      );
+    };
+
+    const renderApproverInfo = (
+      node: model.WorkNodeModel | undefined,
+      task: schema.XWorkTask,
+      status: TaskStatus,
+      comment?: string,
+    ) => {
+      let approvalStatus = <></>;
+      switch (status) {
+        case TaskStatus.InApproval:
+          approvalStatus = (
+            <div
+              className={cls.approval}
+              style={{ color: '#0052d9', backgroundColor: '#d9e1ff' }}>
+              <img src="/svg/dot/review.svg" alt="" />
+              审核中
+            </div>
+          );
+          break;
+        case TaskStatus.BackStartStatus:
+          approvalStatus = (
+            <div
+              className={cls.approval}
+              style={{ color: '#E37318', backgroundColor: '#FFF1E9' }}>
+              <img src="/svg/dot/refuse.svg" alt="" />
+              已驳回
+            </div>
+          );
+          break;
+        case TaskStatus.ApprovalStart:
+          approvalStatus = (
+            <div
+              className={cls.approval}
+              style={{ color: '#32BD41', backgroundColor: 'rgba(46, 202, 181, 0.1)' }}>
+              <img src="/svg/dot/success.svg" alt="" />
+              已通过
+            </div>
+          );
+          break;
+      }
+      return (
+        <div className={cls.approverInfo}>
+          <Space size={8} direction="vertical" style={{ width: '100%' }}>
+            <div className={cls.approverHeader}>
+              <div className={cls.approverLeft}>
+                <div className={cls.approveType}>{task.approveType}</div>
+                {approvalStatus}
+                <div className={cls.destName}>{node?.destName}</div>
+              </div>
+              <div className={cls.approverTime}>
+                {task.createTime.substring(0, task.createTime.length - 4)}
+              </div>
+            </div>
+            {status === TaskStatus.BackStartStatus || TaskStatus.InApproval === status ? (
+              renderApproverList(task)
+            ) : (
+              <EntityIcon entityId={task.createUser} showName />
+            )}
+            {comment && <div className={cls.comment}>审批意见：{comment}</div>}
+          </Space>
+        </div>
+      );
+    };
+
     const loadTodoTaskInfo = () => {
       return current
         .instance!.tasks!.filter((a) => a.status < 100)
@@ -258,14 +289,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
           const node = getNodeByNodeId(task.nodeId, current.instanceData?.node);
           const header = (
             <>
-              <div style={{ display: 'flex', alignItems: 'center' }}>
-                <div style={{ ...stylePaddding }}>{task.approveType}</div>
-                <div style={{ ...stylePaddding }}>
-                  {task.createTime.substring(0, task.createTime.length - 4)}
-                </div>
-                <div style={{ color: 'red', ...stylePaddding }}>待审批</div>
-                <div style={{ ...stylePaddding }}>审核对象：{node?.destName}</div>
-              </div>
+              {renderApproverInfo(node, task, TaskStatus.InApproval)}
               <Executors
                 nodeId={task.nodeId}
                 trigger={'before'}
@@ -302,7 +326,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
               key={task.id}
               className={cls.timelineReview}
               dot={<img src="/svg/dot/review.svg"></img>}>
-              <Card>{header}</Card>
+              {header}
             </Timeline.Item>
           );
         });
@@ -317,8 +341,8 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
       return (
         <div>
           <Timeline.Item
-            className={cls[loadWorkStatus(0).className]}
-            dot={<img src={loadWorkStatus(0).img}></img>}>
+            className={cls[loadWorkStatus(TaskStatus.ApplyStart).className]}
+            dot={<img src={loadWorkStatus(TaskStatus.ApplyStart).img}></img>}>
             <Card>
               <Collapse ghost accordion>
                 <Panel
@@ -357,164 +381,16 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
         </div>
       );
     };
-    const loadCurrentFormInfo = () => {
-      if (!current.instance) {
-        return <></>;
-      }
-      return (
-        <Card className={cls.workForm} style={{ margin: 20 }}>
-          {current.instanceData && (
-            <WorkForm
-              allowEdit={false}
-              belong={current.belong}
-              nodeId={current.instanceData.node.id}
-              data={current.instanceData}
-              allowLabelPrint={current.metadata.status < 200}
-              service={service.current!}
-            />
-          )}
-        </Card>
-      );
-    };
     return (
       <>
-        {loadCurrentFormInfo()}
-        <div style={{ justifyContent: 'flex-end', ...styleDisplay }}>
-          <div style={{ display: 'flex' }}>
-            {current.instanceData && (
-              <DocumentContent current={current} service={service.current!} />
-            )}
-            {((printLoaded && resource.print?.length > 0) ||
-              resource.print?.length == 0) && (
-              <a
-                style={{ display: 'flex', alignItems: 'center', marginRight: '30px' }}
-                onClick={() => {
-                  setPrintModalCreate(true);
-                }}>
-                添加打印模板
-              </a>
-            )}
-            {((printLoaded && resource.print?.length > 0) ||
-              resource.print?.length == 0) && (
-              <SelectBox
-                style={{ marginRight: '30px' }}
-                showClearButton
-                value={printType}
-                placeholder="请选择打印模板"
-                dataSource={print}
-                displayExpr={'name'}
-                valueExpr={'id'}
-                onFocusIn={() => {
-                  setPrintType('');
-                }}
-                onValueChange={(e) => {
-                  if (!e) return false;
-                  setPrintType(e);
-                  //保存
-                  const parsedResource = JSON.parse(current.instanceData!.node.resource);
-                  parsedResource.printData.type = e;
-                  const updatedResourceString = JSON.stringify(parsedResource);
-                  current.instanceData!.node.resource = updatedResourceString;
-                  setPrintModal(true);
-                  //e是拿到的id，放到一个数据里，保存掉。然后进入模版页面
-                }}
-                itemRender={(data) => (
-                  <div
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                    }}>
-                    <span
-                      style={{
-                        whiteSpace: 'pre-wrap',
-                        wordBreak: 'break-all',
-                        wordWrap: 'break-word',
-                      }}>
-                      {data.name}
-                    </span>
-                    <CloseOutlined onClick={(e) => handleRemoveItem(e, data)} />
-                  </div>
-                )}
-              />
-            )}
-            {((printLoaded && resource.print?.length > 0) ||
-              resource.print?.length == 0) && (
-              <Button
-                style={{
-                  marginRight: '30px',
-                }}
-                onClick={() => {
-                  removePrintIframe();
-                  const iframe = document.createElement('IFRAME') as HTMLIFrameElement;
-                  iframe.setAttribute(
-                    'style',
-                    'position:fixed;width:100%;height:100%;left:0px;top:0px; z-index: 1000; background: rgba(0, 0, 0, 0); display: none;',
-                  );
-                  iframe.setAttribute('id', 'printedIframe');
-                  iframe.onload = () => {
-                    let doc = iframe.contentWindow?.document;
-                    const loading = () => {
-                      setTimeout(() => {
-                        iframe.contentWindow?.focus();
-                        iframe.contentWindow?.print();
-                      }, 1000);
-                      if (navigator.userAgent.indexOf('MSIE') > 0) {
-                        document.body.removeChild(iframe);
-                      }
-                    };
-                    createRoot(doc as unknown as Element | DocumentFragment).render(
-                      <PrintTemplate
-                        printData={resource.printData}
-                        print={print}
-                        current={current}
-                        loading={loading}
-                      />,
-                    );
-                  };
-                  document.body.appendChild(iframe);
-                }}>
-                打印
-              </Button>
-            )}
-            {printModalCreate && (
-              <OpenFileDialog
-                multiple
-                title={`选择打印模板`}
-                accepts={['打印模板']}
-                rootKey={''}
-                excludeIds={print.filter((i: any) => i.id).map((file: any) => file.id)}
-                onCancel={() => setPrintModalCreate(false)}
-                onOk={(files) => {
-                  //保存到办事上
-                  setPrint([...print, ...files]);
-                  //保存
-                  setPrintModalCreate(false);
-                }}
-              />
-            )}
-            {printModal && (
-              <PrintConfigModal
-                refresh={(cur) => {
-                  current.instanceData!.node.resource = JSON.stringify(cur);
-                  setPrintModal(false);
-                }}
-                resource={JSON.parse(current.instanceData!.node.resource)}
-                printType={printType}
-                print={print}
-                work={current}
-                type="work"
-                primaryForms={current.instanceData!.node.primaryForms}
-                detailForms={current.instanceData!.node.detailForms}
-              />
-            )}
-          </div>
-        </div>
-        <Typography.Title level={5} style={{ marginBottom: '29px' }}>
-          审批流程：
-        </Typography.Title>
+        <div className={cls.flowTitle}>审批流程：</div>
         <div style={{ padding: '0px 20px' }}>
           <Timeline>
-            <Space size={12} className={cls.examineProcess} direction="vertical">
+            <Space
+              size={12}
+              className={cls.examineProcess}
+              direction="vertical"
+              style={{ width: '100%' }}>
               {loadBeginInfo()}
               {loadTaskInfo()}
               {loadTodoTaskInfo()}
@@ -522,6 +398,26 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
           </Timeline>
         </div>
       </>
+    );
+  };
+  const loadCurrentFormInfo = () => {
+    if (!current.instance) {
+      return <></>;
+    }
+    return (
+      <Card className={cls.workForm} style={{ margin: 20 }}>
+        {current.instanceData && (
+          <WorkForm
+            allowEdit={false}
+            belong={current.belong}
+            nodeId={current.instanceData.node.id}
+            data={current.instanceData}
+            allowLabelPrint={current.metadata.status < 200}
+            service={service.current!}
+            tabBarExtraContent={<Print current={current} service={service.current} />}
+          />
+        )}
+      </Card>
     );
   };
 
@@ -540,9 +436,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
           <>
             <div className={cls['content']}>
               {/** 时间轴 */}
-              <div className={cls.examineContent}>
-                <LoadTimeline current={current} />
-              </div>
+              <div className={cls.examineContent}>{loadCurrentFormInfo()}</div>
               {!existForm && current.typeName !== '子流程' && (
                 <TaskApproval task={current} fromData={formData} finished={finished} />
               )}
@@ -554,14 +448,15 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
         key: 'flow',
         label: `流程跟踪`,
         children: (
-          <ProcessTree
-            isEdit={false}
-            isGroupWork={false}
-            resource={loadResource(
-              correctWorkNode(JSON.parse(current.instance?.data || '{}').node),
-            )}
-            onSelectedNode={(node) => setSelectNode(node)}
-          />
+          <>
+            <Card className={cls.flow}>
+              <LoadTimeline current={current} />
+            </Card>
+            <ApprovalReview
+              task={current}
+              membersObj={membersObj}
+              onChat={onChat}></ApprovalReview>
+          </>
         ),
       },
     ];
@@ -583,6 +478,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
                 belong={current.belong}
                 nodeId={current.taskdata.nodeId}
                 data={current.instanceData!}
+                tabBarExtraContent={<Print current={current} service={service.current} />}
               />
             </div>
             {current.typeName !== '子流程' && (

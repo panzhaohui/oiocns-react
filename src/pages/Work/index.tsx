@@ -55,15 +55,16 @@ const WorkContent: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    orgCtrl.work.tiggleAutoApproval(autoApproval, viewContent as IWorkTask[], (msg) => message.info(msg));
+    orgCtrl.work.tiggleAutoApproval(autoApproval, viewContent as IWorkTask[], (msg) =>
+      message.info(msg),
+    );
   }, [autoApproval, viewContent]);
 
   useEffect(() => {
-    if (focusFile) {
-      command.emitter('preview', 'work', focusFile);
-    } else {
+    if (!focusFile) {
       command.emitter('preview', 'guidance', { empty: true, type: currentTag.current });
     }
+    command.emitter('preview', 'work', focusFile);
   }, [focusFile]);
 
   const contextMenu = (file?: IFile) => {
@@ -260,7 +261,9 @@ const WorkContent: React.FC = () => {
             setAutoName(filter);
             setAutoApproval(false);
           }}
-          onFocusFile={(file) => setFocusFile(file as IFile)}
+          onFocusFile={(file) => {
+            setFocusFile(file as IFile);
+          }}
           onViewChanged={(files) => setViewContent(files as IFile[])}
         />
         {selectOpen && (
