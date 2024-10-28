@@ -54,7 +54,6 @@ const FormView: React.FC<IProps> = ({ form, finished }) => {
       });
     }
   }, []);
-  const [select, setSelcet] = useState();
   const editData: { rows: schema.XThing[] } = { rows: [] };
   const [loaded] = useAsyncLoad(async () => {
     form.loadContent();
@@ -80,10 +79,18 @@ const FormView: React.FC<IProps> = ({ form, finished }) => {
     const [center, setCenter] = useState(<></>);
     if (!selectMenu || !rootMenu) return <></>;
 
-    const loadDeatil = () => {
+    const loadDeatil = (select: schema.XThing) => {
       if (select) {
-        return (
-          <ThingView form={form} thingData={select} onBack={() => setSelcet(undefined)} />
+        setCenter(
+          <FullScreenModal
+            open
+            width={'100vw'}
+            bodyHeight={'70vh'}
+            title=""
+            onOk={() => setCenter(<></>)}
+            onCancel={() => setCenter(<></>)}>
+            <ThingView form={form} thingData={select} onBack={() => setCenter(<></>)} />
+          </FullScreenModal>,
         );
       }
     };
@@ -104,7 +111,7 @@ const FormView: React.FC<IProps> = ({ form, finished }) => {
           onSelectionChanged={(e) => {
             editData.rows = e.selectedRowsData;
           }}
-          onRowDblClick={(e: any) => setSelcet(e.data)}
+          onRowDblClick={(e: any) => loadDeatil(e.data)}
           dataSource={
             new CustomStore({
               key: 'id',
@@ -384,18 +391,14 @@ const FormView: React.FC<IProps> = ({ form, finished }) => {
     };
     return (
       <React.Fragment>
-        {select ? (
-          <>{loadDeatil()}</>
-        ) : (
-          <MinLayout
-            selectMenu={selectMenu}
-            onSelect={(data) => {
-              setSelectMenu(data);
-            }}
-            siderMenuData={rootMenu}>
-            {loadContent()}
-          </MinLayout>
-        )}
+        <MinLayout
+          selectMenu={selectMenu}
+          onSelect={(data) => {
+            setSelectMenu(data);
+          }}
+          siderMenuData={rootMenu}>
+          {loadContent()}
+        </MinLayout>
         {center}
       </React.Fragment>
     );
