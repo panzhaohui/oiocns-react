@@ -15,17 +15,13 @@ interface MemberBoxProps extends ISelectBoxOptions {
   target: schema.XTarget;
   searchEnabled?: boolean;
 }
-
+let readOnly = false;
 const MemberBox: React.FC<MemberBoxProps> = (props) => {
   const [team, setTeam] = useState<ITarget>();
   const [targets, setTargets] = useState<schema.XTarget[]>();
   const [selectTarget, setSelectTarget] = useState<schema.XTarget>();
   const [searchEnabled1, setSearchEnabled] = useState(false);
   useEffect(() => {
-    // 避免多次重复计算
-    if (props.value === selectTarget?.id && selectTarget) {
-      return;
-    }
     if (props.value && props.value.length > 5) {
       orgCtrl.user.findEntityAsync(props.value).then((value) => {
         setSelectTarget(value as schema.XTarget);
@@ -46,10 +42,15 @@ const MemberBox: React.FC<MemberBoxProps> = (props) => {
           setSelectTarget(undefined);
           setTeam(target);
           target.loadMembers().then((members) => {
-            setTargets(members);
+            if(!readOnly) {
+              setTargets(members);
+            }
           });
         }
       }
+    } else {
+      readOnly = true;
+      setTargets(selectTarget ? [selectTarget] : []);
     }
   }, [props]);
   const itemRender = (target?: schema.XTarget, textBox?: boolean) => {
@@ -78,7 +79,7 @@ const MemberBox: React.FC<MemberBoxProps> = (props) => {
     <DropDownBox
       {...props}
       readOnly={props.readOnly}
-      showClearButton={false}
+      showClearButton={true}
       value={selectTarget?.id}
       displayExpr={'name'}
       valueExpr={'id'}

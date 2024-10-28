@@ -192,13 +192,11 @@ const Template1: FC<IProps> = ({
       if (!acc[id]) {
         acc[id] = {
           ...item[0], // mainKey 对象
-          num: 0,
           values: {},
         };
       }
-      acc[id].num += item[1].num;
 
-      for (let i = 2; i < item.length; i++) {
+      for (let i = 1; i < item.length; i++) {
         const key = Object.keys(item[i])[0];
         if (!acc[id].values[key]) {
           acc[id].values[key] = 0;
@@ -796,36 +794,13 @@ const Template1: FC<IProps> = ({
                                                   }}>
                                                   {cur.mainKey.name}
                                                 </td>
-                                                <td
-                                                  style={{
-                                                    fontSize: '14px',
-                                                    width: `${
-                                                      attributes[
-                                                        `attr${index}_${index2}_sum`
-                                                      ].attributes[2].width
-                                                    }%`,
-                                                    height: `${
-                                                      attributes[
-                                                        `attr${index}_${index2}_sum`
-                                                      ].attributes[2].height
-                                                        ? attributes[
-                                                            `attr${index}_${index2}_sum`
-                                                          ].attributes[2].height
-                                                        : 50
-                                                    }px`,
-                                                    textAlign: 'center',
-                                                    borderTop: '1px solid black',
-                                                    borderLeft: '1px solid black',
-                                                  }}>
-                                                  {cur.num}
-                                                </td>
                                                 {attributes[
                                                   `attr${index}_${index2}_sum`
                                                 ] &&
                                                   attributes[
                                                     `attr${index}_${index2}_sum`
                                                   ].attributes
-                                                    .slice(3)
+                                                    .slice(2)
                                                     .map(
                                                       (cur2: any, curIndex2: number) => (
                                                         <td

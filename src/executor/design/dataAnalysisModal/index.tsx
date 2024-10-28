@@ -15,6 +15,7 @@ import { FieldInfo } from 'typings/globelType';
 import Charts from './components/CustomCharts';
 import CustomForm from './components/CustomForm';
 import styles from './index.module.less';
+import orgCtrl from '@/ts/controller';
 import { downloadBase64Image, mergeConditions, transformConditions } from './utils';
 
 interface IProps {
@@ -34,22 +35,32 @@ const DataAnalysisModal: React.FC<IProps> = ({ current, chart, finished }: IProp
   const [fields, setFields] = useState<FieldInfo[]>([]);
   const [loading, setLoading] = useState(false);
   const [loaded] = useAsyncLoad(async () => {
+    await current.load();
     let resultFields;
     // 编辑图表
     if (chart) {
-      const metaForm = new Form((current as any).metadata, current?.directory);
-      // 查找引用表单（图表元数据）
-      const chartMetaData = await metaForm.loadReferenceForm(chart.formId);
-      const dirs = await metaForm.directory.loadAllDirectory();
-      const dirItem = dirs.filter((item) => item.id === chartMetaData.directoryId);
-      if (Array.isArray(dirItem) && dirItem.length > 0) {
-        // 实例化图表表单
-        const chartForm = new Form(chartMetaData, dirItem[0]);
-        if (chartForm?.metadata?.options) {
-          originalOptions = _.cloneDeep(chartForm?.metadata?.options);
+      let metaForm: IForm;
+      const currentCompanys = orgCtrl.user.companys.find(
+        (cItem) => cItem.belongId == chart.spaceId,
+      );
+      if (currentCompanys && currentCompanys?.targets) {
+        const subCompanys = currentCompanys?.targets.find(
+          (dItem) => dItem.id == chart.targetId,
+        );
+        metaForm = new Form((current as any).metadata, subCompanys!.directory);
+        // 查找引用表单（图表元数据）
+        const chartMetaData = await metaForm.loadReferenceForm(chart.formId);
+        const dirs = await metaForm.directory.loadAllDirectory();
+        const dirItem = dirs.filter((item) => item.id === chartMetaData.directoryId);
+        if (Array.isArray(dirItem) && dirItem.length > 0) {
+          // 实例化图表表单
+          const chartForm = new Form(chartMetaData, dirItem[0]);
+          if (chartForm?.metadata?.options) {
+            originalOptions = _.cloneDeep(chartForm?.metadata?.options);
+          }
+          setCurrentChart(chartForm);
+          resultFields = FullEntityColumns(await chartForm.loadFields());
         }
-        setCurrentChart(chartForm);
-        resultFields = FullEntityColumns(await chartForm.loadFields());
       }
     } else {
       resultFields = FullEntityColumns(await current.loadFields());
@@ -74,7 +85,10 @@ const DataAnalysisModal: React.FC<IProps> = ({ current, chart, finished }: IProp
         scatterDimension: undefined,
         flattenDimension: undefined,
         aggregateDimension: undefined,
-        thumbnail: '/public/img/dashboardTemplate/pie_chart_img.png',
+        directoryId: current.directory.directoryId,
+        targetId: current.directory.target.id,
+        spaceId: current.directory.target.spaceId,
+        thumbnail: '/img/dashboardTemplate/pie_chart_img.png',
       });
     }
     // 不覆盖表单的数据过滤条件
@@ -189,7 +203,7 @@ const DataAnalysisModal: React.FC<IProps> = ({ current, chart, finished }: IProp
         title={`选择`}
         accepts={['数据模板']}
         rightShow={false}
-        rootKey={current.directory.key}
+        rootKey={current.spaceKey}
         showFile
         onCancel={() => setTemplateCenter(<></>)}
         onOk={async (files) => {

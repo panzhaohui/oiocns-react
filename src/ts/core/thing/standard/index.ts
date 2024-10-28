@@ -120,7 +120,14 @@ export class StandardFiles {
     if (this.formLoaded === false || reload) {
       this.formLoaded = true;
       const data = await this.resource.formColl.loadSpace({
-        options: { match: { directoryId: this.id, applicationId: { _exists_: false } } },
+        options: [
+          { match: { directoryId: this.id, applicationId: { _exists_: false } } },
+          {
+            project: {
+              attributes: 0,
+            },
+          },
+        ],
       });
       this.forms = data.map((i) => new Form(i, this.directory));
     }
@@ -130,7 +137,14 @@ export class StandardFiles {
     if (this.viewLoaded === false || reload) {
       this.viewLoaded = true;
       const data = await this.resource.viewColl.loadSpace({
-        options: { match: { directoryId: this.id } },
+        options: [
+          { match: { directoryId: this.id } },
+          {
+            project: {
+              options: 0,
+            },
+          },
+        ],
       });
       this.views = data.map((i) => ViewFactory.createView(i, this.directory));
     }

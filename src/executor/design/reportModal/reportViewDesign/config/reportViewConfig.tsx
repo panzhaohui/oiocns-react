@@ -76,32 +76,27 @@ const ReportViewConfig: React.FC<IAttributeProps> = ({ notifyEmitter, current })
                   setCenter(
                     <OpenFileDialog
                       title={`选择报表`}
-                      rootKey={current?.directory?.spaceKey}
-                      currentKey={current?.directory?.spaceKey}
+                      rootKey={current?.directory?.key}
                       multiple={true}
+                      allowInherited
                       accepts={['报表']}
                       excludeIds={current.metadata.options.formOptions?.map(
                         (form) => form.id,
                       )}
-                      rightShow={false}
                       onCancel={() => setCenter(<></>)}
                       onOk={(files) => {
                         current.metadata.options.formOptions = [
                           ...(current.metadata.options.formOptions ?? []),
-                          ...files.map((file) => ({
-                            name: file.name,
-                            id: file.id,
-                            metadata: file.metadata,
-                          })),
+                          ...files.map((file) => {
+                            const newMetadata: any = { ...file.metadata };
+                            delete newMetadata.reportDatas;
+                            return {
+                              name: file.name,
+                              id: file.id,
+                              metadata: newMetadata,
+                            };
+                          }),
                         ];
-                        // setFormOptions(
-                        //   ...formOptions,
-                        //   ...files.map((file) => ({
-                        //     name: file.name,
-                        //     id: file.id,
-                        //     metadata: file.metadata,
-                        //   })),
-                        // );
                         notityAttrChanged();
                         setCenter(<></>);
                       }}
@@ -147,11 +142,9 @@ const ReportViewConfig: React.FC<IAttributeProps> = ({ notifyEmitter, current })
                   setCenter(
                     <OpenFileDialog
                       title={`选择报表树`}
-                      rootKey={current?.directory?.spaceKey}
-                      currentKey={current?.directory?.spaceKey}
+                      rootKey={current?.directory?.key}
                       accepts={['报表树']}
-                      excludeIds={[]}
-                      rightShow={false}
+                      allowInherited
                       onCancel={() => setCenter(<></>)}
                       onOk={(files) => {
                         const file = files[0] as any;
@@ -161,7 +154,6 @@ const ReportViewConfig: React.FC<IAttributeProps> = ({ notifyEmitter, current })
                           id: file.id,
                           key: 'id',
                           name: file.name,
-                          nodes: file.nodes,
                         };
                         setCenter(<></>);
                       }}

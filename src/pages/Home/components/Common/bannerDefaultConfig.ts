@@ -1,8 +1,8 @@
-/** 
+/**
  * banner图默认图片
- * 各平台的banner默认图配置 
- * 
- * */ 
+ * 各平台的banner默认图配置
+ *
+ * */
 const DefaultBannerData: any = {
   orginone: {
     workBench: {
@@ -304,10 +304,53 @@ const DefaultBannerData: any = {
       ],
     },
   },
+  healthcloud: {
+    workBench: {
+      defaultImgList: [
+        {
+          key: '1',
+          name: '工作台默认图片',
+          url: '/img/default/healthcloud/workBench.png',
+        },
+      ],
+    },
+    activity: {
+      defaultImgList: [
+        { key: '1', name: '动态默认图片', url: '/img/default/common/activity.png' },
+      ],
+    },
+    assetModule: {
+      defaultImgList: [
+        {
+          key: '1',
+          name: '应用默认图片',
+          url: '/img/default/healthcloud/assetModule.png',
+        },
+      ],
+    },
+    trading: {
+      defaultImgList: [
+        { key: '1', name: '交易默认图片', url: '/img/default/common/trading.png' },
+      ],
+    },
+    share: {
+      defaultImgList: [
+        { key: '1', name: '共享默认图片', url: '/img/default/common/share.png' },
+      ],
+    },
+    data: {
+      defaultImgList: [
+        { key: '1', name: '数据默认图片', url: '/img/default/common/data.png' },
+      ],
+    },
+  },
 };
 
 export const LoadBanner = (type: string) => {
   const names = window.location.hostname.split('.');
+  if (names[0] === 'ai' && names[1] === 'zjhealthcloud') {
+    names[0] = 'healthcloud';
+  }
   let platformType = '';
   if (names.length > 0) {
     platformType = names[0];

@@ -3,7 +3,7 @@ import { LoadBanner } from '@/pages/Home/components/Common/bannerDefaultConfig';
 import { schema } from '@/ts/base';
 import { IForm } from '@/ts/core';
 import { IMallTemplate } from '@/ts/core/thing/standard/page/mallTemplate';
-import { SearchOutlined, ShoppingCartOutlined } from '@ant-design/icons';
+import { SearchOutlined, ShoppingCartOutlined, FileImageOutlined, GlobalOutlined } from '@ant-design/icons';
 import {
   Badge,
   Col,
@@ -22,6 +22,7 @@ import React, { ReactNode, useEffect, useRef, useState } from 'react';
 import { Product } from '../widget/product';
 import cls from './../index.module.less';
 import { RightCar } from './shoppingCar';
+import DataDetails from '../components/dataDetails';
 
 interface IProps {
   current: IMallTemplate;
@@ -87,6 +88,11 @@ interface DataProps extends IProps {
 const ContentBody: React.FC<IProps> = ({ current }) => {
   const [loading, setLoading] = useState(true);
   const [form, setForm] = useState<IForm>();
+  const [mapVisible, setMapVisible] = useState(false);
+  const toggleView = (mapV: boolean) => {
+    setMapVisible(mapV);
+
+  }
   const loadContent = async () => {
     setLoading(true);
     setForm(await current.loadForm());
@@ -112,10 +118,11 @@ const ContentBody: React.FC<IProps> = ({ current }) => {
         <Filter current={current} form={form} />
         <Layout className={cls.productList}>
           <div className={cls.cardInfo}>
-            <Group current={current} form={form} />
+          <Group mapVisible={mapVisible} toggleView={toggleView} current={current} form={form} />
             <Provider
               current={current}
               form={form}
+              mapVisible={mapVisible}
               renderBody={(products, loader) => {
                 return (
                   <Space direction="vertical" align="center">
@@ -152,7 +159,12 @@ const ContentBody: React.FC<IProps> = ({ current }) => {
   );
 };
 
-const Group: React.FC<DataProps> = ({ current, form }) => {
+interface IGroup extends DataProps {
+  mapVisible: boolean;
+  toggleView: (mapV: boolean) => void;
+}
+
+const Group: React.FC<IGroup> = ({ current, form, mapVisible, toggleView }) => {
   const [visible, setVisible] = useState(false);
   const [length, setLength] = useState(current.shoppingCar.products.length);
   useEffect(() => {
@@ -167,6 +179,13 @@ const Group: React.FC<DataProps> = ({ current, form }) => {
       <div className={cls.title}>{'实体商品'}</div>
       <Space size={20}>
         <Badge count={length}>
+          {
+            mapVisible ? (
+              <FileImageOutlined style={{ fontSize: 24, marginRight: 24 }} onClick={() => toggleView(false)} />
+              ) : (
+              <GlobalOutlined style={{ fontSize: 24, marginRight: 24 }} onClick={() => toggleView(true)} />
+            )
+          }
           <ShoppingCartOutlined
             style={{ fontSize: 24 }}
             onClick={() => setVisible(true)}
@@ -246,6 +265,7 @@ interface FilterProps {
 
 interface ProviderProps extends DataProps {
   renderBody: (products: schema.XProduct[], loader: PageLoader) => ReactNode;
+  mapVisible?: boolean;
 }
 
 interface PageLoader {
@@ -257,7 +277,7 @@ interface PageLoader {
   loadData: (page: number, size: number) => Promise<void>;
 }
 
-const Provider: React.FC<ProviderProps> = ({ current, form, renderBody }) => {
+const Provider: React.FC<ProviderProps> = ({ current, form, renderBody, mapVisible  }) => {
   const [loading, setLoading] = useState(false);
   const [products, setProducts] = useState<schema.XProduct[]>([]);
   const [page, setPage] = useState(1);
@@ -308,7 +328,60 @@ const Provider: React.FC<ProviderProps> = ({ current, form, renderBody }) => {
   }, []);
   return (
     <Spin spinning={loading}>
-      {renderBody(products, { page, setPage, size, setSize, total, loadData })}
+      {mapVisible ?
+      <Map current={current} products={products} />
+      : renderBody(products, { page, setPage, size, setSize, total, loadData })}
     </Spin>
   );
 };
+
+interface MapProps {
+  current: IMallTemplate;
+  products: schema.XProduct[];
+}
+
+const Map:React.FC<MapProps> = ({ current, products }) => {
+  let map:any = null;
+  const [center, setCenter] = useState(<></>);
+  const product = products[0]
+  const [staging, setStaging] = useState(
+    current.shoppingCar.products.some((a) => !a.isMultiple && a.id == product.id),
+  );
+
+  useEffect(() => {
+    initMap()
+  }, []);
+
+  const initMap = () => {
+    map = new AMap.Map('map', {
+      center: product.longitude ? [product.longitude,product.latitude] : [120.139327,30.28718],
+      zoom: 15,
+    });
+
+    const markers = products.map((item) => {
+      if (!item.longitude) return
+      const marker = new AMap.Marker({
+         position: [item.longitude,item.latitude],
+      });
+      marker.setMap(map);
+
+      marker.on('click', () =>
+        setCenter(
+          <DataDetails
+            current={current}
+            data={item}
+            onCancel={() => setCenter(<></>)}
+          />,
+        )
+      );
+      return marker;
+    });
+  }
+  return (
+    <>
+      <div id='map' style={{ height: '500px' }}></div>
+      {center}
+    </>
+  );
+};
+

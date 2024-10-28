@@ -3,7 +3,10 @@ import { IView } from '@/ts/core';
 import { Emitter } from '@/ts/base/common';
 import ReportViewer from './reportViewer';
 import { XFormOptions } from '@/ts/base/schema';
-import { Empty, Tabs } from 'antd';
+import { Empty, Spin, Tabs } from 'antd';
+import { Form } from '@/ts/core/thing/standard/form';
+import { schema } from '@/ts/base';
+import useAsyncLoad from '@/hooks/useAsyncLoad';
 
 interface IProps {
   current: IView;
@@ -14,6 +17,7 @@ const ReportRender: React.FC<IProps> = ({ current, notityEmitter }: IProps) => {
   const [formOptions, setFormOptions] = useState<XFormOptions[]>(
     current.metadata.options?.formOptions ?? [],
   );
+  const [proOptions, setProOptions] = useState<any[]>([]);
 
   useEffect(() => {
     const id = notityEmitter.subscribe((_, type, _data) => {
@@ -26,6 +30,33 @@ const ReportRender: React.FC<IProps> = ({ current, notityEmitter }: IProps) => {
     };
   }, []);
 
+  const getFormOptions = async (formOptions: schema.XFormOptions[]) => {
+    const newOptions = await Promise.all(
+      formOptions.map(async (item) => {
+        let metaForm = new Form(item.metadata, current.directory);
+        const data = await metaForm.load();
+        return {
+          ...item,
+          data: data,
+        };
+      }),
+    );
+    return newOptions;
+  };
+
+  const [loaded] = useAsyncLoad(async () => {
+    const result = await getFormOptions(formOptions);
+    setProOptions(result);
+  }, [formOptions]);
+
+  if (!loaded) {
+    return (
+      <Spin tip="配置信息加载中...">
+        <div style={{ width: '100%', height: '100%' }} />
+      </Spin>
+    );
+  }
+
   return (
     <>
       {formOptions.length > 0 ? (
@@ -33,14 +64,14 @@ const ReportRender: React.FC<IProps> = ({ current, notityEmitter }: IProps) => {
           <Tabs
             type={'card'}
             tabPosition={'bottom'}
-            items={formOptions.map((item, _index) => {
+            items={proOptions.map((item, _index) => {
               return {
                 label: item.name,
                 key: item.id,
                 children: (
                   <ReportViewer
                     current={current}
-                    form={item}
+                    form={item.data}
                     readonly={true}
                     height={'calc(85vh - 20px)'}
                     allowEdit={false}

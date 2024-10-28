@@ -330,26 +330,49 @@ const WorkReportViewer: React.FC<{
 
     setFloatRowsData(floatRowsData);
 
+    function adjustColumnWidths() {
+      const containerWidth = document.getElementById('hot-container')?.offsetWidth || 0;
+      const columnCount = hot.countCols();
+      const minColumnWidth = 50;
+      const totalMinWidth = minColumnWidth * columnCount;
+
+      if (totalMinWidth <= containerWidth) {
+        hot.updateSettings({
+          colWidths: Array.from({ length: columnCount }, () => minColumnWidth),
+        });
+      } else {
+        let newColWidth = Math.floor((containerWidth - 20) / columnCount);
+        newColWidth = Math.max(newColWidth, minColumnWidth);
+        hot.updateSettings({
+          colWidths: Array.from({ length: columnCount }, () => newColWidth),
+        });
+      }
+    }
+
+    adjustColumnWidths();
+
     setTimeout(() => {
       setReady(true);
     }, 20);
   };
 
   useEffect(() => {
-    const hot = hotRef.current.hotInstance;
-    const sheetListData: any = JSON.parse(props.form?.reportDatas);
-    const selectItem = Object.values(sheetListData)[0] as ReportInfo;
-    const setting = selectItem?.data?.setting || {};
-    const floatRowsSetting = setting.floatRowsSetting || [];
-    hot.batch(() => {
-      floatRowsSetting.forEach((infos: XFloatRowsInfo) => {
-        if (infos.isFloatRows && infos.id) {
-          const mergeCells = infos.mergeCells;
-          hot.getCellMeta(mergeCells.xMin, mergeCells.yMin).floatSetting = infos;
-          hot.getCellMeta(mergeCells.xMin, mergeCells.yMin).renderer = customRenderer;
-        }
+    if (floatRowsData) {
+      const hot = hotRef.current.hotInstance;
+      const sheetListData: any = JSON.parse(props.form?.reportDatas);
+      const selectItem = Object.values(sheetListData)[0] as ReportInfo;
+      const setting = selectItem?.data?.setting || {};
+      const floatRowsSetting = setting.floatRowsSetting || [];
+      hot.batch(() => {
+        floatRowsSetting.forEach((infos: XFloatRowsInfo) => {
+          if (infos.isFloatRows && infos.id) {
+            const mergeCells = infos.mergeCells;
+            hot.getCellMeta(mergeCells.xMin, mergeCells.yMin).floatSetting = infos;
+            hot.getCellMeta(mergeCells.xMin, mergeCells.yMin).renderer = customRenderer;
+          }
+        });
       });
-    });
+    }
   }, [floatRowsData]);
 
   const customRenderer = async (
@@ -446,12 +469,10 @@ const WorkReportViewer: React.FC<{
       subContainer.style.height = '235px';
       subContainer.style.overflowY = 'auto';
 
-      // 创建分页控件的容器
       let paginationContainer = document.createElement('div');
       paginationContainer.id = 'paginationContainer';
       paginationContainer.style.display = 'flex';
       paginationContainer.style.flexWrap = 'nowrap';
-      // paginationContainer.style.justifyContent = 'flex-end';
 
       let prevButton = document.createElement('button');
       prevButton.textContent = '上一页';

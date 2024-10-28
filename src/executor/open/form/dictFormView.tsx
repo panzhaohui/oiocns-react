@@ -67,9 +67,9 @@ const DictFormView: React.FC<IProps> = ({ form, directory, finished }) => {
     useState<boolean>(false);
   const metaForm: IForm = new Form(form, directory);
   const [loaded] = useAsyncLoad(async () => {
+    await metaForm.load();
     setFields(await metaForm.loadFields());
   });
-  const [select, setSelcet] = useState();
   const editData: { rows: schema.XThing[] } = { rows: [] };
   let ref = useRef<DataGrid<schema.XThing, string>>(null);
   const treeViewRef = createRef<TreeView<any>>();
@@ -78,6 +78,7 @@ const DictFormView: React.FC<IProps> = ({ form, directory, finished }) => {
   const FormBrower: React.FC = () => {
     const [treeData, setTreeData] = useState<any>([]);
     const [selectMenu, setSelcetMenu] = useState<any>([]);
+    const [select, setSelcet] = useState();
 
     const loadSpeciesItemMenu = () => {
       const speciesFields = fields.filter((i) => i.options?.species);
@@ -210,7 +211,7 @@ const DictFormView: React.FC<IProps> = ({ form, directory, finished }) => {
                 location: 'after',
                 widget: 'dxButton',
                 options: {
-                  icon: 'datausage',
+                  icon: 'chart',
                   onClick: () => {
                     setVisibleDataAnalysisModal(true);
                   },

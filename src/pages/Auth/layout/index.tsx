@@ -67,6 +67,15 @@ const authLayout: React.FC<{ children: ReactNode }> = ({ children }) => {
               Powered by Orginone{' '}
             </a>
           </div>
+          <div className={cls.copyrightEn}>
+            <a
+              href="https://beian.miit.gov.cn"
+              target="_blank"
+              style={{ color: '#8a8a8a' }}
+              rel="noopener noreferrer">
+              备案号:浙ICP备2024055135号
+            </a>
+          </div>
         </div>
       </div>
     </div>

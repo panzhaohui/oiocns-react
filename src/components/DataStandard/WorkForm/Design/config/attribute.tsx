@@ -857,6 +857,11 @@ const AttributeConfig: React.FC<IAttributeProps> = ({
           }
         />
         <SimpleItem
+          dataField="options.allowNull"
+          editorType="dxCheckBox"
+          label={{ text: '是否可设置为空值' }}
+        />
+        <SimpleItem
           dataField="options.rulePrompt"
           editorType="dxTextBox"
           label={{ text: '规则提示语' }}

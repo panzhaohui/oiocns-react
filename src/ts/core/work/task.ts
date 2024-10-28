@@ -169,6 +169,7 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
   }
   async loadInstance(reload: boolean = false, isHistory = false): Promise<boolean> {
     if (this.instanceData !== undefined && !reload) return true;
+    if (this.taskdata.taskType === '加用户') return false;
     const data = await kernel.findInstance(
       this.taskdata.shareId,
       this.taskdata.belongId,

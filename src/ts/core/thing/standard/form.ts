@@ -1,4 +1,4 @@
-import { LoadOptions, LoadResult, NodeCalcRule } from '@/ts/base/model';
+import { LoadOptions, LoadResult, NodeCalcRule, SummaryOptions } from '@/ts/base/model';
 import { schema, model, kernel, common } from '../../../base';
 import { entityOperates, fileOperates, orgAuth } from '../../../core/public';
 import { IDirectory } from '../directory';
@@ -31,6 +31,8 @@ export interface IForm extends IStandardFileInfo<schema.XForm> {
   thingColl: XCollection<schema.XThing>;
   /** 是否有权限 */
   isAuth: boolean;
+  /** 加载完整表单信息 */
+  load(): Promise<schema.XForm>;
   /** 加载分类字典项 */
   loadItems(speciesIds: string[]): Promise<schema.XSpeciesItem[]>;
   /** 根据名称模糊搜索分类字典项 */
@@ -64,7 +66,7 @@ export interface IForm extends IStandardFileInfo<schema.XForm> {
   /** 查询表数据 */
   loadThing(loadOptions: LoadOptions<XThing>): Promise<LoadResult<XThing[]>>;
   /** 查询表汇总数据 */
-  loadSummary(loadOptions: LoadOptions): Promise<{ [key: string]: number } | undefined>;
+  loadSummary(loadOptions: LoadOptions & { ids?: string[] }): Promise<{ [key: string]: number } | undefined>;
   /** 查询历史流程 */
   loadHistoryFlows(id: string): Promise<LoadResult<schema.XHistoryFlow[]>>;
   /** 加载历史文件 */
@@ -204,8 +206,8 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
     return 'forms';
   }
   get isAuth(): boolean {
-    if (!this._metadata.applyAuths || this._metadata.applyAuths[0] === '0') return true
-    return this.target.hasAuthoritys(this._metadata.applyAuths)
+    if (!this._metadata.applyAuths || this._metadata.applyAuths[0] === '0') return true;
+    return this.target.hasAuthoritys(this._metadata.applyAuths);
   }
   override update(data: schema.XForm): Promise<boolean> {
     if (data.attributes) {
@@ -218,6 +220,13 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
     }
 
     return super.update(data);
+  }
+  async load(): Promise<schema.XForm> {
+    const data = await this.directory.resource.formColl.find([this.id]);
+    if (data.length > 0) {
+      this._metadata = data[0];
+    }
+    return data[0];
   }
   async save(): Promise<boolean> {
     resetFormRule(this.metadata);
@@ -563,8 +572,9 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
     }
     if (this._metadata.sort && this._metadata.sort !== '不排序') {
       if (
-        !loadOptions.sort?.filter((i) => i.selector === 'updateTime')?.length &&
-        loadOptions.sort
+        !loadOptions.isExporting &&
+        loadOptions.sort &&
+        loadOptions.sort?.filter((i) => i.selector === 'updateTime')?.length
       ) {
         loadOptions.sort = [
           { selector: 'updateTime', desc: this._metadata.sort === '降序' },
@@ -578,7 +588,9 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
     }
     res.totalCount = res.totalCount ?? 0;
     res.groupCount = res.groupCount ?? 0;
-    res.summary = await this.filterSummary(loadOptions);
+    if (!loadOptions.isExporting) {
+      res.summary = await this.filterSummary(loadOptions);
+    }
     return res;
   }
   //获取集群数据
@@ -624,10 +636,12 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
     if (filters.length == 0) {
       return {};
     }
-    const group: { [key: string]: any } = { key: [] };
-    for (const field of filters) {
-      group[field.code] = { _sum_: '$' + field.code };
-    }
+
+    const options: SummaryOptions = {
+      collName: this.thingColl.collName,
+      fields: filters.map((f) => f.code),
+    };
+
     const match = {
       ...loadOptions.options?.match,
       ...common.filterConvert(JSON.stringify(loadOptions.filter ?? '[]')),
@@ -642,20 +656,27 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
         match.labels = { _in_: loadOptions.userData };
       }
     }
-    const options = [{ match }, { group }, { limit: 1 }];
-    const result = await kernel.collectionAggregate(
-      this.target.id,
+    let _targetId = this.target.id;
+    let _relations = [...this.target.relations];
+    if (loadOptions?.extraReations && loadOptions.extraReations.length > 5) {
+      _relations.push(loadOptions.extraReations);
+      _targetId = loadOptions.extraReations;
+      delete loadOptions.extraReations;
+    }
+
+    if (Array.isArray(loadOptions.ids) && loadOptions.ids.length > 0) {
+      options.ids = loadOptions.ids;
+    }
+
+    options.match = match;
+    const result = await kernel.collectionSummary(
+      _targetId,
       this.target.spaceId,
-      this.target.relations,
-      this.thingColl.collName,
+      _relations,
       options,
     );
 
-    if (!result.data || !result.data[0]) {
-      // console.log(options, result);
-      return;
-    }
-    return result.data[0];
+    return result.data;
   }
 
   async loadAssetClassSummary(
@@ -853,8 +874,8 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
             tableIdIndex >= 0
               ? filterExpData[tableIdIndex]
               : filterExpData.filter(
-                (a: string | string[]) => Array.isArray(a) && a.indexOf('person') >= 0,
-              )[0]?.[0];
+                  (a: string | string[]) => Array.isArray(a) && a.indexOf('person') >= 0,
+                )[0]?.[0];
           if (value && this.fields) {
             const lookups = this.fields.find((a) => a.code === value)?.lookups;
             const dictId = lookups?.find((a) => a.code === orgCtrl.user.code)?.id;

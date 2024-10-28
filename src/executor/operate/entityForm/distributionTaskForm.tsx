@@ -137,7 +137,6 @@ const DistributionTaskForm = (props: Iprops) => {
                 task={task!}
                 value={initialValue.content!}
                 onChange={(f) => {
-                  console.warn(f);
                   form.setFieldValue('content', f);
                 }}
                 directory={directory}

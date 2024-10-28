@@ -111,20 +111,16 @@ const ExecutorOpen: React.FC<IOpenProps> = (props: IOpenProps) => {
         return <Directory current={props.entity as any} finished={props.finished} />;
       case '表单':
       case '报表':
-        if (isLoaded) {
-          if (dictLength && dictLength > 2000) {
-            return (
-              <DictFormView
-                form={(props.entity as any)?.metadata}
-                directory={(props.entity as any)?.directory}
-                finished={props.finished}
-              />
-            );
-          } else {
-            return <FormView form={props.entity as any} finished={props.finished} />;
-          }
+        if (dictLength && dictLength > 2000) {
+          return (
+            <DictFormView
+              form={(props.entity as any)?.metadata}
+              directory={(props.entity as any)?.directory}
+              finished={props.finished}
+            />
+          );
         } else {
-          return <></>;
+          return <FormView form={props.entity as any} finished={props.finished} />;
         }
       case '视图':
         return (

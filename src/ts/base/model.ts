@@ -21,6 +21,8 @@ import {
   XPrint,
   XReportTaskTreeNode,
   XDocumentTemplate,
+  XWorkInstance,
+  XWorkDefine,
 } from './schema';
 // 请求类型定义
 export type ReqestType = {
@@ -181,6 +183,19 @@ export type PageResult<T> = {
   total: number;
   // 结果
   result: T[];
+};
+
+export type NoticeModel = {
+  // 动态密码Id
+  shareId: string;
+  // 动态密码Id
+  authId: string;
+  // 账户(手机号)
+  data: string;
+  // 账户(手机号)
+  type: string;
+  // 平台入口
+  platName: string;
 };
 
 export type DynamicCodeModel = {
@@ -964,6 +979,8 @@ export type WorkGatewayModel = {
 export type GetWorkGatewaysModel = {
   // 流程ID
   defineId: string;
+  // 流程共享组织
+  shareId: string;
   // 组织ID
   targetId: string;
 };
@@ -1023,7 +1040,21 @@ export type WorkNodeModel = {
   /** 自定义按钮 */
   buttons?: WorkNodeButton[];
   documentConfig: WorkDocumentConfig;
-}; 
+};
+
+export type RelationInstanceModel = {
+  // 流程实例
+  instance: XWorkInstance;
+  // 流程定义
+  define: XWorkDefine & { node: WorkNodeModel };
+};
+
+export type UrgeApprovalModel = {
+  // 流程实例Id
+  instanceId: string;
+  // 平台名称
+  platName: string;
+};
 
 export interface DocumentPropertyMapping {
   propId: string;
@@ -1741,7 +1772,9 @@ export type FilterQuery<T> = {
 
 export interface QueryOptions<T> {
   match?: FilterQuery<T> & RootQuerySelector & Dictionary<any>;
-  project?: any;
+  project?: {
+    [P in keyof T]?: number | string;
+  } & Dictionary<string | number>;
   group?: any;
   sort?: {
     [P in keyof T]?: number;
@@ -1769,7 +1802,7 @@ export interface LoadOptions<T extends {} = Dictionary<any>> {
   belongId?: string;
   filter?: string[];
   group?: any;
-  options?: QueryOptions<T>;
+  options?: QueryOptions<T> | any;
   userData?: string[];
   skip?: number;
   take?: number;
@@ -1777,6 +1810,15 @@ export interface LoadOptions<T extends {} = Dictionary<any>> {
   isCountQuery?: boolean;
   sort?: SortOptions[];
   extraReations?: string;
+  isExporting?: boolean;
+}
+
+
+export interface SummaryOptions<T extends {} = Dictionary<any>> {
+  collName: string;
+  match?: FilterQuery<T> & RootQuerySelector & Dictionary<any>;
+  fields: string[];
+  ids?: string[];
 }
 
 export type DirectoryContent = {
@@ -2198,6 +2240,23 @@ export type ReceptionContent = ReportStatus | FinancialContent;
 export interface TaskSnapshotInfo {
   taskId: string;
   period: string;
+}
+
+export interface ReceptionStatusModel {
+  /** 接收用户ID */
+  receiveUserId: string;
+  /** 办事实例ID */
+  instanceId?: string;
+  /** 变更前的 */
+  previousInstanceId?: string;
+  /** 是否被驳回 */
+  isReject?: boolean;
+  /** 数据的ID */
+  thingId?: {
+    [formId: string]: string[];
+  };
+  /** 是否自动补全 */
+  isAutoFill?: boolean;
 }
 
 // 命令

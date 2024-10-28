@@ -61,7 +61,7 @@ const DistributionPreview: React.FC<IProps> = (props) => {
 
     const t = await props.distribution.holder.loadTree();
     if (t) {
-      [tree, summary] = await t.loadDistributionTree(roots[0], props.distribution);
+      [tree, summary] = await t.loadDistributionSimpleTree(roots[0], props.distribution);
     }
     setTree(tree);
     setTreeSummary(summary);

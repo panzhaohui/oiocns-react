@@ -10,6 +10,7 @@ import {
   ReportTreeTypes,
   ViewType,
 } from './enum';
+import { ReceptionStatusModel } from './model';
 
 export type Xbase = {
   // 雪花ID
@@ -165,6 +166,8 @@ export type XAttribute = {
 // 度量特性配置参数
 export type XAttributeProps = {
   /** 表单参数 */
+  // 是否可设置空值
+  allowNull?: boolean;
   // 是否只读
   readOnly?: boolean;
   // 是否只读条件
@@ -341,8 +344,6 @@ export type XTreeInfo = {
   key: 'id' | 'sourceId' | 'or';
   // 树的名称
   name: string;
-  // 树的节点信息
-  nodes: XReportTreeNode[];
 };
 
 //视图定义
@@ -955,6 +956,8 @@ export type XWorkTask = {
   content: string;
   // 备注
   remark: string;
+  //
+  resource: string;
   // 办事节点记录
   records: XWorkRecord[] | undefined;
   // 办事节点
@@ -1128,7 +1131,7 @@ export interface XDistribution extends XEntity {
 }
 
 // 接收
-export interface XReception extends XEntity {
+export interface XReception extends XEntity, ReceptionStatusModel {
   typeName: '接收任务';
   /** 储存任务文件的群，不一定是接收的群 */
   sessionId: string;
@@ -1142,22 +1145,8 @@ export interface XReception extends XEntity {
   period: string;
   /** 接收内容 */
   content: model.ReceptionContentBase<model.TaskContentType>;
-  /** 接收用户ID */
-  receiveUserId: string;
-  /** 办事实例ID */
-  instanceId?: string;
-  /** 变更前的 */
-  previousInstanceId?: string;
-  /** 是否被驳回 */
-  isReject?: boolean;
   /** 草稿 */
   draftId?: string;
-  /** 数据的ID */
-  thingId?: {
-    [formId: string]: string[];
-  };
-  /** 是否自动补全 */
-  isAutoFill?: boolean;
 }
 
 /** 卡片快照 */

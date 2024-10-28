@@ -324,6 +324,7 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
         : this.directory.target.spaceId;
       const res = await kernel.queryWorkGateways({
         defineId: this.id,
+        shareId: this._metadata.shareId,
         targetId: destId,
       });
       if (res.success && res.data) {
@@ -582,10 +583,11 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
         }
       }
     }
-    const formMap = node.forms.reduce<Dictionary<FormInfo>>((a, v) => {
-      a[v.id] = v;
-      return a;
-    }, {}) ?? {};
+    const formMap =
+      node.forms.reduce<Dictionary<FormInfo>>((a, v) => {
+        a[v.id] = v;
+        return a;
+      }, {}) ?? {};
     node.detailForms = _.orderBy(node.detailForms, (a) => formMap[a.id].order);
     node.primaryForms = _.orderBy(node.primaryForms, (a) => formMap[a.id].order);
     node.primaryPrints = await this.directory.resource.printColl.find(

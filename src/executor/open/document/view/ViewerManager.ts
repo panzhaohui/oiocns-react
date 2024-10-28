@@ -22,7 +22,6 @@ export default class DocumentViewerManager
   loadData() {
     try {
       this.dataset.loadData();
-      console.warn(this.dataset.data);
       return this.dataset.data;
     } catch (error) {
       this.error(error instanceof Error ? error.message : String(error));

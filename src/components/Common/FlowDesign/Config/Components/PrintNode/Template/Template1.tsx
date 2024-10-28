@@ -1325,7 +1325,6 @@ const Template1: FC<IProps> = ({ fields, forms, printType, print, resource }) =>
           const sumFilter = [
             { id: 1, name: '序号', valueType: '数值型' },
             ...primaryFilter,
-            { id: 3, name: '数量', valueType: '数值型', addonAfter: '' },
             ...foreignCheckedKeysList,
           ];
           const index = nowkey.substring(4);

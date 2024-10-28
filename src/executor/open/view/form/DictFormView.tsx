@@ -75,8 +75,7 @@ const DictFormView: React.FC<IProps> = (props) => {
   metaForm.fields = fields;
   const viewFilterField = fields.filter((item: any) => item.options?.viewFilterKey);
   const FormBrower: React.FC = () => {
-    const searchType =
-      props.isMemberView && form.options?.organizationTree ? 'tree' : 'members';
+    const searchType = form.options?.organizationTree ? 'tree' : 'members';
     const [selectSpecies, setSelectSpecies] = useState<any[]>([]);
     const [treeMatchs, setTreeMatchs] = useState<Record<string, any>>({});
     if (
@@ -169,8 +168,12 @@ const DictFormView: React.FC<IProps> = (props) => {
               loadOptions.userData.push(item.value);
             }
           } else if (searchType === 'tree' && sel.itemData?.typeName === '组织树') {
-            loadOptions.belongId = directory.target.belongId;
-            loadOptions.extraReations = item.targetId;
+            if (props.isMemberView) {
+              loadOptions.belongId = directory.target.belongId;
+              loadOptions.extraReations = item.targetId;
+            } else {
+              loadOptions.options.match['belongId'] = item.targetId;
+            }
           } else if (item.code) {
             loadOptions.options.match[item.code] = { _exists_: true };
           }
