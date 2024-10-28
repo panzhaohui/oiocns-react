@@ -3,7 +3,7 @@ import { XAttribute } from '@/ts/base/schema';
 export interface CellInfo {
   col: number;
   row: number;
-  prop: Pick<XAttribute, 'id' | 'propId'>;
+  prop: Pick<XAttribute, 'id' | 'propId' | 'name'>;
   isFloatRow?: boolean;
 }
 export interface ReportInfo {

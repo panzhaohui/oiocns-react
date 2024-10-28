@@ -1085,6 +1085,9 @@ export interface XReportTreeNode extends XEntity {
   targetName?: string;
   // 上级ID
   parentId?: string;
+  //归属组织
+  belongId: string;
+
 }
 
 /** 报表任务树节点 */

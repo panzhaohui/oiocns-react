@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { IDirectory, IReportTree } from '@/ts/core';
 import { schema } from '@/ts/base';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
-import { Empty, Layout, Spin, Tabs, Typography } from 'antd';
+import { Button, Empty, Layout, Spin, Tabs, Typography } from 'antd';
 import useAsyncLoad from '@/hooks/useAsyncLoad';
 import Sider from 'antd/lib/layout/Sider';
 import 'handsontable/dist/handsontable.min.css';
@@ -10,7 +10,8 @@ import ReportViewer from './reportViewer';
 import { IReportView } from '@/ts/core/thing/standard/view/reportView';
 import ReportTree from '@/executor/design/reportTreeModal/ReportTree';
 import { Form } from '@/ts/core/thing/standard/form';
-
+import DataGrid, { Column } from 'devextreme-react/cjs/data-grid';
+import DrilldownView from './drilldownView';
 interface ViewContentType {
   current: IReportView;
   form: schema.XView;
@@ -67,12 +68,80 @@ const ReportView: React.FC<ViewContentType> = ({ current, form, directory }) => 
     const tree = loopFilterTree(current.spaceId);
     return tree;
   }, [treeData]);
+  const OperationArea: React.FC<{
+    clickedCells: { id: string; name: string }[];
+    setClickedCells: React.Dispatch<React.SetStateAction<{ id: string; name: string }[]>>;
+    treeData: any[];
+    forms: schema.XForm[];
+  }> = ({ clickedCells, setClickedCells, treeData, forms }) => {
+    const [isDrilldownViewVisible, setIsDrilldownViewVisible] = useState(false);
+
+    const handleDrillButtonClick = () => {
+      setIsDrilldownViewVisible(true);
+    };
+
+    const handleBackToOperationArea = () => {
+      setIsDrilldownViewVisible(false);
+    };
+
+    const handleRowDblClick = (e: any) => {
+      const rowId = e.data.id;
+      setClickedCells((prev) => prev.filter((cell) => cell.id !== rowId));
+    };
+
+    if (isDrilldownViewVisible) {
+      return (
+        <DrilldownView
+          clickedCells={clickedCells}
+          treeData={treeData}
+          forms={forms}
+          form={form}
+          directory={directory}
+          onBack={handleBackToOperationArea}
+        />
+      );
+    }
+
+    return (
+      <Sider className={'sider'} width={350} theme="light">
+        <div style={{ padding: '10px' }}>
+          <h3>操作区</h3>
+          <Button type="primary" onClick={handleDrillButtonClick}>
+            数据钻取
+          </Button>
+          {clickedCells.length > 0 ? (
+            <DataGrid
+              dataSource={clickedCells}
+              showBorders={true}
+              columnAutoWidth={true}
+              rowAlternationEnabled={true}
+              onRowDblClick={handleRowDblClick}>
+              <Column dataField="id" caption="唯一标识" width={150} />
+              <Column dataField="name" caption="报表指标" width={250} />
+            </DataGrid>
+          ) : (
+            <p>请先点击单元格将报表指标添加到操作区。</p>
+          )}
+        </div>
+      </Sider>
+    );
+  };
 
   const FormBrower: React.FC = () => {
     const [node, setNode] = useState<schema.XReportTreeNode>(filterNodes[0]);
     const [proOptions, setProOptions] = useState<any[]>([]);
     const [loaded, setLoaded] = useState<boolean>(false);
+    const [clickedCells, setClickedCells] = useState<{ id: string; name: string }[]>([]);
 
+    const handleCellClick = (attributes: { id: string; name: string }) => {
+      setClickedCells((prev) => {
+        const exists = prev.some((cell) => cell.id === attributes.id);
+        if (exists) {
+          return prev;
+        }
+        return [...prev, attributes];
+      });
+    };
     const formOptions = useMemo(() => {
       const options = form.options?.formOptions ?? [];
       if (node) {
@@ -152,30 +221,40 @@ const ReportView: React.FC<ViewContentType> = ({ current, form, directory }) => 
               </div>
             </Sider>
             <div className={'content'} style={{ width: 'calc(100% - 250px)' }}>
-              {formOptions.length > 0 ? (
-                <Tabs
-                  type={'card'}
-                  tabPosition={'bottom'}
-                  items={proOptions?.map((item, _index) => {
-                    return {
-                      label: item.name,
-                      key: item.id,
-                      children: (
-                        <ReportViewer
-                          form={item.data}
-                          directory={directory}
-                          readonly={true}
-                          node={node}
-                          height={'calc(85vh - 40px)'}
-                        />
-                      ),
-                    };
-                  })}
-                />
-              ) : (
-                <Empty>暂未获取到信息</Empty>
-              )}
+              <div style={{ flex: 1 }}>
+                {formOptions.length > 0 ? (
+                  <Tabs
+                    type={'card'}
+                    tabPosition={'bottom'}
+                    items={proOptions?.map((item, _index) => {
+                      return {
+                        label: item.name,
+                        key: item.id,
+                        children: (
+                          <ReportViewer
+                            form={item.data}
+                            directory={directory}
+                            readonly={true}
+                            node={node}
+                            height={'calc(85vh - 40px)'}
+                            onCellClick={handleCellClick}
+                          />
+                        ),
+                      };
+                    })}
+                  />
+                ) : (
+                  <Empty>暂未获取到信息</Empty>
+                )}
+                {/* 右侧的操作区 */}
+              </div>
             </div>
+            <OperationArea
+              clickedCells={clickedCells}
+              setClickedCells={setClickedCells}
+              treeData={filterNodes}
+              forms={proOptions}
+            />
           </Layout>
         </Layout>
       </React.Fragment>
