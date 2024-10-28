@@ -91,6 +91,21 @@ const ReceptionTask: React.FC<IProps> = (props) => {
           false,
         ),
       );
+    } else if (node.taskStatus) {
+      const receptionMap = await props.reception.getCacheProvider().findReportReceptions([node.id]);
+      if (receptionMap[node.id]) {
+        setCurrent(
+          new ReportReception(
+            receptionMap[node.id]!,
+            props.reception.target,
+            props.reception.holder,
+            false,
+          ),
+        );
+      } else {
+        setCurrent(undefined);
+        console.warn(`状态异常：节点 ${node.name} 有状态但无任务接收`);
+      }
     }
   }
 

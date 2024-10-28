@@ -24,6 +24,7 @@ import {
   XWorkInstance,
   XWorkDefine,
 } from './schema';
+import { NodeType as ReportTreeNodeType } from './enum';
 // 请求类型定义
 export type ReqestType = {
   // 模块
@@ -2229,7 +2230,12 @@ export interface ReportStatus extends ReceptionContentBase<TaskContentType.Repor
   /** 关联办事 */
   workId: string;
   /** 树节点 */
-  treeNode: XReportTreeNode;
+  treeNode: {
+    id: string;
+    treeId: string;
+    nodeType: ReportTreeNodeType;
+    targetId: string;
+  };
 }
 
 export interface FinancialContent
