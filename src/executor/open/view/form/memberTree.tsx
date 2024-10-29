@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState, useCallback } from 'react';
-import { ITarget } from '@/ts/core';
+import { ITarget, IView } from '@/ts/core';
 import { Input, Popover, Switch, Tree } from 'antd';
 import cls from './index.module.less';
 import { DeptItemType, getTreeDatas } from './treeDataUtils';
@@ -11,6 +11,7 @@ interface MemberTreeType<T> {
   target: ITarget;
   searchType: 'tree' | 'members';
   viewType: 'work' | 'default';
+  form: IView;
   onSelectChanged(items: T[]): void;
 }
 
@@ -20,6 +21,7 @@ const MemberTree = <T extends DeptItemType>({
   target,
   searchType,
   viewType,
+  form,
   onSelectChanged,
 }: MemberTreeType<T>) => {
   const [selectedTarget, setSelectedTarget] = useState<T>();
@@ -31,7 +33,7 @@ const MemberTree = <T extends DeptItemType>({
     return <div className={cls['page-title']}>{target.belong.name}</div>;
   }
   const [_loaded, dataSource] = useAsyncLoad(async () => {
-    return await getTreeDatas<T>(target);
+    return await getTreeDatas<T>(target, form);
   });
 
   useEffect(() => {

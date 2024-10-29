@@ -235,6 +235,8 @@ export type XAttributeProps = {
   isComputed?: boolean;
   // 用户型数据 是否在列表展示编码
   showCode?: boolean;
+  // 筛选其他数据的属性
+  viewFilterKey?: string;
   /** 最大值 */
   min?: any;
   /** 最小值 */
@@ -320,6 +322,10 @@ export type XViewProps = {
   formOptions?: XFormOptions[];
   // 绑定树
   treeInfo?: XTreeInfo;
+  // 视图打开方式
+  viewType?: ViewType;
+  // 查询组织树
+  organizationTree?: string;
 } & XFormProps;
 
 // 视图绑定表单信息
