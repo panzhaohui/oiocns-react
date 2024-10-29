@@ -560,6 +560,45 @@ const userFormatFilter = async (filter: any, form: IForm) => {
   return filters;
 };
 
+/**  根据域名获取平台名 */
+const getPlatFormName = (): string => {
+  const names = window.location.hostname.split('.');
+  let platName: string;
+  switch (names[0]) {
+    case 'anxinwu':
+      platName = '安心屋';
+      break;
+    case 'gongyicang':
+      platName = '公益仓';
+      break;
+    case 'asset':
+      platName = '资产共享云';
+      break;
+    case 'assetcloud':
+      platName = '资产共享云';
+      break;
+    case 'dataexp':
+      platName = '数据资产治理实验平台';
+      break;
+    case 'ocia':
+      platName = '资产云开放协同创新中心';
+      break;
+    case 'apparatus':
+      platName = '大型科研仪器共享平台';
+      break;
+    case 'company':
+      platName = '校企监管平台';
+      break;
+    case 'healthcloud':
+      platName = '健康云';
+      break;
+    default:
+      platName = '奥集能';
+      break;
+  }
+  return platName;
+};
+
 export {
   cleanMenus,
   dateFormat,
@@ -589,4 +628,5 @@ export {
   tryParseJson,
   userFormatFilter,
   validIsSocialCreditCode,
+  getPlatFormName,
 };

@@ -41,6 +41,11 @@
     }
   }
 }
+.timelineReview {
+  :global(.ogo-timeline-item-tail) {
+    border-color: #0052d9;
+  }
+}
 .timelineSuccess {
   :global(.ogo-timeline-item-tail) {
     border-color: #32bd41;
@@ -49,11 +54,6 @@
 .timelineRefuse {
   :global(.ogo-timeline-item-tail) {
     border-color: #e37318;
-  }
-}
-.timelineReview {
-  :global(.ogo-timeline-item-tail) {
-    border-color: #0052d9;
   }
 }
 
@@ -117,5 +117,16 @@
     background-color: #f2f2f2;
     padding-left: 14px;
     border-radius: 3px;
+  }
+  .sendInfo {
+    height: 36px;
+    line-height: 36px;
+    color: rgb(244, 63, 63);
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .information {
+    display: flex;
+    align-items: center;
   }
 }

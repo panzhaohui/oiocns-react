@@ -1,4 +1,4 @@
-import { Card, Collapse, Empty, Spin, Timeline, Space } from 'antd';
+import { Card, Collapse, Empty, Spin, Timeline, Space, message, Popconfirm } from 'antd';
 import React, { useEffect, useRef, useState } from 'react';
 import cls from './index.module.less';
 import { IWorkTask, TaskStatus } from '@/ts/core';
@@ -9,7 +9,7 @@ import TaskDrawer from './drawer';
 import useAsyncLoad from '@/hooks/useAsyncLoad';
 import { getNodeByNodeId } from '@/utils/work';
 import TaskApproval from './approval';
-import { model, schema } from '@/ts/base';
+import { model, schema, command as Command } from '@/ts/base';
 import { generateUuid } from '@/utils/excel';
 import { Controller } from '@/ts/controller';
 import { Executors } from './executor';
@@ -23,7 +23,7 @@ import orgCtrl from '@/ts/controller';
 import { SelectBox, TextBox } from 'devextreme-react';
 import { Member } from '@/ts/core/target/base/member';
 import { executeCmd } from '@/executor/action';
-import message from '@/utils/message';
+import { WorkTask } from '@/ts/core/work/task';
 export interface TaskDetailType {
   current: IWorkTask;
   finished: () => void;
@@ -39,7 +39,11 @@ export interface IMembersObj {
     originId: string;
   };
 }
-
+type ArgsType = {
+  empty: boolean;
+  type: string;
+};
+let isSendInfo = false;
 const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
   const [selectNode, setSelectNode] = useState<WorkNodeDisplayModel>();
   const [loaded] = useAsyncLoad(() => current.loadInstance());
@@ -49,6 +53,16 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
   const [selectKey, setSelectKey] = useState('');
   const [item, setItem] = useState<any>();
   const [membersObj, setMembersObj] = useState<IMembersObj>();
+
+  useEffect(() => {
+    const id = Command.subscribe((type, flag_, args: ArgsType, tag: string) => {
+      if (type != 'preview' || flag_ != 'work') return;
+      isSendInfo = tag === '已发起';
+    });
+    return () => {
+      Command.unsubscribe(id);
+    };
+  }, []);
 
   const service = useRefInit(() => {
     if (!current.instanceData) {
@@ -77,8 +91,10 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
   };
 
   useEffect(() => {
-    loadMembers();
-  }, []);
+    if (current.instance?.tasks) {
+      loadMembers();
+    }
+  }, [current.instance?.tasks]);
 
   const onChat = async (selectTarget?: schema.XTarget, _belongId?: string) => {
     const company = orgCtrl.user.companys.filter((i) => i.belongId === _belongId)[0];
@@ -92,10 +108,20 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
   };
   /** 加载时间条 */
   const LoadTimeline: React.FC<{ current: IWorkTask }> = ({ current }) => {
+    const [center, setCenter] = useState(<></>);
+    const [loading, setLoading] = useState(false);
     if (!current.instance) return <></>;
 
     const styleDisplay = { display: 'flex', alignItems: 'center' };
     const stylePaddding = { paddingRight: '24px' };
+
+    const loadAllNodes = async (task: schema.XWorkTask) => {
+      const res = await current.loadAllNodes(task.id);
+      const workTask = new WorkTask(res.instance, orgCtrl.work.user, true);
+      await workTask.loadInstance(true, true);
+      setLoading(true);
+      setCenter(<LoadTimeline current={workTask} />);
+    };
     const loadTaskRecordInfo = (
       task: schema.XWorkTask,
       record: schema.XWorkRecord,
@@ -110,38 +136,32 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
         if (task.approveType == '起始') {
           return (
             <>
-              {content}
-              {recordData && (
-                <WorkForm
-                  allowEdit={false}
-                  belong={current.belong}
-                  nodeId={task.nodeId}
-                  data={recordData}
-                  allowLabelPrint={current.metadata.status < 200}
-                />
-              )}
+              <Collapse>
+                <Panel header={content} key="1">
+                  {recordData && (
+                    <WorkForm
+                      allowEdit={false}
+                      belong={current.belong}
+                      nodeId={task.nodeId}
+                      data={recordData}
+                      allowLabelPrint={current.metadata.status < 200}
+                    />
+                  )}
+                </Panel>
+              </Collapse>
             </>
           );
         }
-        if (node && node.forms.length > 0) {
-          content = (
-            <Collapse>
-              <Panel header={content} key="1">
-                {recordData && (
-                  <WorkForm
-                    allowEdit={false}
-                    belong={current.belong}
-                    nodeId={task.nodeId}
-                    data={recordData}
-                  />
-                )}
-              </Panel>
-            </Collapse>
-          );
+        if (!loading && node && node.forms.length > 0) {
+          loadAllNodes(task);
         }
         return (
           <>
-            {content}
+            {loading && node && node.forms.length > 0 ? (
+              <Collapse>{center}</Collapse>
+            ) : (
+              <Card>{content}</Card>
+            )}
             <Executors
               nodeId={task.nodeId}
               trigger={'after'}
@@ -207,8 +227,8 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
           />
           &nbsp;
           <img
-            src="/svg/dot/chat.svg"
-            style={{ cursor: 'pointer' }}
+            src="/svg/dot/chatActive.svg"
+            style={{ cursor: 'pointer', width: '20px' }}
             onClick={onChat.bind(
               this,
               selectTarget,
@@ -225,6 +245,16 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
       comment?: string,
     ) => {
       let approvalStatus = <></>;
+      let chat = <></>;
+      const isTodo = current
+        .instance!.tasks!.filter((a) => a.status < 100)
+        .find((i) => i.id === task.id);
+      let canUrge = false;
+      if (current.instanceData?.node.resource) {
+        const resource = JSON.parse(current.instanceData?.node.resource);
+        canUrge = resource?.canUrge?.isSendInfo || false;
+      }
+      const _isSendInfo = canUrge && isSendInfo && isTodo;
       switch (status) {
         case TaskStatus.InApproval:
           approvalStatus = (
@@ -257,6 +287,11 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
           );
           break;
       }
+      if (node?.destName?.includes('单位')) {
+        chat = renderApproverList(task);
+      } else if (node?.destName?.includes('发起人') || task.approveType === '起始') {
+        chat = <EntityIcon entityId={task.createUser} showName />;
+      }
       return (
         <div className={cls.approverInfo}>
           <Space size={8} direction="vertical" style={{ width: '100%' }}>
@@ -270,11 +305,22 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
                 {task.createTime.substring(0, task.createTime.length - 4)}
               </div>
             </div>
-            {status === TaskStatus.BackStartStatus || TaskStatus.InApproval === status ? (
-              renderApproverList(task)
-            ) : (
-              <EntityIcon entityId={task.createUser} showName />
-            )}
+            <div className={cls.information} onClick={(e) => e.stopPropagation()}>
+              {chat}
+              {_isSendInfo && (
+                <Popconfirm
+                  title="是否要对当前审批角色进行短信催办"
+                  onConfirm={async () => {
+                    const res = await current.sendTaskInfo();
+                    if (res.success) {
+                      message.success('短信催办成功');
+                    }
+                  }}>
+                  &nbsp;&nbsp;
+                  <span className={cls.sendInfo}>短信催办</span>
+                </Popconfirm>
+              )}
+            </div>
             {comment && <div className={cls.comment}>审批意见：{comment}</div>}
           </Space>
         </div>

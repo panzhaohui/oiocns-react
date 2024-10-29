@@ -278,8 +278,8 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
       task.instance?.tasks?.filter((i) => {
         if (i.resource !== '{}' && !i.title.includes('起始')) return true;
       }) || [];
-    if (!tasks.length) return items;
 
+    if (!tasks.length || !task.taskdata.resource.includes('preTaskId')) return items;
     return findTasks(JSON.parse(task.taskdata.resource ?? '{}').preTaskId, tasks, items);
   }, [task]);
   return (

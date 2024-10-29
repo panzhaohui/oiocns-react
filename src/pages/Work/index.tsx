@@ -64,7 +64,7 @@ const WorkContent: React.FC = () => {
     if (!focusFile) {
       command.emitter('preview', 'guidance', { empty: true, type: currentTag.current });
     }
-    command.emitter('preview', 'work', focusFile);
+    command.emitter('preview', 'work', focusFile, currentTag.current);
   }, [focusFile]);
 
   const contextMenu = (file?: IFile) => {

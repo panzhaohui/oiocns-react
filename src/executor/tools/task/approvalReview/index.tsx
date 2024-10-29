@@ -8,7 +8,7 @@ import type { IMembersObj } from '@/executor/tools/task';
 
 interface IApprovalReview {
   task: IWorkTask;
-  membersObj: IMembersObj;
+  membersObj?: IMembersObj;
   onChat: (selectTarget?: schema.XTarget, _belongId?: string) => void;
 }
 
