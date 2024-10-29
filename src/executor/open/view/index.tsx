@@ -5,7 +5,6 @@ import { ViewType } from '@/ts/base/enum';
 import { message } from 'antd';
 import { IView } from '@/ts/core';
 import { IReportView } from '@/ts/core/thing/standard/view/reportView';
-import { IFormView } from '@/ts/core/thing/standard/view/formView';
 
 interface ViewContentType {
   current: IView;
@@ -20,7 +19,6 @@ const Index: React.FC<ViewContentType> = ({ current, cmdType, finished }) => {
     case ViewType.Form:
       return (
         <FormView
-          current={current as IFormView}
           form={current.metadata}
           directory={current.directory}
           isMemberView={cmdType === 'openMember'}
