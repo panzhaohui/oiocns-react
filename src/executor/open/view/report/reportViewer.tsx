@@ -7,6 +7,7 @@ import Handsontable from 'handsontable/base';
 import 'handsontable/dist/handsontable.min.css';
 import { zhCN } from 'handsontable/i18n';
 import {
+  CellInfo,
   ReportInfo,
   ReportSettingInfo,
   XFloatRowsInfo,
@@ -22,6 +23,7 @@ interface ViewContentType {
   readonly: boolean;
   node: schema.XReportTreeNode | undefined;
   height: string;
+  onCellClick: (attributes: { id: string; name: string }) => void;
 }
 const ReportViewer: React.FC<ViewContentType> = ({
   form,
@@ -29,6 +31,7 @@ const ReportViewer: React.FC<ViewContentType> = ({
   readonly,
   node,
   height,
+  onCellClick,
 }) => {
   const metaForm: IForm = new Form(form, directory);
 
@@ -45,6 +48,7 @@ const ReportViewer: React.FC<ViewContentType> = ({
   );
   const [formData, setFormData] = useState<any>([]);
   const [_ready, setReady] = useState(false);
+  const [setting, setSetting] = useState<ReportSettingInfo | undefined>(undefined);
 
   useEffect(() => {
     const sheetListData = JSON.parse(metaForm.metadata.reportDatas ?? {});
@@ -52,6 +56,7 @@ const ReportViewer: React.FC<ViewContentType> = ({
     if (selectItem) {
       const setting = selectItem.data?.setting || {};
       const datas = selectItem.data?.data || [[]];
+      setSetting(setting);
       updateHot(setting, datas, setting.floatRowsSetting || []);
     }
   }, [node]);
@@ -364,6 +369,28 @@ const ReportViewer: React.FC<ViewContentType> = ({
       };
     }
   };
+  const handleCellClick = (
+    event: any,
+    coords: { row: number; col: number },
+    cellList: CellInfo[],
+    onCellClick: (attributes: { id: string; name: string }) => void,
+  ) => {
+    if (event) {
+      event.preventDefault();
+    }
+    const { row, col } = coords;
+    const cellInfo = cellList.find(
+      (cell: CellInfo) => cell.row === row && cell.col === col,
+    );
+
+    if (cellInfo) {
+      const { prop } = cellInfo;
+      onCellClick({
+        id: prop.id,
+        name: prop.name,
+      });
+    }
+  };
 
   return (
     <HotTable
@@ -381,6 +408,9 @@ const ReportViewer: React.FC<ViewContentType> = ({
       outsideClickDeselects={false}
       renderAllRows={true}
       licenseKey="non-commercial-and-evaluation"
+      afterOnCellMouseDown={(event, coords) =>
+        handleCellClick(event, coords, setting?.cells || [], onCellClick)
+      }
     />
   );
 };
