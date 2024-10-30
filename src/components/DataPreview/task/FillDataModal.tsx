@@ -72,7 +72,6 @@ export function FillDataModal(props: Props) {
 
       const work = await report.loadWork(true);
       if (!work) {
-        debugger
         setErrors(['未找到办事']);
         return;
       }

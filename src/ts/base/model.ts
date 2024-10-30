@@ -695,6 +695,10 @@ export type WorkDefineModel = {
   belongId: string;
   // 允许补充办事
   hasGateway: boolean;
+  // 是否私有，不允许跨流程查看
+  isPrivate: boolean;
+  // 是否允许短信催办
+  canUrge: boolean;
   // 应用ID
   applicationId: string;
   // 发起权限
