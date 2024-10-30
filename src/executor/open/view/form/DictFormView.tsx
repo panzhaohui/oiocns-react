@@ -64,6 +64,7 @@ const DictFormView: React.FC<IProps> = (props) => {
   const [fields, setFields] = useState<model.FieldModel[]>([]);
   const metaForm: IForm = new Form(form as unknown as schema.XForm, directory);
   const [loaded] = useAsyncLoad(async () => {
+    await metaForm.load();
     setFields(await metaForm.loadFields());
   });
   const [select, setSelcet] = useState();
