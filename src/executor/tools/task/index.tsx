@@ -212,6 +212,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
             }}
             dataSource={members}
             onSelectionChanged={(e) => {
+              console.log(e.selectedItem, 'e.selectedItem');
               setSelectTarget(e.selectedItem);
             }}
             labelMode="floating"
@@ -249,23 +250,8 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
       const isTodo = current
         .instance!.tasks!.filter((a) => a.status < 100)
         .find((i) => i.id === task.id);
-      let canUrge = false;
-      if (current.instanceData?.node.resource) {
-        const resource = JSON.parse(current.instanceData?.node.resource);
-        canUrge = resource?.canUrge?.isSendInfo || false;
-      }
-      const _isSendInfo = canUrge && isSendInfo && isTodo;
+      const _isSendInfo = isSendInfo && isTodo;
       switch (status) {
-        case TaskStatus.InApproval:
-          approvalStatus = (
-            <div
-              className={cls.approval}
-              style={{ color: '#0052d9', backgroundColor: '#d9e1ff' }}>
-              <img src="/svg/dot/review.svg" alt="" />
-              审核中
-            </div>
-          );
-          break;
         case TaskStatus.BackStartStatus:
           approvalStatus = (
             <div
@@ -287,6 +273,16 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
           );
           break;
       }
+      if (isTodo) {
+        approvalStatus = (
+          <div
+            className={cls.approval}
+            style={{ color: '#0052d9', backgroundColor: '#d9e1ff' }}>
+            <img src="/svg/dot/review.svg" alt="" />
+            审核中
+          </div>
+        );
+      }
       if (node?.destName?.includes('单位')) {
         chat = renderApproverList(task);
       } else if (node?.destName?.includes('发起人') || task.approveType === '起始') {
@@ -305,20 +301,23 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
                 {task.createTime.substring(0, task.createTime.length - 4)}
               </div>
             </div>
-            <div className={cls.information} onClick={(e) => e.stopPropagation()}>
+            <div className={cls.information}>
               {chat}
               {_isSendInfo && (
-                <Popconfirm
-                  title="是否要对当前审批角色进行短信催办"
-                  onConfirm={async () => {
-                    const res = await current.sendTaskInfo();
-                    if (res.success) {
-                      message.success('短信催办成功');
-                    }
-                  }}>
-                  &nbsp;&nbsp;
-                  <span className={cls.sendInfo}>短信催办</span>
-                </Popconfirm>
+                <div onClick={(e) => e.stopPropagation()}>
+                  &nbsp;|
+                  <Popconfirm
+                    title="是否要对当前审批角色进行短信催办"
+                    onConfirm={async () => {
+                      const res = await current.sendTaskInfo();
+                      if (res.success) {
+                        message.success('短信催办成功');
+                      }
+                    }}>
+                    &nbsp;&nbsp;
+                    <span className={cls.sendInfo}>短信催办</span>
+                  </Popconfirm>
+                </div>
               )}
             </div>
             {comment && <div className={cls.comment}>审批意见：{comment}</div>}
@@ -335,7 +334,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
           const node = getNodeByNodeId(task.nodeId, current.instanceData?.node);
           const header = (
             <>
-              {renderApproverInfo(node, task, TaskStatus.InApproval)}
+              {renderApproverInfo(node, task, 1)}
               <Executors
                 nodeId={task.nodeId}
                 trigger={'before'}

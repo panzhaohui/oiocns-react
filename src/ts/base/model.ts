@@ -1045,11 +1045,6 @@ export type WorkNodeModel = {
   /** 自定义按钮 */
   buttons?: WorkNodeButton[];
   documentConfig: WorkDocumentConfig;
-  /** 催办方式 */
-  canUrge?: CanUrgeRule;
-};
-type CanUrgeRule = {
-  isSendInfo?: boolean;
 };
 
 export type RelationInstanceModel = {
@@ -1096,7 +1091,7 @@ export type FormInfo = {
   // 选择单位空间
   selectBelong?: boolean;
   // 允许新生成
-  allowGenerate?: boolean; 
+  allowGenerate?: boolean;
   // 关闭业务锁
   closeLock?: boolean;
   // 仅显示变更数据
