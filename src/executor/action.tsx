@@ -224,7 +224,11 @@ const openWork = (entity: IWork) => {
 };
 
 /** 拷贝/剪切文件 */
-const setCopyFiles = (cmd: string, file: IFile) => {
+const setCopyFiles = async (cmd: string, file: IFile) => {
+  const typeNameArr = ['表单', '报表', '视图', '目录', '应用'];
+  if (typeNameArr.includes(file.typeName)) {
+    await (file as any).load();
+  }
   const key = cmd + '_' + file.id;
   for (const k of orgCtrl.user.copyFiles.keys()) {
     if (k.endsWith(file.id)) {
