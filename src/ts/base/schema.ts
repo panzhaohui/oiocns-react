@@ -1018,6 +1018,8 @@ export type MallContent = {
   hot?: Binding;
   // 申领办事
   work?: Binding;
+  // 借用办事
+  borrow?: Binding;
 };
 
 export type DashboardContent = {};
@@ -1093,7 +1095,6 @@ export interface XReportTreeNode extends XEntity {
   parentId?: string;
   //归属组织
   belongId: string;
-
 }
 
 /** 报表任务树节点 */
