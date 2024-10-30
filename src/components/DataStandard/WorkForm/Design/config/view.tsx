@@ -222,7 +222,7 @@ const ViewConfig: React.FC<IAttributeProps> = ({ notifyEmitter, current }) => {
               label={{ text: '个人筛选字段' }}
               editorOptions={{
                 displayExpr: 'caption',
-                valueExpr: 'id',
+                valueExpr: 'name',
                 items: fields.filter((item) => item.name !== 'id'),
                 showClearButton: true,
               }}

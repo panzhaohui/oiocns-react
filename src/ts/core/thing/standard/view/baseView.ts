@@ -20,6 +20,8 @@ export interface IBaseView extends IStandardFileInfo<schema.XView> {
   thingColl: XCollection<schema.XThing>;
   /** 是否为集群空间 */
   isGroupSpace: boolean;
+  /** 属性列表 */
+  fields: model.FieldModel[];
   /** 加载完整表单信息 */
   load(): Promise<schema.XView>;
   /** 加载字段 */
@@ -47,6 +49,11 @@ export interface IBaseView extends IStandardFileInfo<schema.XView> {
   parseClassify(): any;
   /** 拼接查询条件 */
   combineFilter(origin: any[], filters?: any[], isAuth?: boolean): any[];
+  /** 根据节点分类id加载子级分类字典项 */
+  loadItemsByParentId(
+    speciesIds: string[],
+    parentIds: any[],
+  ): Promise<schema.XSpeciesItem[]>;
 }
 
 export class BaseView extends StandardFileInfo<schema.XView> implements IBaseView {
@@ -463,6 +470,22 @@ export class BaseView extends StandardFileInfo<schema.XView> implements IBaseVie
       }
     }
     return authExp;
+  }
+  async loadItemsByParentId(
+    speciesIds: string[],
+    parentIds: any[],
+  ): Promise<schema.XSpeciesItem[]> {
+    const ids = speciesIds.filter((i) => i && i.length > 0);
+    return await this.directory.resource.speciesItemColl.loadSpace({
+      options: {
+        match: {
+          speciesId: { _in_: ids },
+          parentId: {
+            _in_: parentIds,
+          },
+        },
+      },
+    });
   }
 }
 
