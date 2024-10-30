@@ -129,7 +129,7 @@ const ContentBody: React.FC<IProps> = ({ current }) => {
                     <Row gutter={[16, 24]}>
                       {products.map((item) => {
                         return (
-                          <Col key={item.id} span={6}>
+                          <Col key={item.id} span={6} style={{ maxWidth:'unset'}}>
                             <Product current={current} product={item} />
                           </Col>
                         );
