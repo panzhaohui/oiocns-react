@@ -1,7 +1,7 @@
 import React, { createRef, useEffect, useState } from 'react';
 import TreeView, { TreeViewTypes } from 'devextreme-react/cjs/tree-view';
 import { IDirectory, IView } from '@/ts/core';
-import { ReportTree } from '@/ts/core/thing/standard/reporttree';
+import { ReportTree } from '@/ts/core/thing/standard/reporttree/ReportTree';
 import { schema } from '@/ts/base';
 
 interface SpeciesMenuType {

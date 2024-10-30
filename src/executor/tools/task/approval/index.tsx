@@ -55,17 +55,17 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
   const approvalTask = async (status: number, backId?: string, isSkip?: boolean) => {
     await task.approvalTask(status, comment, fromData, gatewayData, backId, isSkip);
     if (status == TaskStatus.RefuseStart) {
-      if (task.instanceData?.reception) {
-        const executor = new ReceptionChange(
-          {
-            id: '',
-            funcName: '任务状态变更',
-            trigger: '',
-          },
-          task,
-        );
-        await executor.reject();
-      }
+      // if (task.instanceData?.reception) {
+      //   const executor = new ReceptionChange(
+      //     {
+      //       id: '',
+      //       funcName: '任务状态变更',
+      //       trigger: '',
+      //     },
+      //     task,
+      //   );
+      //   await executor.reject();
+      // }
     }
     command.emitter('preview', 'work');
     setComment('');

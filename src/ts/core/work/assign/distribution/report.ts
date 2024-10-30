@@ -1,5 +1,5 @@
 import { Distribution, IDistribution } from '.';
-import { ITreeHolder, TreeHolder } from '../reception/TreeHolder';
+import { ITreeHolder, TreeHolder } from '../reporttree/TreeHolder';
 import { model, schema } from '../../../../base';
 import { IDistributionTask } from '../../../thing/standard/distributiontask';
 import {
@@ -80,13 +80,18 @@ export class ReportDistribution
         periodType: this.periodType,
         distId: this.id,
         typeName: '接收任务',
-        name: this.metadata.name,
+        name: `[${node.name}] - ${this.metadata.name}`,
         receiveUserId: this.target.userId,
         content: {
           type: model.TaskContentType.Report,
           directoryId: application.directoryId,
           workId: work.metadata.sourceId ?? work.metadata.id,
-          treeNode: node,
+          treeNode: {
+            id: node.id,
+            treeId: node.treeId,
+            nodeType: node.nodeType,
+            targetId: node.targetId,
+          },
         },
       });
       if (reception) {
