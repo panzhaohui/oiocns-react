@@ -4,7 +4,6 @@ import FormItem from '@/components/DataStandard/WorkForm/Viewer/formItem';
 import { command, model, schema } from '@/ts/base';
 import { IWorkTask, TaskStatus } from '@/ts/core';
 import { IExecutor } from '@/ts/core/work/executor';
-import { ReceptionChange } from '@/ts/core/work/executor/reception';
 import { AddNodeType, convertToFields } from '@/utils/work';
 import { CheckOutlined, CloseOutlined } from '@ant-design/icons';
 import ProTable from '@ant-design/pro-table';
@@ -14,7 +13,6 @@ import React, { ReactNode, useEffect, useMemo, useState } from 'react';
 import cls from './index.module.less';
 import orgCtrl from '@/ts/controller';
 import lodash from 'lodash';
-import { XWorkTask } from '@/ts/base/schema';
 
 export interface TaskDetailType {
   task: IWorkTask;
@@ -244,43 +242,33 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
     orgCtrl.user.cacheObj.notity('commonLanguage', _commonLanguage);
   };
 
-  const findTasks = (id: string, tasks: XWorkTask[], items: ItemType[]) => {
-    const find = (id: string) => {
-      tasks.find((i) => {
-        if (i.id === id) {
-          const title = i.title.replace('[驳回重批]-', '');
-          items.push({
-            key: i.id,
-            label: title.slice(0, title.lastIndexOf(']') + 1),
-            onClick: () => {
-              approvalTask(TaskStatus.BackStartStatus, i.id, false);
-            },
-          });
-          find(JSON.parse(i.resource ?? '{}').preTaskId);
-        }
-      });
-    };
-    find(id);
-    return items;
+  const onBack = (e: any) => {
+    const nodeId = e.key;
+    const _task = task.instance?.tasks?.find((task) => task.nodeId === nodeId);
+    if (_task) {
+      approvalTask(TaskStatus.BackStartStatus, _task.id, false);
+    } else {
+      message.error('办事退回失败');
+    }
   };
 
   const memus = useMemo(() => {
-    const items: ItemType[] = [
-      {
-        key: '1',
-        label: '[起始：发起人]',
-        onClick: () => {
-          approvalTask(TaskStatus.BackStartStatus, '1', false);
-        },
-      },
-    ];
-    const tasks =
-      task.instance?.tasks?.filter((i) => {
-        if (i.resource !== '{}' && !i.title.includes('起始')) return true;
-      }) || [];
-
-    if (!tasks.length || !task.taskdata.resource.includes('preTaskId')) return items;
-    return findTasks(JSON.parse(task.taskdata.resource ?? '{}').preTaskId, tasks, items);
+    let nodeList: ItemType[] = [];
+    let node = task.instanceData?.node;
+    if (!node) return nodeList;
+    while (true) {
+      if (node.id === task.metadata.nodeId) break;
+      nodeList.push({
+        key: node?.id,
+        label: node?.destName || '[起始：发起人]',
+      });
+      if (node.children) {
+        node = node?.children;
+      } else {
+        break;
+      }
+    }
+    return nodeList;
   }, [task]);
   return (
     <>
@@ -397,6 +385,7 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
                 <Dropdown
                   menu={{
                     items: memus,
+                    onClick: onBack,
                   }}
                   placement="topLeft">
                   <Button

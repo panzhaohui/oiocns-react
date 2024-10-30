@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Card, Divider, Checkbox } from 'antd';
+import { Card, Divider } from 'antd';
 import cls from './index.module.less';
 import { WorkNodeDisplayModel } from '@/utils/work';
 import { IBelong, IPrint, IWork } from '@/ts/core';
@@ -116,26 +116,6 @@ const RootNode: React.FC<IProps> = (props) => {
           formType="子表"
           xforms={props.current.detailForms}
         />
-        <Card
-          type="inner"
-          title={
-            <div>
-              <Divider type="vertical" className={cls['divider']} />
-              <span>审批催办方式</span>
-            </div>
-          }
-          className={cls['card-info']}>
-          <Checkbox
-            defaultChecked={props.current.canUrge?.isSendInfo}
-            onChange={(e) => {
-              if (!props.current.canUrge) {
-                props.current.canUrge = {};
-              }
-              props.current.canUrge.isSendInfo = e.target.checked;
-            }}>
-            短信
-          </Checkbox>
-        </Card>
         <Card
           type="inner"
           title={

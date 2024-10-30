@@ -54,7 +54,6 @@ export enum MessageType {
 /** 任务状态 */
 export enum TaskStatus {
   ApplyStart = 0,
-  InApproval = 1,
   ApprovalStart = 100,
   RefuseStart = 200,
   BackStartStatus = 230,
@@ -117,5 +116,5 @@ export enum TemplateType {
   // 实体商品模板
   realTemplate = 'realTemplate',
   // 数据看板模板
-  dashboardTemplate = 'dashboardTemplate'
+  dashboardTemplate = 'dashboardTemplate',
 }
