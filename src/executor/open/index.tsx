@@ -58,6 +58,7 @@ const ExecutorOpen: React.FC<IOpenProps> = (props: IOpenProps) => {
 
   useEffect(() => {
     const getDictLength = async () => {
+      await (props.entity as any)?.load();
       const fields = await (props.entity as any)?.loadFields();
       const species = fields.filter((i: any) => i.options?.species);
       let sumOfLengths = species.reduce((total: number, obj: any) => {

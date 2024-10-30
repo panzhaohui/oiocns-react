@@ -3,6 +3,7 @@ import TreeView, { TreeViewTypes } from 'devextreme-react/cjs/tree-view';
 import { IDirectory, IView } from '@/ts/core';
 import { ReportTree } from '@/ts/core/thing/standard/reporttree/ReportTree';
 import { schema } from '@/ts/base';
+import { cloneDeep } from 'lodash';
 
 interface SpeciesMenuType {
   form: schema.XView;
@@ -63,7 +64,7 @@ const SpeciesMenu: React.FC<SpeciesMenuType> = ({
       if (Array.isArray(res) && res.length > 0) {
         const _field = res[0];
         const tree = new ReportTree(_field, directory);
-        let nodes = _.cloneDeep(await tree.loadNodes(true));
+        let nodes = cloneDeep(await tree.loadNodes(true));
         const root = nodes.find((n) => n.id == _field.rootNodeId);
         if (!root) {
           return [];
@@ -168,7 +169,7 @@ const SpeciesMenu: React.FC<SpeciesMenuType> = ({
         });
       }
       const tree = new ReportTree(node.itemData.item, directory);
-      let nodes = _.cloneDeep(await tree.loadNodes(true));
+      let nodes = cloneDeep(await tree.loadNodes(true));
       const root = nodes.find((n) => n.id == node.itemData?.item.rootNodeId);
       if (!root) {
         return [];
