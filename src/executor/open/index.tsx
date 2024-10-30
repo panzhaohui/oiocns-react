@@ -29,6 +29,7 @@ import ReportTreeModal from '@/executor/design/reportTreeModal';
 import { IDirectory } from '@/ts/core';
 import DictFormView from './form/dictFormView';
 import ViewView from './view';
+import SpaceTemplateView from './spaceTemplate';
 
 const audioExt = ['.mp3', '.wav', '.ogg'];
 
@@ -144,6 +145,10 @@ const ExecutorOpen: React.FC<IOpenProps> = (props: IOpenProps) => {
       case '商城模板':
         return (
           <MallTemplateView current={props.entity as any} finished={props.finished} />
+        );
+      case '空间模板':
+        return (
+          <SpaceTemplateView current={props.entity as any} finished={props.finished} />
         );
       case '任务':
         return (

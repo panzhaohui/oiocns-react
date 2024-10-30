@@ -13,6 +13,7 @@ import ReportModal from './reportModal';
 import ReportTreeModal from './reportTreeModal';
 import DocumentModal from './documentModal';
 import DataAnalysisModal from './dataAnalysisModal';
+import SpaceTemplateModal from './spaceTemplateModal';
 interface IProps {
   cmd: string;
   entity: IEntity<schema.XEntity>;
@@ -40,6 +41,8 @@ const OperateModal: React.FC<IProps> = ({ cmd, entity, finished }) => {
       return <DashboardTemplateModal finished={finished} current={entity as any} />;
     case '商城模板':
       return <MallTemplateModal finished={finished} current={entity as any} />;
+    case '空间模板':
+      return <SpaceTemplateModal finished={finished} current={entity as any} />;
     case '文档模板':
       return <DocumentModal finished={finished} current={entity as any} />;
     case '办事':
