@@ -696,6 +696,10 @@ export type WorkDefineModel = {
   belongId: string;
   // 允许补充办事
   hasGateway: boolean;
+  // 是否私有，不允许跨流程查看
+  isPrivate: boolean;
+  // 是否允许短信催办
+  canUrge: boolean;
   // 应用ID
   applicationId: string;
   // 发起权限
@@ -1041,6 +1045,11 @@ export type WorkNodeModel = {
   /** 自定义按钮 */
   buttons?: WorkNodeButton[];
   documentConfig: WorkDocumentConfig;
+  /** 催办方式 */
+  canUrge?: CanUrgeRule;
+};
+type CanUrgeRule = {
+  isSendInfo?: boolean;
 };
 
 export type RelationInstanceModel = {
@@ -1087,7 +1096,9 @@ export type FormInfo = {
   // 选择单位空间
   selectBelong?: boolean;
   // 允许新生成
-  allowGenerate?: boolean;
+  allowGenerate?: boolean; 
+  // 关闭业务锁
+  closeLock?: boolean;
   // 仅显示变更数据
   allowShowChangeData?: boolean;
   // 显示变更数据
@@ -1813,7 +1824,6 @@ export interface LoadOptions<T extends {} = Dictionary<any>> {
   extraReations?: string;
   isExporting?: boolean;
 }
-
 
 export interface SummaryOptions<T extends {} = Dictionary<any>> {
   collName: string;

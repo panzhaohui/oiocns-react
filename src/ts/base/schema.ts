@@ -235,6 +235,8 @@ export type XAttributeProps = {
   isComputed?: boolean;
   // 用户型数据 是否在列表展示编码
   showCode?: boolean;
+  // 筛选其他数据的属性
+  viewFilterKey?: string;
   /** 最大值 */
   min?: any;
   /** 最小值 */
@@ -320,6 +322,10 @@ export type XViewProps = {
   formOptions?: XFormOptions[];
   // 绑定树
   treeInfo?: XTreeInfo;
+  // 视图打开方式
+  viewType?: ViewType;
+  // 查询组织树
+  organizationTree?: string;
 } & XFormProps;
 
 // 视图绑定表单信息
@@ -776,7 +782,26 @@ export type XThing = {
   belong: XTarget | undefined;
   // 标签
   labels: string[];
+  // 业务锁
+  locks?: Locks;
 } & Xbase;
+// 锁对象
+export interface Locks {
+  // 全局锁
+  exclusion: Business;
+  // 自定义锁
+  [lock: string]: Business;
+}
+
+// 导致锁住的实例业务
+export interface Business {
+  // 实例 ID
+  id: string;
+  // 类型
+  type: string;
+  // 实例名称
+  name: string;
+}
 
 //物的属性值
 export type XThingProp = {
@@ -820,6 +845,10 @@ export type XWorkDefine = {
   applyType: string;
   // 是否允许直接办事
   allowInitiate: boolean;
+  // 是否私有，不允许跨流程查看
+  isPrivate: boolean;
+  // 是否允许短信催办
+  canUrge: boolean;
 } & XStandard;
 
 //节点网关
@@ -1012,6 +1041,8 @@ export type MallContent = {
   hot?: Binding;
   // 申领办事
   work?: Binding;
+  // 借用办事
+  borrow?: Binding;
 };
 
 export type DashboardContent = {};
@@ -1087,7 +1118,6 @@ export interface XReportTreeNode extends XEntity {
   parentId?: string;
   //归属组织
   belongId: string;
-
 }
 
 /** 报表任务树节点 */
@@ -1200,6 +1230,8 @@ export interface XConfiguration extends Xbase {
   curDimension: XProperty;
   // 折旧方式
   depreciationMethod: XProperty;
+  //折旧方式二
+  depreciationMethod2: XProperty;
   // 平均年限法
   yearAverageMethod: string;
   // 计提状态
@@ -1229,7 +1261,11 @@ export interface XConfiguration extends Xbase {
   // 排除影响维度
   excludes: XProperty[];
   // 新增字段
-  customFields: XProperty[];
+  customFields: XProperty[]; 
+  //净残值
+  residualVal: XProperty;
+  //净残值率
+  residualRate: XProperty;
 }
 
 // 抽取配置的属性字段

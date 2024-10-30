@@ -7,6 +7,7 @@ import {
   orgAuth,
   ITarget,
   ITeam,
+  IView,
 } from '@/ts/core';
 export type DeptItemType = {
   key: string;
@@ -89,6 +90,7 @@ const loadTargetTree = <T extends DeptItemType>(target: ITeam): T => {
 // 获取展示权限
 export const getTreeDatas = async <T extends DeptItemType>(
   target: ITarget,
+  form: IView,
 ): Promise<T[]> => {
   const treeNodes: T[] = [];
   //集群成员列表
@@ -107,8 +109,37 @@ export const getTreeDatas = async <T extends DeptItemType>(
   }
 
   const team = target as ICompany | IDepartment;
+  const { person = '' } = form.metadata?.options?.viewDataRange ?? {};
   //默认权限
-  treeNodes.push(createTreeNode({ ...team.user.metadata, name: '本人' }));
+  if (person) {
+    const fields = [
+      ...form.fields,
+      { id: 'createUser', code: 'createUser', valueType: '描述型', lookups: [] },
+      { id: 'updateUser', code: 'updateUser', valueType: '描述型', lookups: [] },
+      { id: 'belongId', code: 'belongId', valueType: '描述型', lookups: [] },
+    ];
+    const userField = fields.find((attr) => attr.code === person || attr.id === person);
+    if (userField) {
+      if (userField.valueType === '选择型') {
+        const metadata = userField.lookups?.find(
+          (item) => item.relevanceId === team.userId,
+        );
+        if (metadata) {
+          treeNodes.push(
+            createTreeNode({
+              id: metadata.value,
+              key: metadata.code,
+              typeName: '人员',
+              name: '本人',
+            } as any),
+          );
+        }
+      } else {
+        treeNodes.push(createTreeNode({ ...team.user.metadata, name: '本人' }));
+      }
+    }
+  }
+
   //超管权限
   if (hasTeamAuth(team.user, [team.belongId])) {
     treeNodes.push(loadTargetTree<T>(team));

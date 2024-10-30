@@ -6,6 +6,7 @@ import PrimaryForms from './primary';
 import { IBelong } from '@/ts/core';
 import WorkFormService from '@/ts/scripting/core/services/WorkFormService';
 import { Space } from 'antd';
+import type { TabBarExtraContent } from 'rc-tabs/lib/interface';
 
 interface IWorkFormProps {
   allowEdit: boolean;
@@ -15,6 +16,7 @@ interface IWorkFormProps {
   service?: WorkFormService;
   allowLabelPrint?: boolean;
   splitDetailFormId?: string;
+  tabBarExtraContent?: TabBarExtraContent;
 }
 
 /** 流程节点表单 */
@@ -30,14 +32,24 @@ const WorkForm: React.FC<IWorkFormProps> = (props) => {
     setNode(node);
   }, [props.data]);
   if (!node || !service.current) return <></>;
+  const tabBarExtraContent = !node.primaryForms
+    ? {
+        tabBarExtraContent: props.tabBarExtraContent,
+      }
+    : {};
   return (
     <div style={{ padding: 10 }}>
       <Space size={20} direction="vertical" style={{ width: '100%' }}>
         {node.primaryForms && node.primaryForms.length > 0 && (
-          <PrimaryForms service={service.current} node={node} />
+          <PrimaryForms
+            service={service.current}
+            node={node}
+            tabBarExtraContent={props.tabBarExtraContent}
+          />
         )}
         {node.detailForms && node.detailForms.length > 0 && (
           <DetailForms
+            {...tabBarExtraContent}
             service={service.current}
             node={node}
             allowLabelPrint={props.allowLabelPrint}

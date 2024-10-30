@@ -74,8 +74,10 @@ export const fullDefineRule = (data: schema.XWorkDefine, target: ITarget) => {
     const rule = JSON.parse(data.rule);
     data.hasGateway = rule.hasGateway;
     data.applyType = rule.applyType;
+    data.canUrge = rule.canUrge;
     data.allowInitiate =
       rule.allowInitiate ?? ![TargetType.Group].includes(target.typeName as TargetType);
+    data.isPrivate = rule.isPrivate;
   }
   data.typeName = data.typeName ?? '办事';
   return data;
@@ -310,6 +312,8 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
       applyType: data.applyType,
       hasGateway: data.hasGateway,
       allowInitiate: data.allowInitiate,
+      isPrivate: data.isPrivate,
+      canUrge: data.canUrge,
     });
     const res = await kernel.createWorkDefine(data);
     if (res.success && res.data.id) {

@@ -542,6 +542,13 @@ export class Application extends Container<schema.XApplication> implements IAppl
     data.applicationId = this.id;
     data.shareId = this.directory.target.id;
     data.belongId = data.belongId ?? this.directory.belongId;
+    data.rule = JSON.stringify({
+      applyType: data.applyType,
+      hasGateway: data.hasGateway,
+      allowInitiate: data.allowInitiate,
+      isPrivate: data.isPrivate,
+      canUrge: data.canUrge,
+    });
     const res = await kernel.createWorkDefine(data);
     if (res.success && res.data.id) {
       await this.recorder.creating({

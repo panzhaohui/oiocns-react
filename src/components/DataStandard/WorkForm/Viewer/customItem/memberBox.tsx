@@ -42,7 +42,7 @@ const MemberBox: React.FC<MemberBoxProps> = (props) => {
           setSelectTarget(undefined);
           setTeam(target);
           target.loadMembers().then((members) => {
-            if(!readOnly) {
+            if (!readOnly) {
               setTargets(members);
             }
           });
@@ -55,6 +55,7 @@ const MemberBox: React.FC<MemberBoxProps> = (props) => {
   }, [props]);
   const itemRender = (target?: schema.XTarget, textBox?: boolean) => {
     const value = target ? `${target.name}(${target.code})` : '';
+    readOnly = true;
     return (
       <div
         style={{

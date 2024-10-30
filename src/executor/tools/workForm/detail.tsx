@@ -21,6 +21,7 @@ import saveAs from 'file-saver';
 import { IBelong } from '@/utils/excel';
 import { Sequence } from '@/ts/core/thing/standard/sequence';
 import { FormChangeEvent } from '@/ts/scripting/core/types/rule';
+import type { TabBarExtraContent } from 'rc-tabs/lib/interface';
 const pattern = /^T\d+$/;
 interface FormProps {
   allowEdit: boolean;
@@ -878,6 +879,7 @@ interface IProps {
   node: model.WorkNodeModel;
   allowLabelPrint?: boolean;
   splitDetailFormId?: string;
+  tabBarExtraContent?: TabBarExtraContent;
 }
 
 const DetailForms: React.FC<IProps> = (props) => {
@@ -922,6 +924,7 @@ const DetailForms: React.FC<IProps> = (props) => {
     <Tabs
       items={loadItems()}
       activeKey={activeTabKey}
+      tabBarExtraContent={props.tabBarExtraContent}
       onChange={(key) => setActiveTabKey(key)}
     />
   );
