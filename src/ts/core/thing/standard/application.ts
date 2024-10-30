@@ -35,6 +35,8 @@ export interface IApplication extends IContainer<schema.XApplication> {
   belongTags: string[];
   /** 是否有权限 */
   isAuth: boolean;
+  /** 加载所有表单，报表，视图的属性 */
+  load(): Promise<boolean>;
   /** 根据id查找办事 */
   findWork(id: string, applicationId?: string): Promise<IWork | undefined>;
   /** 加载办事 */
@@ -182,6 +184,19 @@ export class Application extends Container<schema.XApplication> implements IAppl
       ['目录', '应用', '模块'].includes(destination.typeName) &&
       destination.target.belongId == this.target.belongId
     );
+  }
+  async load(): Promise<boolean> {
+    const allForms = await this.loadAllForms(true);
+    try {
+      await Promise.all(
+        allForms.map(async (file: any) => {
+          await file.load();
+        }),
+      );
+      return true;
+    } catch (error) {
+      return false;
+    }
   }
   async copy(destination: IDirectory): Promise<boolean> {
     if (this.allowCopy(destination)) {
