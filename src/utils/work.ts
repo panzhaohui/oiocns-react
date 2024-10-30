@@ -342,6 +342,7 @@ const convertNode = (
         authoritys: resource.authoritys ?? [],
         containCompany: resource.containCompany,
         forms: resource.forms ?? [],
+        canUrge: resource.canUrge,
       }),
     };
   }
@@ -432,6 +433,7 @@ const loadResource = (resource: any, parentCode: string = ''): any => {
             children: loadResource(resource.children, code),
           }
         : loadResource(resource.children, resource.code),
+      canUrge: nodeResource.canUrge,
     };
   }
 };

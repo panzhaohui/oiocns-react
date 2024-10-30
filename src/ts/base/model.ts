@@ -1040,6 +1040,11 @@ export type WorkNodeModel = {
   /** 自定义按钮 */
   buttons?: WorkNodeButton[];
   documentConfig: WorkDocumentConfig;
+  /** 催办方式 */
+  canUrge?: CanUrgeRule;
+};
+type CanUrgeRule = {
+  isSendInfo?: boolean;
 };
 
 export type RelationInstanceModel = {
@@ -1812,7 +1817,6 @@ export interface LoadOptions<T extends {} = Dictionary<any>> {
   extraReations?: string;
   isExporting?: boolean;
 }
-
 
 export interface SummaryOptions<T extends {} = Dictionary<any>> {
   collName: string;
