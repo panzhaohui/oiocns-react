@@ -107,6 +107,8 @@ const PageTemplateForm: React.FC<IProps> = ({ formType, current, finished }) => 
                 ? '商城模板-实体'
                 : template === 'dashboardTemplate'
                 ? '数据模板'
+                : template === 'spaceTemplate'
+                ? '空间模板'
                 : '页面模板'
             }
             icon={initialValue.icon}
@@ -154,6 +156,10 @@ const PageTemplateForm: React.FC<IProps> = ({ formType, current, finished }) => 
           {
             label: '数据看板模板',
             value: 'dashboardTemplate',
+          },
+          {
+            label: '空间共享模板',
+            value: 'spaceTemplate',
           },
         ],
       },
@@ -257,6 +263,7 @@ const PageTemplateForm: React.FC<IProps> = ({ formType, current, finished }) => 
               realTemplate: { hideMode: false, templateName: 'realTemplate' },
               commonTemplate: { hideMode: true, templateName: 'commonTemplate' },
               dashboardTemplate: { hideMode: true, templateName: 'dashboardTemplate' },
+              spaceTemplate: { hideMode: true, templateName: 'spaceTemplate' },
             };
             const templateConfig = templateMappings[template];
             if (templateConfig) {
@@ -276,6 +283,22 @@ const PageTemplateForm: React.FC<IProps> = ({ formType, current, finished }) => 
               ) {
                 values.typeName =
                   template === 'dashboardTemplate' ? '数据模板' : '商城模板';
+                await (current as IDirectory).standard.createTemplate(values);
+              } else if (template === 'spaceTemplate') {
+                values.typeName = '空间模板';
+                values.rootElement = ElementTreeManager.createRoot();
+                if (values.kind) {
+                  const meta = getMeta(values.kind);
+                  if (meta) {
+                    values.rootElement.props.layoutType = meta.layoutType;
+                    values.rootElement.children.push(
+                      new ElementFactory(staticContext.metas).create(
+                        values.kind,
+                        meta.label,
+                      ),
+                    );
+                  }
+                }
                 await (current as IDirectory).standard.createTemplate(values);
               } else {
                 values.typeName = '页面模板';

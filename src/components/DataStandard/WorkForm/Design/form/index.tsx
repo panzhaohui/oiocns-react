@@ -137,7 +137,7 @@ const FormRender: React.FC<{
                   content: (
                     <Select<string>
                       style={{ width: '100%' }}
-                      options={['实体商品', '虚拟商品', '报表数据', '办事数据'].map(
+                      options={['实体商品', '虚拟商品', '报表数据', '办事数据','空间数据'].map(
                         (i) => {
                           return {
                             value: i,

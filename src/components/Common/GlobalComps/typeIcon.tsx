@@ -110,7 +110,7 @@ const TypeIcon = (info: TypeIconInfo) => {
       case '集群模板':
         return renderImage('types/work', config);
       case '视图':
-        return renderImage('types/viewData', config);
+        return renderImage('types/view', config);
       case '表单':
         return renderImage('types/form', config);
       case '角色':
@@ -126,6 +126,8 @@ const TypeIcon = (info: TypeIconInfo) => {
       case '页面模板':
       case '数据模板':
         return renderImage('types/page', config);
+      case '空间模板':
+        return renderImage('types/mallPhysical', config);
       case '商城模板-数据':
         return renderImage('types/mallData', config);
       case '商城模板-实体':

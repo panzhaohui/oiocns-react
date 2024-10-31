@@ -244,6 +244,7 @@ export class DataResource {
       case '模板':
       case '数据模板':
       case '商城模板':
+      case '空间模板':
         res = await this.templateColl.find([id]);
         break;
       case '文档模板':

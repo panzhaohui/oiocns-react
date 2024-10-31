@@ -232,6 +232,8 @@ export class StandardFiles {
             return new MallTemplate(i, this.directory);
           case '数据模板':
             return new DashboardTemplate(i, this.directory);
+          case '空间模板':
+            return new MallTemplate(i, this.directory);
           default:
             return new PageTemplate(i, this.directory);
         }
