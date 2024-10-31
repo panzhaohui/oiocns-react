@@ -11,6 +11,7 @@ import DataDetails from '../components/dataDetails';
 interface IProps {
   current: IMallTemplate;
   product: schema.XProduct;
+  onPurchase: (selectedRows: schema.XProduct[]) => void;
 }
 
 const images = (product: schema.XProduct): model.FileItemShare[] => {
@@ -27,7 +28,7 @@ const images = (product: schema.XProduct): model.FileItemShare[] => {
   return images;
 };
 
-export const Product: React.FC<IProps> = ({ current, product }) => {
+export const Product: React.FC<IProps> = ({ current, product, onPurchase }) => {
   const [center, setCenter] = useState(<></>);
   const [staging, setStaging] = useState(
     current.shoppingCar.products.some((a) => a.id == product.id),
@@ -95,7 +96,7 @@ export const Product: React.FC<IProps> = ({ current, product }) => {
                 </div>
               )}
               <div className={cls.purchaseControls}>
-                <div className={cls.purchaseNow}>
+                <div className={cls.purchaseNow} onClick={onPurchase.bind(this, [product])}>
                   <img src={down}></img>
                   <span className={cls.purchase}>
                     {current.metadata.mode !== 'sharing' ? '立即购买' : '立即申领'}
@@ -173,7 +174,7 @@ export const Product: React.FC<IProps> = ({ current, product }) => {
                 </div>
               )}
               <div className={cls.purchaseControls}>
-                <div className={cls.purchaseNow} onClick={() => {}}>
+                <div className={cls.purchaseNow} onClick={onPurchase.bind(this, [product])}>
                   <img src={down}></img>
                   <span className={cls.purchase}>
                     {current.metadata.mode !== 'sharing' ? '立即购买' : '立即申领'}
