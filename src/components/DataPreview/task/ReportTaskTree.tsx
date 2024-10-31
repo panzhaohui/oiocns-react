@@ -49,16 +49,18 @@ export function ReportTaskTree(props: {
   const [nodeId, setNodeId] = useState('');
   const [searchText, setSearchText] = useState('');
   const [currentTag, setCurrentTag] = useState('total');
-  const loopFilterTree = (data: ReportTaskTreeNodeView[]) => {
+  const loopFilterTree = (data: ReportTaskTreeNodeView[], ids: string[]) => {
     const result: ReportTaskTreeNodeView[] = [];
     for (const item of data) {
       const newItem = { ...item };
       let s = item.taskStatus || getStatus(item.reception);
 
       let exsit = isMatchStatus(s, currentTag);
-
+      if (exsit && item.reception?.instanceId) {
+        ids.push(item.reception.instanceId);
+      }
       if (!item.isLeaf) {
-        const find = loopFilterTree(newItem.children ?? []);
+        const find = loopFilterTree(newItem.children ?? [], ids);
         newItem.count = (exsit ? 1 : 0) + _.sumBy(find, (i) => i.count);
         exsit = exsit && newItem.name.includes(searchText);
         exsit = exsit || find.length > 0;
@@ -77,7 +79,10 @@ export function ReportTaskTree(props: {
   };
 
   const filterTree = useMemo(() => {
-    return loopFilterTree(props.tree);
+    const ids: string[] = [];
+    const tree = loopFilterTree(props.tree, ids);
+    // console.log(ids);
+    return tree;
   }, [currentTag, searchText]);
 
   useEffect(() => {

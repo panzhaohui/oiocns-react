@@ -69,7 +69,7 @@ export class DataResource {
     this.revisionColl = this.genTargetColl<XRevision<any>>('standard-revision');
     this.historyFileColl = this.genTargetColl<XHistoryFile>('work-history-file');
     this.historyFlowColl = this.genTargetColl<XHistoryFlow>('work-history-flow');
-    this.workDefineColl = this.genTargetColl<XWorkDefine>('work-define');
+    this.workDefineColl = this.genTargetColl<XWorkDefine>('standard-work-define');
     this.subscriptionColl = this.genTargetColl<XSubscription>('standard-subscribe');
     this.distributionColl = this.genTargetColl<XDistribution>('work-distribution');
     this.receptionColl = this.genTargetColl<XReception>('work-reception');
@@ -242,7 +242,9 @@ export class DataResource {
         res = await this.reportTreeNodeColl.find([id]);
         break;
       case '模板':
+      case '数据模板':
       case '商城模板':
+      case '空间模板':
         res = await this.templateColl.find([id]);
         break;
       case '文档模板':

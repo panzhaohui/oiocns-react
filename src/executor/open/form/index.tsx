@@ -3,10 +3,11 @@ import FullScreenModal from '@/components/Common/fullScreen';
 import WorkForm from '@/components/DataStandard/WorkForm';
 import MinLayout from '@/components/MainLayout/minLayout';
 import { Theme } from '@/config/theme';
+import DataAnalysisModal from '@/executor/design/dataAnalysisModal';
 import GenerateThingTable from '@/executor/tools/generate/thingTable';
 import useAsyncLoad from '@/hooks/useAsyncLoad';
 import useMenuUpdate from '@/hooks/useMenuUpdate';
-import { command, schema } from '@/ts/base';
+import { command, model, schema } from '@/ts/base';
 import { Controller } from '@/ts/controller';
 import { IForm } from '@/ts/core';
 import { Spin, message } from 'antd';
@@ -26,6 +27,7 @@ import PrintTemplate from './printTemplate';
 import { TableModel } from '@/ts/base/model';
 import { userFormatFilter } from '@/utils/tools';
 import ArrayStore from 'devextreme/data/array_store';
+import { Form } from '@/ts/core/thing/standard/form';
 
 interface IProps {
   form: IForm;
@@ -34,6 +36,7 @@ interface IProps {
 
 /** 表单查看 */
 const FormView: React.FC<IProps> = ({ form, finished }) => {
+  const [fields, setFields] = useState<model.FieldModel[]>([]);
   useEffect(() => {
     if (form.metadata.primaryPrints) {
       //所有的打印模板拿到后做自动更新
@@ -51,11 +54,17 @@ const FormView: React.FC<IProps> = ({ form, finished }) => {
       });
     }
   }, []);
-  const [select, setSelcet] = useState();
   const editData: { rows: schema.XThing[] } = { rows: [] };
-  const [loaded] = useAsyncLoad(() => form.loadContent());
+  const [loaded] = useAsyncLoad(async () => {
+    form.loadContent();
+    await form.load();
+    const metaForm: IForm = new Form(form.metadata, form.directory);
+    setFields(await metaForm.loadFields());
+  });
   const [showHighLight, setShowHlighLight] = useState<boolean>(false);
   const [hasRedRowRule, setHasRedRowRule] = useState<boolean>(false);
+  const [visibleDataAnalysisModal, setVisibleDataAnalysisModal] =
+    useState<boolean>(false);
   const removePrintIframe = () => {
     const oldIframe = document.getElementById('printedIframe');
     if (oldIframe) {
@@ -70,10 +79,18 @@ const FormView: React.FC<IProps> = ({ form, finished }) => {
     const [center, setCenter] = useState(<></>);
     if (!selectMenu || !rootMenu) return <></>;
 
-    const loadDeatil = () => {
+    const loadDeatil = (select: schema.XThing) => {
       if (select) {
-        return (
-          <ThingView form={form} thingData={select} onBack={() => setSelcet(undefined)} />
+        setCenter(
+          <FullScreenModal
+            open
+            width={'100vw'}
+            bodyHeight={'70vh'}
+            title=""
+            onOk={() => setCenter(<></>)}
+            onCancel={() => setCenter(<></>)}>
+            <ThingView form={form} thingData={select} onBack={() => setCenter(<></>)} />
+          </FullScreenModal>,
         );
       }
     };
@@ -90,11 +107,11 @@ const FormView: React.FC<IProps> = ({ form, finished }) => {
             showCheckBoxesMode: 'always',
           }}
           form={form.metadata}
-          fields={form.fields}
+          fields={fields}
           onSelectionChanged={(e) => {
             editData.rows = e.selectedRowsData;
           }}
-          onRowDblClick={(e: any) => setSelcet(e.data)}
+          onRowDblClick={(e: any) => loadDeatil(e.data)}
           dataSource={
             new CustomStore({
               key: 'id',
@@ -118,7 +135,7 @@ const FormView: React.FC<IProps> = ({ form, finished }) => {
                   loadOptions.options.match = loadOptions.options.match || {};
                   loadOptions.options.match[selectMenu.item.code] = { _exists_: true };
                 }
-                const res = await form.loadThing(loadOptions)
+                const res = await form.loadThing(loadOptions);
                 const { data = [] } = res;
                 if (data && data.length > 0 && redRowRule) {
                   const flags = await new ArrayStore({ data }).load({
@@ -131,13 +148,13 @@ const FormView: React.FC<IProps> = ({ form, finished }) => {
                     }
                   });
                 }
-                return res
+                return res;
               },
             })
           }
           remoteOperations={true}
           summary={{
-            totalItems: form.fields
+            totalItems: fields
               .filter((item) => item.options?.isSummary)
               .map((item) => {
                 return {
@@ -164,6 +181,18 @@ const FormView: React.FC<IProps> = ({ form, finished }) => {
                   },
                 },
               },
+              {
+                name: 'data',
+                location: 'after',
+                widget: 'dxButton',
+                options: {
+                  icon: 'chart',
+                  onClick: () => {
+                    setVisibleDataAnalysisModal(true);
+                  },
+                },
+              },
+
               {
                 name: 'print',
                 location: 'after',
@@ -362,45 +391,55 @@ const FormView: React.FC<IProps> = ({ form, finished }) => {
     };
     return (
       <React.Fragment>
-        {select ? (
-          <>{loadDeatil()}</>
-        ) : (
-          <MinLayout
-            selectMenu={selectMenu}
-            onSelect={(data) => {
-              setSelectMenu(data);
-            }}
-            siderMenuData={rootMenu}>
-            {loadContent()}
-          </MinLayout>
-        )}
+        <MinLayout
+          selectMenu={selectMenu}
+          onSelect={(data) => {
+            setSelectMenu(data);
+          }}
+          siderMenuData={rootMenu}>
+          {loadContent()}
+        </MinLayout>
         {center}
       </React.Fragment>
     );
   };
-  return (
-    <FullScreenModal
-      centered
-      open={true}
-      fullScreen
-      width={'80vw'}
-      title={form.name}
-      bodyHeight={'80vh'}
-      icon={<EntityIcon entityId={form.id} />}
-      destroyOnClose
-      onCancel={() => finished()}>
-      {loaded ? (
-        form.canDesign ? (
-          <FormBrower />
+
+  const memoizedModalContent = React.useMemo(() => {
+    return (
+      <FullScreenModal
+        centered
+        open={true}
+        fullScreen
+        width={'80vw'}
+        title={form.name}
+        bodyHeight={'80vh'}
+        icon={<EntityIcon entityId={form.id} />}
+        destroyOnClose
+        onCancel={() => finished()}>
+        {loaded ? (
+          form.canDesign ? (
+            <FormBrower />
+          ) : (
+            <WorkForm form={form} />
+          )
         ) : (
-          <WorkForm form={form} />
-        )
-      ) : (
-        <Spin tip={'配置信息加载中...'}>
-          <div style={{ width: '100%', height: '100%' }}></div>
-        </Spin>
+          <Spin tip={'配置信息加载中...'}>
+            <div style={{ width: '100%', height: '100%' }}></div>
+          </Spin>
+        )}
+      </FullScreenModal>
+    );
+  }, [loaded]);
+  return (
+    <>
+      {memoizedModalContent}
+      {visibleDataAnalysisModal && (
+        <DataAnalysisModal
+          current={form}
+          finished={() => setVisibleDataAnalysisModal(false)}
+        />
       )}
-    </FullScreenModal>
+    </>
   );
 };
 

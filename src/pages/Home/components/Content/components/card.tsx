@@ -84,7 +84,7 @@ const ContentCard: React.FC<IProps> = ({ space }) => {
     </div>
   );
 };
-const homeTops = ['商城模板', '页面模板', '应用', '视图'];
+const homeTops = ['商城模板','数据模板','页面模板', '应用', '视图'];
 const LoadGroupCard = (props: { groupName: string; content: IFile[] }) => {
   const [expanded, setExpanded] = useState<boolean>(false);
   const [editMode, setEditMode] = useState<boolean>(false);

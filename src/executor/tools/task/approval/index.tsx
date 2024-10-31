@@ -4,17 +4,12 @@ import FormItem from '@/components/DataStandard/WorkForm/Viewer/formItem';
 import { command, model, schema } from '@/ts/base';
 import { IWorkTask, TaskStatus } from '@/ts/core';
 import { IExecutor } from '@/ts/core/work/executor';
-import { ReceptionChange } from '@/ts/core/work/executor/reception';
-import {
-  AddNodeType,
-  convertToFields,
-  getNodeByNodeId,
-  loadParentApprovalNode,
-} from '@/utils/work';
-import { StarOutlined } from '@ant-design/icons';
+import { AddNodeType, convertToFields } from '@/utils/work';
+import { CheckOutlined, CloseOutlined } from '@ant-design/icons';
 import ProTable from '@ant-design/pro-table';
 import { Button, Card, Input, Modal, Space, message, Dropdown } from 'antd';
-import React, { ReactNode, useEffect, useState } from 'react';
+import type { ItemType } from 'antd/lib/menu/hooks/useItems';
+import React, { ReactNode, useEffect, useMemo, useState } from 'react';
 import cls from './index.module.less';
 import orgCtrl from '@/ts/controller';
 import lodash from 'lodash';
@@ -58,17 +53,17 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
   const approvalTask = async (status: number, backId?: string, isSkip?: boolean) => {
     await task.approvalTask(status, comment, fromData, gatewayData, backId, isSkip);
     if (status == TaskStatus.RefuseStart) {
-      if (task.instanceData?.reception) {
-        const executor = new ReceptionChange(
-          {
-            id: '',
-            funcName: '任务状态变更',
-            trigger: '',
-          },
-          task,
-        );
-        await executor.reject();
-      }
+      // if (task.instanceData?.reception) {
+      //   const executor = new ReceptionChange(
+      //     {
+      //       id: '',
+      //       funcName: '任务状态变更',
+      //       trigger: '',
+      //     },
+      //     task,
+      //   );
+      //   await executor.reject();
+      // }
     }
     command.emitter('preview', 'work');
     setComment('');
@@ -246,6 +241,35 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
     orgCtrl.user.cacheObj.set('commonLanguage', _commonLanguage);
     orgCtrl.user.cacheObj.notity('commonLanguage', _commonLanguage);
   };
+
+  const onBack = (e: any) => {
+    const nodeId = e.key;
+    const _task = task.instance?.tasks?.find((task) => task.nodeId === nodeId);
+    if (_task) {
+      approvalTask(TaskStatus.BackStartStatus, _task.id, false);
+    } else {
+      message.error('办事退回失败');
+    }
+  };
+
+  const memus = useMemo(() => {
+    let nodeList: ItemType[] = [];
+    let node = task.instanceData?.node;
+    if (!node) return nodeList;
+    while (true) {
+      if (node.id === task.metadata.nodeId) break;
+      nodeList.push({
+        key: node?.id,
+        label: node?.destName || '[起始：发起人]',
+      });
+      if (node.children) {
+        node = node?.children;
+      } else {
+        break;
+      }
+    }
+    return nodeList;
+  }, [task]);
   return (
     <>
       <Modal
@@ -301,6 +325,7 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
                     commonLanguage.map((v, i) => {
                       return (
                         <div
+                          key={i}
                           className={cls.commonLanguageItem}
                           onMouseOut={() => {
                             setCurrentCommon(null);
@@ -341,27 +366,46 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
             placement="bottomLeft"
             arrow>
             <div>
-              <StarOutlined
+              <img
+                src="/public/svg/dot/commonLanguage.svg"
                 onClick={() => {
                   if (!comment) return;
                   const _commonLanguage = [...commonLanguage, comment];
                   orgCtrl.user.cacheObj.set('commonLanguage', _commonLanguage);
                   orgCtrl.user.cacheObj.notity('commonLanguage', _commonLanguage);
                 }}
+                style={{ cursor: 'pointer' }}
               />
               常用语
             </div>
           </Dropdown>
+          {task.taskdata.approveType != AddNodeType.END &&
+            task.taskdata.approveType != AddNodeType.CC && (
+              <>
+                <Dropdown
+                  menu={{
+                    items: memus,
+                    onClick: onBack,
+                  }}
+                  placement="topLeft">
+                  <Button
+                    danger
+                    type="primary"
+                    style={{ height: '36px', background: '#F43F3F' }}>
+                    <div style={{ display: 'flex', alignItems: 'center' }}>
+                      <CloseOutlined style={{ fontSize: '12px' }} />
+                      &nbsp; 退回
+                    </div>
+                  </Button>
+                </Dropdown>
+              </>
+            )}
           <Button
             type="primary"
+            style={{ height: '36px' }}
             onClick={lodash.debounce(
-              () => {
-                const node = getNodeByNodeId(
-                  task.taskdata.nodeId,
-                  task.instanceData?.node,
-                );
-                const executors = node ? task.loadExecutors(node) : [];
-                const executor = executors.find(
+              async () => {
+                const executor = (await task.loadExecutors()).find(
                   (item) =>
                     item.metadata.funcName == '字段变更' ||
                     item.metadata.funcName == '任务状态变更',
@@ -375,47 +419,11 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
               1000,
               { leading: true, trailing: false },
             )}>
-            通过
+            <div style={{ display: 'flex', alignItems: 'center' }}>
+              <CheckOutlined style={{ fontSize: '12px' }} />
+              &nbsp; 通过
+            </div>
           </Button>
-          {task.taskdata.approveType != AddNodeType.END &&
-            task.taskdata.approveType != AddNodeType.CC && (
-              <>
-                <Dropdown
-                  menu={{
-                    items: [
-                      {
-                        key: '1',
-                        label: <>退至上一级</>,
-                        onClick: () => {
-                          approvalTask(TaskStatus.BackStartStatus, '2', false);
-                        },
-                      },
-                      {
-                        key: '2',
-                        label: <>退至发起人</>,
-                        onClick: () => {
-                          approvalTask(TaskStatus.BackStartStatus, '1', false);
-                        },
-                      },
-                    ],
-                  }}
-                  placement="topLeft">
-                  <Button>退回</Button>
-                </Dropdown>
-                <Button
-                  danger
-                  type="primary"
-                  onClick={lodash.debounce(
-                    () => {
-                      approvalTask(TaskStatus.RefuseStart);
-                    },
-                    1000,
-                    { leading: true, trailing: false },
-                  )}>
-                  驳回
-                </Button>
-              </>
-            )}
         </div>
         {confirm}
       </div>

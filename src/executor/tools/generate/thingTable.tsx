@@ -1,4 +1,4 @@
-import React, { MutableRefObject, useRef } from 'react';
+import React, { MutableRefObject, ReactNode, useRef } from 'react';
 import { model, schema } from '@/ts/base';
 import { GenerateColumn } from './columns';
 import {
@@ -32,6 +32,7 @@ interface IProps extends IDataGridOptions {
   select?: boolean;
   differences?: any[];
   reference?: MutableRefObject<DataGrid<schema.XThing, string> | null>;
+  onLockCell?: (params: any) => ReactNode;
 }
 
 /** 使用form生成表单 */
@@ -61,13 +62,6 @@ const GenerateThingTable = (props: IProps) => {
 
     return texts.join('/'); // 用 '/' 分隔返回的文本
   };
-  // 整行渲染设置
-  const onRowPrepared = (e: any) => {
-    if (e.data?.redRowFlag) {
-      // 整行字体标红
-      e.rowElement.style.color = 'red';
-    }
-  };
   return (
     <DataGrid<schema.XThing, string>
       keyExpr="id"
@@ -80,7 +74,14 @@ const GenerateThingTable = (props: IProps) => {
       allowColumnResizing
       columnAutoWidth
       showColumnLines
-      onRowPrepared={onRowPrepared}
+      onRowPrepared={(e) => {
+        if (e.data?.redRowFlag) {
+          e.rowElement.style.color = 'red';
+        }
+        if (e.data?.locks?.exclusion) {
+          e.rowElement.style.backgroundColor = '#FFFFE0';
+        }
+      }}
       showRowLines
       rowAlternationEnabled
       hoverStateEnabled
@@ -94,8 +95,9 @@ const GenerateThingTable = (props: IProps) => {
         lock.current = true;
         try {
           if (e.format === 'xlsx') {
-            e.component.beginCustomLoading('正在导出数据...');
-            const options = e.component.getDataSource().loadOptions();
+            e.component.beginCustomLoading('数据准备中...');
+            let options: any = e.component.getDataSource().loadOptions();
+            options.sort = [{ desc: false, selector: 'id' }];
             const workbook = new Workbook();
             const worksheet = workbook.addWorksheet(props.form?.name);
             const columns = e.component.getVisibleColumns();
@@ -106,8 +108,9 @@ const GenerateThingTable = (props: IProps) => {
               .map((column) => {
                 return { header: column.caption, key: column.dataField };
               });
+            let lastId = '';
+            let totalCount = 0;
             let skip = 0;
-            let take = 500;
             let pass = true;
             while (pass) {
               let result: model.LoadResult<any> = {
@@ -120,10 +123,30 @@ const GenerateThingTable = (props: IProps) => {
                 code: 0,
               };
               if (!e.selectedRowsOnly) {
+                options.take = 5;
+                if (lastId) {
+                  options = {
+                    ...options,
+                    take: 500,
+                    requireTotalCount: false,
+                    options: {
+                      match: { id: { _gt_: lastId } },
+                      project: {
+                        labels: 0,
+                        archives: 0,
+                      },
+                    },
+                  };
+                }
                 result = (await e.component
                   .getDataSource()
                   .store()
-                  .load({ skip, take, ...options, filter })) as any;
+                  .load({
+                    skip: 0,
+                    ...options,
+                    filter,
+                    isExporting: true,
+                  })) as any;
               } else {
                 result.data = e.component.getSelectedRowsData();
               }
@@ -132,6 +155,10 @@ const GenerateThingTable = (props: IProps) => {
                 break;
               } else {
                 let data = result.data;
+                lastId = data.at(-1)!.id;
+                totalCount ||= result.totalCount;
+                const percentage = Math.round((skip / totalCount) * 10000) / 100;
+                e.component.beginCustomLoading(`正在导出数据... ${percentage}%`);
                 const userTypeList = fields.filter((i) => i.valueType === '用户型');
                 const userTypeList2 = fields.filter((i) => i.valueType === '分类型');
                 for (let rowIndex = 0; rowIndex < data.length; rowIndex++) {
@@ -290,6 +317,9 @@ const GenerateThingTable = (props: IProps) => {
           return GenerateColumn(field, props.beforeSource, props.dataIndex);
         }
       })}
+      {props.onLockCell && (
+        <Column dataField="业务锁" type={'buttons'} cellRender={props.onLockCell} />
+      )}
       {props.dataMenus && (
         <Column
           dataField="操作"

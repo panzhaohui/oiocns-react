@@ -3,10 +3,11 @@ import WorkFormViewer from '@/components/DataStandard/WorkForm/Viewer';
 import FormService from '@/ts/scripting/core/services/FormService';
 import WorkFormService from '@/ts/scripting/core/services/WorkFormService';
 import { Empty, Tabs } from 'antd';
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { model, schema } from '../../../ts/base';
 import { useRefInit } from '@/hooks/useRefInit';
 import { Field } from 'devextreme-react/cjs/data-grid';
+import type { TabBarExtraContent } from 'rc-tabs/lib/interface';
 
 interface PrimaryForm {
   allowEdit: boolean;
@@ -67,6 +68,7 @@ export const PrimaryForm: React.FC<PrimaryForm> = (props) => {
 interface IProps {
   service: WorkFormService;
   node: model.WorkNodeModel;
+  tabBarExtraContent?: TabBarExtraContent;
 }
 
 const PrimaryForms: React.FC<IProps> = (props) => {
@@ -103,9 +105,9 @@ const PrimaryForms: React.FC<IProps> = (props) => {
   };
   return (
     <Tabs
-      className="ogo-tabs-primary"
       items={loadItems()}
       activeKey={activeTabKey}
+      tabBarExtraContent={props.tabBarExtraContent}
       onChange={(key) => setActiveTabKey(key)}
     />
   );

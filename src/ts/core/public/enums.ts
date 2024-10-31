@@ -115,4 +115,6 @@ export enum TemplateType {
   dataTemplate = 'dataTemplate',
   // 实体商品模板
   realTemplate = 'realTemplate',
+  // 数据看板模板
+  dashboardTemplate = 'dashboardTemplate',
 }

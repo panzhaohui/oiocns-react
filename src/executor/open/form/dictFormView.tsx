@@ -10,6 +10,7 @@ import { Spin, message, Layout, Typography } from 'antd';
 import CustomStore from 'devextreme/data/custom_store';
 import React, { useRef, useState, createRef, useEffect } from 'react';
 import { ImCopy, ImHistory, ImProfile, ImShuffle, ImTicket } from 'react-icons/im';
+import DataAnalysisModal from '@/executor/design/dataAnalysisModal';
 import { MdPrint, MdOutlinePrint } from 'react-icons/md';
 import ThingView from './detail';
 import { HistoryFileView } from './history/file';
@@ -62,11 +63,13 @@ const DictFormView: React.FC<IProps> = ({ form, directory, finished }) => {
   const [fields, setFields] = useState<model.FieldModel[]>([]);
   const [showHighLight, setShowHlighLight] = useState<boolean>(false);
   const [hasRedRowRule, setHasRedRowRule] = useState<boolean>(false);
+  const [visibleDataAnalysisModal, setVisibleDataAnalysisModal] =
+    useState<boolean>(false);
   const metaForm: IForm = new Form(form, directory);
   const [loaded] = useAsyncLoad(async () => {
+    await metaForm.load();
     setFields(await metaForm.loadFields());
   });
-  const [select, setSelcet] = useState();
   const editData: { rows: schema.XThing[] } = { rows: [] };
   let ref = useRef<DataGrid<schema.XThing, string>>(null);
   const treeViewRef = createRef<TreeView<any>>();
@@ -75,6 +78,7 @@ const DictFormView: React.FC<IProps> = ({ form, directory, finished }) => {
   const FormBrower: React.FC = () => {
     const [treeData, setTreeData] = useState<any>([]);
     const [selectMenu, setSelcetMenu] = useState<any>([]);
+    const [select, setSelcet] = useState();
 
     const loadSpeciesItemMenu = () => {
       const speciesFields = fields.filter((i) => i.options?.species);
@@ -199,6 +203,17 @@ const DictFormView: React.FC<IProps> = ({ form, directory, finished }) => {
                   text: showHighLight ? '显示全部' : '显示高亮',
                   onClick: () => {
                     setShowHlighLight(!showHighLight);
+                  },
+                },
+              },
+              {
+                name: 'data',
+                location: 'after',
+                widget: 'dxButton',
+                options: {
+                  icon: 'chart',
+                  onClick: () => {
+                    setVisibleDataAnalysisModal(true);
                   },
                 },
               },
@@ -516,29 +531,43 @@ const DictFormView: React.FC<IProps> = ({ form, directory, finished }) => {
       </React.Fragment>
     );
   };
-  return (
-    <FullScreenModal
-      centered
-      open={true}
-      fullScreen
-      width={'80vw'}
-      title={metaForm.name}
-      bodyHeight={'80vh'}
-      icon={<EntityIcon entityId={metaForm.id} />}
-      destroyOnClose
-      onCancel={() => finished()}>
-      {loaded ? (
-        metaForm.canDesign ? (
-          <FormBrower />
+
+  const memoizedModalContent = React.useMemo(() => {
+    return (
+      <FullScreenModal
+        centered
+        open={true}
+        fullScreen
+        width={'80vw'}
+        title={metaForm.name}
+        bodyHeight={'80vh'}
+        icon={<EntityIcon entityId={metaForm.id} />}
+        destroyOnClose
+        onCancel={() => finished()}>
+        {loaded ? (
+          metaForm.canDesign ? (
+            <FormBrower />
+          ) : (
+            <WorkForm form={metaForm} />
+          )
         ) : (
-          <WorkForm form={metaForm} />
-        )
-      ) : (
-        <Spin tip={'配置信息加载中...'}>
-          <div style={{ width: '100%', height: '100%' }}></div>
-        </Spin>
+          <Spin tip={'配置信息加载中...'}>
+            <div style={{ width: '100%', height: '100%' }}></div>
+          </Spin>
+        )}
+      </FullScreenModal>
+    );
+  }, [loaded]);
+  return (
+    <>
+      {memoizedModalContent}
+      {visibleDataAnalysisModal && (
+        <DataAnalysisModal
+          current={metaForm}
+          finished={() => setVisibleDataAnalysisModal(false)}
+        />
       )}
-    </FullScreenModal>
+    </>
   );
 };
 

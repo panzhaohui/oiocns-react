@@ -53,13 +53,9 @@ export default class CalcRefGraph extends RefGraphBase<'calc'> {
     }, {});
     this.nodeList[GLOBAL_FORM_ID] = {};
 
-    for (const [formId, rules] of Object.entries(this.rules.primary)) {
-      this.createNodeByRules(rules, formId);
-    }
-
-    for (const [formId, rules] of Object.entries(this.rules.detail)) {
-      this.createNodeByRules(rules, formId);
-    }
+    // for (const [formId, rules] of Object.entries(this.rules.detail)) {
+    //   this.createNodeByRules(rules, formId);
+    // }
 
     const allRules: {
       calc?: NodeCalcRule[];

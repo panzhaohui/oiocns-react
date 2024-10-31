@@ -89,7 +89,6 @@ export function FetchDataModal(props: Props) {
               },
             );
             const data = res.data || [];
-            console.log(data, node.name)
 
             if (data.length > 0) {
               const thingColl = form.metadata.collName

@@ -14,10 +14,16 @@ export interface IBaseView extends IStandardFileInfo<schema.XView> {
   subTypeName: ViewType;
   // 查看方式
   viewType: ViewType;
+  /** 是否有权限 */
+  isAuth: boolean;
   /** 物的集合 */
   thingColl: XCollection<schema.XThing>;
   /** 是否为集群空间 */
   isGroupSpace: boolean;
+  /** 属性列表 */
+  fields: model.FieldModel[];
+  /** 加载完整表单信息 */
+  load(): Promise<schema.XView>;
   /** 加载字段 */
   loadFields(reload?: boolean): Promise<model.FieldModel[]>;
   /** 加载分类字典项 */
@@ -43,6 +49,11 @@ export interface IBaseView extends IStandardFileInfo<schema.XView> {
   parseClassify(): any;
   /** 拼接查询条件 */
   combineFilter(origin: any[], filters?: any[], isAuth?: boolean): any[];
+  /** 根据节点分类id加载子级分类字典项 */
+  loadItemsByParentId(
+    speciesIds: string[],
+    parentIds: any[],
+  ): Promise<schema.XSpeciesItem[]>;
 }
 
 export class BaseView extends StandardFileInfo<schema.XView> implements IBaseView {
@@ -63,7 +74,16 @@ export class BaseView extends StandardFileInfo<schema.XView> implements IBaseVie
   get typeName(): string {
     return '视图';
   }
+
+  get isAuth(): boolean {
+    if (!this._metadata.applyAuths || this._metadata.applyAuths[0] === '0') return true;
+    return this.target.hasAuthoritys(this._metadata.applyAuths);
+  }
+
   get groupTags(): string[] {
+    if ('isDeleted' in this.metadata && this.metadata.isDeleted === true) {
+      return ['已删除'];
+    }
     return [this.typeName, this.metadata.subTypeName + '视图'];
   }
 
@@ -103,6 +123,13 @@ export class BaseView extends StandardFileInfo<schema.XView> implements IBaseVie
       }
     }
     return attrs;
+  }
+  async load(): Promise<schema.XView> {
+    const data = await this.directory.resource.viewColl.find([this.id]);
+    if (data.length > 0) {
+      this._metadata = data[0];
+    }
+    return data[0];
   }
   async save(): Promise<boolean> {
     resetFormRule(this.metadata as any);
@@ -443,6 +470,22 @@ export class BaseView extends StandardFileInfo<schema.XView> implements IBaseVie
       }
     }
     return authExp;
+  }
+  async loadItemsByParentId(
+    speciesIds: string[],
+    parentIds: any[],
+  ): Promise<schema.XSpeciesItem[]> {
+    const ids = speciesIds.filter((i) => i && i.length > 0);
+    return await this.directory.resource.speciesItemColl.loadSpace({
+      options: {
+        match: {
+          speciesId: { _in_: ids },
+          parentId: {
+            _in_: parentIds,
+          },
+        },
+      },
+    });
   }
 }
 

@@ -135,6 +135,12 @@ export const fileOperates = {
     label: '下载文件',
     iconType: 'download',
   },
+  GenerateView: {
+    sort: 20,
+    cmd: 'generateView',
+    label: '生成视图',
+    iconType: 'newWork',
+  },
   Copy: {
     sort: 21,
     cmd: 'copy',

@@ -102,7 +102,9 @@ export class Reception<C extends Base = Base>
     const tags: string[] = [this.metadata.content.type];
     if (this.metadata.belongId != this.userId) {
       if (this.metadata.content.type == model.TaskContentType.Report) {
-        tags.push(this.metadata.content.treeNode.name);
+        if (this.metadata.content.treeNode?.name) {
+          tags.push(this.metadata.content.treeNode.name);
+        }
       } else {
         tags.push(this.target.user.findShareById(this.metadata.belongId)?.name);
       }

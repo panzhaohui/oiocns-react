@@ -125,6 +125,8 @@ export interface ListTableColumnProps {
   width?: string;
   label: string;
   align?: 'left' | 'center' | 'right';
+  accuracy?: number;
+  dateFormat?: string;
 }
 
 export interface ListTableElement extends PageElement<string, ListTableProps> {}

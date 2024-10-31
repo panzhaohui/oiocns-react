@@ -1,8 +1,10 @@
 import React from 'react';
-import { IView } from '@/ts/core';
 import FormView from './form';
+import ReportView from './report';
 import { ViewType } from '@/ts/base/enum';
 import { message } from 'antd';
+import { IView } from '@/ts/core';
+import { IReportView } from '@/ts/core/thing/standard/view/reportView';
 
 interface ViewContentType {
   current: IView;
@@ -10,7 +12,6 @@ interface ViewContentType {
   finished: () => void;
 }
 const Index: React.FC<ViewContentType> = ({ current, cmdType, finished }) => {
-  // console.log('打开视图', cmdType, current.name, current.typeName, current.subTypeName);
   if (!current.subTypeName) {
     current.subTypeName = ViewType.Form;
   }
@@ -27,6 +28,14 @@ const Index: React.FC<ViewContentType> = ({ current, cmdType, finished }) => {
     case ViewType.Chart:
     case ViewType.Total:
     case ViewType.Report:
+      return (
+        <ReportView
+          current={current as IReportView}
+          form={current.metadata}
+          directory={current.directory}
+          finished={finished}
+        />
+      );
     case ViewType.Summary:
     default:
       message.warn(`暂不支持视图类型： ${current.typeName}`);

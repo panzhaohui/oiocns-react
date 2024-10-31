@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { IFile, IWork, IWorkTask, TaskStatus, TaskTypeName } from '@/ts/core';
+import { IFile, IWork, IWorkTask, TaskTypeName } from '@/ts/core';
 import { command } from '@/ts/base';
 import orgCtrl from '@/ts/controller';
 import { Spin, Image } from 'antd';
@@ -13,6 +13,7 @@ import SelectWork from './select';
 import FullScreenModal from '@/components/Common/fullScreen';
 import OrgIcons from '@/components/Common/GlobalComps/orgIcons';
 import message from '@/utils/message';
+import { FormEditData } from '@/ts/base/model';
 /**
  * 办事-事项清单
  */
@@ -21,11 +22,13 @@ const WorkContent: React.FC = () => {
   const [loaded, setLoaded] = useState(false);
   const [selectOpen, setSelectOpen] = useState(false);
   const [content, setContent] = useState<IFile[]>([]);
+  const [viewContent, setViewContent] = useState<IFile[]>([]);
   const [focusFile, setFocusFile] = useState<IFile>();
   const [submitHanlder, clearHanlder] = useTimeoutHanlder();
   const [todoRefresh, setTodoRefresh] = useState<string>();
   const [autoApproval, setAutoApproval] = useState(false);
   const [autoName, setAutoName] = useState('-');
+  const ids: string[] = [];
   const [, key] = useFlagCmdEmitter('_commons', () => {
     if (currentTag.current === '常用') {
       loadContent('常用');
@@ -47,32 +50,22 @@ const WorkContent: React.FC = () => {
     });
     return () => {
       orgCtrl.work.notity.unsubscribe(id);
+      orgCtrl.work.tiggleAutoApproval(false, [], (msg) => message.info(msg));
     };
   }, []);
 
   useEffect(() => {
-    if (
-      focusFile &&
-      autoApproval &&
-      currentTag.current === '待办' &&
-      (focusFile as IWorkTask).taskdata.approveType === '审批'
-    ) {
-      setTimeout(() => {
-        (focusFile as IWorkTask).approvalTask(TaskStatus.ApprovalStart, '自动通过');
-      }, 100);
-    } else {
-      if (autoApproval && focusFile) {
-        message.warn('当前任务需要您手动审批!');
-      }
-      command.emitter('preview', 'work', focusFile);
-    }
-  }, [focusFile, autoApproval]);
+    orgCtrl.work.tiggleAutoApproval(autoApproval, viewContent as IWorkTask[], (msg) =>
+      message.info(msg),
+    );
+  }, [autoApproval, viewContent]);
 
   useEffect(() => {
-    if (content.length === 0) {
+    if (!focusFile) {
       command.emitter('preview', 'guidance', { empty: true, type: currentTag.current });
     }
-  }, [content]);
+    command.emitter('preview', 'work', focusFile, currentTag.current);
+  }, [focusFile]);
 
   const contextMenu = (file?: IFile) => {
     return {
@@ -112,11 +105,31 @@ const WorkContent: React.FC = () => {
 
   const loadContent = (tag: string) => {
     if (tag?.length < 2) return;
-    if (tag === '任务') {
+    if (tag === '常用') {
+      loadCommons();
+    } else if (tag === '任务') {
       loadReceptions();
+    } else if (tag === '草稿') {
+      loadDrafts();
     } else {
       loadTasks(tag, []);
     }
+  };
+  const loadCommons = () => {
+    setLoaded(false);
+    orgCtrl.loadCommons().then((value) => {
+      setLoaded(true);
+      const data = value.filter((i) => i.typeName === '办事');
+      setContent(data);
+    });
+  };
+
+  const loadDrafts = () => {
+    setLoaded(false);
+    orgCtrl.work.loadDraft(true).then((value) => {
+      setLoaded(true);
+      setContent(value);
+    });
   };
   const loadTasks = (tag: string, args: IFile[]) => {
     setLoaded(false);
@@ -128,6 +141,25 @@ const WorkContent: React.FC = () => {
     orgCtrl.work
       .loadContent(tag as TaskTypeName, args.length, reload)
       .then((tasks) => {
+        tasks.forEach((task) => {
+          if (ids.includes(task.taskdata.instanceId)) {
+            task.loadExecutors().then(async (executors) => {
+              const executor = executors.find(
+                (item) =>
+                  item.metadata.funcName == '字段变更' ||
+                  item.metadata.funcName == '任务状态变更',
+              );
+              if (!executor || executor.metadata.funcName === '任务状态变更') {
+                command.emitter('preview', 'work', undefined);
+                if (executor && task.instanceData?.reception) {
+                  const formData = new Map<string, FormEditData>();
+                  await executor.execute(formData);
+                  message.info(task.name + '执行成功！');
+                }
+              }
+            });
+          }
+        });
         const newTasks = [...args, ...tasks].sort((a, b) => {
           return (
             new Date(b.metadata.updateTime).getTime() -
@@ -154,6 +186,20 @@ const WorkContent: React.FC = () => {
 
   const renderMore = () => {
     switch (currentTag.current) {
+      case '常用':
+        return (
+          <div className="chat-leftBar-search_more">
+            <Image
+              preview={false}
+              height={24}
+              width={24}
+              onClick={() => {
+                setSelectOpen(true);
+              }}
+              src={`/svg/operate/todoMore.svg?v=1.0.1`}
+            />
+          </div>
+        );
       case '待办':
         return (
           <>
@@ -199,6 +245,7 @@ const WorkContent: React.FC = () => {
           badgeCount={getBadgeCount}
           tagChanged={(t) => {
             currentTag.current = t;
+            setAutoApproval(false);
             loadContent(t);
           }}
           initTags={['常用', '草稿', '任务', '待办', '已办', '抄送', '已发起', '已完结']}
@@ -214,7 +261,10 @@ const WorkContent: React.FC = () => {
             setAutoName(filter);
             setAutoApproval(false);
           }}
-          onFocusFile={(file) => setFocusFile(file as IFile)}
+          onFocusFile={(file) => {
+            setFocusFile(file as IFile);
+          }}
+          onViewChanged={(files) => setViewContent(files as IFile[])}
         />
         {selectOpen && (
           <FullScreenModal

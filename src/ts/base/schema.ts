@@ -10,6 +10,7 @@ import {
   ReportTreeTypes,
   ViewType,
 } from './enum';
+import { ReceptionStatusModel } from './model';
 
 export type Xbase = {
   // 雪花ID
@@ -114,6 +115,8 @@ export type XApplication = {
   directory: XDirectory | undefined;
   // 应用的banners
   banners?: string | undefined;
+  // 权限id
+  applyAuths: string[];
 } & XContainer;
 
 //特性和属性的关系
@@ -163,6 +166,8 @@ export type XAttribute = {
 // 度量特性配置参数
 export type XAttributeProps = {
   /** 表单参数 */
+  // 是否可设置空值
+  allowNull?: boolean;
   // 是否只读
   readOnly?: boolean;
   // 是否只读条件
@@ -198,6 +203,8 @@ export type XAttributeProps = {
   searchEnabled?: boolean;
   // 是否自动生成值
   isAsyncVal?: boolean;
+  // 是否选择时 空值自动生成值
+  autoSelectedFill?: boolean;
   // 是否内置字段
   isNative?: boolean;
   // 自动生成值
@@ -226,6 +233,10 @@ export type XAttributeProps = {
   defaultType?: string;
   /** 标记计算属性（用于报表单元格颜色） */
   isComputed?: boolean;
+  // 用户型数据 是否在列表展示编码
+  showCode?: boolean;
+  // 筛选其他数据的属性
+  viewFilterKey?: string;
   /** 最大值 */
   min?: any;
   /** 最小值 */
@@ -270,11 +281,13 @@ export type XDirectory = {
   parent: XDirectory | undefined;
   // 目录的结构
   nodes: XDirectory[] | undefined;
+  // 权限ids
+  applyAuths: string[];
 } & XContainer;
 export interface XGroups {
-  name: string
-  index: number
-  valueType: '分组型'
+  name: string;
+  index: number;
+  valueType: '分组型';
 }
 //表单定义
 export type XForm = {
@@ -296,7 +309,7 @@ export type XForm = {
   // 导入匹配
   matchImport?: string;
   // 分组展示
-  groups?: XGroups[]
+  groups?: XGroups[];
 } & XStandard;
 
 // 视图特性配置参数
@@ -305,7 +318,39 @@ export type XViewProps = {
   allowMemberView?: boolean;
   // 图表类型
   chartType?: string;
+  // 绑定表单
+  formOptions?: XFormOptions[];
+  // 绑定树
+  treeInfo?: XTreeInfo;
+  // 视图打开方式
+  viewType?: ViewType;
+  // 查询组织树
+  organizationTree?: string;
 } & XFormProps;
+
+// 视图绑定表单信息
+export type XFormOptions = {
+  // 表单名称
+  name: string;
+  // 表单id
+  id: string;
+  // 表单信息
+  metadata: any;
+};
+
+// 视图绑定树信息
+export type XTreeInfo = {
+  // 目录Id
+  directoryId: string;
+  // 应用Id
+  applicationId: string;
+  // 树Id
+  id: string;
+  // 查询key
+  key: 'id' | 'sourceId' | 'or';
+  // 树的名称
+  name: string;
+};
 
 //视图定义
 export type XView = {
@@ -737,7 +782,26 @@ export type XThing = {
   belong: XTarget | undefined;
   // 标签
   labels: string[];
+  // 业务锁
+  locks?: Locks;
 } & Xbase;
+// 锁对象
+export interface Locks {
+  // 全局锁
+  exclusion: Business;
+  // 自定义锁
+  [lock: string]: Business;
+}
+
+// 导致锁住的实例业务
+export interface Business {
+  // 实例 ID
+  id: string;
+  // 类型
+  type: string;
+  // 实例名称
+  name: string;
+}
 
 //物的属性值
 export type XThingProp = {
@@ -781,6 +845,10 @@ export type XWorkDefine = {
   applyType: string;
   // 是否允许直接办事
   allowInitiate: boolean;
+  // 是否私有，不允许跨流程查看
+  isPrivate: boolean;
+  // 是否允许短信催办
+  canUrge: boolean;
 } & XStandard;
 
 //节点网关
@@ -917,6 +985,8 @@ export type XWorkTask = {
   content: string;
   // 备注
   remark: string;
+  //
+  resource: string;
   // 办事节点记录
   records: XWorkRecord[] | undefined;
   // 办事节点
@@ -927,6 +997,10 @@ export type XWorkTask = {
 
 // 页面模板
 export interface XPageTemplate<T = any> extends XStandard {
+  // 数据图表
+  chartList?: any;
+  // 页面配置
+  config?: any;
   // 是否发布至门户
   public: boolean;
   // 是否公开
@@ -940,7 +1014,8 @@ export interface XPageTemplate<T = any> extends XStandard {
   // 模版模式 共享 | 交易
   mode?: 'sharing' | 'trading';
 }
-
+// 数据模板
+export interface XDashboardTemplate extends XPageTemplate<DashboardContent> {}
 // 商城模板
 export interface XMallTemplate extends XPageTemplate<MallContent> {}
 
@@ -966,7 +1041,11 @@ export type MallContent = {
   hot?: Binding;
   // 申领办事
   work?: Binding;
+  // 借用办事
+  borrow?: Binding;
 };
+
+export type DashboardContent = {};
 
 export type XFileLink = {
   // 文件目录id
@@ -1037,6 +1116,8 @@ export interface XReportTreeNode extends XEntity {
   targetName?: string;
   // 上级ID
   parentId?: string;
+  //归属组织
+  belongId: string;
 }
 
 /** 报表任务树节点 */
@@ -1083,7 +1164,7 @@ export interface XDistribution extends XEntity {
 }
 
 // 接收
-export interface XReception extends XEntity {
+export interface XReception extends XEntity, ReceptionStatusModel {
   typeName: '接收任务';
   /** 储存任务文件的群，不一定是接收的群 */
   sessionId: string;
@@ -1097,22 +1178,8 @@ export interface XReception extends XEntity {
   period: string;
   /** 接收内容 */
   content: model.ReceptionContentBase<model.TaskContentType>;
-  /** 接收用户ID */
-  receiveUserId: string;
-  /** 办事实例ID */
-  instanceId?: string;
-  /** 变更前的 */
-  previousInstanceId?: string;
-  /** 是否被驳回 */
-  isReject?: boolean;
   /** 草稿 */
   draftId?: string;
-  /** 数据的ID */
-  thingId?: {
-    [formId: string]: string[];
-  };
-  /** 是否自动补全 */
-  isAutoFill?: boolean;
 }
 
 /** 卡片快照 */
@@ -1163,6 +1230,8 @@ export interface XConfiguration extends Xbase {
   curDimension: XProperty;
   // 折旧方式
   depreciationMethod: XProperty;
+  //折旧方式二
+  depreciationMethod2: XProperty;
   // 平均年限法
   yearAverageMethod: string;
   // 计提状态
@@ -1192,7 +1261,11 @@ export interface XConfiguration extends Xbase {
   // 排除影响维度
   excludes: XProperty[];
   // 新增字段
-  customFields: XProperty[];
+  customFields: XProperty[]; 
+  //净残值
+  residualVal: XProperty;
+  //净残值率
+  residualRate: XProperty;
 }
 
 // 抽取配置的属性字段

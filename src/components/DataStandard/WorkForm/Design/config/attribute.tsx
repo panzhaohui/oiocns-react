@@ -857,6 +857,11 @@ const AttributeConfig: React.FC<IAttributeProps> = ({
           }
         />
         <SimpleItem
+          dataField="options.allowNull"
+          editorType="dxCheckBox"
+          label={{ text: '是否可设置为空值' }}
+        />
+        <SimpleItem
           dataField="options.rulePrompt"
           editorType="dxTextBox"
           label={{ text: '规则提示语' }}
@@ -891,6 +896,13 @@ const AttributeConfig: React.FC<IAttributeProps> = ({
                 />
               )
             }
+          />
+        ) : null}
+        {~['文本框'].indexOf(attribute.widget || '') ? (
+          <SimpleItem
+            dataField="options.autoSelectedFill"
+            editorType="dxCheckBox"
+            label={{ text: '是否选择时空值自动赋值' }}
           />
         ) : null}
         {loadItemConfig()}
@@ -953,6 +965,13 @@ const AttributeConfig: React.FC<IAttributeProps> = ({
           editorType="dxCheckBox"
           label={{ text: '默认显示列' }}
         />
+        {attribute.property?.valueType === '用户型' ? (
+          <SimpleItem
+            dataField="options.showCode"
+            editorType="dxCheckBox"
+            label={{ text: '是否在列表显示编码' }}
+          />
+        ) : null}
         {attribute.property?.speciesId && (
           <SimpleItem
             dataField="options.species"

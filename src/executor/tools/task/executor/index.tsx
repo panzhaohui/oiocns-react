@@ -4,12 +4,12 @@ import { IWorkTask } from '@/ts/core';
 import { Work } from '@/ts/core/work';
 import { IExecutor } from '@/ts/core/work/executor';
 import { Acquire, Acquiring, Status } from '@/ts/core/work/executor/acquire';
-import { getNodeByNodeId } from '@/utils/work';
-import { Button, message, Progress, Space, Tag } from 'antd';
-import React, { useEffect, useRef, useState } from 'react';
+import { Button, message, Progress, Space, Spin, Tag } from 'antd';
+import React, { useEffect, useState } from 'react';
 import { useEffectOnce } from 'react-use';
 import { AcquireScreen } from './acquire';
 import orgCtrl from '@/ts/controller';
+import useAsyncLoad from '@/hooks/useAsyncLoad';
 
 interface IProps {
   current: IWorkTask;
@@ -20,59 +20,62 @@ interface IProps {
 }
 
 export const Executors: React.FC<IProps> = (props) => {
-  const node = getNodeByNodeId(props.nodeId, props.current.instanceData!.node);
-  const ref = useRef<IExecutor[]>(node ? props.current.loadExecutors(node) : []);
+  const [loaded, executors] = useAsyncLoad(async () => {
+    return await props.current.loadExecutors();
+  }, [props.current]);
   return (
-    <Space
-      style={{ paddingLeft: 20, paddingTop: 10, width: '100%' }}
-      direction="vertical">
-      {ref.current
-        .filter((item) =>
-          ['数据申领', '资产领用', 'Webhook'].includes(item.metadata.funcName),
-        )
-        .map((item, index) => {
-          const matched = orgCtrl.user.companys.some((company) => {
-            return company.id == item.task.taskdata.applyId;
-          });
+    <Spin spinning={!loaded}>
+      <Space
+        style={{ paddingLeft: 20, paddingTop: 10, width: '100%' }}
+        direction="vertical">
+        {executors
+          ?.filter((item) =>
+            ['数据申领', '资产领用', 'Webhook'].includes(item.metadata.funcName),
+          )
+          .map((item, index) => {
+            const matched = orgCtrl.user.companys.some((company) => {
+              return company.id == item.task.taskdata.applyId;
+            });
 
-          switch (item.metadata.funcName) {
-            case '资产领用': {
-              if (!matched) return <></>;
-              return (
-                <AcquireGroupExecutor
-                  key={index}
-                  current={item}
-                  index={index}
-                  formData={props.formData}
-                  command={props.command}
-                />
-              );
+            switch (item.metadata.funcName) {
+              case '资产领用': {
+                if (!matched) return <></>;
+                return (
+                  <AcquireGroupExecutor
+                    key={index}
+                    current={item}
+                    index={index}
+                    formData={props.formData}
+                    command={props.command}
+                  />
+                );
+              }
+              case '数据申领': {
+                if (!matched) return <></>;
+                return (
+                  <AcquireExecutor
+                    key={index}
+                    current={item}
+                    index={index}
+                    formData={props.formData}
+                    command={props.command}
+                  />
+                );
+              }
+              default:
+                return (
+                  <DefaultExecutor
+                    key={index}
+                    index={index}
+                    current={item}
+                    formData={props.formData}
+                    command={props.command}
+                  />
+                );
             }
-            case '数据申领': {
-              if (!matched) return <></>;
-              return (
-                <AcquireExecutor
-                  key={index}
-                  current={item}
-                  index={index}
-                  formData={props.formData}
-                  command={props.command}
-                />
-              );
-            }
-            default:
-              return (
-                <DefaultExecutor
-                  key={index}
-                  index={index}
-                  current={item}
-                  formData={props.formData}
-                  command={props.command}
-                />
-              );
-          }
-        })}
-    </Space>
+          })}
+      </Space>
+    </Spin>
   );
 };
 

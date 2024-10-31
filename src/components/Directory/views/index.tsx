@@ -7,7 +7,6 @@ import { IContainer, IDEntity } from '@/ts/core';
 import { MenuProps } from 'antd';
 import TagsBar from '../tagsBar';
 import SearchBar from '../searchBar';
-import { WorkMenuEmptyComponent } from '@/pages/Work/empty';
 
 interface IProps {
   elemId?: string;
@@ -35,6 +34,7 @@ interface IProps {
   onScrollEnd?: () => void;
   onFilter?: (filter: string) => void;
   onFocusFile?: (file: IDEntity | undefined) => void;
+  onViewChanged?: (files: IDEntity[]) => void;
 }
 /**
  * 存储-文件系统
@@ -43,8 +43,11 @@ const DirectoryView: React.FC<IProps> = (props) => {
   const [filterText, setFilter] = useState<string>('');
   const [segmented, setSegmented] = useStorage('segmented', 'list');
   useEffect(() => {
+    const content = getContent();
+    if (props.onViewChanged) {
+      props.onViewChanged(content);
+    }
     if (props.onFocusFile) {
-      const content = getContent();
       if (content.length > 0) {
         if (content.every((i) => i.id != props.focusFile?.id)) {
           return props.onFocusFile(content[0]);
@@ -103,9 +106,6 @@ const DirectoryView: React.FC<IProps> = (props) => {
   );
 
   const renderMode = () => {
-    if (getContent().length == 0) {
-      return <WorkMenuEmptyComponent tag={props.currentTag as '待办'} />;
-    }
 
     return segmented === 'icon' ? (
       <IconMode

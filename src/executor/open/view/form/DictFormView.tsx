@@ -2,7 +2,7 @@ import { Theme } from '@/config/theme';
 import GenerateThingTable from '@/executor/tools/generate/thingTable';
 import useAsyncLoad from '@/hooks/useAsyncLoad';
 import { command, model, schema } from '@/ts/base';
-import { IDirectory, TargetType } from '@/ts/core';
+import { IDirectory, IView, TargetType } from '@/ts/core';
 import { Spin, message, Layout } from 'antd';
 import CustomStore from 'devextreme/data/custom_store';
 import React, { useRef, useState, useEffect } from 'react';
@@ -24,9 +24,9 @@ import orgCtrl from '@/ts/controller';
 import { TableModel } from '@/ts/base/model';
 import { createRoot } from 'react-dom/client';
 import PrintTemplate from '../../form/printTemplate';
-import _ from 'lodash';
 import { WorkTask } from '@/ts/core/work/task';
 import EmptyTemp from './emptyTemp';
+import { userFormatFilter } from '@/utils/tools';
 interface IProps {
   form: schema.XView;
   directory: IDirectory;
@@ -35,9 +35,7 @@ interface IProps {
 
 /** 表单查看--字典项过多 */
 const DictFormView: React.FC<IProps> = (props) => {
-  const { form, directory } = props as unknown as schema.XView & {
-    options?: { organizationTree: string; viewType: string };
-  };
+  const { form, directory } = props;
   useEffect(() => {
     if (form.primaryPrints) {
       //所有的打印模板拿到后做自动更新
@@ -62,10 +60,11 @@ const DictFormView: React.FC<IProps> = (props) => {
     }
   };
   const isGroupSpace = directory.target.typeName === TargetType.Group;
-  const viewType: 'work' | 'default' = form.options?.viewType || 'default';
+  const viewType: string = form.options?.viewType || 'default';
   const [fields, setFields] = useState<model.FieldModel[]>([]);
-  const metaForm: IForm = new Form(form, directory);
+  const metaForm: IForm = new Form(form as unknown as schema.XForm, directory);
   const [loaded] = useAsyncLoad(async () => {
+    await metaForm.load();
     setFields(await metaForm.loadFields());
   });
   const [select, setSelcet] = useState();
@@ -74,8 +73,7 @@ const DictFormView: React.FC<IProps> = (props) => {
   metaForm.fields = fields;
   const viewFilterField = fields.filter((item: any) => item.options?.viewFilterKey);
   const FormBrower: React.FC = () => {
-    const searchType =
-      props.isMemberView && form.options?.organizationTree ? 'tree' : 'members';
+    const searchType = form.options?.organizationTree ? 'tree' : 'members';
     const [selectSpecies, setSelectSpecies] = useState<any[]>([]);
     const [treeMatchs, setTreeMatchs] = useState<Record<string, any>>({});
     if (
@@ -129,6 +127,7 @@ const DictFormView: React.FC<IProps> = (props) => {
       const createCustomStore = new CustomStore({
         key: 'id',
         async load(loadOptions: any) {
+          loadOptions.filter = await userFormatFilter(loadOptions.filter, metaForm);
           loadOptions.filter = metaForm.parseFilter(loadOptions.filter);
           loadOptions.options = loadOptions.options || { match: {} };
           loadOptions.userData = [];
@@ -154,7 +153,9 @@ const DictFormView: React.FC<IProps> = (props) => {
       const handleSelectSpecies = (loadOptions: any) => {
         // 重置分类筛选条件
         viewFilterField.forEach((field) => {
-          delete loadOptions.options.match[field.options!.viewFilterKey];
+          if (field.options!.viewFilterKey) {
+            delete loadOptions.options.match[field.options!.viewFilterKey!];
+          }
         });
         selectSpecies.forEach((sel) => {
           const item = sel.itemData?.item;
@@ -167,8 +168,12 @@ const DictFormView: React.FC<IProps> = (props) => {
               loadOptions.userData.push(item.value);
             }
           } else if (searchType === 'tree' && sel.itemData?.typeName === '组织树') {
-            loadOptions.belongId = directory.target.belongId;
-            loadOptions.extraReations = item.targetId;
+            if (props.isMemberView) {
+              loadOptions.belongId = directory.target.belongId;
+              loadOptions.extraReations = item.targetId;
+            } else {
+              loadOptions.options.match['belongId'] = item.targetId;
+            }
           } else if (item.code) {
             loadOptions.options.match[item.code] = { _exists_: true };
           }
@@ -471,13 +476,14 @@ const DictFormView: React.FC<IProps> = (props) => {
                 <MemberTree
                   target={directory.target}
                   searchType={searchType}
-                  viewType={viewType}
+                  viewType={viewType as 'work'}
+                  form={metaForm as unknown as IView}
                   onSelectChanged={creatFilterMatchs}
                 />
                 <div className={'container'} id="templateMenu">
                   <SpeciesMenu
                     form={form}
-                    metaForm={metaForm}
+                    metaForm={metaForm as unknown as IView}
                     directory={directory}
                     searchType={searchType}
                     setSelectSpecies={setSelectSpecies}

@@ -33,6 +33,10 @@ export interface IApplication extends IContainer<schema.XApplication> {
   sequences: ISequence[];
   /** 应用归属标签 */
   belongTags: string[];
+  /** 是否有权限 */
+  isAuth: boolean;
+  /** 加载所有表单，报表，视图的属性 */
+  load(): Promise<boolean>;
   /** 根据id查找办事 */
   findWork(id: string, applicationId?: string): Promise<IWork | undefined>;
   /** 加载办事 */
@@ -118,6 +122,10 @@ export class Application extends Container<schema.XApplication> implements IAppl
   get isContainer(): boolean {
     return true;
   }
+  get isAuth(): boolean {
+    if (!this._metadata.applyAuths || this._metadata.applyAuths[0] === '0') return true;
+    return this.target.hasAuthoritys(this._metadata.applyAuths);
+  }
   get superior(): IFile {
     return this.parent ?? this.directory;
   }
@@ -176,6 +184,19 @@ export class Application extends Container<schema.XApplication> implements IAppl
       ['目录', '应用', '模块'].includes(destination.typeName) &&
       destination.target.belongId == this.target.belongId
     );
+  }
+  async load(): Promise<boolean> {
+    const allForms = await this.loadAllForms(true);
+    try {
+      await Promise.all(
+        allForms.map(async (file: any) => {
+          await file.load();
+        }),
+      );
+      return true;
+    } catch (error) {
+      return false;
+    }
   }
   async copy(destination: IDirectory): Promise<boolean> {
     if (this.allowCopy(destination)) {
@@ -536,6 +557,13 @@ export class Application extends Container<schema.XApplication> implements IAppl
     data.applicationId = this.id;
     data.shareId = this.directory.target.id;
     data.belongId = data.belongId ?? this.directory.belongId;
+    data.rule = JSON.stringify({
+      applyType: data.applyType,
+      hasGateway: data.hasGateway,
+      allowInitiate: data.allowInitiate,
+      isPrivate: data.isPrivate,
+      canUrge: data.canUrge,
+    });
     const res = await kernel.createWorkDefine(data);
     if (res.success && res.data.id) {
       await this.recorder.creating({

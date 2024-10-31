@@ -36,7 +36,10 @@ export default defineElement({
         if (name) {
           content = name;
         } else {
-          content = manager.dataset.formatFieldValue(value, props.prop.id);
+          content = manager.dataset.formatFieldValue(value, props.prop.id, {
+            accuracy: props.accuracy,
+            displayFormat: props.dateFormat,
+          });
         }
       }
     }
@@ -57,6 +60,14 @@ export default defineElement({
         label: '属性',
         typeName: 'propertyFile',
       } as ExistTypeMeta<SEntity | undefined>,
+      accuracy: {
+        type: "number",
+        label: "小数位数",
+      },
+      dateFormat: {
+        type: "string",
+        label: "日期格式",
+      },
     },
     childrenFilter: () => {
       return false;

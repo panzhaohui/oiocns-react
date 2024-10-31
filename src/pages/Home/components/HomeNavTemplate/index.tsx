@@ -6,6 +6,8 @@ import cls from './index.module.less';
 import { NavigationItem } from '../types';
 import { IMallTemplate } from '@/ts/core/thing/standard/page/mallTemplate';
 import { MallTemplate } from '@/executor/open/mallTemplate/pages';
+import { IDashboardTemplate } from '@/ts/core/thing/standard/page/dashboardTemplate';
+import { DashboardTemplateHomeView } from '@/executor/open/dashboardTemplate';
 import AssetModule from '../Content/AssetModule/index';
 import DictFormView from '@/executor/open/view/form/DictFormView';
 import { model } from '@/ts/base';
@@ -73,6 +75,9 @@ const HomeNavTemplate: React.FC = () => {
         break;
       case '商城模板':
         data = <MallTemplate current={entity as IMallTemplate} />;
+        break;
+      case '数据模板':
+        data = <DashboardTemplateHomeView current={entity as IDashboardTemplate} />;
         break;
       case '视图':
         data = <DictFormView form={entity.metadata} directory={entity.directory} />;

@@ -290,6 +290,27 @@ const HotTableView: React.FC<IProps> = ({
         }
       });
     });
+
+    function adjustColumnWidths() {
+      const containerWidth = document.getElementById('hot-container')?.offsetWidth || 0;
+      const columnCount = hot.countCols();
+      const minColumnWidth = 50;
+      const totalMinWidth = minColumnWidth * columnCount;
+
+      if (totalMinWidth <= containerWidth) {
+        hot.updateSettings({
+          colWidths: Array.from({ length: columnCount }, () => minColumnWidth),
+        });
+      } else {
+        let newColWidth = Math.floor((containerWidth - 20) / columnCount);
+        newColWidth = Math.max(newColWidth, minColumnWidth);
+        hot.updateSettings({
+          colWidths: Array.from({ length: columnCount }, () => newColWidth),
+        });
+      }
+    }
+
+    adjustColumnWidths();
   };
 
   /** 导入模板 */
@@ -1117,6 +1138,7 @@ const HotTableView: React.FC<IProps> = ({
   return (
     <div className="report-form-viewer">
       <HotTable
+        id="hot-container"
         ref={hotRef}
         formulas={{
           engine: hyperformulaInstance,
@@ -1124,6 +1146,7 @@ const HotTableView: React.FC<IProps> = ({
         customBorders={true}
         rowHeaders={true}
         colHeaders={true}
+        autoColumnSize={true}
         manualColumnResize={true}
         manualRowResize={true}
         dropdownMenu={true}

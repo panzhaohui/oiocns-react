@@ -118,7 +118,12 @@ class IndexController extends Controller {
   /** 加载所有常用 */
   async loadCommons(): Promise<IFile[]> {
     if (this.home) {
-      return this.home.loadCommons(this.user);
+      const files = await Promise.all(
+        this.home.spaces.map((belong) => {
+          return this.home.loadCommons(belong)
+        })
+      )
+      return files.flat()
     }
     return [];
   }

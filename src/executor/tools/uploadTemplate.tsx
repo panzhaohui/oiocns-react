@@ -111,10 +111,11 @@ interface IProps {
   fields?: model.FieldModel[];
   type?: string;
   belondId?: string;
-  finished: (file: File, errors: el.Error[], conditions: ConditionsType) => void;
+  finished: (file: File, errors: el.Error[], conditions: ConditionsType, cardConditions: CardConditionsType) => void;
 }
 
 export type ConditionsType = 'allnew' | 'partnew';
+export type CardConditionsType = 'allnew' | 'partnew';
 
 export const Uploader: React.FC<IProps> = ({
   templateName,
@@ -125,6 +126,7 @@ export const Uploader: React.FC<IProps> = ({
 }) => {
   const [loading, setLoading] = useState(false);
   const [selectItem, setSelectItem] = useState<ConditionsType>('allnew');
+  const [selectCardItem, setSelectCardItem] = useState<CardConditionsType>('allnew');
   return (
     <Space direction="vertical">
       <div
@@ -149,6 +151,22 @@ export const Uploader: React.FC<IProps> = ({
               options={[
                 { value: 'allnew', label: '全部采用新增资产编号' },
                 { value: 'partnew', label: '仅新增资产编号空白项' },
+              ]}
+            />
+          </div>
+        )}
+        {type && type === 'add' && (
+          <div style={{ marginTop: '20px' }}>
+            卡片编号配置：
+            <Select
+              value={selectCardItem}
+              style={{ width: 190 }}
+              onChange={(e) => {
+                setSelectCardItem(e);
+              }}
+              options={[
+                { value: 'allnew', label: '全部采用新增卡片编号' },
+                { value: 'partnew', label: '仅新增卡片编号空白项' },
               ]}
             />
           </div>
@@ -326,6 +344,7 @@ export const generating = (
   formData: model.FormEditData,
   finished: () => void,
   conditions: ConditionsType,
+  cardconditions: CardConditionsType,
 ) => {
   const Progressing = () => {
     const counting = useRef(0);
@@ -376,7 +395,7 @@ export const generating = (
         merge = { ...existThings[item.id], ...item };
       } else {
         merge = { ...item, ...generatedThing.data[offset] };
-        await setDefaultField(merge, fields, belong, conditions);
+        await setDefaultField(merge, fields, belong, conditions, cardconditions);
         offset += 1;
       }
       formData.before.push(merge);

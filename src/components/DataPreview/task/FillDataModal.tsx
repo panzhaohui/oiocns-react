@@ -3,19 +3,19 @@ import { nextTick } from '@/ts/base/common/timer';
 import { getAllNodes } from '@/ts/base/common/tree';
 import { NodeType } from '@/ts/base/enum';
 import { InstanceDataModel, ReportStatus, ReportTaskTreeNodeView, TaskContentType } from '@/ts/base/model';
-import { XReception, XThing } from '@/ts/base/schema';
+import { XReception, XReportTaskTreeNode, XThing } from '@/ts/base/schema';
 import { IForm } from '@/ts/core';
 import { IReportDistribution } from '@/ts/core/work/assign/distribution/report';
 import { ReportReception } from '@/ts/core/work/assign/reception/report';
 import { getStatus } from '@/ts/core/work/assign/reception/status';
 import { formatDate } from '@/utils';
-import { Button, Modal, Progress, Typography, message } from 'antd';
+import { Button, Modal, Progress, Switch, Typography, message } from 'antd';
 import _ from 'lodash';
 import React, { useState } from 'react';
 
 interface Props {
   distribution: IReportDistribution;
-  treeNode: ReportTaskTreeNodeView;
+  treeNode: XReportTaskTreeNode;
   visible: boolean;
   onClose: () => void;
 }
@@ -37,6 +37,8 @@ function isNeedFill(n: ReportTaskTreeNodeView) {
 }
 
 export function FillDataModal(props: Props) {
+  const [skipSubmitted, setSkipSubmitted] = useState(false);
+
   const [progress, setProgress] = useState(0);
   const [msg, setMsg] = useState('');
   const [errors, setErrors] = useState<string[]>([]);
@@ -44,22 +46,32 @@ export function FillDataModal(props: Props) {
 
   async function startSync() {
     try {
+      setMsg('加载完整树形及任务接收');
+      const [tree] = await props.distribution.holder.tree!.loadDistributionTree(
+        props.treeNode,
+        props.distribution,
+      );
+      if (!tree.length) {
+        setErrors(['加载树形失败']);
+        return;
+      }
+
       setMsg('查找办事信息');
 
-      const allNodes = getAllNodes([props.treeNode]);
+      const treeNode = tree[0];
+      const allNodes = getAllNodes(tree);
       const total = allNodes.length;
       let err: string[] = [];
       let current = 0;
 
       const report = new ReportReception(
-        props.treeNode.reception!,
+        treeNode.reception!,
         props.distribution.target,
         props.distribution.holder,
       );
 
       const work = await report.loadWork(true);
       if (!work) {
-        debugger
         setErrors(['未找到办事']);
         return;
       }
@@ -85,7 +97,6 @@ export function FillDataModal(props: Props) {
         }
 
         if (!isNeedFill(node)) {
-          console.log(`${node.name}不需要补全`)
           yield [node.id, true];
           return;
         }
@@ -139,11 +150,10 @@ export function FillDataModal(props: Props) {
           props.distribution.holder
         );
 
-        if (reception.instanceId) {
+        if (reception.instanceId && !skipSubmitted) {
           setMsg(`正在保存 ${node.name} ${node.nodeTypeName}`);
 
           const detail = await r.loadInstanceDetail(reception.instanceId);
-          console.warn(detail)
           if (!detail) {
             err.push(nodeInfo + `加载流程实例失败`);
             yield [node.id, false];
@@ -172,7 +182,6 @@ export function FillDataModal(props: Props) {
               row.archives ||= {};
               row.receptionId = reception.id;
             });
-            console.warn(rows)
             const ret = await form.thingColl.replaceMany(rows);
             if (ret.length != rows.length) {
               err.push(nodeInfo + `保存表单 ${form.name} 数据失败`);
@@ -194,7 +203,6 @@ export function FillDataModal(props: Props) {
           setMsg(`正在通过上期数据补全 ${node.name} ${node.nodeTypeName}`);
 
           const lastPeriod = props.distribution.getHistoryPeriod(-1);
-          console.log('月份', lastPeriod);
 
           const [lastReception] = await r.publicReceptionColl!.loadSpace({
             options: {
@@ -212,7 +220,6 @@ export function FillDataModal(props: Props) {
             yield [node.id, false];
             return;
           }
-          console.log(lastReception);
 
           if (!lastReception.thingId) {
             err.push(nodeInfo + `上期报表未完结`);
@@ -251,7 +258,6 @@ export function FillDataModal(props: Props) {
               d.targetId = reception.content.treeNode.targetId;
             });
             const newData = await form.thingColl.replaceMany(data);
-            console.warn(data, newData);
 
             thingId[form.id] = newData.map(d => d.id);
             if (newData.length != data.length) {
@@ -274,7 +280,7 @@ export function FillDataModal(props: Props) {
 
       await nextTick();
 
-      for await (const [nodeId, success] of recursiveSync(props.treeNode)) {
+      for await (const [nodeId, success] of recursiveSync(treeNode)) {
         console.error(success ? true : nodeId)
         current++;
         setProgress(parseFloat(((current / total) * 100).toFixed(2)));
@@ -303,6 +309,13 @@ export function FillDataModal(props: Props) {
           <div>补全前请刷新页面确保数据最新，且不要进行树形筛选</div>
           <div>耗时极长，请在系统空闲时进行，一旦开始操作不可撤销！</div>
           <div>完成后根据错误提示检查未成功的节点，如遇网络问题可以重试</div>
+          <div style={{ marginTop: '16px' }}>
+            <Switch 
+              checked={skipSubmitted} 
+              onChange={setSkipSubmitted}
+            />
+            <span> 跳过审批中单位，直接取上期数</span>
+          </div>
         </div>
         {isStart ? (
           <div className="flex flex-col flex-auto justify-center items-center">
@@ -333,7 +346,7 @@ export function FillDataModal(props: Props) {
               setIsStart(true);
               setErrors([]);
               setMsg('');
-              if (!props.treeNode.reception) {
+              if (!props.treeNode.taskStatus || props.treeNode.taskStatus == "empty") {
                 message.warning('当前节点未接收');
                 return;
               }

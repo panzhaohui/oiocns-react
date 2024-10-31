@@ -19,10 +19,12 @@ import {
   Select,
   Spin,
   Tooltip,
+  Skeleton,
 } from 'antd';
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
 import { FieldInfo } from 'typings/globelType';
-import { getFilterOperations } from '../../utils';
+import { chartType2D, chartType3D } from '../../config';
+import { getFilterOperations, isObject } from '../../utils';
 const { RangePicker } = DatePicker;
 const { Option } = Select;
 
@@ -32,7 +34,9 @@ interface IProps {
   formData: any;
   loading: boolean;
   loaded: boolean;
+  chart?: any;
   fields: FieldInfo[];
+  onSave?: Function;
   onShowView: Function;
   onSetCaptureContent: Function;
   onUpdateFormData: Function;
@@ -45,12 +49,13 @@ interface IProps {
  * @returns
  */
 const CustomForm: React.FC<IProps> = ({
-  current,
   isCaptureContent,
   formData,
   fields,
   loaded,
+  chart,
   loading,
+  onSave,
   onShowView,
   onSetCaptureContent,
   onUpdateFormData,
@@ -70,12 +75,11 @@ const CustomForm: React.FC<IProps> = ({
   // 汇总纬度指标
   const [aggregateDimensionIndex, setAggregateDimensionIndex] =
     useState<any>('totalValue');
-
   const mode = formData['mode'];
   const [expand, setExpand] = useState(false);
   const [form] = Form.useForm();
 
-  // 散列纬度 平铺纬度 数据源
+  // 散列纬度-平铺纬度 数据源
   const scatterDimensionAndFlattenDimensionList = useMemo(() => {
     if (!Array.isArray(fields) || fields.length === 0) return [];
     return fields.filter(
@@ -91,6 +95,59 @@ const CustomForm: React.FC<IProps> = ({
     );
   }, [fields]);
 
+  useEffect(() => {
+    if (formData) {
+      const {
+        mode,
+        flattenDimension,
+        flattenDimensionRaw,
+        scatterDimension,
+        scatterDimensionRaw,
+        scatterDimensionIndex,
+        aggregateDimension,
+        aggregateDimensionRaw,
+        aggregateDimensionIndex,
+        conditions,
+      } = formData;
+      setScatterDimensionRaw(scatterDimensionRaw);
+      setFlattenDimensionRaw(flattenDimensionRaw);
+      setAggregateDimensionRaw(aggregateDimensionRaw);
+      setAggregateDimensionIndex(aggregateDimensionIndex ?? 'totalValue');
+
+      if (scatterDimensionIndex) {
+        setScatterDimensionIndex(scatterDimensionIndex);
+      } else {
+        if (
+          scatterDimensionRaw?.fieldType === '时间型' ||
+          scatterDimensionRaw?.fieldType === '日期型'
+        ) {
+          setScatterDimensionIndex('year');
+        } else {
+          setScatterDimensionIndex(10);
+        }
+      }
+      if (Array.isArray(conditions) && conditions.length > 0 && loaded) {
+        let conditionsOptions: any = {};
+        conditions.forEach((item, index) => {
+          const itm = fields.filter((d) => d.dataField === item.attribute);
+          const fieldType: any = itm.length > 0 ? itm[0]['fieldType'] : '';
+          conditionsOptions[index] = {
+            content: itm.length > 0 ? itm[0] : null,
+            conditions: getFilterOperations(fieldType) || [], // 条件选项依据属性字段不同而变化
+          };
+        });
+        setConditionsOptions(conditionsOptions);
+      }
+      form.setFieldsValue({
+        mode,
+        flattenDimension,
+        scatterDimension,
+        aggregateDimension,
+        conditions,
+      });
+    }
+  }, [formData, loaded]);
+
   // 自定义过滤组件
   const CustomFilter = () => {
     // 添加新条件时的处理函数
@@ -101,7 +158,6 @@ const CustomForm: React.FC<IProps> = ({
         condition: 'contains',
       });
     };
-
     // 处理属性选择变化的函数
     const handleAttributeChange = (fieldName: number, value: any) => {
       const item = fields.filter((item) => item.dataField === value);
@@ -114,9 +170,10 @@ const CustomForm: React.FC<IProps> = ({
           conditions: getFilterOperations(fieldType) || [], // 条件选项依据属性字段不同而变化
         },
       });
-
       resetField(fieldName, {
-        condition: ['描述型', '引用型', '对象型'].includes(fieldType) ? 'contains' : '=',
+        condition: ['描述型', '引用型', '对象型', '办事流程'].includes(fieldType)
+          ? 'contains'
+          : '=',
         value: undefined,
       });
     };
@@ -182,7 +239,7 @@ const CustomForm: React.FC<IProps> = ({
       try {
         const { fieldType, lookup } = conditionsOptions?.[field.name]?.['content'];
         const condition = conditionsOptions?.[field.name]?.['condition'];
-        if (fieldType === '描述型' || fieldType === '用户型' || fieldType === '引用型') {
+        if (['描述型', '用户型', '引用型', '办事流程'].includes(fieldType)) {
           return <Input style={{ width: '100%' }} placeholder="<输入值>" />;
         } else if (fieldType === '时间型' || fieldType === '日期型') {
           const isShowTime = fieldType === '时间型' ? true : false;
@@ -388,9 +445,8 @@ const CustomForm: React.FC<IProps> = ({
                             </Row>
                           </Form.Item>
                         </Col>
-                      )
+                      ),
                   )}
-
                   {/* 添加按钮 */}
                   <Col span={4}>
                     {!isCaptureContent && (
@@ -417,283 +473,313 @@ const CustomForm: React.FC<IProps> = ({
     );
   };
 
-  const isObject = (value: any) => {
-    return value instanceof Object && value !== null;
-  };
-
   return (
-    <Spin tip="Loading..." spinning={!loaded}>
-      <Form
-        form={form}
-        initialValues={{
-          mode: '2d',
-        }}
-        onFinish={(event) => {
-          onUpdateChart &&
-            onUpdateChart({
-              scatterDimensionRaw,
-              scatterDimensionIndex,
-              flattenDimensionRaw,
-              aggregateDimensionRaw,
-              aggregateDimensionIndex,
-              ...event,
-            });
-        }}
-        onValuesChange={(event) => {
-          if ('mode' in event) {
-            onUpdateFormData({
-              mode: event['mode'],
-              chartType: event['mode'] === '2d' ? 'PieChart' : 'LineChart',
-            });
-          }
-        }}>
-        <Row gutter={24}>
-          <Col span={mode === '2d' ? 6 : 3}>
-            <Form.Item
-              name="mode"
-              label="模式"
-              rules={[{ required: false, message: '请选择纬度！' }]}>
-              <Select placeholder="请选择" style={{ width: '100%' }}>
-                <Option value="2d">二维</Option>
-                <Option value="3d">三纬</Option>
-              </Select>
-            </Form.Item>
-          </Col>
-          <Col span={mode === '2d' ? 6 : 5}>
-            <Form.Item
-              name="scatterDimension"
-              label="散列纬度"
-              rules={[{ required: false, message: '请选择散列纬度！' }]}>
-              <Input.Group compact>
-                {Array.isArray(scatterDimensionAndFlattenDimensionList) &&
-                  scatterDimensionAndFlattenDimensionList.length > 0 && (
-                    <Select
-                      placeholder="请选择"
-                      style={{
-                        width:
-                          (isObject(scatterDimensionRaw) &&
-                            scatterDimensionRaw?.fieldType === '时间型') ||
-                          scatterDimensionRaw?.fieldType === '日期型' ||
-                          scatterDimensionRaw?.fieldType === '数值型' ||
-                          scatterDimensionRaw?.fieldType === '货币型'
-                            ? '60%'
-                            : '100%',
-                      }}
-                      onChange={(value) => {
-                        const res = scatterDimensionAndFlattenDimensionList.filter(
-                          (item) => item.dataField === value,
-                        );
-                        if (Array.isArray(res) && res.length > 0) {
-                          const obj = res[0];
-                          if (
-                            obj['fieldType'] === '时间型' ||
-                            obj['fieldType'] === '日期型'
-                          ) {
-                            setScatterDimensionIndex('year');
-                          } else {
-                            setScatterDimensionIndex(10);
-                          }
-                          setScatterDimensionRaw(obj);
-                        }
-                        form && form.setFieldValue('scatterDimension', value);
-                      }}>
-                      {scatterDimensionAndFlattenDimensionList.map((item) => (
-                        <Option key={item.id} value={item.dataField}>
-                          {item.caption}
-                        </Option>
-                      ))}
-                    </Select>
-                  )}
-
-                {isObject(scatterDimensionRaw) &&
-                  (scatterDimensionRaw?.fieldType === '时间型' ||
-                    scatterDimensionRaw?.fieldType === '日期型') && (
-                    <Select
-                      style={{ width: '40%' }}
-                      defaultValue={'year'}
-                      onChange={(value: any) => {
-                        setScatterDimensionIndex(value);
-                      }}>
-                      <Option value="year">年</Option>
-                      <Option value="month">月</Option>
-                      <Option value="day">日</Option>
-
-                      {scatterDimensionRaw?.fieldType === '时间型' && (
-                        <>
-                          <Option value="hour">时</Option>
-                          <Option value="minute">分</Option>
-                          <Option value="second">秒</Option>
-                        </>
-                      )}
-                    </Select>
-                  )}
-
-                {/* 数值型 ｜ 货币型显示 步长设置 */}
-                {isObject(scatterDimensionRaw) &&
-                  (scatterDimensionRaw?.fieldType === '数值型' ||
-                    scatterDimensionRaw?.fieldType === '货币型') && (
-                    <InputNumber
-                      name="stepLength"
-                      style={{ width: '40%' }}
-                      min={1}
-                      max={100000}
-                      defaultValue={10}
-                      onChange={(value) => {
-                        setScatterDimensionIndex(value);
-                      }}
-                    />
-                  )}
-              </Input.Group>
-            </Form.Item>
-          </Col>
-
-          {/* 二维没有平铺纬度 */}
-          {formData['mode'] === '3d' && (
-            <Col span={mode === '2d' ? 6 : 5}>
+    <>
+      {loaded ? (
+        <Form
+          form={form}
+          onFinish={(event) => {
+            onUpdateChart &&
+              onUpdateChart({
+                scatterDimensionRaw,
+                scatterDimensionIndex,
+                flattenDimensionRaw,
+                aggregateDimensionRaw,
+                aggregateDimensionIndex,
+                ...event,
+              });
+          }}
+          onValuesChange={(event) => {
+            if ('mode' in event) {
+              const mode = event['mode'];
+              onUpdateFormData({
+                mode,
+                chartType: mode === '2d' ? 'PieChart' : 'LineChart',
+                thumbnail: mode === '2d' ? chartType2D[0]['img'] : chartType3D[0]['img'],
+              });
+            }
+          }}>
+          <Row gutter={24}>
+            <Col span={mode === '2d' ? 6 : 3}>
               <Form.Item
-                name="flattenDimension"
-                label="平铺纬度"
-                rules={[{ required: false, message: '请选择平铺纬度！' }]}>
-                {Array.isArray(scatterDimensionAndFlattenDimensionList) &&
-                  scatterDimensionAndFlattenDimensionList.length > 0 && (
-                    <Select
-                      placeholder="请选择"
-                      style={{
-                        width: '100%',
-                      }}
-                      onChange={(value) => {
-                        const res = scatterDimensionAndFlattenDimensionList.filter(
-                          (item) => item.dataField === value,
-                        );
-                        if (Array.isArray(res) && res.length > 0) {
-                          const obj = res[0];
-                          setFlattenDimensionRaw(obj);
-                        }
-                      }}>
-                      {scatterDimensionAndFlattenDimensionList.map((item) => (
-                        <Option key={item.id} value={item.dataField}>
-                          {item.caption}
-                        </Option>
-                      ))}
-                    </Select>
-                  )}
+                name="mode"
+                label="模式"
+                rules={[{ required: false, message: '请选择纬度！' }]}>
+                <Select placeholder="请选择" style={{ width: '100%' }}>
+                  <Option value="2d">二维</Option>
+                  <Option value="3d">三纬</Option>
+                </Select>
               </Form.Item>
             </Col>
-          )}
-
-          <Col span={mode === '2d' ? 6 : 5}>
-            <Form.Item
-              name="aggregateDimension"
-              label="汇总纬度"
-              rules={[{ required: false, message: '请选择汇总纬度！' }]}>
-              <Input.Group compact>
-                {Array.isArray(aggregateDimensionList) &&
-                  aggregateDimensionList.length > 0 && (
-                    <Select
-                      placeholder="请选择"
-                      style={{
-                        width: isObject(aggregateDimensionRaw) ? '60%' : '100%',
-                      }}
-                      onChange={(value) => {
-                        if (value !== 'count') {
-                          const res = aggregateDimensionList.filter(
-                            (item) => item.dataField === value,
-                          );
-                          if (Array.isArray(res) && res.length > 0) {
-                            const obj = res[0];
-                            setAggregateDimensionRaw(obj);
-                          }
-                        } else {
-                          setAggregateDimensionRaw(null);
+            <Col span={mode === '2d' ? 6 : 5}>
+              <Form.Item
+                name="scatterDimension"
+                label="散列纬度"
+                rules={[{ required: false, message: '请选择散列纬度！' }]}>
+                <Input.Group compact>
+                  <Select
+                    defaultValue={formData['scatterDimension'] || undefined}
+                    placeholder="请选择"
+                    style={{
+                      width:
+                        (isObject(scatterDimensionRaw) &&
+                          scatterDimensionRaw?.fieldType === '时间型') ||
+                        scatterDimensionRaw?.fieldType === '日期型' ||
+                        scatterDimensionRaw?.fieldType === '数值型' ||
+                        scatterDimensionRaw?.fieldType === '货币型'
+                          ? '60%'
+                          : '100%',
+                    }}
+                    onChange={(value) => {
+                      const res = scatterDimensionAndFlattenDimensionList.filter(
+                        (item) => item.dataField === value,
+                      );
+                      if (Array.isArray(res) && res.length > 0) {
+                        const obj = res[0];
+                        const fieldType = obj['fieldType'];
+                        if (fieldType === '时间型' || fieldType === '日期型') {
+                          setScatterDimensionIndex('year');
+                        } else if (fieldType === '数值型' || fieldType === '货币型') {
+                          setScatterDimensionIndex(10);
                         }
-                        form && form.setFieldValue('aggregateDimension', value);
-                      }}>
-                      <Option key="count" value="count">
-                        数量
-                      </Option>
-
-                      {aggregateDimensionList.map((item) => (
+                        setScatterDimensionRaw(obj);
+                      }
+                      form && form.setFieldValue('scatterDimension', value);
+                    }}>
+                    {Array.isArray(scatterDimensionAndFlattenDimensionList) &&
+                      scatterDimensionAndFlattenDimensionList.length > 0 &&
+                      scatterDimensionAndFlattenDimensionList.map((item) => (
                         <Option key={item.id} value={item.dataField}>
                           {item.caption}
                         </Option>
                       ))}
+                  </Select>
+
+                  {isObject(scatterDimensionRaw) && (
+                    <>
+                      {(scatterDimensionRaw?.fieldType === '时间型' ||
+                        scatterDimensionRaw?.fieldType === '日期型') && (
+                        <Select
+                          style={{ width: '40%' }}
+                          defaultValue={scatterDimensionIndex}
+                          onChange={(value: any) => {
+                            setScatterDimensionIndex(value);
+                          }}>
+                          <Option value="year">年</Option>
+                          <Option value="month">月</Option>
+                          <Option value="day">日</Option>
+
+                          {scatterDimensionRaw?.fieldType === '时间型' && (
+                            <>
+                              <Option value="hour">时</Option>
+                              <Option value="minute">分</Option>
+                              <Option value="second">秒</Option>
+                            </>
+                          )}
+                        </Select>
+                      )}
+
+                      {/* 数值型 ｜ 货币型显示 步长设置 */}
+                      {(scatterDimensionRaw?.fieldType === '数值型' ||
+                        scatterDimensionRaw?.fieldType === '货币型') && (
+                        <InputNumber
+                          name="stepLength"
+                          style={{ width: '40%' }}
+                          min={1}
+                          max={100000}
+                          defaultValue={scatterDimensionIndex}
+                          onChange={(value) => {
+                            setScatterDimensionIndex(value);
+                          }}
+                        />
+                      )}
+                    </>
+                  )}
+                </Input.Group>
+              </Form.Item>
+            </Col>
+
+            {/* 二维没有平铺纬度 */}
+            {formData['mode'] === '3d' && (
+              <Col span={mode === '2d' ? 6 : 5}>
+                <Form.Item
+                  name="flattenDimension"
+                  label="平铺纬度"
+                  rules={[{ required: false, message: '请选择平铺纬度！' }]}>
+                  <Select
+                    placeholder="请选择"
+                    style={{
+                      width: '100%',
+                    }}
+                    onChange={(value) => {
+                      const res = scatterDimensionAndFlattenDimensionList.filter(
+                        (item) => item.dataField === value,
+                      );
+                      if (Array.isArray(res) && res.length > 0) {
+                        const obj = res[0];
+                        setFlattenDimensionRaw(obj);
+                      }
+                    }}>
+                    {Array.isArray(scatterDimensionAndFlattenDimensionList) &&
+                      scatterDimensionAndFlattenDimensionList.length > 0 &&
+                      scatterDimensionAndFlattenDimensionList.map((item) => (
+                        <Option key={item.id} value={item.dataField}>
+                          {item.caption}
+                        </Option>
+                      ))}
+                  </Select>
+                </Form.Item>
+              </Col>
+            )}
+
+            <Col span={mode === '2d' ? 6 : 5}>
+              <Form.Item
+                name="aggregateDimension"
+                label="汇总纬度"
+                rules={[{ required: false, message: '请选择汇总纬度！' }]}>
+                <Input.Group compact>
+                  <Select
+                    defaultValue={formData['aggregateDimension'] || undefined}
+                    placeholder="请选择"
+                    style={{
+                      width: isObject(aggregateDimensionRaw) ? '60%' : '100%',
+                    }}
+                    onChange={(value) => {
+                      if (value !== 'count') {
+                        const res = aggregateDimensionList.filter(
+                          (item) => item.dataField === value,
+                        );
+                        if (Array.isArray(res) && res.length > 0) {
+                          const obj = res[0];
+                          setAggregateDimensionRaw(obj);
+                        }
+                      } else {
+                        setAggregateDimensionRaw(null);
+                      }
+                      form && form.setFieldValue('aggregateDimension', value);
+                    }}>
+                    <Option key="count" value="count">
+                      数量
+                    </Option>
+
+                    {Array.isArray(aggregateDimensionList) &&
+                      aggregateDimensionList.length > 0 &&
+                      aggregateDimensionList.map((item) => (
+                        <Option key={item.id} value={item.dataField}>
+                          {item.caption}
+                        </Option>
+                      ))}
+                  </Select>
+
+                  {isObject(aggregateDimensionRaw) && (
+                    <Select
+                      style={{ width: '40%' }}
+                      defaultValue={formData['aggregateDimensionIndex'] ?? 'totalValue'}
+                      onChange={(value: any) => {
+                        setAggregateDimensionIndex(value);
+                      }}>
+                      <Option value="totalValue">汇总值</Option>
+                      <Option value="averageValue">平均值</Option>
+                      <Option value="maxValue">最大值</Option>
+                      <Option value="minValue">最小值</Option>
                     </Select>
                   )}
-                {isObject(aggregateDimensionRaw) && (
-                  <Select
-                    style={{ width: '40%' }}
-                    defaultValue={'totalValue'}
-                    onChange={(value: any) => {
-                      setAggregateDimensionIndex(value);
-                    }}>
-                    <Option value="totalValue">汇总值</Option>
-                    <Option value="averageValue">平均值</Option>
-                    <Option value="maxValue">最大值</Option>
-                    <Option value="minValue">最小值</Option>
-                  </Select>
-                )}
-              </Input.Group>
-            </Form.Item>
-          </Col>
+                </Input.Group>
+              </Form.Item>
+            </Col>
 
-          {!isCaptureContent && (
-            <Col
-              span={6}
-              style={{
-                display: 'flex',
-              }}>
-              <Button loading={loading} type="primary" htmlType="submit">
-                生成图表
-              </Button>
-              <Button
-                style={{ margin: '0 8px' }}
-                onClick={() => {
-                  setScatterDimensionRaw(null);
-                  setFlattenDimensionRaw(null);
-                  setAggregateDimensionRaw(null);
-                  setConditionsOptions(null);
-                  onResetFormData && onResetFormData();
-                  form.resetFields();
+            {!isCaptureContent && (
+              <Col
+                span={6}
+                style={{
+                  display: 'flex',
                 }}>
-                重置
-              </Button>
-              <div style={{ fontSize: 12, marginTop: 8 }}>
-                <a
-                  onClick={() => {
-                    setExpand(!expand);
-                  }}>
-                  {expand ? <UpOutlined /> : <DownOutlined />}{' '}
-                  {expand ? '展开面板' : '收起面板'}
-                </a>
-                <Divider type="vertical" />
-                {/* <Tooltip title="推送到模板">
-                  <FundProjectionScreenOutlined
-                    onClick={() => {
-                      onShowView && onShowView();
-                    }}
-                  />
-                </Tooltip>
-                <Divider type="vertical" /> */}
-                <Tooltip title="导出成图片">
-                  <DownloadOutlined
-                    onClick={() => {
-                      setExpand(false);
-                      onSetCaptureContent && onSetCaptureContent();
-                    }}
-                  />
-                </Tooltip>
-              </div>
-            </Col>
-          )}
+                <Button loading={loading} type="primary" htmlType="submit">
+                  生成图表
+                </Button>
 
-          {!expand && fields && (
-            <Col span={24}>
-              <CustomFilter />
-            </Col>
-          )}
-        </Row>
-      </Form>
-    </Spin>
+                <Button
+                  style={{ margin: '0 8px' }}
+                  onClick={() => {
+                    setScatterDimensionRaw(null);
+                    setFlattenDimensionRaw(null);
+                    setAggregateDimensionRaw(null);
+                    setConditionsOptions(null);
+                    onResetFormData && onResetFormData();
+
+                    onUpdateFormData &&
+                      onUpdateFormData({
+                        aggregateDimension: null,
+                        aggregateDimensionIndex: null,
+                        aggregateDimensionRaw: null,
+                        chartType: 'PieChart',
+                        conditions: null,
+                        scatterDimension: null,
+                        scatterDimensionIndex: null,
+                        scatterDimensionRaw: 'null',
+                        thumbnail: '/img/dashboardTemplate/pie_chart_img.png',
+                      });
+                    form.resetFields();
+                  }}>
+                  重置
+                </Button>
+                {chart && (
+                  <Button
+                    style={{ marginRight: 8 }}
+                    loading={loading}
+                    type="primary"
+                    ghost
+                    onClick={() => onSave && onSave()}>
+                    保存
+                  </Button>
+                )}
+                <div style={{ fontSize: 12, marginTop: 8 }}>
+                  <a
+                    onClick={() => {
+                      setExpand(!expand);
+                    }}>
+                    {expand ? <UpOutlined /> : <DownOutlined />}{' '}
+                    {expand ? '展开面板' : '收起面板'}
+                  </a>
+
+                  {!chart && (
+                    <>
+                      <Divider type="vertical" />
+                      <Tooltip title="推送到模板">
+                        <FundProjectionScreenOutlined
+                          onClick={() => {
+                            onShowView && onShowView();
+                          }}
+                        />
+                      </Tooltip>
+                      <Divider type="vertical" />
+                      <Tooltip title="导出成图片">
+                        <DownloadOutlined
+                          onClick={() => {
+                            setExpand(false);
+                            onSetCaptureContent && onSetCaptureContent();
+                          }}
+                        />
+                      </Tooltip>
+                    </>
+                  )}
+                </div>
+              </Col>
+            )}
+
+            {!expand && fields && (
+              <Col span={24}>
+                <CustomFilter />
+              </Col>
+            )}
+          </Row>
+        </Form>
+      ) : (
+        <Spin tip="Loading...">
+          <Skeleton />
+        </Spin>
+      )}
+    </>
   );
 };
 export default CustomForm;

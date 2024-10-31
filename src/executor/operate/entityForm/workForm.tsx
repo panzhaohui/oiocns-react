@@ -154,7 +154,7 @@ const WorkForm = ({ finished, formType, current }: Iprops) => {
       },
     },
     {
-      title: '选择发起权限',
+      title: '设置权限',
       readonly: readonly,
       colProps: { span: 24 },
       dataIndex: 'applyAuths',
@@ -171,6 +171,50 @@ const WorkForm = ({ finished, formType, current }: Iprops) => {
     {
       title: '是否允许直接发起',
       dataIndex: 'allowInitiate',
+      valueType: 'select',
+      initialValue: true,
+      readonly: readonly,
+      fieldProps: {
+        options: [
+          {
+            value: true,
+            label: '允许',
+          },
+          {
+            value: false,
+            label: '不允许',
+          },
+        ],
+      },
+      formItemProps: {
+        rules: [{ required: true, message: '事项类型为必填项' }],
+      },
+    },
+    {
+      title: '是否允许跨流程查看',
+      dataIndex: 'isPrivate',
+      valueType: 'select',
+      initialValue: false,
+      readonly: readonly,
+      fieldProps: {
+        options: [
+          {
+            value: false,
+            label: '允许',
+          },
+          {
+            value: true,
+            label: '不允许',
+          },
+        ],
+      },
+      formItemProps: {
+        rules: [{ required: true, message: '事项类型为必填项' }],
+      },
+    },
+    {
+      title: '是否允许进行催办',
+      dataIndex: 'canUrge',
       valueType: 'select',
       initialValue: true,
       readonly: readonly,

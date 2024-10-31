@@ -587,6 +587,37 @@ export default class KernelApi {
     });
   }
   /**
+   * 根据审批查询关联的流程实例（子流程任务查看子流程或根据起始节点查询主流程）
+   * @param {model.IdShareModel} params 请求参数
+   * id:审批任务的Id
+   * shareId:审批任务的shareId
+   * @returns {model.ResultType<model.RelationInstanceModel>} 请求结果
+   */
+  public async queryRelationInstance(
+    params: model.IdShareModel,
+  ): Promise<model.ResultType<model.RelationInstanceModel>> {
+    return await this.request({
+      module: 'work',
+      action: 'QueryRelationInstance',
+      params: params,
+    });
+  }
+
+  /**
+   * 待办短信催办(根据流程实例Id催报)
+   * @param {model.IdShareModel} params 请求参数
+   * @returns {model.ResultType<boolean>} 请求结果
+   */
+  public async urgeApproval(
+    params: model.UrgeApprovalModel,
+  ): Promise<model.ResultType<model.RelationInstanceModel>> {
+    return await this.request({
+      module: 'work',
+      action: 'UrgeApproval',
+      params: params,
+    });
+  }
+  /**
    * 查询办事节点
    * @param {model.IdShareModel} params 请求参数
    * @returns {model.ResultType<model.WorkNodeModel>} 请求结果
@@ -983,6 +1014,28 @@ export default class KernelApi {
       targetId,
       relations,
       params: { collName, options },
+    });
+  }
+  /**
+   * 从数据集汇总数据
+   * @param {string} collName 数据集名称（eg: history-message）
+   * @param {any} options 聚合管道(eg: {match:{a:1},skip:10,limit:10})
+   * @param {string} belongId 对象所在的归属用户ID
+   * @returns {model.ResultType<T>} 对象异步结果
+   */
+  public async collectionSummary(
+    targetId: string,
+    belongId: string,
+    relations: string[],
+    options: model.SummaryOptions,
+  ): Promise<model.ResultType<any>> {
+    return await this.dataProxy({
+      module: 'Collection',
+      action: 'Summary',
+      belongId,
+      targetId,
+      relations,
+      params: options,
     });
   }
   /**

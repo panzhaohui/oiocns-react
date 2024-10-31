@@ -3,7 +3,7 @@ import { IReception, Reception } from '.';
 import { kernel, model, schema } from '../../../../base';
 import { NodeType } from '../../../../base/enum';
 import { IReceptionProvider } from './IReceptionProvider';
-import { ITreeHolder, TreeHolder } from './TreeHolder';
+import { ITreeHolder, TreeHolder } from '../reporttree/TreeHolder';
 import _ from 'lodash';
 import { XForm } from '@/ts/base/schema';
 import { is } from '@/ts/base/common/lang/type';
@@ -165,32 +165,14 @@ export class ReportReception
           return id;
         }, 1);
 
-        const chunks = _.chunk(ids, 2000);
-        const summaries = await Promise.all(
-          chunks.map(async (chunk) => {
-            const loadOptions: LoadOptions<schema.XThing> = {
-              options: {
-                match: {
-                  taskId: this.metadata.taskId,
-                  period: this.period,
-                  id: {
-                    _in_: chunk,
-                  },
-                  isDeleted: false,
-                },
-              },
-            };
-            const summary = await form.loadSummary(loadOptions);
-            if (!summary) {
-              throw new Error(`汇总 ${form.name} 失败`);
-            };
-            return summary;
-          }),
-        );
+        const summary = await form.loadSummary({ ids });
+        if (!summary) {
+          throw new Error(`汇总 ${form.name} 失败`);
+        };
 
         const item: any = {};
         for (const field of form.summaryFields) {
-          item[field.id] = _.sumBy(summaries, (s) => s[field.code]);
+          item[field.id] = summary[field.code];
         }
         result[form.id] = item;
       }
@@ -205,13 +187,16 @@ export class ReportReception
     if (this.data.treeNode.nodeType != NodeType.Summary) {
       throw new Error('当前节点不可汇总');
     }
-    let result: model.ReportSummaryTreeNodeView = {
-      ...this.data.treeNode,
-      children: [],
-      value: 0,
-    };
+
     await this.holder.loadTree();
     if (this.work && this.holder.tree) {
+      const [root] = await this.holder.tree.nodeColl.find([this.data.treeNode.id]);
+      let result: model.ReportSummaryTreeNodeView = {
+        ...root,
+        children: [],
+        value: 0,
+      };
+      
       const [subTrees] = await this.holder.tree.loadDistributionTree(
         this.data.treeNode,
         this.getPublicProvider(),
@@ -264,10 +249,11 @@ export class ReportReception
         result.children.push(childWithValue);
       }
       result.value = _.sumBy(result.children, (c) => c.value || 0);
+
+      return result;
     } else {
       throw new Error('找不到树形');
     }
-    return result;
   }
 
   async getReception(

@@ -41,6 +41,14 @@ export default defineElement({
         label: '对齐方式',
         default: 'left',
       } as EnumTypeMeta<Property.TextAlign>,
+      accuracy: {
+        type: "number",
+        label: "小数位数",
+      },
+      dateFormat: {
+        type: "string",
+        label: "日期格式",
+      },
     },
     childrenFilter: () => {
       return false;

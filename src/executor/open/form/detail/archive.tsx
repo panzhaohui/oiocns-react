@@ -153,3 +153,4 @@ const ArchiveItem: React.FC<{ instance: schema.XWorkInstance }> = ({ instance })
   );
 };
 export default ThingArchive;
+export { ArchiveItem };

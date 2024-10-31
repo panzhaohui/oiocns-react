@@ -10,8 +10,10 @@ import { IProperty, Property } from './property';
 import { ISpecies, Species } from './species';
 import { ITransfer, Transfer } from './transfer';
 import { DistributionTask, IDistributionTask } from './distributiontask';
-import { IReportTree, ReportTree } from './reporttree';
+import { IReportTree } from './reporttree';
+import { ReportTree } from './reporttree/ReportTree';
 import { MallTemplate } from './page/mallTemplate';
+import { DashboardTemplate } from './page/dashboardTemplate';
 import { DocumentTemplate, IDocumentTemplate } from './document';
 import { IBaseView } from './view/baseView';
 import { ViewFactory } from './view/viewFactory';
@@ -119,7 +121,14 @@ export class StandardFiles {
     if (this.formLoaded === false || reload) {
       this.formLoaded = true;
       const data = await this.resource.formColl.loadSpace({
-        options: { match: { directoryId: this.id, applicationId: { _exists_: false } } },
+        options: [
+          { match: { directoryId: this.id, applicationId: { _exists_: false } } },
+          {
+            project: {
+              attributes: 0,
+            },
+          },
+        ],
       });
       this.forms = data.map((i) => new Form(i, this.directory));
     }
@@ -129,7 +138,14 @@ export class StandardFiles {
     if (this.viewLoaded === false || reload) {
       this.viewLoaded = true;
       const data = await this.resource.viewColl.loadSpace({
-        options: { match: { directoryId: this.id } },
+        options: [
+          { match: { directoryId: this.id } },
+          {
+            project: {
+              options: 0,
+            },
+          },
+        ],
       });
       this.views = data.map((i) => ViewFactory.createView(i, this.directory));
     }
@@ -214,6 +230,10 @@ export class StandardFiles {
         switch (i.typeName) {
           case '商城模板':
             return new MallTemplate(i, this.directory);
+          case '数据模板':
+            return new DashboardTemplate(i, this.directory);
+          case '空间模板':
+            return new MallTemplate(i, this.directory);
           default:
             return new PageTemplate(i, this.directory);
         }
@@ -267,7 +287,7 @@ export class StandardFiles {
     }
   }
   async createView(data: schema.XView): Promise<schema.XView | undefined> {
-    console.log('createView', data);
+    // console.log('createView', data);
 
     const result = await this.resource.viewColl.insert({
       ...data,
@@ -675,6 +695,7 @@ function standardFilesChanged(
       break;
     case '模板':
     case '商城模板':
+    case '数据模板':
       directory.standard.templates = ArrayChanged(
         directory.standard.templates,
         operate,
@@ -683,6 +704,8 @@ function standardFilesChanged(
           switch (data.typeName) {
             case '商城模板':
               return new MallTemplate(data, directory);
+            case '数据模板':
+              return new DashboardTemplate(data, directory);
             default:
               return new PageTemplate(data, directory);
           }

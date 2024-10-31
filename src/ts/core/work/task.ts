@@ -13,6 +13,7 @@ import { Webhook } from './executor/webhook';
 import message from '@/utils/message';
 import { AcquireExecutor } from '@/ts/base/model';
 import { ReceptionChange } from './executor/reception';
+import { getPlatFormName } from '@/utils/tools';
 export type TaskTypeName = '待办' | '已办' | '抄送' | '已发起' | '已完结' | '草稿';
 
 export interface IWorkTask extends IFile {
@@ -40,6 +41,8 @@ export interface IWorkTask extends IFile {
   updated(_metadata: schema.XWorkTask): Promise<boolean>;
   /** 加载流程实例数据 */
   loadInstance(reload?: boolean): Promise<boolean>;
+  /** 加载流程当前节点 */
+  loadWorkNode(): Promise<model.WorkNodeModel | undefined>;
   /** 撤回任务 */
   recallApply(): Promise<boolean>;
   /** 创建申请(子流程) */
@@ -56,9 +59,13 @@ export interface IWorkTask extends IFile {
   /** 获取办事 */
   findWorkById(wrokId: string): Promise<IWork | undefined>;
   /** 加载执行器 */
-  loadExecutors(node: model.WorkNodeModel): IExecutor[];
+  loadExecutors(): Promise<IExecutor[]>;
   /** 获取该任务下一步节点 */
   loadNextNodes(): Promise<model.ResultType<model.PageResult<schema.XWorkNode>>>;
+  /** 根据审批查询关联的流程实例 */
+  loadAllNodes(id: string): Promise<model.RelationInstanceModel>;
+  /** 发送任务审批催办 */
+  sendTaskInfo(): Promise<model.ResultType<model.RelationInstanceModel>>;
 }
 
 export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
@@ -142,7 +149,10 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
   isTaskType(type: TaskTypeName): boolean {
     switch (type) {
       case '已办':
-        return this.taskdata.status >= TaskStatus.ApprovalStart;
+        return (
+          this.taskdata.status >= TaskStatus.ApprovalStart &&
+          this.taskdata.createUser !== this.userId
+        );
       case '已发起':
       case '已完结':
         return this.taskdata.createUser == this.userId;
@@ -164,11 +174,12 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
   }
   async loadInstance(reload: boolean = false, isHistory = false): Promise<boolean> {
     if (this.instanceData !== undefined && !reload) return true;
+    if (this.taskdata.taskType === '加用户') return false;
     const data = await kernel.findInstance(
       this.taskdata.shareId,
       this.taskdata.belongId,
       isHistory ? this.taskdata.id : this.taskdata.instanceId,
-    );
+    ); 
     if (data) {
       try {
         this.instance = data;
@@ -185,9 +196,17 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
     }
     return false;
   }
-  loadExecutors(node: model.WorkNodeModel) {
+
+  async loadWorkNode(): Promise<model.WorkNodeModel | undefined> {
+    if (await this.loadInstance()) {
+      return this.searchNodeById(this.taskdata.nodeId, this.instanceData?.node);
+    }
+  }
+
+  async loadExecutors(): Promise<IExecutor<model.Executor>[]> {
+    const node = await this.loadWorkNode();
     let executors: IExecutor[] = [];
-    if (node.executors) {
+    if (node && node.executors) {
       for (const item of node.executors) {
         switch (item.funcName) {
           case '资产领用':
@@ -201,7 +220,13 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
             executors.push(new Webhook(item, this));
             break;
           case '任务状态变更':
-            executors.push(new ReceptionChange(item, this));
+            executors.push(
+              new ReceptionChange(
+                item,
+                this,
+                this.instance!.belongId == this.instance!.applyId,
+              ),
+            );
             break;
           default:
             break;
@@ -210,6 +235,7 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
     }
     return executors;
   }
+
   async recallApply(): Promise<boolean> {
     if ((await this.loadInstance()) && this.instance) {
       if (this.instance.createUser === this.belong.userId) {
@@ -332,5 +358,35 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
       return res.success;
     }
     return false;
+  }
+
+  // 遍历流程节点，查找特定节点
+  private searchNodeById(
+    nodeId: string,
+    node: model.WorkNodeModel | undefined,
+  ): model.WorkNodeModel | undefined {
+    if (node) {
+      if (nodeId === node.id) return node;
+      const find = this.searchNodeById(nodeId, node.children);
+      if (find) return find;
+      for (const subNode of node?.branches ?? []) {
+        const find = this.searchNodeById(nodeId, subNode.children);
+        if (find) return find;
+      }
+    }
+  }
+  //根据审批查询关联的流程实例（子流程任务查看子流程或根据起始节点查询主流程）
+  async loadAllNodes(id: string): Promise<model.RelationInstanceModel> {
+    const res = await kernel.queryRelationInstance({
+      id,
+      shareId: this.taskdata.shareId,
+    });
+    return res.data;
+  }
+  // 发送催办短信信息
+  async sendTaskInfo(): Promise<model.ResultType<model.RelationInstanceModel>> {
+    const instanceId = this.instance?.id || '';
+    const platName = getPlatFormName();
+    return await kernel.urgeApproval({ platName, instanceId });
   }
 }

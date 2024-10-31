@@ -46,9 +46,6 @@ export class XObject<T extends schema.Xbase> {
         this._relations,
         this.objName,
       );
-      if (flag) {
-        console.log(flag, res);
-      }
       if (res.success) {
         this._cache = res.data;
       }

@@ -70,6 +70,7 @@ const DepartmentItem: React.FC<DepartmentBoxProps> = (props) => {
         displayExpr="name"
         itemsExpr="children"
         searchEnabled
+        searchExpr="name"
         expandAllEnabled={false}
         itemRender={itemRender}
         onItemClick={(e) => {

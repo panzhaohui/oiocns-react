@@ -17,7 +17,7 @@ import { ITarget } from '../target/base/target';
 
 export interface IWork extends IFileInfo<schema.XWorkDefine> {
   /** 我的办事 */
-  isMyWork: boolean;
+  isAuth: boolean;
   /** 主表 */
   primaryForms: IForm[];
   /** 打印模板 */
@@ -74,8 +74,10 @@ export const fullDefineRule = (data: schema.XWorkDefine, target: ITarget) => {
     const rule = JSON.parse(data.rule);
     data.hasGateway = rule.hasGateway;
     data.applyType = rule.applyType;
+    data.canUrge = rule.canUrge;
     data.allowInitiate =
       rule.allowInitiate ?? ![TargetType.Group].includes(target.typeName as TargetType);
+    data.isPrivate = rule.isPrivate;
   }
   data.typeName = data.typeName ?? '办事';
   return data;
@@ -115,7 +117,7 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
     }
     return [...tags, ...super.groupTags];
   }
-  get isMyWork(): boolean {
+  get isAuth(): boolean {
     return this._metadata.applyAuth
       ? this.target.hasAuthoritys([this._metadata.applyAuth])
       : true;
@@ -310,6 +312,8 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
       applyType: data.applyType,
       hasGateway: data.hasGateway,
       allowInitiate: data.allowInitiate,
+      isPrivate: data.isPrivate,
+      canUrge: data.canUrge,
     });
     const res = await kernel.createWorkDefine(data);
     if (res.success && res.data.id) {
@@ -324,6 +328,7 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
         : this.directory.target.spaceId;
       const res = await kernel.queryWorkGateways({
         defineId: this.id,
+        shareId: this._metadata.shareId,
         targetId: destId,
       });
       if (res.success && res.data) {
@@ -582,10 +587,11 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
         }
       }
     }
-    const formMap = node.forms.reduce<Dictionary<FormInfo>>((a, v) => {
-      a[v.id] = v;
-      return a;
-    }, {}) ?? {};
+    const formMap =
+      node.forms.reduce<Dictionary<FormInfo>>((a, v) => {
+        a[v.id] = v;
+        return a;
+      }, {}) ?? {};
     node.detailForms = _.orderBy(node.detailForms, (a) => formMap[a.id].order);
     node.primaryForms = _.orderBy(node.primaryForms, (a) => formMap[a.id].order);
     node.primaryPrints = await this.directory.resource.printColl.find(

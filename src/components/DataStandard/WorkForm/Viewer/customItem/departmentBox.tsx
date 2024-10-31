@@ -68,6 +68,7 @@ const DepartmentBox: React.FC<DepartmentBoxProps> = (props) => {
         selectionMode="single"
         selectByClick={true}
         searchEnabled={props.searchEnabled ?? false}
+        searchExpr="name"
         onItemClick={() => setOpened(false)}
         itemRender={(e) => itemRender(e, false)}
         onItemSelectionChanged={(e) => {
@@ -83,6 +84,7 @@ const DepartmentBox: React.FC<DepartmentBoxProps> = (props) => {
     <DropDownBox
       {...props}
       opened={opened}
+      showClearButton={true}
       dataSource={targets}
       readOnly={props.readOnly}
       value={selectTarget?.id}
