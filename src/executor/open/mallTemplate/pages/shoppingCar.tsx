@@ -132,7 +132,12 @@ export const RightCar: React.FC<IProps> = ({ page }) => {
                     <WorkStartDo
                       current={work}
                       data={instance}
-                      finished={() => setCenter(<></>)}
+                      finished={async (success) => {
+                        if (success) {
+                          await page.shoppingCar.batchRemove(selectedRows);
+                        }
+                        setCenter(<></>);
+                      }}
                     />,
                   );
                 }
@@ -160,7 +165,12 @@ export const RightCar: React.FC<IProps> = ({ page }) => {
                     <WorkStartDo
                       current={borrow}
                       data={instance}
-                      finished={() => setCenter(<></>)}
+                      finished={async (success) => {
+                        if (success) {
+                          await page.shoppingCar.batchRemove(selectedRows);
+                        }
+                        setCenter(<></>);
+                      }}
                     />,
                   );
                 }
