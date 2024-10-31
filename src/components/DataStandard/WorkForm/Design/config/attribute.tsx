@@ -126,6 +126,7 @@ const AttributeConfig: React.FC<IAttributeProps> = ({
   const [refForm, setRefForm] = useState<schema.XForm | null>(null);
   const [openType, setOpenType] = useState(0);
   const [select, setSelect] = useState<model.Rule>();
+  const [queryRule, setQueryRule] = useState<model.Rule>();
   const [treeBoxValue, setTreeBoxValue] = useState<string[]>();
   const treeViewRef = createRef<TreeView<any>>();
 
@@ -183,6 +184,7 @@ const AttributeConfig: React.FC<IAttributeProps> = ({
   useEffect(() => {
     loadAttributeResource();
     setSelect(JSON.parse(attribute?.rule ?? '{}'));
+    setQueryRule(JSON.parse(attribute?.queryRule ?? '{}'));
     setReadOnlyConditions(attribute.options!['readOnlyConditions']);
     setHideFieldConditions(attribute.options!['hideFieldConditions']);
     setIsRequiredConditions(attribute.options!['isRequiredConditions']);
@@ -948,6 +950,50 @@ const AttributeConfig: React.FC<IAttributeProps> = ({
             )
           }
         />
+        {attribute?.property?.name == '虚拟列' && (
+          <SimpleItem
+            // dataField="options.defaultValue"
+            // editorType="dxNumberBox"
+            label={{ text: '虚拟列规则', visible: true }}
+            render={() =>
+              queryRule?.id ? (
+                <span>
+                  <Button
+                    type="link"
+                    icon={<EditOutlined />}
+                    onClick={() => {
+                      setSelect(JSON.parse(attribute?.queryRule ?? '{}'));
+                      setOpenType(2);
+                    }}>
+                    编辑虚拟列规则
+                  </Button>
+                  <Popconfirm
+                    key={'delete'}
+                    title="确定删除吗？"
+                    onConfirm={() => {
+                      setSelect(undefined);
+                      const changed = current.metadata.attributes[index];
+                      changed.queryRule = '{}';
+                      notifyEmitter.changCallback('attr', changed);
+                    }}>
+                    <Button type="link" icon={<DeleteOutlined />} danger>
+                      删除虚拟列规则
+                    </Button>
+                  </Popconfirm>
+                </span>
+              ) : (
+                <Button
+                  type="link"
+                  onClick={() => {
+                    setSelect(JSON.parse(attribute?.queryRule ?? '{}'));
+                    setOpenType(2);
+                  }}>
+                  添加虚拟列规则
+                </Button>
+              )
+            }
+          />
+        )}
         <SimpleItem
           dataField="options.isComputed"
           editorType="dxCheckBox"
@@ -991,20 +1037,21 @@ const AttributeConfig: React.FC<IAttributeProps> = ({
           onOk={() => {}}
         />
       )}
-      {openType == 1 && loaded && (
+      {openType >= 1 && loaded && (
         <CalcRuleModal
           form={current.metadata}
           onCancel={() => setOpenType(0)}
-          current={select as model.NodeCalcRule}
+          current={(openType === 1 ? select : queryRule) as model.NodeCalcRule}
           targetId={attribute.id}
           onOk={(rule) => {
             setSelect(rule);
+            const attributeKey = openType === 1 ? 'rule' : 'queryRule';
             setAttribute({
               ...attribute,
-              rule: JSON.stringify(rule),
+              [attributeKey]: JSON.stringify(rule),
             });
             const changed = current.metadata.attributes[index];
-            changed.rule = JSON.stringify(rule);
+            changed[attributeKey] = JSON.stringify(rule);
             notifyEmitter.changCallback('attr', changed);
             setOpenType(0);
           }}

@@ -25,6 +25,7 @@ const FormRender: React.FC<{
   const [dataSource, setDataSource] = useState<(schema.XGroups | schema.XAttribute)[]>(
     [],
   );
+  const [options,setOptions] = useState(['实体商品', '虚拟商品', '报表数据', '办事数据','空间数据']);
   const showDialog = React.useCallback(() => setDialog(true), []);
 
   const updateAttributes = () => {
@@ -65,6 +66,9 @@ const FormRender: React.FC<{
       });
     }
     setDataSource(attributes);
+    if (current.metadata.typeName == '视图') {
+      setOptions([...options, '虚拟列']);
+    }
   }, []);
   return (
     <div style={{ padding: 16 }}>
@@ -137,7 +141,7 @@ const FormRender: React.FC<{
                   content: (
                     <Select<string>
                       style={{ width: '100%' }}
-                      options={['实体商品', '虚拟商品', '报表数据', '办事数据','空间数据'].map(
+                      options={options.map(
                         (i) => {
                           return {
                             value: i,
