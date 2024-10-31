@@ -108,8 +108,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
   };
   /** 加载时间条 */
   const LoadTimeline: React.FC<{ current: IWorkTask }> = ({ current }) => {
-    const [center, setCenter] = useState(<></>);
-    const [loading, setLoading] = useState(false);
+    const [center, setCenter] = useState<WorkTask>();
     if (!current.instance) return <></>;
 
     const styleDisplay = { display: 'flex', alignItems: 'center' };
@@ -119,8 +118,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
       const res = await current.loadAllNodes(task.id);
       const workTask = new WorkTask(res.instance, orgCtrl.work.user, true);
       await workTask.loadInstance(true, true);
-      setLoading(true);
-      setCenter(<LoadTimeline current={workTask} />);
+      setCenter(workTask);
     };
     const loadTaskRecordInfo = (
       task: schema.XWorkTask,
@@ -152,13 +150,13 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
             </>
           );
         }
-        if (!loading && node && node.forms.length > 0) {
+        if (task.approveType === '子流程') {
           loadAllNodes(task);
         }
         return (
           <>
-            {loading && node && node.forms.length > 0 ? (
-              <Collapse>{center}</Collapse>
+            {task.approveType === '子流程' ? (
+              <Collapse>{center && <LoadTimeline current={center} />}</Collapse>
             ) : (
               <Card>{content}</Card>
             )}

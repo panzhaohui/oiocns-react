@@ -179,7 +179,7 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
       this.taskdata.shareId,
       this.taskdata.belongId,
       isHistory ? this.taskdata.id : this.taskdata.instanceId,
-    ); 
+    );
     if (data) {
       try {
         this.instance = data;
