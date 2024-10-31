@@ -246,6 +246,10 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
     const nodeId = e.key;
     const _task = task.instance?.tasks?.find((task) => task.nodeId === nodeId);
     if (_task) {
+      if (_task.approveType === '起始') {
+        approvalTask(TaskStatus.BackStartStatus, '1', false);
+        return
+      }
       approvalTask(TaskStatus.BackStartStatus, _task.id, false);
     } else {
       message.error('办事退回失败');
