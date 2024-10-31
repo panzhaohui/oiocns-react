@@ -21,7 +21,7 @@ export default function VariableMapping(props: Props) {
   const [mappingData, setMappingData] = useState<MappingData[]>([]);
 
   useEffect(() => {
-    setMappingData(props.mappingData);
+    setMappingData(props.mappingData || []);
   }, [props.mappingData]);
 
   function updateMappingData(value: MappingData[]) {

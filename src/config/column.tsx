@@ -3,6 +3,7 @@ import { Typography } from 'antd';
 import { model, schema } from '@/ts/base';
 import { ProColumns } from '@ant-design/pro-components';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
+import { getUuid } from '@/utils/tools';
 
 /** 人员信息列 */
 export const PersonColumns: ProColumns<schema.XTarget>[] = [
@@ -290,6 +291,8 @@ export const FullProperties = (typeName: string) => {
       return WorkProperties();
     case '空间数据':
       return SpeacProperties();
+    case '虚拟列':
+      return VirtualColumn();
     default:
       return [];
   }
@@ -602,4 +605,16 @@ export const SpeacProperties = () => {
       remark: '开放时间介绍图',
     },
   ] as schema.XProperty[];
+};
+
+export const VirtualColumn = () => {
+  return [
+    {
+      id: 'virtualColumn',
+      name: '虚拟列',
+      code: getUuid(),
+      valueType: '描述型',
+      remark: '虚拟列',
+    },
+  ];
 };

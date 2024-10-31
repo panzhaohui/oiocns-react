@@ -149,6 +149,8 @@ export type XAttribute = {
   propId: string;
   // 单Id
   formId: string;
+  // 虚拟列规则
+  queryRule: string;
   // 归属用户ID
   belongId: string;
   // 特性显示组件
