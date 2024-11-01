@@ -142,8 +142,6 @@ const DashboardTemplateModal: React.FC<IProps> = ({ current, finished }) => {
    */
   const handleUpdateChartCardConfig = useCallback(
     (record: any, values: any) => {
-      console.log('更新图表卡片配置', record, values);
-
       setChartList((prevChartList: any) => {
         const updatedChartList = prevChartList.map((item: any) => {
           if (item.id === record.id) {
