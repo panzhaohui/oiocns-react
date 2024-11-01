@@ -35,7 +35,6 @@ const DataAnalysisModal: React.FC<IProps> = ({ current, chart, finished }: IProp
   const [fields, setFields] = useState<FieldInfo[]>([]);
   const [loading, setLoading] = useState(false);
   const [loaded] = useAsyncLoad(async () => {
-    await current.load();
     let resultFields;
     // 编辑图表
     if (chart) {
@@ -210,6 +209,7 @@ const DataAnalysisModal: React.FC<IProps> = ({ current, chart, finished }: IProp
           if (files.length > 0) {
             const newChartItem = {
               ...formData,
+              id: !chart && getUuid(),
               name: chartName.current ?? formData?.name,
             };
             for (const item of files) {
@@ -360,7 +360,7 @@ const DataAnalysisModal: React.FC<IProps> = ({ current, chart, finished }: IProp
    */
   const handleUpdateChart = () => {
     const tempChartList = _.cloneDeep(current.metadata?.chartList) ?? [];
-    const pos = tempChartList.findIndex((item: any) => item.key === formData.key);
+    const pos = tempChartList.findIndex((item: any) => item.id === formData.id);
     if (pos !== -1) {
       tempChartList[pos] = formData;
     } else {

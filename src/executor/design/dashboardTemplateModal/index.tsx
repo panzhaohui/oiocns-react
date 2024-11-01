@@ -36,7 +36,7 @@ const ChartItem = React.memo(
           <img src={item.thumbnail} alt="" style={{ width: '100%' }} />
         </div>
         <div className={styles['dashboardTemplateModal-aside-result-box-name']}>
-          {item.name}
+          {item?.cardConfig?.name || item?.name}
         </div>
         <div className={styles['dashboardTemplateModal-aside-result-box-extra']}>
           <div>
@@ -142,15 +142,18 @@ const DashboardTemplateModal: React.FC<IProps> = ({ current, finished }) => {
    */
   const handleUpdateChartCardConfig = useCallback(
     (record: any, values: any) => {
+      console.log('更新图表卡片配置', record, values);
+
       setChartList((prevChartList: any) => {
-        const updatedChartList = prevChartList.map((item: any) =>
-          item.id === record.id
-            ? {
-                ...item,
-                cardConfig: values,
-              }
-            : item,
-        );
+        const updatedChartList = prevChartList.map((item: any) => {
+          if (item.id === record.id) {
+            return {
+              ...item,
+              cardConfig: values,
+            };
+          }
+          return item;
+        });
         current.updateChartList(updatedChartList);
         return updatedChartList;
       });
