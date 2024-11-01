@@ -1263,7 +1263,7 @@ export interface XConfiguration extends Xbase {
   // 排除影响维度
   excludes: XProperty[];
   // 新增字段
-  customFields: XProperty[]; 
+  customFields: XProperty[];
   //净残值
   residualVal: XProperty;
   //净残值率
