@@ -5,7 +5,7 @@ import { NodeType } from '../../../../base/enum';
 import { IReceptionProvider } from './IReceptionProvider';
 import { ITreeHolder, TreeHolder } from '../reporttree/TreeHolder';
 import _ from 'lodash';
-import { XForm } from '@/ts/base/schema';
+import { XForm, XReportTaskTreeNode } from '@/ts/base/schema';
 import { is } from '@/ts/base/common/lang/type';
 import { ITarget, XCollection } from '@/ts/core';
 import { nextTick } from '@/ts/base/common/timer';
@@ -196,33 +196,24 @@ export class ReportReception
         children: [],
         value: 0,
       };
-      
-      const [subTrees] = await this.holder.tree.loadDistributionTree(
-        this.data.treeNode,
-        this.getPublicProvider(),
-        true,
-      );
-      if (subTrees.length == 0) {
+
+      const children = await this.holder.tree.loadChildren(root.id) as XReportTaskTreeNode[];
+      if (children.length == 0) {
         return result;
       }
-
-      const children = subTrees[0].children;
-
-      const ids = children.flatMap((item) => {
-        return item.reception?.thingId?.[form.id] || [];
-      }, 1);
 
       const loadOptions: LoadOptions<schema.XThing> = {
         options: {
           match: {
             taskId: this.metadata.taskId,
             period: this.period,
-            id: {
-              _in_: ids,
+            nodeId: {
+              _in_: children.map((i) => i.id),
             },
             isDeleted: false,
           },
         },
+        userData: ["F" + form.id],
       };
 
       const thingColl = form.collName
@@ -231,7 +222,7 @@ export class ReportReception
       const list = await thingColl.loadSpace(loadOptions);
 
       const detailMap = list.reduce<Dictionary<schema.XThing>>((map, row) => {
-        map[row.id] = row;
+        map[row.nodeId] = row;
         return map;
       }, {});
 
@@ -241,11 +232,8 @@ export class ReportReception
           children: [],
           value: null,
         };
-        const id = child.reception?.thingId?.[form.id]?.[0];
-        if (id) {
-          const data = detailMap[id] || {};
-          childWithValue.value = data['T' + attr.propId];
-        }
+        const data = detailMap[child.id] || {};
+        childWithValue.value = data['T' + attr.propId];
         result.children.push(childWithValue);
       }
       result.value = _.sumBy(result.children, (c) => c.value || 0);

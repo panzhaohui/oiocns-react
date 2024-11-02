@@ -8,10 +8,7 @@ import { IStandardFileInfo, StandardFileInfo } from '../../fileinfo';
 import { ReportTreeGenerator } from './ReportTreeGenerator';
 import { getTreeNodeType, treeTypeNames } from './consts';
 import { formatDate } from '@/utils';
-import {
-  XReportTree,
-  XReportTreeNode,
-} from '@/ts/base/schema';
+import { XReportTree, XReportTreeNode } from '@/ts/base/schema';
 import { ReportTree } from './ReportTree';
 
 export interface IReportTree extends IStandardFileInfo<XReportTree> {
@@ -51,6 +48,8 @@ export interface IReportTree extends IStandardFileInfo<XReportTree> {
   ): Promise<void>;
   /** 加载子树 */
   loadSubTree(rootNode: XReportTreeNode): Promise<model.ReportTreeNodeView[]>;
+  /** 加载下一级节点 */
+  loadChildren(parentId: string): Promise<XReportTreeNode[]>;
   /** 判断有没有下级 */
   hasChildren(node: XReportTreeNode): Promise<boolean>;
 }
@@ -350,6 +349,13 @@ export abstract class ReportTreeBase<T extends XReportTree, N extends XReportTre
     return await super.hardDelete(notify);
   }
 
+  async loadChildren(parentId: string): Promise<N[]> {
+    return await this.nodeColl.loadSpace({
+      options: {
+        match: { parentId },
+      },
+    } as model.LoadOptions<XReportTreeNode>);
+  }
 
   async hasChildren(node: N): Promise<boolean> {
     const count = await this.nodeColl.count({
@@ -360,5 +366,3 @@ export abstract class ReportTreeBase<T extends XReportTree, N extends XReportTre
     return count > 0;
   }
 }
-
-
