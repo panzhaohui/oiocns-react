@@ -40,42 +40,44 @@ export class ReceptionChange extends Executor<ReceptionChangeExecutor> {
   }
 
   async execute(): Promise<boolean> {
-    const { reception, data } = this.task.instanceData!;
-    if (!reception) {
-      return false;
-    }
-    const belong = this.findSpace(reception);
-    if (belong) {
-      const svc = await this.createReception(reception, belong);
-      if (!svc) {
-        return false;
-      }
+    // const { reception, data } = this.task.instanceData!;
+    // if (!reception) {
+    //   return false;
+    // }
+    // const belong = this.findSpace(reception);
+    // if (belong) {
+    //   const svc = await this.createReception(reception, belong);
+    //   if (!svc) {
+    //     return false;
+    //   }
 
-      const thingId: Dictionary<string[]> = {};
-      for (const [formId, value] of Object.entries(data)) {
-        thingId[formId] = value.at(-1)!.after.map((d) => d.id);
-      }
-      await svc.complete(thingId);
-      return true;
-    }
+    //   const thingId: Dictionary<string[]> = {};
+    //   for (const [formId, value] of Object.entries(data)) {
+    //     thingId[formId] = value.at(-1)!.after.map((d) => d.id);
+    //   }
+    //   await svc.complete(thingId);
+    //   return true;
+    // }
+    console.warn('执行器已过时，不会执行任何逻辑');
     return false;
   }
 
   async reject(): Promise<boolean> {
-    const { reception } = this.task.instanceData!;
-    if (!reception) {
-      return false;
-    }
-    const belong = this.findSpace(reception);
-    if (belong) {
-      const svc = await this.createReception(reception, belong);
-      if (!svc) {
-        return false;
-      }
+    // const { reception } = this.task.instanceData!;
+    // if (!reception) {
+    //   return false;
+    // }
+    // const belong = this.findSpace(reception);
+    // if (belong) {
+    //   const svc = await this.createReception(reception, belong);
+    //   if (!svc) {
+    //     return false;
+    //   }
 
-      await svc.reject();
-      return true;
-    }
+    //   await svc.reject();
+    //   return true;
+    // }
+    console.warn('执行器已过时，不会执行任何逻辑');
     return false;
   }
 }
