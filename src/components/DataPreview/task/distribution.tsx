@@ -89,7 +89,7 @@ const DistributionPreview: React.FC<IProps> = (props) => {
         ),
       );
     } else if (node.taskStatus) {
-      const receptionMap = await props.distribution.findReportReceptions([node.id]);
+      const receptionMap = await props.distribution.getPrivateProvider().findReportReceptions([node.id]);
       if (receptionMap[node.id]) {
         setCurrentReception(
           new ReportReception(
