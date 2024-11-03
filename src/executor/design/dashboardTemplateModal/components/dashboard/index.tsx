@@ -454,9 +454,9 @@ const Dashboard: React.FC<IProps> = ({
                                   cardConfig?.size === 'medium' ? 'center' : 'left',
                               }}>
                               <div className={styles.item_box_left_index}>
-                                {aggregateDimensionRaw
-                                  ? aggregateDimensionRaw?.caption
-                                  : '数量'}
+                                {aggregateDimensionRaw?.caption ||
+                                  cardConfig?.indexName ||
+                                  '数量'}
                               </div>
                               <div className={styles.item_box_left_number}>
                                 {/* 数值 */}
@@ -504,7 +504,9 @@ const Dashboard: React.FC<IProps> = ({
                                   )}
                                 />
                               )}
-                              <span className={styles.item_head_title}>{name}</span>
+                              <span className={styles.item_head_title}>
+                                {cardConfig?.name ?? name}
+                              </span>
                             </div>
                             <div className={styles.item_content}>
                               <ChartItem renderChart={renderChart} item={item} />

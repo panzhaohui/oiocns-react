@@ -26,6 +26,7 @@ const DashboardCardConfig: React.FC<Iprops> = ({ current, currentCard, finished 
   let initialValue = currentCard?.cardConfig || {
     icon: undefined,
     name: currentCard?.name,
+    indexName: currentCard?.cardConfig?.indexName,
     style: 'default',
     size: 'large',
     widthUnit: '%',
@@ -62,9 +63,19 @@ const DashboardCardConfig: React.FC<Iprops> = ({ current, currentCard, finished 
     {
       title: '卡片名称',
       dataIndex: 'name',
+      tooltip: '仅在卡片大小为大时显示',
       readonly: false,
       formItemProps: {
         rules: [{ required: false, message: '名称为必填项' }],
+      },
+    },
+    {
+      title: '指标名称',
+      dataIndex: 'indexName',
+      tooltip: '仅在卡片大小为小时显示',
+      readonly: false,
+      formItemProps: {
+        rules: [{ required: false }],
       },
     },
     {
