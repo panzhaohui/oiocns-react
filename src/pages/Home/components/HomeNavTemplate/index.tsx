@@ -93,7 +93,7 @@ const HomeNavTemplate: React.FC = () => {
             />
           );
         } else {
-          data = <DictFormView form={entity.metadata} directory={entity.directory} />;
+          data = <DictFormView form={entity.metadata} directory={entity.directory} isMemberView={false} />;
         }
         break;
     }
