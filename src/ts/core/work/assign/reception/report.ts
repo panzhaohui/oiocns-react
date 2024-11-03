@@ -1,6 +1,6 @@
 import { LoadOptions } from '@/ts/base/model';
 import { IReception, Reception } from '.';
-import { kernel, model, schema } from '../../../../base';
+import { model, schema } from '../../../../base';
 import { NodeType } from '../../../../base/enum';
 import { IReceptionProvider } from './IReceptionProvider';
 import { ITreeHolder, TreeHolder } from '../reporttree/TreeHolder';

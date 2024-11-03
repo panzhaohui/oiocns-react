@@ -4,7 +4,7 @@ import { OperateType, TargetType, entityOperates, targetOperates } from '../../p
 import { IBelong } from '../base/belong';
 import { ITarget, Target } from '../base/target';
 import { ISession } from '../../chat/session';
-import { DataManager, IDataManager } from '../../work/dba';
+import { DataManager, IDataManager } from '../../thing/dba';
 
 /** 存储资源接口 */
 export interface IStorage extends ITarget {
