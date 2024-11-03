@@ -177,6 +177,7 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
             <span>{task.instanceData.reception.period}</span>
             <span>状态变更为已完成</span>
           </div>
+          <div style={{ color: 'red' }}>任务状态变更执行器已过时且不产生任何效果，所有逻辑已移至数据核，请从办事配置中移除</div>
         </Space>
       );
     } else {
