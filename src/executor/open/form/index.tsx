@@ -10,9 +10,9 @@ import useMenuUpdate from '@/hooks/useMenuUpdate';
 import { command, model, schema } from '@/ts/base';
 import { Controller } from '@/ts/controller';
 import { IForm } from '@/ts/core';
-import { Spin, message } from 'antd';
+import { Modal, Spin, message } from 'antd';
 import CustomStore from 'devextreme/data/custom_store';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { ImCopy, ImHistory, ImProfile, ImShuffle, ImTicket } from 'react-icons/im';
 import { MdPrint, MdOutlinePrint } from 'react-icons/md';
 import * as config from './config';
@@ -28,6 +28,7 @@ import { TableModel } from '@/ts/base/model';
 import { userFormatFilter } from '@/utils/tools';
 import ArrayStore from 'devextreme/data/array_store';
 import { Form } from '@/ts/core/thing/standard/form';
+import { DataGrid } from 'devextreme-react';
 
 interface IProps {
   form: IForm;
@@ -61,10 +62,13 @@ const FormView: React.FC<IProps> = ({ form, finished }) => {
     const metaForm: IForm = new Form(form.metadata, form.directory);
     setFields(await metaForm.loadFields());
   });
-  const [showHighLight, setShowHlighLight] = useState<boolean>(false);
-  const [hasRedRowRule, setHasRedRowRule] = useState<boolean>(false);
   const [visibleDataAnalysisModal, setVisibleDataAnalysisModal] =
     useState<boolean>(false);
+  const [showHighLight, setShowHlighLight] = useState<boolean>(false);
+  const [hasRedRowRule, setHasRedRowRule] = useState<boolean>(false);
+  const [loading, setLoading] = useState(false);
+  const lock = useRef(false);
+  let ref = useRef<DataGrid<schema.XThing, string>>(null);
   const removePrintIframe = () => {
     const oldIframe = document.getElementById('printedIframe');
     if (oldIframe) {
@@ -99,6 +103,7 @@ const FormView: React.FC<IProps> = ({ form, finished }) => {
       return (
         <GenerateThingTable
           key={form.key}
+          reference={ref}
           height={'100%'}
           selection={{
             mode: 'multiple',
@@ -258,6 +263,47 @@ const FormView: React.FC<IProps> = ({ form, finished }) => {
                       'multiple',
                       editData.rows,
                     );
+                  },
+                },
+              },
+              {
+                name: 'unlock',
+                location: 'after',
+                widget: 'dxButton',
+                options: {
+                  icon: 'clear',
+                  onClick: async () => {
+                    const modal = Modal.confirm({
+                      icon: <></>,
+                      title: '强制解锁',
+                      okText: '确认',
+                      cancelText: '取消',
+                      okButtonProps: { disabled: loading },
+                      onCancel: () => {
+                        modal.destroy();
+                      },
+                      onOk: async () => {
+                        if (editData.rows.length == 0) {
+                          message.error('请选择需要强制解锁的数据!');
+                          return;
+                        }
+                        if (lock.current) {
+                          message.error('正在操作，请稍后再试!');
+                          return;
+                        }
+                        try {
+                          lock.current = true;
+                          ref.current?.instance.beginCustomLoading(
+                            '正在强制解锁中，请稍后',
+                          );
+                          await form.unlock(editData.rows);
+                          ref.current?.instance.refresh();
+                        } finally {
+                          ref.current?.instance.endCustomLoading();
+                          lock.current = false;
+                        }
+                      },
+                    });
                   },
                 },
               },

@@ -66,7 +66,9 @@ export interface IForm extends IStandardFileInfo<schema.XForm> {
   /** 查询表数据 */
   loadThing(loadOptions: LoadOptions<XThing>): Promise<LoadResult<XThing[]>>;
   /** 查询表汇总数据 */
-  loadSummary(loadOptions: LoadOptions & { ids?: string[] }): Promise<{ [key: string]: number } | undefined>;
+  loadSummary(
+    loadOptions: LoadOptions & { ids?: string[] },
+  ): Promise<{ [key: string]: number } | undefined>;
   /** 查询历史流程 */
   loadHistoryFlows(id: string): Promise<LoadResult<schema.XHistoryFlow[]>>;
   /** 加载历史文件 */
@@ -93,6 +95,8 @@ export interface IForm extends IStandardFileInfo<schema.XForm> {
     selectSpeciesIds: string[],
     quotaRule: model.QuotaRuleType,
   ): Promise<{ [key: string]: number }>;
+  /** 解锁 */
+  unlock(things: schema.XThing[]): Promise<schema.XThing[]>;
 }
 
 const getString = (datas: any[]) => {
@@ -997,6 +1001,12 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
       });
     }
     return false;
+  }
+  async unlock(things: schema.XThing[]): Promise<schema.XThing[]> {
+    return this.thingColl.updateMany(
+      things.map((item) => item.id),
+      { _unset_: { locks: '' } },
+    );
   }
 }
 // 函数：提取匹配的数据
