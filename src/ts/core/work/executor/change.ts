@@ -60,7 +60,7 @@ export class FieldsChange extends Executor<FieldsChangeExecutor> {
                           console.log(item[targetId], fieldChange.id);
                         }
                       } else {
-                        item[fieldChange.id] = fieldChange.after;
+                        item[fieldChange.id] = fieldChange.after ?? '';
                       }
                       break;
                   }

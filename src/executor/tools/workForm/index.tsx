@@ -14,6 +14,7 @@ interface IWorkFormProps {
   nodeId: string;
   data: model.InstanceDataModel;
   service?: WorkFormService;
+  isCreate?: boolean;
   allowLabelPrint?: boolean;
   splitDetailFormId?: string;
   tabBarExtraContent?: TabBarExtraContent;
@@ -28,6 +29,7 @@ const WorkForm: React.FC<IWorkFormProps> = (props) => {
     if (!service.current) {
       service.current = new WorkFormService(props.belong, props.data, props.allowEdit);
       service.current.init();
+      service.current.isCreate = props.isCreate ?? true;
     }
     setNode(node);
   }, [props.data]);

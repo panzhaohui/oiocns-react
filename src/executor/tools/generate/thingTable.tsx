@@ -257,7 +257,7 @@ const GenerateThingTable = (props: IProps) => {
         showInfo: true,
         showNavigationButtons: true,
         showPageSizeSelector: true,
-        allowedPageSizes: [20, 50, 100, 200],
+        allowedPageSizes: [20, 50, 100, 200, 500],
       }}
       searchPanel={{ width: 300, highlightCaseSensitive: true, visible: true }}
       showBorders={true}
