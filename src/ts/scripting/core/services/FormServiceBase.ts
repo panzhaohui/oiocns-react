@@ -40,6 +40,8 @@ export default abstract class FormServiceBase extends ScriptEnv implements IForm
 
   formProxy: FormDataProxy;
 
+  isCreate: boolean = true;
+
   private _isInit = false;
 
   readonly command = new Command();
