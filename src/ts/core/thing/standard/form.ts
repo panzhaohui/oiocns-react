@@ -662,6 +662,8 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
 
     if (Array.isArray(loadOptions.ids) && loadOptions.ids.length > 0) {
       options.ids = loadOptions.ids;
+      // 经过月报全省大树测试，在最快情况下的每批大小，大于1800会单个查询超时，小于600会因并发压力超时
+      options.chunkSize = 1000;
     }
 
     options.match = match;
