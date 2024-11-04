@@ -39,12 +39,20 @@ const DataBox: React.FC<DataBoxProps> = (props) => {
   const [form, setForm] = useState<XForm>();
   const [formInst, setFormInst] = useState<IForm>();
   const [dataSource, setDataSource] = useState<XThing[]>(
-    jsonParse(defaultValue, defaultValue),
+    jsonParse(defaultValue, defaultValue)||[],
   );
   // 点击选择数据
   const onClick = () => {
     if (attr.valueType === ValueType.Map) {
-      return message.warning('拉起地图');
+      console.log(dataSource)
+      EditModal.mapSelectModal({
+        onSave: (lnglat) => {
+          if (lnglat[0]) setDataSource(lnglat)
+
+        },
+        latlng: dataSource,
+      });
+      return message.warning('拉起地图1');
     } else {
       if (!form) {
         return message.warning('未查询到关联表单，无法选择数据！');
