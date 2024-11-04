@@ -9,7 +9,7 @@ import { MallTemplate } from '@/executor/open/mallTemplate/pages';
 import { IDashboardTemplate } from '@/ts/core/thing/standard/page/dashboardTemplate';
 import { DashboardTemplateHomeView } from '@/executor/open/dashboardTemplate';
 import AssetModule from '../Content/AssetModule/index';
-import DictFormView from '@/executor/open/view/form/DictFormView';
+import DictFormView from '@/executor/open/view/form/dictFormView';
 import { model } from '@/ts/base';
 
 const resource = getResouces();
