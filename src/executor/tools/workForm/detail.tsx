@@ -634,6 +634,64 @@ const DetailTable: React.FC<FormProps> = (props) => {
                 fields.filter((i) => i.name === form.matchImport || '').length > 0,
             },
             {
+              name: 'import',
+              location: 'after',
+              widget: 'dxButton',
+              options: {
+                text: '导入变更',
+                icon: 'add',
+                onClick: async () => {
+                  const values = deepClone(fields);
+                  values.unshift({
+                    id: 'id',
+                    name: '唯一标识',
+                    code: 'id',
+                    valueType: '描述型',
+                    remark: '唯一标识',
+                  } as model.FieldModel);
+                  const excel = new el.Excel(
+                    props.service.belong,
+                    el.getAnythingSheets(form, values, 'code'),
+                  );
+                  const modal = Modal.info({
+                    icon: <></>,
+                    okText: '关闭',
+                    width: 610,
+                    title: form.name + '导入',
+                    className: 'uploader-model',
+                    maskClosable: true,
+                    content: (
+                      <Uploader
+                        templateName={form.name}
+                        excel={excel}
+                        fields={fields}
+                        finished={(_, errors) => {
+                          modal.destroy();
+                          if (errors.length > 0) {
+                            showErrors(errors);
+                            return;
+                          }
+                          matching(
+                            props.service.belong,
+                            form,
+                            excel.handlers[0].sheet.data,
+                            formData.current,
+                            fields,
+                            () => setData({ ...formData.current }),
+                            'matchChange',
+                          );
+                        }}
+                      />
+                    ),
+                  });
+                },
+              },
+              visible:
+                props.allowEdit &&
+                operateRule['allowSelect'] &&
+                fields.filter((i) => i.name === form.matchImport || '').length > 0,
+            },
+            {
               name: 'selectFile',
               location: 'after',
               widget: 'dxButton',
