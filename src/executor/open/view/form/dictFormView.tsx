@@ -71,7 +71,7 @@ const DictFormView: React.FC<IProps> = (props) => {
   const editData: { rows: schema.XThing[] } = { rows: [] };
   let ref = useRef<DataGrid<schema.XThing, string>>(null);
   metaForm.fields = fields;
-  if (fields.some((item) => item.id === 'virtualColumn')) {
+  if (fields.some((item) => item.id.includes('virtualColumn'))) {
     for (const element of fields) {
       element.code = element.info ?? element.code;
     }
@@ -151,7 +151,7 @@ const DictFormView: React.FC<IProps> = (props) => {
               },
             });
           }
-          if (fields.some((item) => item.id === 'virtualColumn')) {
+          if (fields.some((item) => item.id.includes('virtualColumn'))) {
             loadOptions.formId = metaForm.id;
           }
           return await metaForm.loadThing(loadOptions);
