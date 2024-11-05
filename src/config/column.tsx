@@ -492,6 +492,16 @@ export const WorkProperties = () => {
       ],
     },
     {
+      id: 'content',
+      code: 'content',
+      name: '摘要',
+      valueType: '描述型',
+      remark: '摘要',
+      options: {
+        visible: true,
+      },
+    },
+    {
       id: 'remark',
       code: 'remark',
       name: '备注',
