@@ -43,7 +43,7 @@ const MapSelectModal = ({
           position: e.lnglat,
         });
         marker.setMap(map);
-        lnglat = [{...lnglat, text: e.lnglat.getLng()}, {...lnglat, text:  e.lnglat.getLat()}]
+        lnglat = [{...lnglat[0], text: e.lnglat.getLng()}, {...lnglat[1], text:  e.lnglat.getLat()}]
       })
       if (latlng[0]) {
         marker = new AMap.Marker({
@@ -86,7 +86,7 @@ const MapSelectModal = ({
         });
         map.setCenter([row.location.lng, row.location.lat]);
         marker.setMap(map);
-        lnglat = [{...lnglat, text: row.location.lng}, {...lnglat, text:  row.location.lat}]
+        lnglat = [{...lnglat[0], text: row.location.lng}, {...lnglat[1], text: row.location.lat}]
       } else {
         message.warn('未找到位置, 请继续输入')
       }

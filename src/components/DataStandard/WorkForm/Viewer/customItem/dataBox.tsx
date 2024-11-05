@@ -42,15 +42,45 @@ const DataBox: React.FC<DataBoxProps> = (props) => {
   const targetFormId = attr?.property?.formId;
   const [form, setForm] = useState<XForm>();
   const [formInst, setFormInst] = useState<IForm>();
-  const [dataSource, setDataSource] = useState<XThing[]>(jsonParse(value, defaultValue));
-
+  const [dataSource, setDataSource] = useState<XThing[]>(jsonParse(value, defaultValue)||[]);
+  
   useEffect(() => {
-    setDataSource(jsonParse(value, defaultValue));
+    setDataSource(jsonParse(value, defaultValue)||[]);
   }, [value]);
 
   // 点击选择数据
   const onClick = () => {
     if (attr.valueType === ValueType.Map) {
+      console.log(dataSource)
+      EditModal.mapSelectModal({
+        onSave: (lnglat) => {
+          if (lnglat[0]) {
+            const ds = [
+              {
+               ...lnglat[0],
+                formId: targetFormId,
+                id: lnglat[0].text,
+                value: lnglat[0].text,
+                text: lnglat[0].text,
+              },
+              {
+               ...lnglat[1],
+                formId: targetFormId,
+                id: lnglat[1].text,
+                value: lnglat[1].text,
+                text: lnglat[1].text,
+              },
+            ]
+
+            props.setFieldsValue &&
+            props.setFieldsValue({
+              [field.id]: JSON.stringify(ds),
+            });
+            setDataSource(ds)
+          }
+        },
+        latlng: dataSource,
+      });
       return message.warning('拉起地图');
     } else {
       if (!form) {
