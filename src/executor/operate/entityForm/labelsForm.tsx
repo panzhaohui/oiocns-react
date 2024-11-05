@@ -1,6 +1,6 @@
 import SchemaForm from '@/components/SchemaForm';
 import { schema } from '@/ts/base';
-import { IBelong, IDirectory, IApplication, IForm } from '@/ts/core';
+import { IBelong, IDirectory, IApplication, IForm, IAuthority } from '@/ts/core';
 import { ProFormColumnsType } from '@ant-design/pro-components';
 import { Input } from 'antd';
 import React, { useState, useRef } from 'react';
@@ -9,6 +9,8 @@ import { CollectionTable } from './collectionForm';
 import { EntityColumns } from './entityColumns';
 import { ProFormInstance } from '@ant-design/pro-form';
 import { generateCodeByInitials } from '@/utils/tools';
+import useAsyncLoad from '@/hooks/useAsyncLoad';
+import { DefaultOptionType } from 'antd/lib/select';
 interface Iprops {
   formType: string;
   typeName: string;
@@ -34,6 +36,45 @@ const LabelsForm = (props: Iprops) => {
   let initialValue: any = props.current.metadata;
   var applicationId: string | undefined = undefined;
   const formRef = useRef<ProFormInstance>();
+  const [treeData, setTreeData] = useState<any[]>([]);
+  const [applyAuths, setApplyAuths] = useState<any[]>([]);
+  const [loaded] = useAsyncLoad(async () => {
+    const getTreeData = (targets: IAuthority[]): DefaultOptionType[] => {
+      return targets.map((item: IAuthority) => {
+        return {
+          label: item.name,
+          value: item.id,
+          children:
+            item.children && item.children.length > 0 ? getTreeData(item.children) : [],
+        };
+      });
+    };
+    const getTreeValue = (applyAuth: string, auths: IAuthority[]): string[] => {
+      const applyAuths: string[] = [];
+      if (applyAuth == '0') {
+        return ['0'];
+      }
+      for (const auth of auths) {
+        if (auth.id == applyAuth) {
+          return [auth.id];
+        }
+        const childAuth = getTreeValue(applyAuth, auth.children);
+        if (childAuth.length > 0) {
+          applyAuths.push(auth.id, ...childAuth);
+        }
+      }
+      return applyAuths;
+    };
+    let tree = await props.current.directory.target.space.loadSuperAuth(false);
+    if (tree) {
+      setApplyAuths(getTreeValue(initialValue.applyAuth ?? '0', [tree]));
+      setTreeData([
+        ...[{ label: '全员', value: '0', children: [] }],
+        ...getTreeData([tree]),
+      ]);
+    }
+  });
+  if (!loaded) return <></>;
   switch (props.formType) {
     case 'new':
       title = '新建' + props.typeName;
@@ -100,7 +141,7 @@ const LabelsForm = (props: Iprops) => {
       initialValue: '表单',
       readonly: readonly,
       fieldProps: {
-        options: ['表单', '报表', '视图'].map((i) => {
+        options: ['表单', '报表'].map((i) => {
           return {
             value: i,
             label: i,
@@ -109,6 +150,21 @@ const LabelsForm = (props: Iprops) => {
       },
       formItemProps: {
         rules: [{ required: true, message: '类型为必填项' }],
+      },
+    },
+    {
+      title: '设置权限',
+      readonly: readonly,
+      colProps: { span: 24 },
+      dataIndex: 'applyAuths',
+      valueType: 'cascader',
+      initialValue: applyAuths,
+      formItemProps: { rules: [{ required: true, message: '请选择发起权限' }] },
+      fieldProps: {
+        showCheckedStrategy: 'SHOW_CHILD',
+        changeOnSelect: true,
+        options: treeData,
+        displayRender: (labels: string[]) => labels[labels.length - 1],
       },
     },
     {

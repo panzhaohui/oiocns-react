@@ -506,12 +506,13 @@ export class Financial extends common.Emitter implements IFinancial {
           }
           break;
         }
-        case '用户型':
+        case '用户型': {
           const target = this.space.targets.find((target) => target.id == prop.speciesId);
           if (target) {
             result['T' + prop.id] = this.toSpecies(target);
           }
           break;
+        }
       }
     }
     return result;

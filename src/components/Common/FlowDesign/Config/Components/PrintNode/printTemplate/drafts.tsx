@@ -11,6 +11,7 @@ interface IProps {
   instanceData: any;
   printData: any;
   print: any;
+  primary?: any;
   loading: () => void;
   styleTemplate: string;
 }
@@ -22,8 +23,10 @@ const Template1: FC<IProps> = ({
   styleTemplate,
   print,
   name,
+  primary,
 }) => {
   const [subTableFlag, setSubTableFlag] = useState(false);
+  const [newPrimary] = useState(primary);
   const [sameRenderType] = useState<string[]>(['货币型', '描述型', '时间型']);
   const [items, setItems] = useState<any[]>([]);
   const [attributes, setAttributes] = useState<{ [key: string]: any }>({});
@@ -189,13 +192,11 @@ const Template1: FC<IProps> = ({
       if (!acc[id]) {
         acc[id] = {
           ...item[0], // mainKey 对象
-          num: 0,
           values: {},
         };
       }
-      acc[id].num += item[1].num;
 
-      for (let i = 2; i < item.length; i++) {
+      for (let i = 1; i < item.length; i++) {
         const key = Object.keys(item[i])[0];
         if (!acc[id].values[key]) {
           acc[id].values[key] = 0;
@@ -246,13 +247,14 @@ const Template1: FC<IProps> = ({
     const type = attrsObj['valueType'];
     const curData = instanceData?.data || [];
     const attrXfieldId: string = attrsObj['xfield']?.name.split('-')[0];
-    const fieldAfter = curData[attrXfieldId] ? curData[attrXfieldId][0]?.after : [];
-    const fieldValue = fieldAfter[0]?.[attrsObj['id']];
-
+    const fieldAfter = curData[attrXfieldId]
+      ? curData[attrXfieldId].filter((i) => i.nodeId == instanceData?.node.id)[0]?.after
+      : [];
+    const fieldValue = fieldAfter[0]?.[attrsObj['id']] ?? newPrimary[attrsObj['id']];
     useEffect(() => {
       if (type === '用户型') {
         (async () => {
-          const res = orgCtrl.user.findMetadata<schema.XEntity>(fieldValue);
+          const res = orgCtrl.user.findMetadata<schema.XEntity>(fieldValue); //findEntityAsync
           setUserDetail({ ...userDetail, [fieldValue]: res?.name });
         })();
       }
@@ -261,21 +263,6 @@ const Template1: FC<IProps> = ({
       return <span>{fieldValue !== undefined ? formatNumber(fieldValue) : ''}</span>;
     }
     if (~sameRenderType.indexOf(type)) {
-      if (attrsObj.valueType === '描述型' && attrsObj.id === '111') {
-        //这里后期要修改，要跟节点审批人之类的这些相互关联，目前就直接是一个流程节点的审批，然后放到这
-        //tasks应该是节点的东西，records应该是审批人的列表反馈，这个后面再优化吧。
-        /* if (
-          instance &&
-          instance.tasks &&
-          instance.tasks.length > 0 &&
-          instance.tasks[0].records &&
-          instance.tasks[0].records?.length > 0 &&
-          instance.tasks[0].records[0].comment
-        ) {
-          return <span>{instance.tasks[0].records[0].comment}</span>;
-        } */
-        return <span></span>;
-      }
       return <span>{fieldValue}</span>;
     }
     if (type == '日期型') {
@@ -807,36 +794,13 @@ const Template1: FC<IProps> = ({
                                                   }}>
                                                   {cur.mainKey.name}
                                                 </td>
-                                                <td
-                                                  style={{
-                                                    fontSize: '14px',
-                                                    width: `${
-                                                      attributes[
-                                                        `attr${index}_${index2}_sum`
-                                                      ].attributes[2].width
-                                                    }%`,
-                                                    height: `${
-                                                      attributes[
-                                                        `attr${index}_${index2}_sum`
-                                                      ].attributes[2].height
-                                                        ? attributes[
-                                                            `attr${index}_${index2}_sum`
-                                                          ].attributes[2].height
-                                                        : 50
-                                                    }px`,
-                                                    textAlign: 'center',
-                                                    borderTop: '1px solid black',
-                                                    borderLeft: '1px solid black',
-                                                  }}>
-                                                  {cur.num}
-                                                </td>
                                                 {attributes[
                                                   `attr${index}_${index2}_sum`
                                                 ] &&
                                                   attributes[
                                                     `attr${index}_${index2}_sum`
                                                   ].attributes
-                                                    .slice(3)
+                                                    .slice(2)
                                                     .map(
                                                       (cur2: any, curIndex2: number) => (
                                                         <td

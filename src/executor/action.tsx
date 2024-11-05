@@ -179,29 +179,12 @@ const commonToggle = (entity: IFile, isCompany: boolean = false) => {
     }
   });
 };
-const pageTabChange = async (entity: IFile) => {
-  const _cachePath = 'portalTemplate';
-  const userCacheObj = entity.directory.target.user.cacheObj;
-  let _data: any[] = userCacheObj.cache[_cachePath] || [];
-  const _id = `${entity.directory.spaceId}_${entity.id}`;
-  if (_data.some((d) => d.id === _id)) {
-    _data = _data.filter((d) => d.id !== _id);
-  } else {
-    _data.push({
-      key: 'home_Module' + _id,
-      id: _id,
-      metadata: entity.metadata,
-      name: entity.metadata.name,
-      type: '1',
-      tags: ['应用模板'],
-      belongId: entity.directory.spaceId,
-    });
-  }
-  const success = await userCacheObj.set(_cachePath, _data);
-  if (success) {
-    userCacheObj.cache[_cachePath] = _data;
-    command.emitterFlag(_cachePath, true);
-  }
+const pageTabChange = (entity: IFile) => {
+  orgCtrl.home.switchTops(entity.id).then((success: boolean) => {
+    if (success) {
+      message.info('设置成功');
+    }
+  });
 };
 /** 申请加为好友 */
 const applyFriend = (entity: ISession) => {
@@ -241,7 +224,11 @@ const openWork = (entity: IWork) => {
 };
 
 /** 拷贝/剪切文件 */
-const setCopyFiles = (cmd: string, file: IFile) => {
+const setCopyFiles = async (cmd: string, file: IFile) => {
+  const typeNameArr = ['表单', '报表', '视图', '目录', '应用'];
+  if (typeNameArr.includes(file.typeName)) {
+    await (file as any).load();
+  }
   const key = cmd + '_' + file.id;
   for (const k of orgCtrl.user.copyFiles.keys()) {
     if (k.endsWith(file.id)) {
@@ -398,16 +385,17 @@ const copyBoard = (dir: IDirectory) => {
 };
 
 /** 打开会话 */
-const openChat = (entity: IMemeber | ITarget) => {
-  if (entity.session) {
-    entity.session.chatdata.recently = true;
-    entity.session.chatdata.lastMsgTime = new Date().getTime();
-    entity.session.cacheChatData();
+const openChat = (entity: IMemeber | ITarget | ISession) => {
+  const session = 'sessionId' in entity ? entity : entity.session;
+  if (session) {
+    session.chatdata.recently = true;
+    session.chatdata.lastMsgTime = new Date().getTime();
+    session.cacheChatData();
+    command.emitter('executor', 'link', '/chat');
+    setTimeout(() => {
+      command.emitter('session', 'open', session);
+    }, 200);
   }
-  command.emitter('executor', 'link', '/chat');
-  setTimeout(() => {
-    command.emitter('session', 'open', entity.session);
-  }, 200);
 };
 
 /** 恢复实体 */

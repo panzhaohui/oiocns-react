@@ -5,7 +5,7 @@ import { IDistributionTask } from '@/ts/core/thing/standard/distributiontask';
 import { Modal, message } from 'antd';
 import _ from 'lodash';
 import React, { useEffect, useState } from 'react';
-import { ReportTree } from '@/ts/core/thing/standard/reporttree';
+import { ReportTree } from '@/ts/core/thing/standard/reporttree/ReportTree';
 
 interface Props {
   task: IDistributionTask;

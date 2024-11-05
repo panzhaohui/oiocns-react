@@ -5,6 +5,7 @@ import { DataProvider } from '../provider';
 import { IReception } from './assign/reception';
 import { IWorkDarft, WorkDarft } from './draft';
 import { IWorkTask, TaskTypeName, WorkTask } from './task';
+import { sleep } from '@/ts/base/common';
 
 /** 任务集合名 */
 const TaskCollName = 'work-task';
@@ -34,6 +35,7 @@ export interface IWorkProvider {
   /** 加载任务事项 */
   loadContent(
     typeName: TaskTypeName,
+    filter?: string,
     skip?: number,
     reload?: boolean,
   ): Promise<IWorkTask[]>;
@@ -41,6 +43,12 @@ export interface IWorkProvider {
   loadTasks(options: any): Promise<model.LoadResult<schema.XWorkTask[]>>;
   /** 加载办事草稿 */
   loadDraft(reload?: boolean): Promise<IWorkDarft[]>;
+  /** 自动审批变更 */
+  tiggleAutoApproval(
+    auto: boolean,
+    tasks: IWorkTask[],
+    message: (msg: string) => void,
+  ): void;
 }
 
 export class WorkProvider implements IWorkProvider {
@@ -53,6 +61,7 @@ export class WorkProvider implements IWorkProvider {
         this.updateTask(data);
       }
     });
+    this.autoApprovalThread();
   }
   userId: string;
   user: DataProvider;
@@ -60,9 +69,53 @@ export class WorkProvider implements IWorkProvider {
   todos: IWorkTask[] = [];
   draftsWorks: IWorkDarft[] = [];
   tasks: IReception[] = [];
+  autoTasks: IWorkTask[] = [];
+  autoApproval: boolean = false;
+  message?: (msg: string) => void;
   receptionColl: Dictionary<XCollection<schema.XReception>> = {};
   private _todoLoaded: boolean = false;
   private _draftsLoaded: boolean = false;
+
+  tiggleAutoApproval(
+    auto: boolean,
+    tasks: IWorkTask[],
+    message: (msg: string) => void,
+  ): void {
+    this.autoApproval = auto;
+    this.autoTasks = this.autoApproval ? tasks : [];
+    if (!Array.isArray(this.autoTasks)) {
+      this.autoTasks = [];
+    }
+    this.autoTasks = this.autoTasks.reverse();
+    this.message = message;
+  }
+
+  async autoApprovalThread(): Promise<void> {
+    while (true) {
+      if (this.autoApproval && this.autoTasks.length > 0) {
+        const start = Math.floor(Math.random() * this.autoTasks.length);
+        const items = this.autoTasks.slice(start, start + 5);
+        const threads = items.map(async (item) => {
+          const executors = await item.loadExecutors();
+          const executor = executors.find(
+            (item) =>
+              item.metadata.funcName == '字段变更' ||
+              item.metadata.funcName == '任务状态变更',
+          );
+          if (!executor || executor.metadata.funcName === '任务状态变更') {
+            if (executor && item.instanceData?.reception) {
+              const formData = new Map<string, model.FormEditData>();
+              await executor.execute(formData);
+            }
+            await item.approvalTask(TaskStatus.ApprovalStart, '自动通过');
+            this.message?.apply(this, [item.name + '自动审批成功']);
+          }
+        });
+        await Promise.all(threads);
+      }
+      await sleep(1000);
+    }
+  }
 
   updateTask(task: schema.XWorkTask): void {
     const index = this.todos.findIndex((i) => i.metadata.id === task.id);
@@ -82,6 +135,7 @@ export class WorkProvider implements IWorkProvider {
   }
   async loadContent(
     typeName: TaskTypeName,
+    filter?: string,
     skip: number = 0,
     reload: boolean = false,
   ): Promise<IWorkTask[]> {
@@ -89,9 +143,26 @@ export class WorkProvider implements IWorkProvider {
       return await this.loadTodos(reload);
     }
     const tasks: IWorkTask[] = [];
+    const match = this._typeMatch(typeName);
+    if (filter && filter.length > 0) {
+      match._or_ = [
+        {
+          title: {
+            _regex_: filter,
+            _options_: 'i',
+          },
+        },
+        {
+          content: {
+            _regex_: filter,
+            _options_: 'i',
+          },
+        },
+      ];
+    }
     const result = await this.loadTasks({
       options: {
-        match: this._typeMatch(typeName),
+        match: match,
         sort: {
           createTime: -1,
         },
@@ -144,7 +215,11 @@ export class WorkProvider implements IWorkProvider {
     targetId: string,
     belongId: string,
   ): Promise<schema.XWorkInstance | undefined> {
-    return await kernel.findInstance(targetId, belongId, id);
+    const instance = await kernel.findInstance(targetId, belongId, id);
+    if (instance) {
+      instance.tasks = await kernel.LoadInstanceTask(targetId, belongId, id);
+    }
+    return instance;
   }
   async loadDraft(reload: boolean = false) {
     if (!this._draftsLoaded || reload) {

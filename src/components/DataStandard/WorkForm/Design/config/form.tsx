@@ -15,9 +15,14 @@ import SearchTargetItem from '@/components/DataStandard/ReportForm/Viewer/compon
 interface IAttributeProps {
   current: IForm;
   notifyEmitter: Emitter;
+  extraFields?: JSX.Element[];
 }
 
-const FormConfig: React.FC<IAttributeProps> = ({ notifyEmitter, current }) => {
+const FormConfig: React.FC<IAttributeProps> = ({
+  notifyEmitter,
+  current,
+  extraFields,
+}) => {
   const [fields, setFields] = useState<FieldInfo[]>([]);
   const [speciesFields, setSpeciesFields] = useState<FieldModel[]>([]);
   const [loaded] = useAsyncLoad(async () => {
@@ -157,6 +162,7 @@ const FormConfig: React.FC<IAttributeProps> = ({ notifyEmitter, current }) => {
         <GroupItem>
           <SimpleItem dataField="name" isRequired={true} label={{ text: '名称' }} />
           <SimpleItem dataField="code" isRequired={true} label={{ text: '代码' }} />
+          {extraFields}
           <SimpleItem
             dataField="options.itemWidth"
             editorType="dxNumberBox"
@@ -271,7 +277,7 @@ const FormConfig: React.FC<IAttributeProps> = ({ notifyEmitter, current }) => {
               )
             }
           />
-              <SimpleItem
+          <SimpleItem
             label={{ text: '高亮提醒' }}
             render={() =>
               loaded && (

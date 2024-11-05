@@ -20,6 +20,7 @@ import TreeSelectItem from './customItem/treeItem';
 import TreeModal from './customItem/treeModal';
 import { DisplayType } from '@/utils/work';
 import TreeSelect from './customItem/treeSelect';
+import { isNumber } from 'lodash';
 
 interface IFormItemProps {
   data: any;
@@ -36,7 +37,11 @@ interface IFormItemProps {
 
 const FormItem: React.FC<IFormItemProps> = (props) => {
   const options = props.field.options;
-  const [value, setValue] = useState<any>(props.data[props.field.id]);
+  const [value, setValue] = useState<any>(
+    props.data[props.field.id] ??
+      props.data[`T${props.field.id}`] ??
+      props.data[props.field.code],
+  );
   const [visible, setVisible] = useState(options?.hideField != true);
   const [readOnly, setReadOnly] = useState(options?.readOnly == true);
   const [label, setLabel] = useState(props.field.name + (options?.isRequired ? '*' : ''));
@@ -110,7 +115,7 @@ const FormItem: React.FC<IFormItemProps> = (props) => {
     showMaskMode: 'always',
     labelMode: 'floating',
     labelLocation: 'left',
-    className: label.endsWith('*') ? 'formItemRequired' : '',
+    className: label.endsWith('*') && !value ? 'formItemRequired' : '',
     onValueChanged: (e: ValueChangedEvent & { type: string }) => {
       if (e.value !== props.data[props.field.id]) {
         if (getWidget(props.field.valueType, props.field.widget) === '引用选择框') {
@@ -134,7 +139,16 @@ const FormItem: React.FC<IFormItemProps> = (props) => {
   if (visible) {
     switch (getWidget(props.field.valueType, props.field.widget)) {
       case '数字框':
-        return <NumberBox {...mixOptions} format={`#.${'0'.repeat(props.field.options?.accuracy ?? 2)}`} />;
+        return (
+          <NumberBox
+            {...mixOptions}
+            format={
+              isNumber(value) &&
+              value !== 0 &&
+              `#.${'0'.repeat(props.field.options?.accuracy ?? 2)}`
+            }
+          />
+        );
       case '文本框':
         return <TextBox {...mixOptions} visible />;
       case '多行文本框':
@@ -192,7 +206,13 @@ const FormItem: React.FC<IFormItemProps> = (props) => {
       case '操作人':
         return <CurrentTargetItem {...mixOptions} target={props.belong.user.metadata} />;
       case '操作组织':
-        return <CurrentTargetItem {...mixOptions} target={props.belong.metadata} />;
+        return (
+          <CurrentTargetItem
+            {...mixOptions}
+            target={props.belong.metadata}
+            isCreate={props.service?.work.isCreate}
+          />
+        );
       case '人员搜索框':
         return <SearchTargetItem {...mixOptions} typeName={TargetType.Person} />;
       case '单位搜索框':
@@ -204,7 +224,9 @@ const FormItem: React.FC<IFormItemProps> = (props) => {
       case '成员选择框':
         return <MemberBoxProps {...mixOptions} target={props.belong.metadata} />;
       case '内部机构选择框':
-        return <DepartmentBox {...mixOptions} target={props.belong.metadata} />;
+        return (
+          <DepartmentBox {...mixOptions} searchEnabled target={props.belong.metadata} />
+        );
       case '日期选择框':
         switch (mixOptions.dateRange) {
           case 'before':
@@ -271,6 +293,7 @@ const FormItem: React.FC<IFormItemProps> = (props) => {
         return <TextArea {...mixOptions} />;
     }
   }
+  return <></>;
 };
 
 export default FormItem;

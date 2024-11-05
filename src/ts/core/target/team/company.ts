@@ -1,4 +1,4 @@
-import { command, kernel, model, schema } from '@/ts/base';
+import { kernel, model, schema } from '@/ts/base';
 import { IBelong, Belong } from '../base/belong';
 import { IGroup, Group } from '../outTeam/group';
 import { IDepartment, Department } from '../innerTeam/department';
@@ -13,6 +13,7 @@ import { Storage } from '../outTeam/storage';
 import { Cohort } from '../outTeam/cohort';
 import { ISession } from '../../chat/session';
 import { IFile } from '../../thing/fileinfo';
+import { IActivity } from '../../chat/activity';
 
 /** 单位类型接口 */
 export interface ICompany extends IBelong {
@@ -66,7 +67,7 @@ export class Company extends Belong implements ICompany {
               this.groups.push(new Group([this.key], mdata, [this.id], this));
               break;
           }
-        } 
+        }
       }
     }
     return this.groups;
@@ -190,20 +191,29 @@ export class Company extends Belong implements ICompany {
   }
   get chats(): ISession[] {
     const chats: ISession[] = [this.session];
-    chats.push(...this.cohortChats);
-    chats.push(...this.memberChats);
-    return chats;
-  }
-  get cohortChats(): ISession[] {
-    const chats: ISession[] = [];
     for (const item of this.departments) {
       chats.push(...item.chats);
     }
     for (const item of this.cohorts) {
       chats.push(...item.chats);
-    }
+    } 
+    chats.push(...this.memberChats);
     return chats;
   }
+  get activitys(): IActivity[] {
+    const activitys: IActivity[] = [this.session.activity];
+    for (const item of this.cohorts) {
+      activitys.push(item.session.activity);
+    }
+    for (const item of this.departments) {
+      activitys.push(...item.chats.map((i) => i.activity))
+    }
+    for (const item of this.groups) {
+      activitys.push(...item.chats.map((i) => i.activity))
+    }
+    return activitys;
+  }
+
   get targets(): ITarget[] {
     const targets: ITarget[] = [this];
     for (const item of this.groups) {
@@ -233,7 +243,6 @@ export class Company extends Belong implements ICompany {
     setTimeout(async () => {
       await Promise.all(this.departments.map((department) => department.deepLoad(reload)));
       await Promise.all(this.cohorts.map((cohort) => cohort.deepLoad(reload)));
-      command.emitterFlag(`${this.id}commons`, true);
       await this.manager.loadSubscriptions();
       await Promise.all(this.groups.map((group) => group.deepLoad(reload)));
       await Promise.all(this.storages.map((storage) => storage.deepLoad(reload)));
@@ -250,7 +259,6 @@ export class Company extends Belong implements ICompany {
         targetOperates.JoinStorage,
         targetOperates.NewGroup,
         targetOperates.NewDepartment,
-        targetOperates.NewBathDepartment,
       );
     }
     return operates;

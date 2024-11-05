@@ -8,9 +8,10 @@ import { applicationNew, workOperates } from '../../public/operates';
 import { Form, IForm } from './form';
 import { Print, IPrint } from './print';
 import { DataResource } from '../resource';
-import { ITarget } from '../..';
 import { Recorder } from '../recorder';
 import { Container, IContainer } from '../container';
+import { ISpecies, Species } from './species';
+import { DocumentTemplate, IDocumentTemplate } from './document';
 
 /** 应用/模块接口类 */
 export interface IApplication extends IContainer<schema.XApplication> {
@@ -32,6 +33,10 @@ export interface IApplication extends IContainer<schema.XApplication> {
   sequences: ISequence[];
   /** 应用归属标签 */
   belongTags: string[];
+  /** 是否有权限 */
+  isAuth: boolean;
+  /** 加载所有表单，报表，视图的属性 */
+  load(): Promise<boolean>;
   /** 根据id查找办事 */
   findWork(id: string, applicationId?: string): Promise<IWork | undefined>;
   /** 加载办事 */
@@ -50,6 +55,10 @@ export interface IApplication extends IContainer<schema.XApplication> {
   loadPrint(reload?: boolean): Promise<IPrint[]>;
   /** 加载所有打印模板 */
   loadAllPrint(reload?: boolean): Promise<IPrint[]>;
+  /** 加载打印模板 */
+  loadDocuments(reload?: boolean): Promise<IDocumentTemplate[]>;
+  /** 加载所有打印模板 */
+  loadAllDocuments(reload?: boolean): Promise<IDocumentTemplate[]>;
   /**新建表单 */
   createForm(data: schema.XForm): Promise<schema.XForm | undefined>;
   /** 新建模块 */
@@ -68,6 +77,8 @@ export interface IApplication extends IContainer<schema.XApplication> {
   loadSequences(reload?: boolean): Promise<ISequence[]>;
   /** 清空数据 */
   clearing(notify?: boolean): Promise<boolean>;
+  /** 生成应用办事分类 */
+  toSpecies(dest: IDirectory): Promise<schema.XSpecies | undefined>;
 }
 
 /** 应用实现类 */
@@ -90,6 +101,7 @@ export class Application extends Container<schema.XApplication> implements IAppl
   /** 表单 */
   forms: IForm[] = [];
   prints: IPrint[] = [];
+  documents: IDocumentTemplate[] = [];
   works: IWork[] = [];
   sequences: ISequence[] = [];
   children: IApplication[] = [];
@@ -99,7 +111,8 @@ export class Application extends Container<schema.XApplication> implements IAppl
   private _sequencesLoaded: boolean = false;
   private _formsLoaded: boolean = false;
   private _printsLoaded: boolean = false;
-  accepts: string[] = ['办事', '模块', '表单', '序列', '报表', '打印模板'];
+  private _docsLoaded: boolean = false;
+  accepts: string[] = ['办事', '模块', '表单', '序列', '报表', '打印模板', '文档模板'];
   get locationKey(): string {
     return this.key;
   }
@@ -108,6 +121,10 @@ export class Application extends Container<schema.XApplication> implements IAppl
   }
   get isContainer(): boolean {
     return true;
+  }
+  get isAuth(): boolean {
+    if (!this._metadata.applyAuths || this._metadata.applyAuths[0] === '0') return true;
+    return this.target.hasAuthoritys(this._metadata.applyAuths);
   }
   get superior(): IFile {
     return this.parent ?? this.directory;
@@ -145,6 +162,7 @@ export class Application extends Container<schema.XApplication> implements IAppl
       ...this.forms,
       ...this.sequences,
       ...this.prints,
+      ...this.documents,
     ];
     if (this.metadata.sorts) {
       const map = new Map(this.metadata.sorts.map((sort) => [sort.id, sort.sort]));
@@ -166,6 +184,19 @@ export class Application extends Container<schema.XApplication> implements IAppl
       ['目录', '应用', '模块'].includes(destination.typeName) &&
       destination.target.belongId == this.target.belongId
     );
+  }
+  async load(): Promise<boolean> {
+    const allForms = await this.loadAllForms(true);
+    try {
+      await Promise.all(
+        allForms.map(async (file: any) => {
+          await file.load();
+        }),
+      );
+      return true;
+    } catch (error) {
+      return false;
+    }
   }
   async copy(destination: IDirectory): Promise<boolean> {
     if (this.allowCopy(destination)) {
@@ -288,29 +319,42 @@ export class Application extends Container<schema.XApplication> implements IAppl
   }
   override async move(destination: IDirectory): Promise<boolean> {
     if (this.allowMove(destination)) {
-      const applications = this.getChildren(this).map((a) => a.metadata);
-      const app = applications.shift();
+      const applications = this.getChildren(this);
+      if (destination.target.id != this.target.id) {
+        for (var app of applications) {
+          var works = await app.loadWorks();
+          for (var work of works) {
+            await work.update({
+              ...work.metadata,
+              shareId: destination.target.id,
+              resource: undefined,
+            });
+          }
+        }
+      }
+      const xApplications = applications.map((a) => a.metadata);
+      const xApp = xApplications.shift();
       var directory: IDirectory;
-      if (app) {
+      if (xApp) {
         switch (destination.typeName) {
           case '目录':
-            app.parentId = '';
-            app.typeName = '应用';
-            app.shareId = destination.target.id;
+            xApp.parentId = '';
+            xApp.typeName = '应用';
+            xApp.shareId = destination.target.id;
             directory = destination;
             break;
           case '应用':
-            app.parentId = destination.id;
-            app.typeName = '模块';
+            xApp.parentId = destination.id;
+            xApp.typeName = '模块';
             directory = destination.directory;
-            app.shareId = directory.target.id;
+            xApp.shareId = directory.target.id;
             break;
           default:
             return false;
         }
-        applications.unshift(app);
+        xApplications.unshift(xApp);
         const data = await directory.resource.applicationColl.replaceMany(
-          applications.map((a) => {
+          xApplications.map((a) => {
             return { ...a, directoryId: destination.id };
           }),
         );
@@ -318,7 +362,7 @@ export class Application extends Container<schema.XApplication> implements IAppl
           const forms = await directory.resource.formColl.loadSpace({
             options: {
               match: {
-                applicationId: { _in_: applications.map((a) => a.id) },
+                applicationId: { _in_: xApplications.map((a) => a.id) },
               },
             },
           });
@@ -330,12 +374,24 @@ export class Application extends Container<schema.XApplication> implements IAppl
           const prints = await directory.resource.printColl.loadSpace({
             options: {
               match: {
-                applicationId: { _in_: applications.map((a) => a.id) },
+                applicationId: { _in_: xApplications.map((a) => a.id) },
               },
             },
           });
           await directory.resource.printColl.replaceMany(
             prints.map((a) => {
+              return { ...a, directoryId: directory.id };
+            }),
+          );
+          const documents = await directory.resource.documentColl.loadSpace({
+            options: {
+              match: {
+                applicationId: { _in_: xApplications.map((a) => a.id) },
+              },
+            },
+          });
+          await directory.resource.documentColl.replaceMany(
+            documents.map((a) => {
               return { ...a, directoryId: directory.id };
             }),
           );
@@ -381,11 +437,13 @@ export class Application extends Container<schema.XApplication> implements IAppl
     var works = await app.loadWorks();
     var forms = await app.loadForms();
     var prints = await app.loadPrint();
+    var documents = await app.loadDocuments();
     var sequences = await app.loadSequences();
     if (spanBelong) {
       var existWorks = await dest.loadWorks(true);
       var existForms = await dest.loadForms(true);
       var existPrints = await dest.loadPrint(true);
+      var existDocuments = await dest.loadDocuments(true);
       var existSequences = await dest.loadSequences(true);
       works = works.filter((a) =>
         existWorks.every((s) => s.metadata.sourceId != a.metadata.sourceId),
@@ -395,6 +453,9 @@ export class Application extends Container<schema.XApplication> implements IAppl
       );
       prints = prints.filter((a) =>
         existPrints.every((s) => s.metadata.sourceId != a.metadata.sourceId),
+      );
+      documents = documents.filter((a) =>
+        existDocuments.every((s) => s.metadata.sourceId != a.metadata.sourceId),
       );
       sequences = sequences.filter((a) =>
         existSequences.every((s) => s.metadata.sourceId != a.metadata.sourceId),
@@ -415,6 +476,9 @@ export class Application extends Container<schema.XApplication> implements IAppl
     }
     for (const print of prints.filter((a) => a.metadata.isDeleted !== true)) {
       await print.copy(dest as unknown as IDirectory);
+    }
+    for (const document of documents.filter((a) => a.metadata.isDeleted !== true)) {
+      await document.copy(dest as unknown as IDirectory);
     }
     for (const sequence of sequences.filter((a) => a.metadata.isDeleted !== true)) {
       await sequence.copy(dest as unknown as IDirectory);
@@ -466,6 +530,17 @@ export class Application extends Container<schema.XApplication> implements IAppl
       if (res.success) {
         this._worksLoaded = true;
         this.works = (res.data.result || []).map((a) => new Work(a, this));
+        // TODO 修正应用移动操作后，办事shareId未变化导致的脏数据。后续将移除
+        if (this.target.hasSuperAuth()) {
+          for (var work of this.works) {
+            if (work.metadata.shareId != this.target.id) {
+              work.update({
+                ...work.metadata,
+                resource: undefined,
+              });
+            }
+          }
+        }
       }
     }
     return this.works;
@@ -482,6 +557,13 @@ export class Application extends Container<schema.XApplication> implements IAppl
     data.applicationId = this.id;
     data.shareId = this.directory.target.id;
     data.belongId = data.belongId ?? this.directory.belongId;
+    data.rule = JSON.stringify({
+      applyType: data.applyType,
+      hasGateway: data.hasGateway,
+      allowInitiate: data.allowInitiate,
+      isPrivate: data.isPrivate,
+      canUrge: data.canUrge,
+    });
     const res = await kernel.createWorkDefine(data);
     if (res.success && res.data.id) {
       await this.recorder.creating({
@@ -588,10 +670,29 @@ export class Application extends Container<schema.XApplication> implements IAppl
     }
     return allPrints;
   }
+  async loadDocuments(reload?: boolean | undefined): Promise<IDocumentTemplate[]> {
+    if (this._docsLoaded === false || reload) {
+      this._docsLoaded = true;
+      const data = await this.resource.documentColl.loadSpace({
+        options: { match: { applicationId: this.id } },
+      });
+      this.documents = data.map((i) => new DocumentTemplate(i, this.directory));
+    }
+    return this.documents;
+  }
+  async loadAllDocuments(reload?: boolean | undefined): Promise<IDocumentTemplate[]> {
+    await this.loadDocuments(reload);
+    var allDocuments = [...this.documents];
+    for (const child of this.children) {
+      allDocuments.push(...(await child.loadDocuments(reload)));
+    }
+    return allDocuments;
+  }
   async loadContent(reload: boolean = false): Promise<boolean> {
     await this.loadWorks(reload);
     await this.loadForms(reload);
     await this.loadPrint(reload);
+    await this.loadDocuments(reload);
     await this.loadSequences(reload);
     return true;
   }
@@ -603,10 +704,7 @@ export class Application extends Container<schema.XApplication> implements IAppl
         operates.push(fileOperates.Parse);
       }
     }
-    operates.push(
-      ...[directoryOperates.Refesh, workOperates.Distribute, ...super.operates()],
-      fileOperates.SetPageTab,
-    ); 
+    operates.push(directoryOperates.Refesh, workOperates.Distribute, ...super.operates());
     return operates.filter((a) => a !== fileOperates.Download);
   }
   private loadChildren(applications?: schema.XApplication[]) {
@@ -707,6 +805,9 @@ export class Application extends Container<schema.XApplication> implements IAppl
           case '打印模板':
             this.printReceive(operate, data as unknown as schema.XPrint);
             break;
+          case '文档模板':
+            this.documentReceive(operate, data as unknown as schema.XDocumentTemplate);
+            break;
           case '表单':
           case '报表':
             this.formReceive(operate, data as unknown as schema.XForm);
@@ -800,6 +901,33 @@ export class Application extends Container<schema.XApplication> implements IAppl
     }
     return true;
   }
+  documentReceive(operate: string, data: schema.XDocumentTemplate): boolean {
+    switch (operate) {
+      case 'insert':
+        {
+          this.resource.documentColl.cache.push(data);
+          this.documents.push(new DocumentTemplate(data, this.directory));
+        }
+        break;
+      case 'remove':
+        this.resource.documentColl.removeCache((i) => i.id !== data.id);
+        this.documents = this.documents.filter((a) => a.id !== data.id);
+        break;
+      case 'delete':
+      case 'replace':
+        var document = this.documents.find((a) => a.id === data.id);
+        if (data && document) {
+          if (operate === 'delete') {
+            data = { ...data, isDeleted: true } as unknown as schema.XDocumentTemplate;
+          }
+          document.setMetadata(data);
+        }
+        break;
+      default:
+        break;
+    }
+    return true;
+  }
   sequenceReceive(operate: string, data: schema.XSequence): boolean {
     switch (operate) {
       case 'insert':
@@ -824,5 +952,48 @@ export class Application extends Container<schema.XApplication> implements IAppl
         break;
     }
     return true;
+  }
+
+  /** 业务办事分类 */
+  async toSpecies(dest: IDirectory): Promise<schema.XSpecies | undefined> {
+    const ret = await dest.standard.createSpecies({
+      name: this.metadata.name,
+      code: this.metadata.code,
+      remark: this.metadata.remark,
+      icon: this.metadata.icon,
+      tags: '应用分类',
+      typeName: '分类',
+      belongId: dest.belongId,
+      shareId: dest.target.id,
+    } as schema.XSpecies);
+    if (ret) {
+      const genSpeciesItem = async (species: ISpecies, app: IApplication) => {
+        const toSpeciesItem = (target: schema.XApplication, parentId?: string) => {
+          return {
+            code: target.code,
+            parentId: parentId,
+            name: target.name,
+            info: target.id,
+            remark: target.name,
+            icon: target.icon,
+            belongId: dest.target.space.id,
+            shareId: dest.target.id,
+            typeName: '分类项',
+          } as unknown as schema.XSpeciesItem;
+        };
+        const itemRet = await species.createItem(toSpeciesItem(app.metadata));
+        if (itemRet) {
+          const wroks = await app.loadWorks();
+          for (const wrok of wroks) {
+            await species.createItem(toSpeciesItem(wrok.metadata as any, itemRet.id));
+          }
+          for (const child of app.children) {
+            await genSpeciesItem(species, child);
+          }
+        }
+      };
+      genSpeciesItem(new Species(ret, dest), this);
+    }
+    return;
   }
 }

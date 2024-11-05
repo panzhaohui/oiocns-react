@@ -1,4 +1,4 @@
-import { LoadOptions, LoadResult, NodeCalcRule } from '@/ts/base/model';
+import { LoadOptions, LoadResult, NodeCalcRule, SummaryOptions } from '@/ts/base/model';
 import { schema, model, kernel, common } from '../../../base';
 import { entityOperates, fileOperates, orgAuth } from '../../../core/public';
 import { IDirectory } from '../directory';
@@ -11,6 +11,11 @@ import { XThing } from '@/ts/base/schema';
 import orgCtrl from '@/ts/controller';
 import { ICompany } from '../../target/team/company';
 import { TargetType } from '@/ts/core';
+import {
+  deprecitionForm,
+  monthsDifference,
+  validForDepreciation,
+} from '@/ts/core/public/consts';
 
 /** 表单类接口 */
 export interface IForm extends IStandardFileInfo<schema.XForm> {
@@ -24,6 +29,10 @@ export interface IForm extends IStandardFileInfo<schema.XForm> {
   storage: ITemporaryStorage;
   /** 物的集合 */
   thingColl: XCollection<schema.XThing>;
+  /** 是否有权限 */
+  isAuth: boolean;
+  /** 加载完整表单信息 */
+  load(): Promise<schema.XForm>;
   /** 加载分类字典项 */
   loadItems(speciesIds: string[]): Promise<schema.XSpeciesItem[]>;
   /** 根据名称模糊搜索分类字典项 */
@@ -45,6 +54,8 @@ export interface IForm extends IStandardFileInfo<schema.XForm> {
   save(): Promise<boolean>;
   /** 新建表单特性 */
   createAttribute(propertys: schema.XProperty[]): Promise<schema.XAttribute[]>;
+  /** 创建表单视图 */
+  generateView(destination: IDirectory): Promise<boolean>;
   /** 更新表单特性 */
   updateAttribute(
     data: model.AttributeModel,
@@ -55,7 +66,9 @@ export interface IForm extends IStandardFileInfo<schema.XForm> {
   /** 查询表数据 */
   loadThing(loadOptions: LoadOptions<XThing>): Promise<LoadResult<XThing[]>>;
   /** 查询表汇总数据 */
-  loadSummary(loadOptions: LoadOptions): Promise<{ [key: string]: number }>;
+  loadSummary(
+    loadOptions: LoadOptions & { ids?: string[] },
+  ): Promise<{ [key: string]: number } | undefined>;
   /** 查询历史流程 */
   loadHistoryFlows(id: string): Promise<LoadResult<schema.XHistoryFlow[]>>;
   /** 加载历史文件 */
@@ -75,6 +88,15 @@ export interface IForm extends IStandardFileInfo<schema.XForm> {
     loadOptions: any,
     speciesId: string | undefined,
   ): Promise<{ [key: string]: number }>;
+  /** 查询资产分类配置限额可更新数汇总 */
+  loadAssetClassQuotaSummary(
+    loadOptions: any,
+    speciesCode: string | undefined,
+    selectSpeciesIds: string[],
+    quotaRule: model.QuotaRuleType,
+  ): Promise<{ [key: string]: number }>;
+  /** 解锁 */
+  unlock(things: schema.XThing[]): Promise<schema.XThing[]>;
 }
 
 const getString = (datas: any[]) => {
@@ -93,7 +115,7 @@ const getString = (datas: any[]) => {
 };
 
 // 提取属性内的规则汇总到表单规则，统一解析
-export const resetFormRule = (data: schema.XForm) => {
+export const resetFormRule = <T extends schema.XForm>(data: T) => {
   let allAttrRule: any[] = [];
   data.attributes?.forEach((attr) => {
     if (attr.rule && attr.rule != '{}') {
@@ -187,6 +209,10 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
   get cacheFlag(): string {
     return 'forms';
   }
+  get isAuth(): boolean {
+    if (!this._metadata.applyAuths || this._metadata.applyAuths[0] === '0') return true;
+    return this.target.hasAuthoritys(this._metadata.applyAuths);
+  }
   override update(data: schema.XForm): Promise<boolean> {
     if (data.attributes) {
       data.attributes = data.attributes?.map((i) => {
@@ -198,6 +224,13 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
     }
 
     return super.update(data);
+  }
+  async load(): Promise<schema.XForm> {
+    const data = await this.directory.resource.formColl.find([this.id]);
+    if (data.length > 0) {
+      this._metadata = data[0];
+    }
+    return data[0];
   }
   async save(): Promise<boolean> {
     resetFormRule(this.metadata);
@@ -241,6 +274,7 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
             remark: attr.remark,
             speciesId: attr.property?.speciesId,
             lookups: [],
+            propId: attr.propId,
             valueType: attr.property!.valueType,
             isChangeTarget: attr.property?.isChangeTarget,
             isChangeSource: attr.property?.isChangeSource,
@@ -263,6 +297,9 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
                   propertyId: attr.property!.id,
                 };
               });
+          } else if ((attr as any).lookups) {
+            //处理内置属性自带的选项
+            field.lookups = (attr as any).lookups as model.FiledLookup[];
           }
           return field;
         });
@@ -506,10 +543,25 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
       operates.push(entityOperates.GroupOpen);
       return operates;
     }
+    if (this.typeName == '表单') {
+      const operates = super.operates().filter((i) => i !== entityOperates.Open);
+      operates.push(entityOperates.FormOpen, fileOperates.GenerateView);
+      return operates;
+    }
     if (this.canDesign) {
       return super.operates();
     }
     return [fileOperates.Copy, entityOperates.Remark];
+  }
+  updataSort(loadOptions: LoadOptions): LoadOptions {
+    if (['升序', '降序'].includes(this._metadata.sort) && !loadOptions.isExporting) {
+      if (!loadOptions?.sort || loadOptions.sort?.length < 2) {
+        loadOptions.sort = [
+          { selector: 'updateTime', desc: this._metadata.sort === '降序' },
+        ];
+      }
+    }
+    return loadOptions;
   }
   async loadThing(loadOptions: LoadOptions): Promise<LoadResult<any>> {
     loadOptions = loadOptions || {};
@@ -532,24 +584,11 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
         };
       }
     }
-    if (this._metadata.sort && this._metadata.sort !== '不排序') {
-      if (
-        !loadOptions.sort?.filter((i) => i.selector === 'updateTime')?.length &&
-        loadOptions.sort
-      ) {
-        loadOptions.sort = [
-          { selector: 'updateTime', desc: this._metadata.sort === '降序' },
-          ...loadOptions.sort,
-        ];
-      }
-    }
-    const res = await this.thingColl.loadResult(loadOptions);
-    if (!Array.isArray(res.data)) {
-      res.data = [];
-    }
+    const res = await this.thingColl.loadResult(this.updataSort(loadOptions));
     res.totalCount = res.totalCount ?? 0;
     res.groupCount = res.groupCount ?? 0;
-    res.summary = await this.filterSummary(loadOptions);
+    res.data = Array.isArray(res.data) ? res.data : [];
+    res.summary = Array.isArray(res.summary) ? res.summary : [];
     return res;
   }
   //获取集群数据
@@ -587,18 +626,20 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
   async filterSummary(loadOptions: any): Promise<any[]> {
     const result = await this.loadSummary(loadOptions);
     return this.summaryFields.map((item) => {
-      return result[item.code] ?? 0;
+      return result?.[item.code] ?? 0;
     });
   }
-  async loadSummary(loadOptions: any): Promise<{ [key: string]: number }> {
+  async loadSummary(loadOptions: any): Promise<{ [key: string]: number } | undefined> {
     const filters = this.summaryFields;
     if (filters.length == 0) {
       return {};
     }
-    const group: { [key: string]: any } = { key: [] };
-    for (const field of filters) {
-      group[field.code] = { _sum_: '$' + field.code };
-    }
+
+    const options: SummaryOptions = {
+      collName: this.thingColl.collName,
+      fields: filters.map((f) => f.code),
+    };
+
     const match = {
       ...loadOptions.options?.match,
       ...common.filterConvert(JSON.stringify(loadOptions.filter ?? '[]')),
@@ -613,15 +654,29 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
         match.labels = { _in_: loadOptions.userData };
       }
     }
-    const options = [{ match }, { group }, { limit: 1 }];
-    const result = await kernel.collectionAggregate(
-      this.target.id,
+    let _targetId = this.target.id;
+    let _relations = [...this.target.relations];
+    if (loadOptions?.extraReations && loadOptions.extraReations.length > 5) {
+      _relations.push(loadOptions.extraReations);
+      _targetId = loadOptions.extraReations;
+      delete loadOptions.extraReations;
+    }
+
+    if (Array.isArray(loadOptions.ids) && loadOptions.ids.length > 0) {
+      options.ids = loadOptions.ids;
+      // 经过月报全省大树测试，在最快情况下的每批大小，大于1800会单个查询超时，小于600会因并发压力超时
+      options.chunkSize = 1000;
+    }
+
+    options.match = match;
+    const result = await kernel.collectionSummary(
+      _targetId,
       this.target.spaceId,
-      this.target.relations,
-      this.thingColl.collName,
+      _relations,
       options,
     );
-    return result.data && result.data.length > 0 ? result.data[0] : {};
+
+    return result.data;
   }
 
   async loadAssetClassSummary(
@@ -648,6 +703,125 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
     match[speciesId] = { _ne_: null };
     group.key = [speciesId];
     const options = [{ match }, { group }, { limit: 3000 }];
+    const result = await kernel.collectionAggregate(
+      this.target.id,
+      this.target.belongId,
+      this.target.relations,
+      this.thingColl.collName,
+      options,
+    );
+    return result.data;
+  }
+
+  async loadAssetClassQuotaSummary(
+    loadOptions: any,
+    speciesCode: string,
+    selectSpeciesIds: string[],
+    quotaRule: model.QuotaRuleType,
+  ): Promise<{ [key: string]: number }> {
+    loadOptions = loadOptions || {};
+    loadOptions.options = loadOptions.options || {};
+    loadOptions.options.match = loadOptions.options.match || {};
+    loadOptions.options.match.isDeleted = false;
+    loadOptions.options.match = {
+      ...loadOptions.options.match,
+      ...this.parseClassify(),
+    };
+
+    const matchAsset = {
+      ...loadOptions.options?.match,
+      ...common.filterConvert(JSON.stringify(loadOptions.filter ?? '[]')),
+    };
+
+    const lookup = {
+      lookup: {
+        from: quotaRule.quotaDeprecitionForm![0].collName || 'formdata-business',
+        localField: speciesCode,
+        foreignField: speciesCode,
+        as: deprecitionForm,
+      },
+    };
+
+    const unwind: any = {
+      _unwind_: `$${deprecitionForm}`,
+    };
+
+    const resultCode = this.summaryFields.map((i) => {
+      return {
+        [i.code]: 1,
+      };
+    });
+
+    const project: any = {
+      ...resultCode[0],
+      [speciesCode]: 1,
+      [validForDepreciation]: {
+        $cond: {
+          if: {
+            $gte: [
+              {
+                $divide: [
+                  {
+                    $subtract: [
+                      new Date(quotaRule.quotaExpirationDate!).getTime(),
+                      {
+                        $toLong: {
+                          $cond: {
+                            if: {
+                              $eq: [
+                                {
+                                  $type: `$T${quotaRule.quotaAcquisitionDate!.id}`,
+                                },
+                                'date',
+                              ],
+                            },
+                            then: `$T${quotaRule.quotaAcquisitionDate!.id}`,
+                            else: {
+                              $dateFromString: {
+                                dateString: `$T${quotaRule.quotaAcquisitionDate!.id}`,
+                              },
+                            },
+                          },
+                        },
+                      },
+                    ],
+                  },
+                  1000 * 60 * 60 * 24 * 30, // 将时间差转化为月份
+                ],
+              },
+              {
+                $first: `$${deprecitionForm}.T${quotaRule.quotaDeprecitionDate!.id}`,
+              },
+            ],
+          },
+          then: `$${this.summaryFields[0].code}`,
+          else: 0,
+        },
+      },
+    };
+
+    const match: any = {};
+    match[speciesCode] = { _in_: selectSpeciesIds };
+    const filters = this.summaryFields;
+    if (filters.length == 0) {
+      return {};
+    }
+    const group: { [key: string]: any } = { key: [] };
+    for (const field of filters) {
+      group[field.code] = { _sum_: `$${field.code}` };
+      group[`T${quotaRule.quotaNumber!.id}`] = { _sum_: `$${validForDepreciation}` }; // 可更新数
+    }
+    group.key = [speciesCode];
+    const options = [
+      { match: matchAsset },
+      { ...lookup },
+      { ...unwind },
+      { project },
+      { match },
+      { group },
+      { limit: 3000 },
+    ];
+
     const result = await kernel.collectionAggregate(
       this.target.id,
       this.target.belongId,
@@ -808,6 +982,31 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
       directoryId: this.metadata.id,
     });
     return result;
+  }
+  async generateView(destination: IDirectory): Promise<boolean> {
+    const viewColl = this.directory.resource.viewColl;
+    const params = {
+      ...this.metadata,
+      directoryId: destination.id,
+      id: 'snowId()',
+      typeName: '视图',
+      subTypeName: '表单',
+    } as schema.XView;
+    delete params.applicationId;
+    const data = await viewColl.insert(params);
+    if (data) {
+      return await destination.resource.viewColl.notity({
+        data: data,
+        operate: 'insert',
+      });
+    }
+    return false;
+  }
+  async unlock(things: schema.XThing[]): Promise<schema.XThing[]> {
+    return this.thingColl.updateMany(
+      things.map((item) => item.id),
+      { _unset_: { locks: '' } },
+    );
   }
 }
 // 函数：提取匹配的数据

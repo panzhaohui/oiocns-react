@@ -110,7 +110,7 @@ const TypeIcon = (info: TypeIconInfo) => {
       case '集群模板':
         return renderImage('types/work', config);
       case '视图':
-        return renderImage('types/viewData', config);
+        return renderImage('types/view', config);
       case '表单':
         return renderImage('types/form', config);
       case '角色':
@@ -124,12 +124,16 @@ const TypeIcon = (info: TypeIconInfo) => {
       case '迁移配置':
         return renderImage('types/transfer', config);
       case '页面模板':
+      case '数据模板':
         return renderImage('types/page', config);
+      case '空间模板':
+        return renderImage('types/mallPhysical', config);
       case '商城模板-数据':
         return renderImage('types/mallData', config);
       case '商城模板-实体':
         return renderImage('types/mallPhysical', config);
       case '打印模板':
+      case '文档模板':
         return renderImage('types/print', config);
       case '报表树':
         return renderImage('types/reportTree', config);
@@ -232,6 +236,7 @@ const TypeIcon = (info: TypeIconInfo) => {
       case 'newProperty':
         return renderImage('operate/newProperty', config);
       case 'newForm':
+      case 'newView':
         return renderImage('operate/newForm', config);
       case 'newWork':
         return renderImage('operate/newWork', config);
@@ -295,6 +300,10 @@ const TypeIcon = (info: TypeIconInfo) => {
         return renderImage('operate/newReportTree', config);
       case 'genSpecies':
         return renderImage('operate/genSpecies', config);
+      case 'setHomeTop':
+        return renderImage('operate/setHomeTop', config);
+      case 'delHomeTop':
+        return renderImage('operate/delHomeTop', config);
       default:
         return loadFileIcon();
     }

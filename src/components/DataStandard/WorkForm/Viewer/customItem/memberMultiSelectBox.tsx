@@ -71,6 +71,7 @@ export const MemberMultiSelectBox: React.FC<MultiSelectProps> = (props) => {
       displayExpr={'text'}
       valueExpr={'value'}
       dataSource={targets}
+      showClearButton={true}
       onValueChanged={(e) => {
         props.onValueChanged?.apply(this, [
           {

@@ -21,11 +21,13 @@ import saveAs from 'file-saver';
 import { IBelong } from '@/utils/excel';
 import { Sequence } from '@/ts/core/thing/standard/sequence';
 import { FormChangeEvent } from '@/ts/scripting/core/types/rule';
+import type { TabBarExtraContent } from 'rc-tabs/lib/interface';
+const pattern = /^T\d+$/;
 interface FormProps {
   allowEdit: boolean;
   form: schema.XForm;
   info: model.FormInfo;
-  isDone?: boolean;
+  allowLabelPrint?: boolean;
   service: WorkFormService;
   node: model.WorkNodeModel;
 }
@@ -41,6 +43,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
     allowEdit: info?.allowEdit ?? true,
     allowSelect: info?.allowSelect ?? true,
     allowSelectFile: info?.allowSelectFile ?? false,
+    autoFill: info?.autoFill ?? false,
   };
   const formData = useRef(props.service.getFormData(props.form, props.node.id, '子表'));
   const [data, setData] = useState(formData.current);
@@ -121,10 +124,37 @@ const DetailTable: React.FC<FormProps> = (props) => {
         setData({ ...formData.current });
       }
     });
+    operateRule.autoFill && loadAutoFillData();
     return () => {
       props.service?.command.unsubscribe(id!);
     };
   }, []);
+
+  const loadAutoFillData = async () => {
+    const metaForm = new Form(form, props.service.belong.directory);
+    const loadOptions = {
+      take: 100,
+      skip: 0,
+      userData: [],
+      filter: metaForm.parseFilter([]),
+      isCountQuery: false,
+      options: {},
+    };
+    let res = await metaForm.loadThing(loadOptions);
+    const resData = res.data.map((item: { [s: string]: any }) => {
+      let newItem: any = {};
+      Object.entries(item).forEach(([_key, value]) => {
+        if (pattern.test(_key)) {
+          _key = _key.replace('T', '');
+        }
+        newItem[_key] = value;
+      });
+      return newItem;
+    });
+
+    formData.current.after = resData;
+    setData({ ...formData.current });
+  };
 
   const findDifferentValues = (arr1: any, arr2: any) => {
     const result: any[] = []; // 存储结果的数组
@@ -262,6 +292,56 @@ const DetailTable: React.FC<FormProps> = (props) => {
     });
   }
 
+  // 限额规则计算可更新数
+  const quotaRuleSummery = async (
+    metaForm: Form,
+    feilds: model.FieldModel[],
+    values: schema.XThing[],
+    quotaRule: model.Rule<model.RuleType>[],
+  ) => {
+    const curSpecies = feilds.filter((field) => field.options?.species)[0];
+    const selectSpeciesIds = values.map((val) => val[curSpecies.id]);
+
+    const loadOptions: any = {};
+    loadOptions.filter = metaForm.parseFilter(loadOptions.filter);
+    const classify = metaForm.parseClassify();
+    if (loadOptions.filter.length == 0 && Object.keys(classify).length == 0) {
+      return { data: [], totalCount: 0 };
+    }
+    loadOptions.userData = [];
+    if (!quotaRule[0].quota) return message.error('请完善配置限额规则');
+    const results: any = await metaForm.loadAssetClassQuotaSummary(
+      loadOptions,
+      curSpecies.code,
+      selectSpeciesIds,
+      quotaRule[0].quota,
+    );
+    if (results && results.length > 0) {
+      results.map((item: any) => {
+        const newItem: any = {};
+        for (let key in item) {
+          if (item.hasOwnProperty(key)) {
+            if (key.startsWith('T')) {
+              const newKey = key.slice(1);
+              newItem[newKey] = item[key];
+            }
+          }
+        }
+        values.forEach((val) => {
+          if (newItem[curSpecies.id] === val[curSpecies.id]) {
+            if (formData.current.after.every((i) => i.id !== val.id)) {
+              formData.current.after.unshift({ ...val, ...newItem });
+            }
+            if (formData.current.before.every((i) => i.id !== val.id)) {
+              formData.current.before.unshift({ ...val, ...newItem });
+            }
+            setData({ ...formData.current });
+          }
+        });
+      });
+    }
+  };
+
   async function updateModal(info: model.operationButtonInfo) {
     const metaForm = new Form(info.form?.metadata, props.service.belong.directory);
     const fields = await metaForm.loadFields();
@@ -270,15 +350,22 @@ const DetailTable: React.FC<FormProps> = (props) => {
       fields: fields,
       belong: props.service.belong,
       onSave: (values: schema.XThing[]) => {
-        values.forEach((item) => {
-          if (formData.current.after.every((i) => i.id !== item.id)) {
-            formData.current.after.unshift(item);
-          }
-          if (formData.current.before.every((i) => i.id !== item.id)) {
-            formData.current.before.unshift({ ...item });
-          }
-        });
-        setData({ ...formData.current });
+        const hasQuotaRule = props.node.formRules.filter(
+          (i) => i.type === 'assignment' && i.ruleType === 'quota',
+        );
+        if (hasQuotaRule.length > 0) {
+          quotaRuleSummery(metaForm, fields, values, hasQuotaRule);
+        } else {
+          values.forEach((item) => {
+            if (formData.current.after.every((i) => i.id !== item.id)) {
+              formData.current.after.unshift(item);
+            }
+            if (formData.current.before.every((i) => i.id !== item.id)) {
+              formData.current.before.unshift({ ...item });
+            }
+          });
+          setData({ ...formData.current });
+        }
       },
     };
     if (info.type === 'choice') {
@@ -370,7 +457,8 @@ const DetailTable: React.FC<FormProps> = (props) => {
             key: 'printEntity',
             label: '标签打印',
             icon: <MdPrint fontSize={22} color={Theme.FocusColor} />,
-            hide: !props.isDone || !form?.print ? true : form.print?.config?.hide,
+            hide:
+              !props.allowLabelPrint || !form?.print ? true : form.print?.config?.hide,
           },
         ],
         onMenuClick(key: string, data: XThing) {
@@ -431,46 +519,30 @@ const DetailTable: React.FC<FormProps> = (props) => {
           try {
             if (e.format === 'xlsx') {
               e.component.beginCustomLoading('正在导出数据...');
-              const options = e.component.getDataSource().loadOptions();
               const workbook = new Workbook();
               const worksheet = workbook.addWorksheet(form.name);
               const columns = e.component.getVisibleColumns();
-              const filter = e.component.getCombinedFilter();
-              worksheet.columns = e.component.getVisibleColumns().filter((it) => it.name !== '操作').map((column) => {
-                return { header: column.caption, key: column.dataField };
-              });
-              let skip = 0;
-              let take = 500;
-              let pass = true;
-              while (pass) {
-                const result: model.LoadResult<any> = (await e.component
-                  .getDataSource()
-                  .store()
-                  .load({ skip, take, options, filter })) as any;
-                if (!Array.isArray(result) || result.length == 0) {
-                  pass = false;
-                  break;
-                } else {
-                  let data: any = result;
-                  if (e.selectedRowsOnly) {
-                    const selectedRowKeys: string[] = e.component.getSelectedRowKeys();
-                    data = data.filter((item) => selectedRowKeys.includes(item.id));
-                  }
-                  data.forEach((item: any) => {
-                    for (const column of columns) {
-                      const valueMap = (column.lookup as any)?.valueMap;
-                      if (valueMap && column.dataField) {
-                        item[column.dataField] = valueMap[item[column.dataField]];
-                      }
-                    }
-                    worksheet.addRow(item);
-                  });
-                  skip += data.length;
-                  if (data.length < take) {
-                    pass = false;
+              worksheet.columns = e.component
+                .getVisibleColumns()
+                .filter((it) => it.name !== '操作')
+                .map((column) => {
+                  return { header: column.caption, key: column.dataField };
+                });
+              let result = await e.component.getDataSource().store().load();
+              let data = deepClone(result) as schema.XThing[];
+              if (e.selectedRowsOnly) {
+                const selectedRowKeys: string[] = e.component.getSelectedRowKeys();
+                data = data.filter((item) => selectedRowKeys.includes(item.id));
+              }
+              data.forEach((item) => {
+                for (const column of columns) {
+                  const valueMap = (column.lookup as any)?.valueMap;
+                  if (valueMap && column.dataField) {
+                    item[column.dataField] = valueMap[item[column.dataField]];
                   }
                 }
-              }
+                worksheet.addRow(item);
+              });
               workbook.xlsx.writeBuffer().then((buffer) => {
                 saveAs(
                   new Blob([buffer], { type: 'application/octet-stream' }),
@@ -515,7 +587,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
                     code: 'id',
                     valueType: '描述型',
                     remark: '唯一标识',
-                  });
+                  } as model.FieldModel);
                   const excel = new el.Excel(
                     props.service.belong,
                     el.getAnythingSheets(
@@ -549,6 +621,64 @@ const DetailTable: React.FC<FormProps> = (props) => {
                             formData.current,
                             fields,
                             () => setData({ ...formData.current }),
+                          );
+                        }}
+                      />
+                    ),
+                  });
+                },
+              },
+              visible:
+                props.allowEdit &&
+                operateRule['allowSelect'] &&
+                fields.filter((i) => i.name === form.matchImport || '').length > 0,
+            },
+            {
+              name: 'import',
+              location: 'after',
+              widget: 'dxButton',
+              options: {
+                text: '导入变更',
+                icon: 'add',
+                onClick: async () => {
+                  const values = deepClone(fields);
+                  values.unshift({
+                    id: 'id',
+                    name: '唯一标识',
+                    code: 'id',
+                    valueType: '描述型',
+                    remark: '唯一标识',
+                  } as model.FieldModel);
+                  const excel = new el.Excel(
+                    props.service.belong,
+                    el.getAnythingSheets(form, values, 'code'),
+                  );
+                  const modal = Modal.info({
+                    icon: <></>,
+                    okText: '关闭',
+                    width: 610,
+                    title: form.name + '导入',
+                    className: 'uploader-model',
+                    maskClosable: true,
+                    content: (
+                      <Uploader
+                        templateName={form.name}
+                        excel={excel}
+                        fields={fields}
+                        finished={(_, errors) => {
+                          modal.destroy();
+                          if (errors.length > 0) {
+                            showErrors(errors);
+                            return;
+                          }
+                          matching(
+                            props.service.belong,
+                            form,
+                            excel.handlers[0].sheet.data,
+                            formData.current,
+                            fields,
+                            () => setData({ ...formData.current }),
+                            'matchChange',
                           );
                         }}
                       />
@@ -616,7 +746,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
                     code: 'id',
                     valueType: '描述型',
                     remark: '唯一标识',
-                  });
+                  } as model.FieldModel);
                   const excel = new el.Excel(
                     props.service.belong,
                     el.getAnythingSheets(form, values, 'id'),
@@ -633,7 +763,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
                         templateName={form.name}
                         excel={excel}
                         belondId={form.shareId}
-                        finished={(_, errors, conditions) => {
+                        finished={(_, errors, conditions, cardconditions) => {
                           modal.destroy();
                           if (errors.length > 0) {
                             showErrors(errors);
@@ -647,6 +777,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
                             formData.current,
                             () => setData({ ...formData.current }),
                             conditions,
+                            cardconditions,
                           );
                         }}
                         type="add"
@@ -699,6 +830,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
                     fields: fields,
                     belong: props.service.belong,
                     onSave: async (values) => {
+                      await props.service.beforeSelectedData(values, fields);
                       if (props.info.allowGenerate) {
                         const result = await kernel.createThing(
                           props.service.belong.id,
@@ -762,7 +894,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
               location: 'after',
               widget: 'dxButton',
               visible:
-                props.isDone &&
+                props.allowLabelPrint &&
                 form?.print &&
                 (form.print.config?.hide === void 0 || form.print.config?.hide === false),
               options: {
@@ -803,8 +935,9 @@ const DetailTable: React.FC<FormProps> = (props) => {
 interface IProps {
   service: WorkFormService;
   node: model.WorkNodeModel;
-  isDone?: boolean;
+  allowLabelPrint?: boolean;
   splitDetailFormId?: string;
+  tabBarExtraContent?: TabBarExtraContent;
 }
 
 const DetailForms: React.FC<IProps> = (props) => {
@@ -836,7 +969,7 @@ const DetailForms: React.FC<IProps> = (props) => {
             allowEdit={props.service.allowEdit}
             info={info}
             form={form}
-            isDone={props.isDone}
+            allowLabelPrint={props.allowLabelPrint}
             node={props.node}
             service={props.service}
           />
@@ -849,6 +982,7 @@ const DetailForms: React.FC<IProps> = (props) => {
     <Tabs
       items={loadItems()}
       activeKey={activeTabKey}
+      tabBarExtraContent={props.tabBarExtraContent}
       onChange={(key) => setActiveTabKey(key)}
     />
   );

@@ -16,7 +16,9 @@ import cls from './index.module.less';
 import { delay } from '@/ts/base/common/timer';
 import { NodeType } from '@/ts/base/enum';
 import { FetchDataModal } from './FetchDataModal';
+import { FillDataModal } from './FillDataModal';
 import { RefreshStatusModal } from './RefreshStatusModal';
+import { ReceptionDataView } from './ReceptionDataView';
 
 export interface IProps {
   distribution: IReportDistribution;
@@ -32,6 +34,7 @@ const DistributionPreview: React.FC<IProps> = (props) => {
   const [treeNode, setTreeNode] = useState<ReportTaskTreeNodeView | null>(null);
   const [fetchVisible, setFetchVisible] = useState(false);
   const [refreshVisible, setRefreshVisible] = useState(false);
+  const [fillVisible, setFillVisible] = useState(false);
 
   const showTree = useMemo(() => {
     if (tree.length == 0) {
@@ -86,7 +89,7 @@ const DistributionPreview: React.FC<IProps> = (props) => {
         ),
       );
     } else if (node.taskStatus) {
-      const receptionMap = await props.distribution.findReportReceptions([node.id]);
+      const receptionMap = await props.distribution.getPrivateProvider().findReportReceptions([node.id]);
       if (receptionMap[node.id]) {
         setCurrentReception(
           new ReportReception(
@@ -97,21 +100,8 @@ const DistributionPreview: React.FC<IProps> = (props) => {
           ),
         );
       } else {
-        // const receptionMap = await props.distribution.findReportReceptions([node.id]);
-        // if (receptionMap[node.id]) {
-        //   setCurrentReception(
-        //     new ReportReception(
-        //       receptionMap[node.id]!,
-        //       props.distribution.target,
-        //       props.distribution.holder,
-        //       false,
-        //     ),
-        //   );
-        //   console.warn(`状态异常：节点 ${node.name} 有状态但任务接收在公共集合中`);
-        // } else {
-          setCurrentReception(null);
-          console.warn(`状态异常：节点 ${node.name} 有状态但无任务接收`);
-        // }
+        setCurrentReception(null);
+        console.warn(`状态异常：节点 ${node.name} 有状态但无任务接收`);
       }
     } else {
       setCurrentReception(null);
@@ -135,6 +125,15 @@ const DistributionPreview: React.FC<IProps> = (props) => {
             更新下级数据
           </Button>,
         );
+        buttons.push(
+          <Button
+            type="primary"
+            onClick={() => {
+              setFillVisible(true);
+            }}>
+            批量数据补全
+          </Button>,
+        );
       }
     }
     return buttons;
@@ -144,8 +143,12 @@ const DistributionPreview: React.FC<IProps> = (props) => {
     return <Spin>正在加载数据中</Spin>;
   }
 
+  if (!props.distribution.holder.tree) {
+    return <Empty>查找报表树失败</Empty>;
+  }
+
   if (tree.length == 0) {
-    return <Empty>报表树为空</Empty>;
+    return <Empty>找不到符合要求的节点，是否有权限？</Empty>;
   }
 
   const tags: ReactNode[] = [];
@@ -154,6 +157,7 @@ const DistributionPreview: React.FC<IProps> = (props) => {
       <>
         <Tag color="processing">{treeNode.name}</Tag>
         <Tag color="green">{treeNode.nodeTypeName}</Tag>
+        {currentReception?.metadata.isAutoFill && <Tag color="green">自动补全</Tag>}
         {renderButtons()}
       </>,
     );
@@ -178,6 +182,8 @@ const DistributionPreview: React.FC<IProps> = (props) => {
           {currentReception ? (
             currentReception.metadata.instanceId ? (
               <ReceptionView reception={currentReception}>{tags}</ReceptionView>
+            ) : currentReception.metadata.isAutoFill ? (
+              <ReceptionDataView reception={currentReception}>{tags}</ReceptionDataView>
             ) : (
               <Empty>
                 <div style={{ marginBottom: '8px' }}>
@@ -204,6 +210,14 @@ const DistributionPreview: React.FC<IProps> = (props) => {
           treeNode={treeNode!}
           visible={fetchVisible}
           onClose={() => setFetchVisible(false)}
+        />
+      )}
+      {fillVisible && (
+        <FillDataModal
+          distribution={props.distribution}
+          treeNode={treeNode!}
+          visible={fillVisible}
+          onClose={() => setFillVisible(false)}
         />
       )}
       {refreshVisible && (

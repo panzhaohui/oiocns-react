@@ -22,6 +22,13 @@ export class AuthProvider {
     return await kernel.auth<model.DynamicCodeModel>('DynamicPwd', params);
   }
   /**
+   * 根据权限发送提醒
+   * @param {RegisterType} params 参数
+   */
+  public async sendNotice(params: model.NoticeModel): Promise<model.ResultType<boolean>> {
+    return await kernel.auth<boolean>('SendNotice', params);
+  }
+  /**
    * 登录
    * @param {RegisterType} params 参数
    */

@@ -145,6 +145,22 @@ const ViewConfig: React.FC<IAttributeProps> = ({ notifyEmitter, current }) => {
         </GroupItem>
         <GroupItem caption="查看设置">
           <SimpleItem
+            dataField="options.viewType"
+            editorType="dxSelectBox"
+            label={{ text: '视图类型' }}
+            editorOptions={{
+              displayExpr: 'label',
+              valueExpr: 'value',
+              items: [
+                { label: '默认', value: 'default' },
+                { label: '系统办事', value: 'work' },
+              ],
+              defaultValue: 'default',
+              showClearButton: true,
+              showSpinButtons: true,
+            }}
+          />
+          <SimpleItem
             label={{ text: '值筛选' }}
             render={() =>
               loaded && (
@@ -206,7 +222,7 @@ const ViewConfig: React.FC<IAttributeProps> = ({ notifyEmitter, current }) => {
               label={{ text: '个人筛选字段' }}
               editorOptions={{
                 displayExpr: 'caption',
-                valueExpr: 'id',
+                valueExpr: 'name',
                 items: fields.filter((item) => item.name !== 'id'),
                 showClearButton: true,
               }}

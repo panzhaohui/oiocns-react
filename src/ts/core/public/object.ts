@@ -37,8 +37,8 @@ export class XObject<T extends schema.Xbase> {
     return this.objName + (path ? '.' + path : '');
   }
 
-  async all(flag?: string): Promise<any> {
-    if (!this._loaded) {
+  async all(flag?: boolean): Promise<any> {
+    if (!this._loaded || flag) {
       this._loaded = true;
       const res = await kernel.objectGet<T>(
         this._target.id,
@@ -46,9 +46,6 @@ export class XObject<T extends schema.Xbase> {
         this._relations,
         this.objName,
       );
-      if (flag) {
-        console.log(flag, res);
-      }
       if (res.success) {
         this._cache = res.data;
       }

@@ -16,6 +16,8 @@ import { mixins } from '@/ts/base/common/lang/mixin';
 import { mapErrorToValidateInfo } from '../../js/util';
 import { IReportReception } from '@/ts/core/work/assign/reception/report';
 import message from '@/utils/message';
+import { genCode } from './FormService';
+import _ from 'lodash';
 
 export interface FormEventMap {
   /** 内部（计算和汇总）触发的表单值变更 */
@@ -74,6 +76,9 @@ export default class WorkFormService extends mixins(
    */
   async calculateAll() {
     let changes = await this.executable.calculateAll();
+    for (const change of changes) {
+      this.model.primary[change.destId] = change.value;
+    }
     this.dispatchEvent('afterCalculate', changes);
     return changes;
   }
@@ -127,15 +132,17 @@ export default class WorkFormService extends mixins(
    */
   async assignment() {
     // 赋值规则
-    const assignmentRule = this.model.node.formRules.find((i) => i.type === 'assignment');
+    const assignmentRule = this.model.node.formRules.find(
+      (i) => i.type === 'assignment' && i.ruleType === 'mainToDetail',
+    );
     if (assignmentRule) {
-      const detailFormId = assignmentRule.assignments[0].detail.formId;
+      const detailFormId = assignmentRule.assignments![0].detail.formId;
       const detailDatas = this.formData.detail[detailFormId];
       for (const key in detailDatas) {
         if (Object.prototype.hasOwnProperty.call(detailDatas, key)) {
           const curDetail = detailDatas[key];
-          for (let i = 0; i < assignmentRule.assignments.length; i++) {
-            const assignment = assignmentRule.assignments[i];
+          for (let i = 0; i < assignmentRule.assignments!.length; i++) {
+            const assignment = assignmentRule.assignments![i];
             const primaryFormData =
               this.formData.primary[assignment.primary.formId][assignment.primary.id];
             curDetail[assignment.detail.id] = primaryFormData;
@@ -152,9 +159,49 @@ export default class WorkFormService extends mixins(
     }
   }
 
-  /**
-   * 资产合并计算
-   */
+  // 资产拆分校验
+  async assetSplit() {
+    const splitRule = this.model.node.formRules.find(
+      (i) => i.type === 'combination' && i.applyType === '拆分',
+    );
+    if (splitRule) {
+      const { detailConditions, detailFields } = this.loadDetailCombinationFields(
+        splitRule.combination?.detailFormId || '',
+      );
+      const primaryCardNumD = this.model.primary[detailConditions[0].id];
+      const detailsData =
+        this.model.data[splitRule.combination?.detailFormId || ''][0].after;
+
+      // 校验子表卡片编号的完整性
+      const isIncludeCardNum = detailsData
+        .map((i) => i[detailConditions[0].id])
+        .find((num) => num === primaryCardNumD);
+
+      if (isIncludeCardNum) {
+        this.verifySplit(detailFields, detailsData);
+        return true;
+      } else {
+        message.error('子表卡片缺失');
+        return false;
+      }
+    }
+  }
+
+  async verifySplit(detailFields: model.FieldModel[], detailsData: schema.XThing[]) {
+    for (let i = 0; i < detailFields.length; i++) {
+      const field = detailFields[i];
+      const curFieldDatas = detailsData.map((detail) => detail[field.id]);
+      if (
+        Number(_.sum(curFieldDatas).toFixed(2)) !== Number(this.model.primary[field.id])
+      ) {
+        message.show(`${field.name}总计错误,拆分后账单不平`, 'error', 5000);
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /** 资产合并计算  */
   async assetMerge() {
     // 合并规则
     const mergeRule = this.model.node.formRules.find(
@@ -181,7 +228,7 @@ export default class WorkFormService extends mixins(
         }
         if (detailFormId) {
           const detailFormDatas = this.formData.detail[detailFormId];
-          const fields = this.loadDetailCombinationFields(detailFormId);
+          const fields = this.loadDetailCombinationFields(detailFormId).detailFields;
           // 合并的目标资产
           const targetAsset = detailFormDatas[mergePrimaryAssetId];
           const newThing: schema.XThing[] = [];
@@ -229,11 +276,17 @@ export default class WorkFormService extends mixins(
   loadDetailCombinationFields(detailFormId: string) {
     // 当前子表的字段值
     const allDetailCombinationFields = this.model.fields[detailFormId];
+    const detailConditions = allDetailCombinationFields.filter(
+      (item) => item.options?.asyncGeneateConditions !== undefined,
+    );
     // 当前子表的受组合办事影响的字段
     const detailFields = allDetailCombinationFields.filter(
       (item) => item.isCombination === true,
     );
-    return detailFields;
+    return {
+      detailConditions: detailConditions,
+      detailFields: detailFields,
+    };
   }
 
   /**
@@ -251,8 +304,8 @@ export default class WorkFormService extends mixins(
    * @param svc 报表实例
    * @returns 变更对象
    */
-  async summaryAll(report: IReportReception) {
-    const sum = await report.summaryAll();
+  async summaryAll(report: IReportReception, recursive = false) {
+    const sum = await report.summaryAll(recursive);
     const changes: FormChangeEvent[] = [];
     for (const [formId, data] of Object.entries(sum)) {
       const form = this.formInfo[formId]?.form;
@@ -354,4 +407,22 @@ export default class WorkFormService extends mixins(
 
     this.runRuleEffects('子表', formId, type);
   }
+
+  /** 处理子表数据选择后 执行内容 */
+  beforeSelectedData = async (
+    values: schema.XThing[],
+    fields: FieldModel[],
+  ): Promise<void> => {
+    const pickFields = fields.filter((field) => {
+      const { options } = field;
+      return options?.autoSelectedFill && options.asyncGeneateConditions;
+    });
+    if (values.length == 0 || pickFields.length == 0) return;
+    for (const item of values) {
+      for (const field of pickFields) {
+        if (item[field.id]) continue;
+        item[field.id] = await genCode(field, this.belong);
+      }
+    }
+  };
 }

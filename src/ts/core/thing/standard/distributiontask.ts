@@ -93,7 +93,7 @@ export class DistributionTask
           periodType: this.metadata.periodType,
         },
         sort: {
-          period: 1,
+          period: -1,
         },
       },
     });

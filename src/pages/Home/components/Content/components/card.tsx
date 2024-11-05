@@ -1,16 +1,17 @@
 import { command } from '@/ts/base';
 import { IBelong, IFile } from '@/ts/core';
 import { Dropdown, Spin, message } from 'antd';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
 import { cleanMenus } from '@/utils/tools';
-import { loadFileMenus } from '@/executor/fileOperate';
+import { loadFileMenus, operatesToMenus } from '@/executor/fileOperate';
 import OpenFileDialog from '@/components/OpenFileDialog';
 import { loadSettingMenu } from '@/components/OpenFileDialog/config';
 import orgCtrl from '@/ts/controller';
 import { ImBooks } from 'react-icons/im';
 import { useHistory } from 'react-router-dom';
-
+import { orgAuth } from '@/ts/core/public';
+import { homeOperates } from '@/ts/core/public/operates';
 interface IProps {
   space: IBelong;
 }
@@ -29,8 +30,11 @@ const ContentCard: React.FC<IProps> = ({ space }) => {
   useEffect(() => {
     const id = command.subscribeByFlag(orgCtrl.home.commentsFlag(space), async () => {
       setLoaded(false);
-      await loadComments();
-      setLoaded(true);
+       // 给空间下的数据加载1s后再加载常用，降低常用加载不全情况
+      setTimeout(async () => {
+        await loadComments();
+        setLoaded(true);
+      }, 1000);
     });
     return () => {
       command.unsubscribeByFlag(id);
@@ -80,12 +84,13 @@ const ContentCard: React.FC<IProps> = ({ space }) => {
     </div>
   );
 };
-
+const homeTops = ['商城模板','数据模板','页面模板', '应用', '视图'];
 const LoadGroupCard = (props: { groupName: string; content: IFile[] }) => {
   const [expanded, setExpanded] = useState<boolean>(false);
   const [editMode, setEditMode] = useState<boolean>(false);
   const [showNum, setShowNum] = useState<number>(14);
   const containerRef = useRef(null);
+  const [isShow, setIsShow] = useState<string>();
   useEffect(() => {
     const resizeObserver = new ResizeObserver((entries) => {
       for (let entry of entries) {
@@ -104,27 +109,107 @@ const LoadGroupCard = (props: { groupName: string; content: IFile[] }) => {
     };
   }, [props.content]);
 
+  const addExtraMenus = (file: IFile) => {
+    if (!homeTops.includes(file.typeName)) return;
+    const operates = [];
+    const isCompany = orgCtrl.home.current.typeName === '单位';
+    if (isCompany) {
+      if (orgCtrl.home.current.hasAuthoritys([orgAuth.SuperAuthId])) {
+        if (orgCtrl.home.homeConfig.tops?.includes(file.id)) {
+          operates.push(homeOperates.DelPageTab);
+        } else {
+          operates.push(homeOperates.SetPageTab);
+        }
+      }
+    } else {
+      if (orgCtrl.home.homeConfig.tops?.includes(file.id)) {
+        operates.push(homeOperates.DelPageTab);
+      } else {
+        operates.push(homeOperates.SetPageTab);
+      }
+    }
+    return operatesToMenus(operates, file);
+  };
+
   const contextMenu = (file: IFile) => {
+    let menus = loadFileMenus(file);
+    const extraMenus = addExtraMenus(file);
+    if (extraMenus) {
+      menus = menus?.concat(extraMenus);
+    }
     return {
-      items: cleanMenus(loadFileMenus(file)) || [],
+      items: cleanMenus(menus) || [],
       onClick: ({ key }: { key: string }) => {
         command.emitter('executor', key, file);
       },
     };
   };
-  const loadCommonCard = (item: IFile) => (
-    <Dropdown key={item.key} menu={contextMenu(item)} trigger={['contextMenu']}>
+
+  const getTopIcon = (file: IFile) => {
+    if (!homeTops.includes(file.typeName)) return;
+    let img = '';
+    const isCompany = orgCtrl.home.current.typeName === '单位';
+    if (isCompany) {
+      if (orgCtrl.home.current.hasAuthoritys([orgAuth.SuperAuthId])) {
+        if (orgCtrl.home.homeConfig.tops?.includes(file.id)) {
+          img = '/svg/home/fixed.svg';
+        } else {
+          img = '/svg/home/noFixed.svg';
+        }
+      }
+    } else {
+      if (orgCtrl.home.homeConfig.tops?.includes(file.id)) {
+        img = '/svg/home/fixed.svg';
+      } else {
+        img = '/svg/home/noFixed.svg';
+      }
+    }
+    if (!img) return <></>;
+    return (
       <div
-        className="appCard"
-        onClick={() => {
-          command.emitter('executor', 'open', item);
+        style={{ position: 'absolute', right: '10px', top: '5px' }}
+        onClick={async (e) => {
+          e.stopPropagation();
+          await orgCtrl.home.switchTops(file.id);
         }}>
-        <EntityIcon entity={item.metadata} size={35} />
-        <div className="appName">{item.name}</div>
-        <div className="teamName">{item.directory.target.name}</div>
+        <img src={img} style={{ width: '18px' }} />
       </div>
-    </Dropdown>
+    );
+  };
+  const isDisplay = useCallback(
+    (id: string): boolean => {
+      const isCompany = orgCtrl.home.current.typeName === '单位';
+      if (isCompany) {
+        if (!orgCtrl.home.current.hasAuthoritys([orgAuth.SuperAuthId])) { 
+          return isShow === id
+        }
+      }
+      return isShow === id || orgCtrl.home.homeConfig.tops?.includes(id);
+    },
+    [isShow, orgCtrl.home.homeConfig.tops],
   );
+  const loadCommonCard = (item: IFile) => {
+    const style = isDisplay(item.id)
+      ? { borderRadius: '10px', background: '#f7f8fa' }
+      : {};
+    return (
+      <Dropdown key={item.key} menu={contextMenu(item)} trigger={['contextMenu']}>
+        <div
+          className="appCard"
+          onMouseOver={() => setIsShow(item.id)}
+          onMouseOut={() => setIsShow(undefined)}
+          style={{ position: 'relative', ...style }}
+          onClick={() => {
+            command.emitter('executor', 'open', item);
+          }}>
+          <EntityIcon entity={item.metadata} size={35} />
+          {isDisplay(item.id) && getTopIcon(item)}
+          <div className="appName">{item.name}</div>
+          <div className="teamName">{item.directory.target.name}</div>
+        </div>
+      </Dropdown>
+    );
+  };
 
   return (
     <div style={{ minHeight: 80 }} className="cardItem" ref={containerRef}>

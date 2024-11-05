@@ -6,6 +6,27 @@ export const entityOperates = {
     label: '打开{0}',
     iconType: 'open',
   },
+  FormOpen: {
+    sort: 3,
+    cmd: 'open',
+    label: '打开{0}',
+    iconType: 'open',
+    openDirectly: true,
+    menus: [
+      {
+        sort: 1,
+        cmd: 'open',
+        label: '数据预览',
+        iconType: 'open',
+      },
+      {
+        sort: 2,
+        cmd: 'dataAnalysis',
+        label: '数据分析',
+        iconType: 'open',
+      },
+    ],
+  },
   GroupOpen: {
     sort: 3,
     cmd: 'open',
@@ -108,23 +129,17 @@ export const fileOperates = {
     label: '移除单位常用',
     iconType: 'delCommon',
   },
-  SetPageTab: {
-    sort: 20,
-    cmd: 'setPageTab',
-    label: '切换置顶展示',
-    iconType: 'setPageTab',
-  },
-  DelPageTab: {
-    sort: 20,
-    cmd: 'setPageTab',
-    label: '取消置顶展示',
-    iconType: 'delPageTab',
-  },
   Download: {
     sort: 20,
     cmd: 'download',
     label: '下载文件',
     iconType: 'download',
+  },
+  GenerateView: {
+    sort: 20,
+    cmd: 'generateView',
+    label: '生成视图',
+    iconType: 'newWork',
   },
   Copy: {
     sort: 21,
@@ -280,6 +295,12 @@ export const directoryOperates = {
     label: '新建表单',
     iconType: 'newForm',
   },
+  NewView: {
+    sort: 8.5,
+    cmd: 'newView',
+    label: '新建视图',
+    iconType: 'newView',
+  },
   NewTransferConfig: {
     sort: 9,
     cmd: 'newTransferConfig',
@@ -314,6 +335,12 @@ export const directoryOperates = {
     sort: 13,
     cmd: 'newPrint',
     label: '新建打印模板',
+    iconType: 'newDict',
+  },
+  NewDocumentTemplate: {
+    sort: 13,
+    cmd: 'newDocumentTemplate',
+    label: '新建文档模板',
     iconType: 'newDict',
   },
   NewDoc: {
@@ -361,10 +388,12 @@ export const directoryNew = {
     directoryOperates.NewProperty,
     directoryOperates.NewApp,
     directoryOperates.NewForm,
+    directoryOperates.NewView,
     directoryOperates.NewDistributionTask,
     directoryOperates.NewReportTree,
     directoryOperates.NewTransferConfig,
     directoryOperates.NewPageTemplate,
+    directoryOperates.NewDocumentTemplate,
     directoryOperates.NewDoc,
   ],
 };
@@ -381,6 +410,7 @@ export const applicationNew = {
     directoryOperates.NewForm,
     directoryOperates.NewSequences,
     directoryOperates.NewPrint,
+    directoryOperates.NewDocumentTemplate,
   ],
 };
 
@@ -460,12 +490,6 @@ export const targetOperates = {
     label: '设立部门',
     iconType: 'newDepartment',
   },
-  NewBathDepartment: {
-    sort: 37,
-    cmd: 'NewBathDepartment',
-    label: '批量设立部门',
-    iconType: 'newDepartment',
-  },
   JoinCompany: {
     sort: 41,
     cmd: 'joinCompany',
@@ -481,7 +505,7 @@ export const targetOperates = {
   JoinStorage: {
     sort: 43,
     cmd: 'joinStorage',
-    label: '加入存储',
+    label: '申请存储',
     iconType: 'joinStorage',
   },
   JoinDepartment: {
@@ -501,12 +525,6 @@ export const targetOperates = {
     cmd: 'activate',
     label: '激活存储',
     iconType: '激活',
-  },
-  GenSpecies: {
-    sort: 100,
-    cmd: 'genSpecies',
-    label: '生成组织分类',
-    iconType: 'newSpecies',
   },
   GenTree: {
     sort: 50,
@@ -625,3 +643,19 @@ export const sessionOperates = {
     iconType: 'delete',
   },
 };
+
+/** 门户操作 */
+export const homeOperates = {
+  SetPageTab: {
+    sort: 20,
+    cmd: 'setPageTab',
+    label: '驻留在门户',
+    iconType: 'setHomeTop',
+  },
+  DelPageTab: {
+    sort: 20,
+    cmd: 'setPageTab',
+    label: '移除门户驻留',
+    iconType: 'delHomeTop',
+  },
+}

@@ -397,6 +397,8 @@ const Template1: FC<IProps> = ({ fields, printType, print, current }) => {
             value={target?.xfield?.caption}
             showClearButton
             width={400}
+            searchEnabled={true}
+            searchMode="contains"
             displayExpr={(item) => {
               return item?.xfield?.caption;
             }}

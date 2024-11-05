@@ -38,7 +38,9 @@ export interface ISession extends IEntity<schema.XEntity> {
   canDeleteMessage: boolean;
   /** 输入框内容 */
   inputContent: {
+    imgList: { file: File; imgUrl: string }[];
     message: string;
+    htmlMessage: string;
     mentions: { text: string; id: string }[];
   };
   /** 加载更多历史消息 */
@@ -78,7 +80,14 @@ export class Session extends Entity<schema.XEntity> implements ISession {
   chatdata: model.MsgChatData;
   designateId: string;
   messages: IMessage[] = [];
-  inputContent: { message: string; mentions: { text: string; id: string }[] } = {
+  inputContent: {
+    imgList: { file: File; imgUrl: string }[];
+    message: string;
+    htmlMessage: string;
+    mentions: { text: string; id: string }[];
+  } = {
+    imgList: [],
+    htmlMessage: '',
     message: '',
     mentions: [],
   };
@@ -180,7 +189,7 @@ export class Session extends Entity<schema.XEntity> implements ISession {
   }
   get remark(): string {
     if (this.inputContent.message.length > 0) {
-      return '草稿:' + this.inputContent.message;
+      return '草稿:' + this.inputContent.message.replace(/<img\s+[^>]*>/gi, '[图片]');
     }
     if (this.chatdata.lastMessage) {
       const msg = this.buildMessage(this.chatdata.lastMessage);
@@ -302,6 +311,8 @@ export class Session extends Entity<schema.XEntity> implements ISession {
       return false;
     }
     this.inputContent = {
+      imgList:this.inputContent.imgList,
+      htmlMessage:'',
       message: '',
       mentions: [],
     };

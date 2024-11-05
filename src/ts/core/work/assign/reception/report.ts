@@ -1,14 +1,15 @@
 import { LoadOptions } from '@/ts/base/model';
 import { IReception, Reception } from '.';
-import { kernel, model, schema } from '../../../../base';
+import { model, schema } from '../../../../base';
 import { NodeType } from '../../../../base/enum';
 import { IReceptionProvider } from './IReceptionProvider';
-import { ITreeHolder, TreeHolder } from './TreeHolder';
+import { ITreeHolder, TreeHolder } from '../reporttree/TreeHolder';
 import _ from 'lodash';
-import { XForm } from '@/ts/base/schema';
+import { XForm, XReportTaskTreeNode } from '@/ts/base/schema';
 import { is } from '@/ts/base/common/lang/type';
 import { ITarget, XCollection } from '@/ts/core';
 import { nextTick } from '@/ts/base/common/timer';
+import { getAllNodes } from '@/ts/base/common/tree';
 
 export interface NodeReceptionQuery {
   taskId: string;
@@ -32,7 +33,7 @@ export interface IReportReception
   /** 根据tagetId和nodeType获取接收信息 */
   getReception(params: BelongReceptionQuery): Promise<IReportReception[]>;
   /** 全部汇总 */
-  summaryAll(): Promise<Dictionary<Partial<schema.XEntity>>>;
+  summaryAll(recursive?: boolean): Promise<Dictionary<Partial<schema.XEntity>>>;
   /** 返回一个查群公共集合的`IReceptionProvider` */
   getPublicProvider(): IReceptionProvider;
   /** 返回一个查群缓存（私有）集合的`IReceptionProvider` */
@@ -42,6 +43,24 @@ export interface IReportReception
     attr: schema.XAttribute | model.FieldModel,
     form: XForm,
   ): Promise<model.ReportSummaryTreeNodeView>;
+}
+
+export function getSummaryNodes(
+  nodes: model.ReportTaskTreeNodeView[],
+): model.ReportTaskTreeNodeView[] {
+  const ret: model.ReportTaskTreeNodeView[] = [];
+  for (const node of nodes) {
+    if (node.children.length > 0) {
+      if (Object.keys(node.reception?.thingId ?? {}).length > 0) {
+        ret.push(node);
+      } else {
+        ret.push(...getSummaryNodes(node.children));
+      }
+    } else {
+      ret.push(node);
+    }
+  }
+  return ret;
 }
 
 export class ReportReception
@@ -55,7 +74,7 @@ export class ReportReception
     isMySpace = true,
   ) {
     super(metadata, target, isMySpace);
-    this.holder = holder ?? new TreeHolder(this.treeId, metadata, this.group.directory);
+    this.holder = holder ?? new TreeHolder(this.treeId, metadata, this.group?.directory ?? target);
   }
   holder: ITreeHolder;
 
@@ -137,7 +156,10 @@ export class ReportReception
     };
   }
 
-  async summaryAll(): Promise<Dictionary<Partial<schema.XEntity>>> {
+  async summaryAll(
+    recursive = false,
+    forceFullSummary = false,
+  ): Promise<Dictionary<Partial<schema.XEntity>>> {
     if (this.data.treeNode.nodeType != NodeType.Summary) {
       throw new Error('当前节点不可汇总');
     }
@@ -147,35 +169,35 @@ export class ReportReception
       const [subTrees] = await this.holder.tree.loadDistributionTree(
         this.data.treeNode,
         this.getPublicProvider(),
-        true,
+        !recursive,
       );
       if (subTrees.length == 0) {
         return result;
       }
-      const children = subTrees[0].children;
+      const children = recursive
+        ? forceFullSummary
+          ? getAllNodes(subTrees[0].children)
+          : getSummaryNodes(subTrees[0].children)
+        : subTrees[0].children;
       const forms = [...this.work.primaryForms, ...this.work.detailForms];
       for (const form of forms) {
         const ids = children.flatMap((item) => {
-          return item.reception?.thingId?.[form.id] || [];
+          let id = item.reception?.thingId?.[form.id] || [];
+          // 逐级汇总时跳过汇总节点
+          if (recursive && item.nodeType == NodeType.Summary) {
+            id = [];
+          }
+          return id;
         }, 1);
 
-        const loadOptions: LoadOptions<schema.XThing> = {
-          options: {
-            match: {
-              taskId: this.metadata.taskId,
-              period: this.period,
-              id: {
-                _in_: ids,
-              },
-              isDeleted: false,
-            },
-          },
+        const summary = await form.loadSummary({ ids });
+        if (!summary) {
+          throw new Error(`汇总 ${form.name} 失败`);
         };
-        const summaries = await form.loadSummary(loadOptions);
 
         const item: any = {};
         for (const field of form.summaryFields) {
-          item[field.id] = summaries[field.code];
+          item[field.id] = summary[field.code];
         }
         result[form.id] = item;
       }
@@ -190,39 +212,33 @@ export class ReportReception
     if (this.data.treeNode.nodeType != NodeType.Summary) {
       throw new Error('当前节点不可汇总');
     }
-    let result: model.ReportSummaryTreeNodeView = {
-      ...this.data.treeNode,
-      children: [],
-      value: 0,
-    };
+
     await this.holder.loadTree();
     if (this.work && this.holder.tree) {
-      const [subTrees] = await this.holder.tree.loadDistributionTree(
-        this.data.treeNode,
-        this.getPublicProvider(),
-        true,
-      );
-      if (subTrees.length == 0) {
+      const [root] = await this.holder.tree.nodeColl.find([this.data.treeNode.id]);
+      let result: model.ReportSummaryTreeNodeView = {
+        ...root,
+        children: [],
+        value: 0,
+      };
+
+      const children = await this.holder.tree.loadChildren(root.id) as XReportTaskTreeNode[];
+      if (children.length == 0) {
         return result;
       }
-
-      const children = subTrees[0].children;
-
-      const ids = children.flatMap((item) => {
-        return item.reception?.thingId?.[form.id] || [];
-      }, 1);
 
       const loadOptions: LoadOptions<schema.XThing> = {
         options: {
           match: {
             taskId: this.metadata.taskId,
             period: this.period,
-            id: {
-              _in_: ids,
+            nodeId: {
+              _in_: children.map((i) => i.id),
             },
             isDeleted: false,
           },
         },
+        userData: ['F' + form.id],
       };
 
       const thingColl = form.collName
@@ -231,7 +247,7 @@ export class ReportReception
       const list = await thingColl.loadSpace(loadOptions);
 
       const detailMap = list.reduce<Dictionary<schema.XThing>>((map, row) => {
-        map[row.id] = row;
+        map[row.nodeId] = row;
         return map;
       }, {});
 
@@ -241,18 +257,16 @@ export class ReportReception
           children: [],
           value: null,
         };
-        const id = child.reception?.thingId?.[form.id]?.[0];
-        if (id) {
-          const data = detailMap[id] || {};
-          childWithValue.value = data['T' + attr.propId];
-        }
+        const data = detailMap[child.id] || {};
+        childWithValue.value = data['T' + attr.propId];
         result.children.push(childWithValue);
       }
       result.value = _.sumBy(result.children, (c) => c.value || 0);
+
+      return result;
     } else {
       throw new Error('找不到树形');
     }
-    return result;
   }
 
   async getReception(

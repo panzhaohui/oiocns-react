@@ -15,7 +15,7 @@ import { Button, Descriptions, Spin, Typography, message } from 'antd';
 import React, { useState } from 'react';
 import cls from './index.module.less';
 import saveAs from 'file-saver';
-import { ReportTaskTree } from '@/ts/core/thing/standard/reporttree';
+import { ReportTaskTree } from '@/ts/core/work/assign/reporttree/ReportTaskTree';
 import ReportTreeModal from '@/executor/design/reportTreeModal';
 
 type IProps = {

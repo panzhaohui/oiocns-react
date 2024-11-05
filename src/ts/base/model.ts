@@ -1,5 +1,5 @@
-import { StreamInvocationMessage } from '@microsoft/signalr';
-import { model, schema } from '.';
+import { schema } from '@/utils/excel';
+import { model } from '.';
 import { WithChildren } from './common/tree';
 import {
   XApplication,
@@ -20,7 +20,11 @@ import {
   XReportTreeNode,
   XPrint,
   XReportTaskTreeNode,
+  XDocumentTemplate,
+  XWorkInstance,
+  XWorkDefine,
 } from './schema';
+import { NodeType as ReportTreeNodeType } from './enum';
 // 请求类型定义
 export type ReqestType = {
   // 模块
@@ -180,6 +184,19 @@ export type PageResult<T> = {
   total: number;
   // 结果
   result: T[];
+};
+
+export type NoticeModel = {
+  // 动态密码Id
+  shareId: string;
+  // 动态密码Id
+  authId: string;
+  // 账户(手机号)
+  data: string;
+  // 账户(手机号)
+  type: string;
+  // 平台入口
+  platName: string;
 };
 
 export type DynamicCodeModel = {
@@ -679,6 +696,10 @@ export type WorkDefineModel = {
   belongId: string;
   // 允许补充办事
   hasGateway: boolean;
+  // 是否私有，不允许跨流程查看
+  isPrivate: boolean;
+  // 是否允许短信催办
+  canUrge: boolean;
   // 应用ID
   applicationId: string;
   // 发起权限
@@ -753,6 +774,8 @@ export type FieldModel = {
   [key: string]: any;
   /** 标识(特性标识) */
   id: string;
+  /** 属性id */
+  propId: string;
   /** 名称(特性名称) */
   name: string;
   /** 代码(属性代码) */
@@ -783,7 +806,7 @@ export type FieldModel = {
   speciesId?: string;
 };
 export type HomeConfig = {
-  lastSpaceId: string;
+  tops: string[];
 };
 
 export type itemsProps = {
@@ -973,6 +996,8 @@ export type WorkGatewayModel = {
 export type GetWorkGatewaysModel = {
   // 流程ID
   defineId: string;
+  // 流程共享组织
+  shareId: string;
   // 组织ID
   targetId: string;
 };
@@ -1021,10 +1046,8 @@ export type WorkNodeModel = {
   detailForms: XForm[];
   // 编码
   encodes: Encode[];
-  //退回策略
-  backPolicy: BackPolicy;
   //打印的html数据
-  print: any[];
+  print: XPrint[];
   //打印的数据源数据
   printData: { attributes: any[]; type: string };
   //审批的权限
@@ -1033,14 +1056,34 @@ export type WorkNodeModel = {
   containCompany: boolean;
   /** 自定义按钮 */
   buttons?: WorkNodeButton[];
+  documentConfig: WorkDocumentConfig;
 };
 
-export type BackPolicy = {
-  // 退回的目标节点Id,0:代表上一节点
-  destCode: string;
-  // 重新编辑后，是否跳过中间已审批节点
-  skipBetween: boolean;
+export type RelationInstanceModel = {
+  // 流程实例
+  instance: XWorkInstance;
+  // 流程定义
+  define: XWorkDefine & { node: WorkNodeModel };
 };
+
+export type UrgeApprovalModel = {
+  // 流程实例Id
+  instanceId: string;
+  // 平台名称
+  platName: string;
+};
+
+export interface DocumentPropertyMapping {
+  propId: string;
+  formId: string;
+}
+
+export interface WorkDocumentConfig {
+  propMapping: {
+    [templateId: string]: DocumentPropertyMapping[];
+  };
+  templates: XDocumentTemplate[];
+}
 
 export type FormInfo = {
   // 表单Id
@@ -1053,12 +1096,16 @@ export type FormInfo = {
   allowEdit: boolean;
   // 允许选择
   allowSelect: boolean;
+  // 自动带出数据
+  autoFill?: boolean;
   // 允许选择文件
   allowSelectFile?: boolean;
   // 选择单位空间
   selectBelong?: boolean;
   // 允许新生成
   allowGenerate?: boolean;
+  // 关闭业务锁
+  closeLock?: boolean;
   // 仅显示变更数据
   allowShowChangeData?: boolean;
   // 显示变更数据
@@ -1099,10 +1146,14 @@ export interface Rule<T extends RuleType = RuleType> {
   // 组合办事业务类型
   applyType?: string;
   // 赋值规则
-  assignments: {
+  assignments?: {
     primary: MappingData;
     detail: MappingData;
   }[];
+  // 配置限额规则
+  quota?: QuotaRuleType;
+  // 赋值规则类型
+  ruleType?: string;
 }
 
 export type Encode = {
@@ -1186,10 +1237,12 @@ export interface NodeCombinationRule extends Rule<'combination'> {
 export interface NodeAssignmentRule extends Rule<'assignment'> {
   id: string;
   // 赋值规则 主子表键值对
-  assignments: {
+  assignments?: {
     primary: MappingData;
     detail: MappingData;
   }[];
+  ruleType: string;
+  quota?: QuotaRuleType;
 }
 
 // 表单计算规则
@@ -1313,6 +1366,20 @@ export type CombinationType = {
   verificationFormId?: string;
   // 子表id
   detailFormId?: string;
+};
+
+// 计算配置限额规则
+export type QuotaRuleType = {
+  // 可更新数计算截止日期
+  quotaExpirationDate?: string;
+  // 资产取得日期
+  quotaAcquisitionDate?: model.MappingData;
+  // 资产折旧/摊销年限
+  quotaDeprecitionDate?: model.MappingData;
+  // 资产配置限额可更新数
+  quotaNumber?: model.MappingData;
+  // 折旧摊销年限表
+  quotaDeprecitionForm?: schema.XForm[];
 };
 
 export type RenderType = 'visible' | 'isRequired' | 'readOnly';
@@ -1451,6 +1518,10 @@ export type ApprovalTaskReq = {
   data: string;
   // 网关
   gateways: string;
+  // 退回任务Id
+  backId?: string;
+  // 退回修改后是否跳回至该审批节点
+  isSkip?: boolean;
 };
 
 export type TargetMessageModel = {
@@ -1719,8 +1790,10 @@ export type FilterQuery<T> = {
 };
 
 export interface QueryOptions<T> {
-  match?: FilterQuery<T> & RootQuerySelector & Dictionary<any> & any;
-  project?: any;
+  match?: FilterQuery<T> & RootQuerySelector & Dictionary<any>;
+  project?: {
+    [P in keyof T]?: number | string;
+  } & Dictionary<string | number>;
   group?: any;
   sort?: {
     [P in keyof T]?: number;
@@ -1748,7 +1821,7 @@ export interface LoadOptions<T extends {} = Dictionary<any>> {
   belongId?: string;
   filter?: string[];
   group?: any;
-  options?: QueryOptions<T>;
+  options?: QueryOptions<T> | any;
   userData?: string[];
   skip?: number;
   take?: number;
@@ -1756,6 +1829,15 @@ export interface LoadOptions<T extends {} = Dictionary<any>> {
   isCountQuery?: boolean;
   sort?: SortOptions[];
   extraReations?: string;
+  isExporting?: boolean;
+}
+
+export interface SummaryOptions<T extends {} = Dictionary<any>> {
+  collName: string;
+  match?: FilterQuery<T> & RootQuerySelector & Dictionary<any>;
+  fields: string[];
+  ids?: string[];
+  chunkSize?: number;
 }
 
 export type DirectoryContent = {
@@ -2166,7 +2248,12 @@ export interface ReportStatus extends ReceptionContentBase<TaskContentType.Repor
   /** 关联办事 */
   workId: string;
   /** 树节点 */
-  treeNode: XReportTreeNode;
+  treeNode: {
+    id: string;
+    treeId: string;
+    nodeType: ReportTreeNodeType;
+    targetId: string;
+  };
 }
 
 export interface FinancialContent
@@ -2177,6 +2264,23 @@ export type ReceptionContent = ReportStatus | FinancialContent;
 export interface TaskSnapshotInfo {
   taskId: string;
   period: string;
+}
+
+export interface ReceptionStatusModel {
+  /** 接收用户ID */
+  receiveUserId: string;
+  /** 办事实例ID */
+  instanceId?: string;
+  /** 变更前的 */
+  previousInstanceId?: string;
+  /** 是否被驳回 */
+  isReject?: boolean;
+  /** 数据的ID */
+  thingId?: {
+    [formId: string]: string[];
+  };
+  /** 是否自动补全 */
+  isAutoFill?: boolean;
 }
 
 // 命令

@@ -3,6 +3,7 @@ import { deepClone } from '@/ts/base/common';
 import { Executor } from '.';
 import { FormData } from './index';
 import { FieldsChangeExecutor } from '@/ts/base/model';
+import { formatDate } from 'devextreme/localization';
 
 /**
  * 字段变更
@@ -31,14 +32,36 @@ export class FieldsChange extends Executor<FieldsChangeExecutor> {
                       item.belongId = this.task.taskdata.belongId;
                       break;
                     default:
-                      if (fieldChange.before) {
-                        if (item[fieldChange.id] != fieldChange.before) {
-                          throw new Error(
-                            `当前字段${fieldChange.name}不为${fieldChange.beforeName}，变更失败`,
-                          );
+                      // if (fieldChange.before) {
+                      //   if (item[fieldChange.id] != fieldChange.before) {
+                      //     throw new Error(
+                      //       `当前字段${fieldChange.name}不为${fieldChange.beforeName}，变更失败`,
+                      //     );
+                      //   }
+                      // }
+                      if (fieldChange.name == '审核时间') {
+                        let auditTime = new Date();
+                        console.log(auditTime, fieldChange.id);
+                        let formatAuditTime = formatDate(
+                          auditTime,
+                          'yyyy-MM-dd HH:mm:ss.SSS',
+                        );
+                        item['T' + fieldChange.id] = formatAuditTime;
+                        const fileds = instance.node.primaryForms[0].attributes;
+                        let targetId;
+                        for (const field of fileds) {
+                          if (field.propId == fieldChange.id) {
+                            targetId = field.id;
+                          }
                         }
+                        if (targetId) {
+                          item['T' + fieldChange.id] = formatAuditTime;
+                          item[targetId] = formatAuditTime;
+                          console.log(item[targetId], fieldChange.id);
+                        }
+                      } else {
+                        item[fieldChange.id] = fieldChange.after ?? '';
                       }
-                      item[fieldChange.id] = fieldChange.after;
                       break;
                   }
                 }

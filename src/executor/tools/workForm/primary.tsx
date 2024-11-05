@@ -3,11 +3,12 @@ import WorkFormViewer from '@/components/DataStandard/WorkForm/Viewer';
 import FormService from '@/ts/scripting/core/services/FormService';
 import WorkFormService from '@/ts/scripting/core/services/WorkFormService';
 import { Empty, Tabs } from 'antd';
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { model, schema } from '../../../ts/base';
 import { useRefInit } from '@/hooks/useRefInit';
+import type { TabBarExtraContent } from 'rc-tabs/lib/interface';
 
-interface PrimaryForm {
+interface PrimaryFormType {
   allowEdit: boolean;
   form: schema.XForm;
   info: model.FormInfo;
@@ -15,7 +16,7 @@ interface PrimaryForm {
   node: model.WorkNodeModel;
 }
 
-export const PrimaryForm: React.FC<PrimaryForm> = (props) => {
+export const PrimaryForm: React.FC<PrimaryFormType> = (props) => {
   const service = useRefInit(() => new FormService(props.form, props.service));
   const getData = () => {
     let d = service.current.formData.after.at(-1);
@@ -66,6 +67,7 @@ export const PrimaryForm: React.FC<PrimaryForm> = (props) => {
 interface IProps {
   service: WorkFormService;
   node: model.WorkNodeModel;
+  tabBarExtraContent?: TabBarExtraContent;
 }
 
 const PrimaryForms: React.FC<IProps> = (props) => {
@@ -74,6 +76,8 @@ const PrimaryForms: React.FC<IProps> = (props) => {
   const loadItems = () => {
     const items = [];
     for (const form of props.node.primaryForms) {
+      let info =
+        props.node.forms.find((item) => item.id == form.id) ?? ({} as model.FormInfo);
       if (
         props.service.model.rules?.find(
           (a) => a.destId == form.id && a.typeName == 'visible' && !a.value,
@@ -88,7 +92,7 @@ const PrimaryForms: React.FC<IProps> = (props) => {
         children: (
           <PrimaryForm
             allowEdit={props.service.allowEdit}
-            info={form}
+            info={info}
             form={form}
             service={props.service}
             node={props.node}
@@ -100,9 +104,9 @@ const PrimaryForms: React.FC<IProps> = (props) => {
   };
   return (
     <Tabs
-      className="ogo-tabs-primary"
       items={loadItems()}
       activeKey={activeTabKey}
+      tabBarExtraContent={props.tabBarExtraContent}
       onChange={(key) => setActiveTabKey(key)}
     />
   );

@@ -4,7 +4,6 @@ import message from '@/utils/message';
 import { Executor, WorkNodeModel } from '@/ts/base/model';
 import { ICompany, ITarget, IWorkApply, TargetType } from '@/ts/core';
 import { TaskStatus } from '@/ts/core/public/enums';
-import BackPolicy from '@/components/Common/FlowDesign/Config/Components/BackPolicy';
 export const executorNames: Executor['funcName'][] = [
   '数据申领',
   '资产领用',
@@ -323,7 +322,6 @@ const convertNode = (
       destId: resource.destId,
       executors: resource.executors,
       encodes: resource.encodes,
-      backPolicy: resource.backPolicy,
       formRules: resource.formRules,
       printData: resource.printData,
       print: resource.print,
@@ -336,8 +334,11 @@ const convertNode = (
         printData: resource.printData ?? {},
         print: resource.print ?? [],
         buttons: resource.buttons ?? [],
+        documentConfig: resource.documentConfig || {
+          propMapping: {},
+          templates: [],
+        },
         primaryPrints: resource.primaryPrints ?? [],
-        backPolicy: resource.backPolicy,
         authoritys: resource.authoritys ?? [],
         containCompany: resource.containCompany,
         forms: resource.forms ?? [],
@@ -409,11 +410,11 @@ const loadResource = (resource: any, parentCode: string = ''): any => {
         attributes: [],
         type: '',
       },
-      backPolicy: nodeResource.backPolicy ?? {
-        destId: '0',
-        skipBetween: false,
-      },
       buttons: nodeResource.buttons,
+      documentConfig: nodeResource.documentConfig || {
+        propMapping: {},
+        templates: [],
+      },
       print: nodeResource.print ?? [],
       primaryPrints: nodeResource.primaryPrints ?? [],
       authoritys: nodeResource.authoritys ?? [],
@@ -464,6 +465,10 @@ const loadNilResouce = () => {
     detailForms: [],
     printData: { attributes: [], type: '' },
     print: [],
+    documentConfig: {
+      propMapping: {},
+      templates: [],
+    },
   };
 };
 
@@ -474,10 +479,9 @@ const DealGatewayFields = (apply: IWorkApply): model.FieldModel[] => {
   }
   var result: model.FieldModel[] = [];
   if (
-    ('groups' in apply.target.space &&
-      apply.typeName == '集群模板' &&
-      apply.metadata.taskId == '0') ||
-    apply.metadata.id != '0'
+    'groups' in apply.target.space &&
+    apply.typeName == '集群模板' &&
+    (apply.metadata.taskId == '0' || apply.metadata.id != '0')
   ) {
     var groups = apply.target.targets.filter((a) =>
       (apply.target.space as ICompany).groups.some((s) => s.id == a.id),
@@ -487,6 +491,7 @@ const DealGatewayFields = (apply: IWorkApply): model.FieldModel[] => {
     } else {
       result.push({
         id: '1',
+        propId: '1',
         code: 'groupId',
         name: '选择发起集群',
         valueType: '选择型',
@@ -608,6 +613,7 @@ const _deepTreeItems = (
 const convertToFields = (node: schema.XWorkNode, target: ITarget): model.FieldModel => {
   let field: model.FieldModel = {
     id: node.id,
+    propId: node.id,
     code: node.code,
     name: node.name + `-${node.destType}`,
     nodeType: node.nodeType,
@@ -681,16 +687,41 @@ const convertToFields = (node: schema.XWorkNode, target: ITarget): model.FieldMo
 const loadWorkStatus = (status: TaskStatus) => {
   switch (status) {
     case TaskStatus.ApplyStart:
-      return '已发起';
+      return {
+        className: 'timelineSuccess',
+        img: '/svg/dot/begin.svg',
+        text: '已发起',
+      };
     case TaskStatus.ApprovalStart:
-      return '通过';
+      return {
+        className: 'timelineSuccess',
+        img: '/svg/dot/success.svg',
+        text: '通过',
+      };
     case TaskStatus.RefuseStart:
-      return '拒绝';
+      return {
+        className: 'timelineRefuse',
+        img: '/svg/dot/refuse.svg',
+        text: '拒绝',
+      };
     case TaskStatus.BackStartStatus:
-      return '退回';
-    default:
-      return '';
+      return {
+        className: 'timelineRefuse',
+        img: '/svg/dot/refuse.svg',
+        text: '退回',
+      };
+    case TaskStatus.undefinedStatus:
+      return {
+        className: 'timelineRefuse',
+        img: '/svg/dot/refuse.svg',
+        text: '未定义',
+      };
   }
+  return {
+    className: 'timelineRefuse',
+    img: '/svg/dot/refuse.svg',
+    text: '未定义',
+  };
 };
 
 const loadParentApprovalNode = (code: string, parentNode: WorkNodeDisplayModel) => {

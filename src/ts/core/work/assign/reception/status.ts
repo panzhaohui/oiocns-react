@@ -1,4 +1,4 @@
-import { XReception } from '@/ts/base/schema';
+import { ReceptionStatusModel } from '@/ts/base/model';
 
 export type ReceptionStatus =
   | 'empty'
@@ -58,7 +58,7 @@ export function getEmptySummary(): ReportTaskTreeSummary {
   };
 }
 
-export function getStatus(reception?: XReception | null): ReceptionStatus {
+export function getStatus(reception?: ReceptionStatusModel | null): ReceptionStatus {
   if (reception) {
     if (reception.instanceId) {
       if (reception.isReject) {

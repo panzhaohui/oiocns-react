@@ -1,124 +1,57 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { Tabs, Button } from 'antd';
+import React, { useState, useEffect } from 'react';
+import { Tag, Space } from 'antd';
 import orgCtrl from '@/ts/controller';
-import { AppstoreAddOutlined } from '@ant-design/icons';
 import { getResouces } from '@/config/location';
-import NavigationBar from '../NavigationBar/newNav';
-import { generateUuid } from '@/utils/excel';
-import { ViewerHost } from '@/executor/open/page/view/ViewerHost';
-import ViewerManager from '@/executor/open/page/view/ViewerManager';
-import { IFile } from '@/ts/core';
-import { IPageTemplate } from '@/ts/core/thing/standard/page';
-import './index.less';
-import { PortalTemplates, IPortalTemplates } from '../NavigationBar/pageTabManage';
+import cls from './index.module.less';
 import { NavigationItem } from '../types';
 import { IMallTemplate } from '@/ts/core/thing/standard/page/mallTemplate';
 import { MallTemplate } from '@/executor/open/mallTemplate/pages';
-import { useFlagCmdEmitter } from '@/hooks/useCtrlUpdate';
+import { IDashboardTemplate } from '@/ts/core/thing/standard/page/dashboardTemplate';
+import { DashboardTemplateHomeView } from '@/executor/open/dashboardTemplate';
+import AssetModule from '../Content/AssetModule/index';
+import DictFormView from '@/executor/open/view/form/dictFormView';
+import { model } from '@/ts/base';
 
 const resource = getResouces();
 
 const allPages: NavigationItem[] = [
   {
     key: 'workbench',
-    label: '工作台',
+    name: '工作台',
     type: 'inner',
     backgroundImageUrl: `/img/${resource.location}/banner/workbench.png`,
     component: React.lazy(() => import('../Content/WorkBench/index')),
+    readonly: true,
   },
   {
     key: 'activity',
-    label: '动态',
+    name: '动态',
     type: 'inner',
     backgroundImageUrl: `/img/${resource.location}/banner/groupactivity.png`,
     component: React.lazy(() => import('../Content/Activity/index')),
+    readonly: true,
   },
 ];
 const HomeNavTemplate: React.FC = () => {
-  const [pages, setPages] = useState<any[]>([...allPages]);
-  const [content, setContent] = useState<IFile[]>([]);
-  const [portalManage, setPortalManage] = useState<IPortalTemplates>(
-    new PortalTemplates(orgCtrl.user),
-  );
   const [headData, setHeadData] = useState<any>([]);
   const [loading, setLoading] = useState(false);
-  useFlagCmdEmitter('portalTemplate', async () => {
-    initPage();
-  });
+  const [activeNav, setActiveNav] = useState<any>();
   useEffect(() => {
-    setContent([orgCtrl.user, ...orgCtrl.user.companys]);
     initPage();
+    orgCtrl.home.current.cacheObj.subscribe('homeConfig', async (res) => {
+      initPage(res);
+    });
   }, []);
 
-  const initPage = async () => {
-    setPortalManage(new PortalTemplates(orgCtrl.user));
-    let res: any[] = (await orgCtrl.user.cacheObj.get('portalTemplate')) ?? [];
-    if (res) {
-      res.forEach((element: any) => {
-        element.label = element.name;
-        if (element.type == 5) {
-          mapping(element);
-        } else if (element.type == 1) {
-          getPages(element);
-        }
-      });
-      setPages([...allPages, ...res]);
-      setHeadData(getTabItems([...allPages, ...res]));
-    } else {
-      setPages([...allPages]);
-      setHeadData(getTabItems([...allPages]));
+  const initPage = async (_homeConfig?: model.HomeConfig) => {
+    let res: any[] = [];
+    if (_homeConfig) {
+      res = await orgCtrl.home.getTops(_homeConfig);
     }
+    setHeadData([...getTabItems(allPages), ...res]);
     setLoading(true);
   };
-  const mapping = (item: any) => {
-    const navigation: NavigationItem = {
-      id: item.id,
-      belongId: item.belongId,
-      key: generateUuid(),
-      label: item.name,
-      backgroundImageUrl: '',
-      type: 'page',
-      component: <div></div>,
-    };
-    return navigation;
-  };
-  const getPages = async (item: any) => {
-    item.backgroundImageUrl = `/img/${resource.location}/banner/assetmodule.png`;
-    item.component = React.lazy(() => import('../Content/AssetModule/index'));
-    return item;
-  };
-  const getCompanyTemplate = async (item: IFile) => {
-    if (item) {
-      const templates: (IPageTemplate | IMallTemplate)[] = [];
-      const targets = item.directory.target.targets;
-      for (const target of targets) {
-        templates.push(...(await target.directory.loadAllTemplate()));
-      }
-      return templates;
-    }
-    return [];
-  };
-  const getTemplatePages = async (
-    item: IFile,
-    belongId: string,
-  ): Promise<IPageTemplate | IMallTemplate | null> => {
-    const company = content.find((item) => item.id === belongId);
-    if (company != undefined) {
-      let templatePage = await getCompanyTemplate(company);
-      let pages = templatePage.find((items) => items.id == item.metadata.id);
-      if (pages != undefined) {
-        return pages;
-      }
-      return null;
-    } else {
-      return null;
-    }
-  };
-  const navRef = useRef(null);
-  const setIsShowNav = (bol: boolean) => {
-    navRef.current && navRef.current.showHideModal(true);
-  };
-  const getTabItems = (page: any = pages) => {
+  const getTabItems = (page: any = headData) => {
     return page.map((it: any) => {
       return {
         ...it,
@@ -133,64 +66,59 @@ const HomeNavTemplate: React.FC = () => {
       };
     });
   };
-  const getItem = (items: any[], key: string) => {
-    return items.find((item) => item.key === key);
+  const renderApp = (entity: any) => {
+    const typeName = entity.metadata?.typeName;
+    let data = <></>;
+    switch (typeName) {
+      case '应用':
+        data = <AssetModule key={entity.key} selectXApp={entity}></AssetModule>;
+        break;
+      case '商城模板':
+        data = <MallTemplate current={entity as IMallTemplate} />;
+        break;
+      case '数据模板':
+        data = <DashboardTemplateHomeView current={entity as IDashboardTemplate} />;
+        break;
+      case '视图':
+        data = <DictFormView form={entity.metadata} directory={entity.directory} />;
+        break;
+    }
+    return data;
   };
+
+  const onTagClick = (item: any, index: number) => {
+    const typeName = item.metadata?.typeName;
+    if (typeName) {
+      let data = renderApp(item);
+      headData[index] = item;
+      setHeadData(headData);
+      setActiveNav({
+        name: item.name,
+        children: data,
+        id: item.metadata.id,
+      });
+    } else {
+      setActiveNav(item);
+    }
+  };
+
   return loading ? (
-    <>
-      <Tabs
-        items={headData}
-        onChange={async (key) => {
-          const index = getTabItems().findIndex((item: any) => item.key === key);
-          sessionStorage.setItem('homePage', index);
-          let res = getItem(getTabItems(), key);
-          let pages: IPageTemplate | IMallTemplate | null = await getTemplatePages(
-            res,
-            res.belongId,
+    <div className={cls.homeNavTemplate}>
+      <Space size={8} className={cls.homeNavTag}>
+        {headData.map((item: NavigationItem, index: number) => {
+          const props =
+            (!activeNav && index === 0) || item.name === activeNav?.name
+              ? { color: '#366EF4' }
+              : {};
+          return (
+            <Tag key={item.name} {...props} onClick={onTagClick.bind(this, item, index)}>
+              {item.name}
+            </Tag>
           );
-          if (pages != null) {
-            if (pages.typeName === '商城模板') {
-              res.children = <MallTemplate current={pages as IMallTemplate} />;
-            } else {
-              res.children = (
-                <ViewerHost
-                  ctx={{
-                    view: new ViewerManager(pages as IPageTemplate),
-                  }}
-                />
-              );
-              if (res.name === '资产看板') {
-                res.children = <Board pages={pages as IPageTemplate} />;
-              }
-            }
-            const index = headData.findIndex((item: any) => item.key === res.key);
-            if (index !== -1) {
-              const updatedItems = [...headData];
-              updatedItems[index] = res;
-              setHeadData(updatedItems);
-            }
-          }
-        }}
-        tabBarExtraContent={
-          <Button
-            type="text"
-            icon={<AppstoreAddOutlined />}
-            onClick={() => {
-              setIsShowNav(true);
-              portalManage.startEdit();
-            }}>
-            管理页面
-          </Button>
-        }></Tabs>
-      <NavigationBar
-        ref={navRef}
-        list={allPages}
-        portalManage={portalManage}
-        onChange={() => {
-          initPage();
-        }}
-      />
-    </>
+        })}
+      </Space>
+      <div>{activeNav?.children || headData[0]?.children}</div>
+    </div>
   ) : (
     <></>
   );

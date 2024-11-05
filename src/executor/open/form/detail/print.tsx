@@ -44,7 +44,7 @@ const ThingPrint: React.FC<Iprops> = ({
         if (res) {
           data = fieldMapping(i, res);
         }
-        return { field: i.label, value: data };
+        return { field: i.label, value: data, id: qrcodeValue(thing) };
       });
     });
     card.forEach((templates) => {
@@ -83,7 +83,7 @@ const ThingPrint: React.FC<Iprops> = ({
                   <div class="u-imgs">
                     <img
                       src=${
-                        document?.querySelector(`#qrcode`)?.toDataURL('image/png') || null
+                        document?.querySelector(`#qrcode${templates[0].id}`)?.toDataURL('image/png') || null
                       }
                     />
                   </div>
@@ -187,7 +187,7 @@ const ThingPrint: React.FC<Iprops> = ({
           <QrCode
             key={thing.id}
             value={`https://asset.orginone.cn/${value}`}
-            id={`qrcode`}
+            id={`qrcode${value}`}
             style={{ display: 'none' }}
             size={Number(printConfig?.qrcodeSize)}
           />

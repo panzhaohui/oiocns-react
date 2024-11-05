@@ -3,7 +3,7 @@ import { command, model, parseAvatar, schema } from '../../../ts/base';
 import { Column, IColumnProps } from 'devextreme-react/data-grid';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
 import { equals, generateUuid, isSnowflakeId } from '@/ts/base/common';
-import { ellipsisText, formatDate } from '@/utils';
+import { ellipsisText, formatDate, formatNumber } from '@/utils';
 import { Button } from 'antd';
 import { jsonParse } from '@/utils/tools';
 import { XThing } from '@/ts/base/schema';
@@ -125,6 +125,20 @@ export const GenerateColumn = (
       };
       break;
     case '数值型':
+      props.dataType = 'number';
+      cellRender.render = (data: any) => {
+        if (
+          data.value !== undefined &&
+          data.value !== null &&
+          field.opitons?.accuracy !== null &&
+          field.options?.accuracy !== undefined
+        ) {
+          const formattedValue = Number(data.value);
+          return formatNumber(formattedValue, field.options.accuracy);
+        }
+        return data.value;
+      };
+      break;
     case '货币型':
       props.dataType = 'number';
       props.allowHeaderFiltering = false;
@@ -136,12 +150,21 @@ export const GenerateColumn = (
         if (data.value) {
           const ids = Array.isArray(data.value) ? data.value : [data.value];
           return (
-            <div style={{display: 'flex', flexWrap: 'wrap', flexDirection: 'row', gap: 6}}>
+            <div
+              style={{ display: 'flex', flexWrap: 'wrap', flexDirection: 'row', gap: 2 }}>
               {ids.map((id: string) => {
                 if (isSnowflakeId(id)) {
-                  return <EntityIcon entityId={id} size={14} showName />;
+                  return (
+                    <EntityIcon
+                      key={id}
+                      entityId={id}
+                      size={14}
+                      showName
+                      showCode={field.options?.showCode ?? false}
+                    />
+                  );
                 }
-                return <p>{id}</p>;
+                return <p key={id}>{id}</p>;
               })}
             </div>
           );
@@ -172,6 +195,14 @@ export const GenerateColumn = (
         return '';
       };
       break;
+    case '办事流程':
+      props.dataType = 'string';
+      props.allowFiltering = false;
+      cellRender.render = (data: any) => {
+        if (!data.value) return <></>;
+        return <EntityIcon entityId={data.value} typeName="办事" showName />;
+      };
+      break;
     default:
       props.dataType = 'string';
       props.allowHeaderFiltering = false;
@@ -185,7 +216,7 @@ export const GenerateColumn = (
         if (before) {
           const beforeValue = before[data.column.dataField];
           if (!equals(beforeValue, data.value)) {
-            let beforeText = '';
+            let beforeText = <></>;
             switch (field.valueType) {
               case '日期型':
               case '时间型':
@@ -201,9 +232,15 @@ export const GenerateColumn = (
                 break;
             }
             return (
-              <span>
+              <span
+                style={{
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  flexDirection: 'row',
+                  gap: 2,
+                }}>
                 <span style={{ marginRight: 6 }}>{beforeText}</span>
-                <a>{text}</a>
+                <a>{!data.text ? '（置空）' : text}</a>
               </span>
             );
           }

@@ -2,7 +2,7 @@ import React from 'react';
 import { command, model, parseAvatar } from '@/ts/base';
 import { Column, IColumnProps } from 'devextreme-react/data-grid';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
-import { generateUuid } from '@/ts/base/common';
+import { generateUuid, isSnowflakeId } from '@/ts/base/common';
 import { ellipsisText, formatDate } from '@/utils';
 import { Button } from 'antd';
 import { jsonParse } from '@/utils/tools';
@@ -105,7 +105,20 @@ export const GenerateColumn = (
       props.width = 150;
       props.allowFiltering = true;
       cellRender.render = (data: any) => {
-        return <EntityIcon entityId={data.value} size={14} showName />;
+        if (data.value) {
+          const ids = Array.isArray(data.value) ? data.value : [data.value];
+          return (
+            <div style={{display: 'flex', flexWrap: 'wrap', flexDirection: 'row', gap: 2}}>
+              {ids.map((id: string) => {
+                if (isSnowflakeId(id)) {
+                  return <EntityIcon entityId={id} size={14} showName />;
+                }
+                return <p>{id}</p>;
+              })}
+            </div>
+          );
+        }
+        return <></>;
       };
       break;
     case '附件型':

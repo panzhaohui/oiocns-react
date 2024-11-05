@@ -160,6 +160,7 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
                     if (item2[sumInfo]) {
                       let sumObjArr: any = [];
                       sumIDS.forEach((item3: any) => {
+                        console.log(item3);
                         if (item3 == 3) {
                           sumObjArr.push({
                             num: 1,
@@ -203,13 +204,11 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
       if (!acc[id]) {
         acc[id] = {
           ...item[0], // mainKey 对象
-          num: 0,
           values: {},
         };
       }
-      acc[id].num += item[1].num;
 
-      for (let i = 2; i < item.length; i++) {
+      for (let i = 1; i < item.length; i++) {
         const key = Object.keys(item[i])[0];
         if (!acc[id].values[key]) {
           acc[id].values[key] = 0;
@@ -260,7 +259,10 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
     const type = attrsObj['valueType'];
     const curData = current.instanceData?.data || [];
     const attrXfieldId: string = attrsObj['xfield']?.name.split('-')[0];
-    const fieldAfter = curData[attrXfieldId] ? curData[attrXfieldId][0]?.after : [];
+    const fieldAfter = curData[attrXfieldId]
+      ? curData[attrXfieldId].filter((i) => i.nodeId == current.instanceData?.node.id)[0]
+          ?.after
+      : [];
     const fieldValue = fieldAfter[0]?.[attrsObj['id']];
     useEffect(() => {
       if (type === '用户型') {
@@ -814,35 +816,14 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
                                                   }}>
                                                   {cur.mainKey.name}
                                                 </td>
-                                                <td
-                                                  style={{
-                                                    width: `${
-                                                      attributes[
-                                                        `attr${index}_${index2}_sum`
-                                                      ].attributes[2].width
-                                                    }%`,
-                                                    height: `${
-                                                      attributes[
-                                                        `attr${index}_${index2}_sum`
-                                                      ].attributes[2].height
-                                                        ? attributes[
-                                                            `attr${index}_${index2}_sum`
-                                                          ].attributes[2].height
-                                                        : 50
-                                                    }px`,
-                                                    textAlign: 'center',
-                                                    borderTop: '1px solid black',
-                                                    borderLeft: '1px solid black',
-                                                  }}>
-                                                  {cur.num}
-                                                </td>
+
                                                 {attributes[
                                                   `attr${index}_${index2}_sum`
                                                 ] &&
                                                   attributes[
                                                     `attr${index}_${index2}_sum`
                                                   ].attributes
-                                                    .slice(3)
+                                                    .slice(2)
                                                     .map(
                                                       (cur2: any, curIndex2: number) => (
                                                         <td

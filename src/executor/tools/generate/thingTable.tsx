@@ -1,4 +1,4 @@
-import React, { MutableRefObject, useRef } from 'react';
+import React, { MutableRefObject, ReactNode, useRef } from 'react';
 import { model, schema } from '@/ts/base';
 import { GenerateColumn } from './columns';
 import {
@@ -17,6 +17,7 @@ import { Workbook } from 'exceljs';
 import orgCtrl from '@/ts/controller';
 import saveAs from 'file-saver';
 import { isUndefined } from 'lodash';
+import { formatDate } from '@/utils';
 
 interface IProps extends IDataGridOptions {
   form?: schema.XForm;
@@ -27,9 +28,11 @@ interface IProps extends IDataGridOptions {
     items: Array<ItemType & { hide?: boolean }>;
     onMenuClick: (key: string, data: any) => void;
   };
+  showIndex?: boolean;
   select?: boolean;
   differences?: any[];
   reference?: MutableRefObject<DataGrid<schema.XThing, string> | null>;
+  onLockCell?: (params: any) => ReactNode;
 }
 
 /** 使用form生成表单 */
@@ -46,12 +49,18 @@ const GenerateThingTable = (props: IProps) => {
     }
   });
 
-  // 整行渲染设置
-  const onRowPrepared = (e: any) => {
-    if (e.data?.redRowFlag) {
-      // 整行字体标红
-      e.rowElement.style.color = 'red';
+  const findTextWithParent = (text: string, data: any[]) => {
+    let currentItem = data.find((item) => item.text === text);
+    let texts = [];
+
+    // 开始从当前项开始收集 text
+    while (currentItem) {
+      texts.unshift(currentItem.text); // 将当前文本添加到开头
+      // 找到父项
+      currentItem = data.find((item) => item.id === currentItem.parentId);
     }
+
+    return texts.join('/'); // 用 '/' 分隔返回的文本
   };
   return (
     <DataGrid<schema.XThing, string>
@@ -65,7 +74,14 @@ const GenerateThingTable = (props: IProps) => {
       allowColumnResizing
       columnAutoWidth
       showColumnLines
-      onRowPrepared={onRowPrepared}
+      onRowPrepared={(e) => {
+        if (e.data?.redRowFlag) {
+          e.rowElement.style.color = 'red';
+        }
+        if (e.data?.locks?.exclusion) {
+          e.rowElement.style.backgroundColor = '#FFFFE0';
+        }
+      }}
       showRowLines
       rowAlternationEnabled
       hoverStateEnabled
@@ -79,17 +95,22 @@ const GenerateThingTable = (props: IProps) => {
         lock.current = true;
         try {
           if (e.format === 'xlsx') {
-            e.component.beginCustomLoading('正在导出数据...');
-            const options = e.component.getDataSource().loadOptions();
+            e.component.beginCustomLoading('数据准备中...');
+            let options: any = e.component.getDataSource().loadOptions();
+            options.sort = [{ desc: false, selector: 'id' }];
             const workbook = new Workbook();
             const worksheet = workbook.addWorksheet(props.form?.name);
             const columns = e.component.getVisibleColumns();
             const filter = e.component.getCombinedFilter();
-            worksheet.columns =e.component.getVisibleColumns().filter((it) => it.name !== '操作').map((column) => {
-              return { header: column.caption, key: column.dataField };
-            });
+            worksheet.columns = e.component
+              .getVisibleColumns()
+              .filter((it) => it.name !== '操作')
+              .map((column) => {
+                return { header: column.caption, key: column.dataField };
+              });
+            let lastId = '';
+            let totalCount = 0;
             let skip = 0;
-            let take = 500;
             let pass = true;
             while (pass) {
               let result: model.LoadResult<any> = {
@@ -102,10 +123,30 @@ const GenerateThingTable = (props: IProps) => {
                 code: 0,
               };
               if (!e.selectedRowsOnly) {
+                options.take = 5;
+                if (lastId) {
+                  options = {
+                    ...options,
+                    take: 500,
+                    requireTotalCount: false,
+                    options: {
+                      match: { id: { _gt_: lastId } },
+                      project: {
+                        labels: 0,
+                        archives: 0,
+                      },
+                    },
+                  };
+                }
                 result = (await e.component
                   .getDataSource()
                   .store()
-                  .load({ skip, take, ...options, filter })) as any;
+                  .load({
+                    skip: 0,
+                    ...options,
+                    filter,
+                    isExporting: true,
+                  })) as any;
               } else {
                 result.data = e.component.getSelectedRowsData();
               }
@@ -114,32 +155,68 @@ const GenerateThingTable = (props: IProps) => {
                 break;
               } else {
                 let data = result.data;
+                lastId = data.at(-1)!.id;
+                totalCount ||= result.totalCount;
+                const percentage = Math.round((skip / totalCount) * 10000) / 100;
+                e.component.beginCustomLoading(`正在导出数据... ${percentage}%`);
                 const userTypeList = fields.filter((i) => i.valueType === '用户型');
-                data.forEach((item: any, rowIndex) => {
+                const userTypeList2 = fields.filter((i) => i.valueType === '分类型');
+                for (let rowIndex = 0; rowIndex < data.length; rowIndex++) {
+                  let item = data[rowIndex];
                   for (const column of columns) {
                     const valueMap = (column.lookup as any)?.valueMap;
                     if (valueMap && column.dataField) {
                       item[column.dataField] = valueMap[item[column.dataField]];
                     }
+                    if (column.dataType === 'date' && column.dataField) {
+                      if (column.format && typeof column.format == 'string') {
+                        let date = formatDate(item[column.dataField], column.format);
+                        item[column.dataField] = date;
+                      }
+                    }
                     const user =
                       userTypeList.find((its) => its.code === column.dataField) ??
                       undefined;
+                    const type =
+                      userTypeList2.find((its) => its.code === column.dataField) ??
+                      undefined;
+                    const entity = user
+                      ? await orgCtrl.user.findEntityAsync(item[user.code])
+                      : undefined;
+
                     const regex = /^.*[\u4e00-\u9fa5]+.*$/;
+                    if (
+                      type &&
+                      column.dataField &&
+                      type.lookups &&
+                      type.lookups.length > 0
+                    ) {
+                      item[type.code] = findTextWithParent(item[type.code], type.lookups);
+                    }
                     if (user && column.dataField && !regex.test(item[user.code])) {
-                      item[user.code] =
-                        orgCtrl.user.findMetadata<schema.XEntity>(item[user.code])
-                          ?.name ?? item[user.code];
+                      if (entity == undefined) {
+                        if (user.lookups && user.lookups.length > 0) {
+                          item[user.code] =
+                            user.lookups?.filter(
+                              (i) => i.relevanceId == item[user.code],
+                            )[0]?.text ??
+                            user.lookups?.filter((i) => i.value == item[user.code])[0]
+                              ?.text;
+                        }
+                      } else {
+                        item[user.code] = entity?.name ?? item[user.code];
+                      }
                     }
                   }
                   worksheet.addRow(item);
                   if (item.redRowFlag) {
                     // 在这里添加条件判断并设置字体颜色
                     for (let colIndex = 0; colIndex < columns.length; colIndex++) {
-                      const cell = worksheet.getCell(rowIndex + 2, colIndex + 1);
+                      const cell = worksheet.getCell(rowIndex + skip + 2, colIndex + 1);
                       cell.font = { color: { argb: 'FF0000' } };
                     }
                   }
-                });
+                }
                 skip += result.data.length;
                 if (e.selectedRowsOnly) {
                   pass = false;
@@ -174,12 +251,13 @@ const GenerateThingTable = (props: IProps) => {
           enabled: true,
         },
       }}
-      paging={{ pageSize: 20, enabled: true }}
+      paging={{ enabled: true }}
       pager={{
         visible: true,
         showInfo: true,
         showNavigationButtons: true,
-        allowedPageSizes: [10, 30, 40, 50, 200],
+        showPageSizeSelector: true,
+        allowedPageSizes: [20, 50, 100, 200, 500],
       }}
       searchPanel={{ width: 300, highlightCaseSensitive: true, visible: true }}
       showBorders={true}
@@ -216,6 +294,15 @@ const GenerateThingTable = (props: IProps) => {
             props.dataMenus?.onMenuClick(existUpdateMenu ? 'update' : 'detail', e.data);
         })
       }>
+      {props.showIndex && (
+        <Column
+          caption="序号"
+          width={50}
+          fixed
+          fixedPosition="left"
+          cellRender={({ rowIndex }) => rowIndex + 1}
+        />
+      )}
       {fields.map((field) => {
         if (props.differences && props.differences.length > 0) {
           if (props.differences.includes(field.id) || field.id === 'id') {
@@ -225,6 +312,9 @@ const GenerateThingTable = (props: IProps) => {
           return GenerateColumn(field, props.beforeSource, props.dataIndex);
         }
       })}
+      {props.onLockCell && (
+        <Column dataField="业务锁" type={'buttons'} cellRender={props.onLockCell} />
+      )}
       {props.dataMenus && (
         <Column
           dataField="操作"

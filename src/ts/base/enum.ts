@@ -52,3 +52,20 @@ export enum PeriodType {
   'Once' = '一次',
   'Any' = '不定时',
 }
+
+/** 视图类型 */
+export enum ViewType {
+  Form = '表单',
+  Chart = '图表',
+  Report = '报表',
+  Total = '总账',
+  Summary = '汇总',
+}
+
+// 报表类型
+export enum ReportType {
+  // 单户表
+  'Normal',
+  // 汇总表
+  'Summary',
+}

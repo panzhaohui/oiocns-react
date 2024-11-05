@@ -26,6 +26,7 @@ export const RightCar: React.FC<IProps> = ({ page }) => {
   const [selectedRows, setSelectedRows] = useState<schema.XProduct[]>([]);
   const [work, setWork] = useState<IWork>();
   const [center, setCenter] = useState(<></>);
+  const [borrow, setBorrow] = useState<IWork>();
   const groups: IGroup[] = useMemo(() => {
     const result = new Link(products).GroupBy((item) => item.belongId);
     return Object.keys(result).map((item) => {
@@ -35,6 +36,7 @@ export const RightCar: React.FC<IProps> = ({ page }) => {
   const loadContent = async () => {
     setLoading(true);
     setWork(await page.findWork());
+    setBorrow(await page.findBorrow());
     setProducts([...(await page.shoppingCar.loadProducts())]);
     setLoading(false);
   };
@@ -130,7 +132,12 @@ export const RightCar: React.FC<IProps> = ({ page }) => {
                     <WorkStartDo
                       current={work}
                       data={instance}
-                      finished={() => setCenter(<></>)}
+                      finished={async (success) => {
+                        if (success) {
+                          await page.shoppingCar.batchRemove(selectedRows);
+                        }
+                        setCenter(<></>);
+                      }}
                     />,
                   );
                 }
@@ -144,6 +151,39 @@ export const RightCar: React.FC<IProps> = ({ page }) => {
                   return '结算（平台方未配置结算流程）';
                 }
                 return '结算';
+              })()}
+            </Button>
+            <Button
+              type="primary"
+              loading={loading}
+              disabled={!borrow}
+              onClick={async () => {
+                const node = await borrow?.loadNode();
+                if (borrow && node) {
+                  const instance = await borrow.applyData(node, selectedRows);
+                  setCenter(
+                    <WorkStartDo
+                      current={borrow}
+                      data={instance}
+                      finished={async (success) => {
+                        if (success) {
+                          await page.shoppingCar.batchRemove(selectedRows);
+                        }
+                        setCenter(<></>);
+                      }}
+                    />,
+                  );
+                }
+                return;
+              }}>
+              {(() => {
+                if (loading) {
+                  return '加载办事中...';
+                }
+                if (!work) {
+                  return '借用（平台方未配置结算流程）';
+                }
+                return '借用';
               })()}
             </Button>
           </div>

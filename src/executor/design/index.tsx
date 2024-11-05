@@ -8,8 +8,12 @@ import FormModal from './formModal';
 import { TransferModal } from './transferModal';
 import TemplateModal from './templateModal';
 import MallTemplateModal from './mallTemplateModal';
+import DashboardTemplateModal from './dashboardTemplateModal';
 import ReportModal from './reportModal';
 import ReportTreeModal from './reportTreeModal';
+import DocumentModal from './documentModal';
+import DataAnalysisModal from './dataAnalysisModal';
+import SpaceTemplateModal from './spaceTemplateModal';
 interface IProps {
   cmd: string;
   entity: IEntity<schema.XEntity>;
@@ -20,6 +24,12 @@ const OperateModal: React.FC<IProps> = ({ cmd, entity, finished }) => {
   switch (entity.typeName) {
     case '视图':
     case '表单':
+      if (cmd == 'dataAnalysis') {
+        return <DataAnalysisModal finished={finished} current={entity as any} />;
+      }
+      if (cmd == 'design' && (entity as any).subTypeName == '报表') {
+        return <ReportModal finished={finished} current={entity as any} />;
+      }
       return <FormModal finished={finished} current={entity as any} />;
     case '报表':
       return <ReportModal finished={finished} current={entity as any} />;
@@ -27,8 +37,14 @@ const OperateModal: React.FC<IProps> = ({ cmd, entity, finished }) => {
       return <TransferModal finished={finished} current={entity as any} />;
     case '页面模板':
       return <TemplateModal finished={finished} current={entity as any} />;
+    case '数据模板':
+      return <DashboardTemplateModal finished={finished} current={entity as any} />;
     case '商城模板':
       return <MallTemplateModal finished={finished} current={entity as any} />;
+    case '空间模板':
+      return <SpaceTemplateModal finished={finished} current={entity as any} />;
+    case '文档模板':
+      return <DocumentModal finished={finished} current={entity as any} />;
     case '办事':
     case '集群模板':
       if (cmd == 'fillWork') {

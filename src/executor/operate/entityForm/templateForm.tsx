@@ -1,8 +1,8 @@
 import FullScreenModal from '@/components/Common/fullScreen';
 import SchemaForm from '@/components/SchemaForm';
-import staticContext from '@/executor/design/pageBuilder';
-import ElementFactory from '@/executor/design/pageBuilder/core/ElementFactory';
-import ElementTreeManager from '@/executor/design/pageBuilder/core/ElementTreeManager';
+import staticContext from '@/components/PageElement';
+import ElementFactory from '@/ts/element/ElementFactory';
+import ElementTreeManager from '@/ts/element/ElementTreeManager';
 import UploadItem from '@/executor/tools/uploadItem';
 import { schema } from '@/ts/base';
 import { IDirectory } from '@/ts/core';
@@ -105,6 +105,10 @@ const PageTemplateForm: React.FC<IProps> = ({ formType, current, finished }) => 
                 ? '商城模板-数据'
                 : template === 'realTemplate'
                 ? '商城模板-实体'
+                : template === 'dashboardTemplate'
+                ? '数据模板'
+                : template === 'spaceTemplate'
+                ? '空间模板'
                 : '页面模板'
             }
             icon={initialValue.icon}
@@ -148,6 +152,14 @@ const PageTemplateForm: React.FC<IProps> = ({ formType, current, finished }) => 
           {
             label: '实物共享模板',
             value: 'realTemplate',
+          },
+          {
+            label: '数据看板模板',
+            value: 'dashboardTemplate',
+          },
+          {
+            label: '空间共享模板',
+            value: 'spaceTemplate',
           },
         ],
       },
@@ -244,21 +256,19 @@ const PageTemplateForm: React.FC<IProps> = ({ formType, current, finished }) => 
               generateCodeByInitials(values['name']),
             );
           }
-          if (
-            values['template'] === 'dataTemplate' ||
-            values['template'] === 'realTemplate'
-          ) {
-            setIsHideMode(false);
-          } else if (values['template'] === 'commonTemplate') {
-            setIsHideMode(true);
-            if (Object.keys(values)[0] === 'template') {
-              if (values.template === 'dataTemplate') {
-                setTemplate('dataTemplate');
-              } else if (values.template === 'realTemplate') {
-                setTemplate('realTemplate');
-              } else {
-                setTemplate('commonTemplate');
-              }
+          const template = values['template'];
+          if (template) {
+            const templateMappings: any = {
+              dataTemplate: { hideMode: false, templateName: 'dataTemplate' },
+              realTemplate: { hideMode: false, templateName: 'realTemplate' },
+              commonTemplate: { hideMode: true, templateName: 'commonTemplate' },
+              dashboardTemplate: { hideMode: true, templateName: 'dashboardTemplate' },
+              spaceTemplate: { hideMode: true, templateName: 'spaceTemplate' },
+            };
+            const templateConfig = templateMappings[template];
+            if (templateConfig) {
+              setIsHideMode(templateConfig.hideMode);
+              setTemplate(templateConfig.templateName);
             }
           }
         }}
@@ -266,8 +276,29 @@ const PageTemplateForm: React.FC<IProps> = ({ formType, current, finished }) => 
           switch (formType) {
             case 'newPageTemplate': {
               const { template } = values;
-              if (template === 'dataTemplate' || template === 'realTemplate') {
-                values.typeName = '商城模板';
+              if (
+                template === 'dataTemplate' ||
+                template === 'realTemplate' ||
+                template === 'dashboardTemplate'
+              ) {
+                values.typeName =
+                  template === 'dashboardTemplate' ? '数据模板' : '商城模板';
+                await (current as IDirectory).standard.createTemplate(values);
+              } else if (template === 'spaceTemplate') {
+                values.typeName = '空间模板';
+                values.rootElement = ElementTreeManager.createRoot();
+                if (values.kind) {
+                  const meta = getMeta(values.kind);
+                  if (meta) {
+                    values.rootElement.props.layoutType = meta.layoutType;
+                    values.rootElement.children.push(
+                      new ElementFactory(staticContext.metas).create(
+                        values.kind,
+                        meta.label,
+                      ),
+                    );
+                  }
+                }
                 await (current as IDirectory).standard.createTemplate(values);
               } else {
                 values.typeName = '页面模板';

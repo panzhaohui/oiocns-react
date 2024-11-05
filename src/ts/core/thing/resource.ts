@@ -25,6 +25,8 @@ import {
   XReception,
   XDistribution,
   XProduct,
+  XDocumentTemplate,
+  XView,
 } from '../../base/schema';
 import { BucketOpreates, ChatMessageType, Transfer } from '@/ts/base/model';
 import { kernel, model } from '@/ts/base';
@@ -42,6 +44,7 @@ export class DataResource {
     this.target = target;
     this.relations = relations;
     this.formColl = this.genTargetColl<XForm>('standard-form');
+    this.viewColl = this.genTargetColl<XView>('standard-view');
     this.printColl = this.genTargetColl<XPrint>('standard-print');
     this.transferColl = this.genTargetColl<Transfer>('standard-transfer');
     this.speciesColl = this.genTargetColl<XSpecies>('standard-species');
@@ -52,6 +55,7 @@ export class DataResource {
     this.applicationColl = this.genTargetColl<XApplication>('standard-application');
     this.speciesItemColl = this.genTargetColl<XSpeciesItem>('standard-species-item');
     this.templateColl = this.genTargetColl<XPageTemplate>('standard-page-template');
+    this.documentColl = this.genTargetColl<XDocumentTemplate>('standard-document');
     this.reportTreeColl = this.genTargetColl<XReportTree>('standard-report-tree');
     this.reportTreeNodeColl = this.genTargetColl<XReportTreeNode>(
       'standard-report-tree-node',
@@ -65,7 +69,7 @@ export class DataResource {
     this.revisionColl = this.genTargetColl<XRevision<any>>('standard-revision');
     this.historyFileColl = this.genTargetColl<XHistoryFile>('work-history-file');
     this.historyFlowColl = this.genTargetColl<XHistoryFlow>('work-history-flow');
-    this.workDefineColl = this.genTargetColl<XWorkDefine>('work-define');
+    this.workDefineColl = this.genTargetColl<XWorkDefine>('standard-work-define');
     this.subscriptionColl = this.genTargetColl<XSubscription>('standard-subscribe');
     this.distributionColl = this.genTargetColl<XDistribution>('work-distribution');
     this.receptionColl = this.genTargetColl<XReception>('work-reception');
@@ -73,6 +77,8 @@ export class DataResource {
   }
   /** 表单集合 */
   formColl: XCollection<XForm>;
+  /** 视图集合 */
+  viewColl: XCollection<XView>;
   /** 打印模板集合 */
   printColl: XCollection<XPrint>;
   /** 属性集合 */
@@ -93,6 +99,8 @@ export class DataResource {
   transferColl: XCollection<Transfer>;
   /** 页面模板集合 */
   templateColl: XCollection<XPageTemplate>;
+  /** 文档模板集合 */
+  documentColl: XCollection<XDocumentTemplate>;
   /** 报表树集合 */
   reportTreeColl: XCollection<XReportTree>;
   /** 报表树节点集合 */
@@ -207,6 +215,8 @@ export class DataResource {
     let res: XEntity[] = [];
     switch (typeName) {
       case '视图':
+        res = await this.viewColl.find([id]);
+        break;
       case '表单':
         res = await this.formColl.find([id]);
         break;
@@ -232,8 +242,13 @@ export class DataResource {
         res = await this.reportTreeNodeColl.find([id]);
         break;
       case '模板':
+      case '数据模板':
       case '商城模板':
+      case '空间模板':
         res = await this.templateColl.find([id]);
+        break;
+      case '文档模板':
+        res = await this.documentColl.find([id]);
         break;
       case '办事':
       case '集群模板':

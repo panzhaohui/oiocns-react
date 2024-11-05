@@ -3,6 +3,7 @@ import { Typography } from 'antd';
 import { model, schema } from '@/ts/base';
 import { ProColumns } from '@ant-design/pro-components';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
+import { getUuid } from '@/utils/tools';
 
 /** 人员信息列 */
 export const PersonColumns: ProColumns<schema.XTarget>[] = [
@@ -286,6 +287,12 @@ export const FullProperties = (typeName: string) => {
       return PhysicalProperties(ProductProperties());
     case '报表数据':
       return ReportProperties();
+    case '办事数据':
+      return WorkProperties();
+    case '空间数据':
+      return SpeacProperties();
+    case '虚拟列':
+      return VirtualColumn();
     default:
       return [];
   }
@@ -405,6 +412,20 @@ export const ProductProperties = () => {
       valueType: '附件型',
       remark: '功能介绍图',
     },
+    {
+      id: 'longitude',
+      name: '经度',
+      code: 'longitude',
+      valueType: '数值型',
+      remark: '经度',
+    },
+    {
+      id: 'latitude',
+      name: '维度',
+      code: 'latitude',
+      valueType: '数值型',
+      remark: '维度',
+    },
   ] as schema.XProperty[];
 };
 
@@ -419,4 +440,181 @@ export const ReportProperties = () => {
       remark: '期间',
     },
   ] as schema.XProperty[];
+};
+/** 办事属性 */
+export const WorkProperties = () => {
+  return [
+    {
+      id: 'title',
+      name: '标题',
+      code: 'title',
+      valueType: '描述型',
+      remark: '标题',
+    },
+    {
+      id: 'defineId',
+      name: '办事名称',
+      code: 'defineId',
+      valueType: '办事流程',
+      remark: '办事流程',
+    },
+    {
+      id: 'status',
+      code: 'status',
+      name: '状态',
+      valueType: '选择型',
+      remark: '状态',
+      options: {
+        visible: true,
+      },
+      /** 字典(字典项/分类项) */
+      lookups: [
+        {
+          id: 1,
+          text: '审核中',
+          value: 1,
+        },
+        {
+          id: 100,
+          text: '通过',
+          value: 100,
+        },
+        {
+          id: '200',
+          text: '驳回',
+          value: 200,
+        },
+        {
+          id: '240',
+          text: '流程重置',
+          value: 240,
+        },
+      ],
+    },
+    {
+      id: 'remark',
+      code: 'remark',
+      name: '备注',
+      valueType: '描述型',
+      remark: '备注',
+      options: {
+        visible: true,
+      },
+    },
+    {
+      id: 'createUser',
+      name: '提交人',
+      code: 'createUser',
+      valueType: '用户型',
+      remark: '提交人',
+    },
+    {
+      id: 'createTime',
+      name: '提交时间',
+      code: 'createTime',
+      valueType: '时间型',
+      remark: '提交时间',
+    },
+    {
+      id: 'updateTime',
+      name: '更新时间',
+      code: 'updateTime',
+      valueType: '时间型',
+      remark: '更新时间',
+    },
+  ] as schema.XProperty[];
+};
+
+export const SpeacProperties = () => {
+  return [
+    {
+      id: 'title',
+      name: '场地名称',
+      code: 'title',
+      valueType: '描述型',
+      remark: '上架名称',
+    },
+    {
+      id: 'price',
+      name: '场地价格',
+      code: 'price',
+      valueType: '数值型',
+      remark: '场地价格',
+    },
+    {
+      id: 'longitude',
+      name: '经度',
+      code: 'longitude',
+      valueType: '数值型',
+      remark: '经度',
+    },
+    {
+      id: 'latitude',
+      name: '维度',
+      code: 'latitude',
+      valueType: '数值型',
+      remark: '维度',
+    },
+    {
+      id: 'images',
+      name: '缩略图',
+      code: 'images',
+      valueType: '附件型',
+      remark: '缩略图',
+    },
+    {
+      id: 'introduceInfo',
+      name: '商品概括',
+      code: 'introduceInfo',
+      valueType: '描述型',
+      remark: '商品概括',
+    },
+    {
+      id: 'useInfo',
+      name: '功能介绍',
+      code: 'useInfo',
+      valueType: '描述型',
+      remark: '功能介绍',
+    },
+    {
+      id: 'introduceImage',
+      name: '商品概括图',
+      code: 'introduceImage',
+      valueType: '附件型',
+      remark: '商品概括图',
+    },
+    {
+      id: 'useInfoImage',
+      name: '功能介绍图',
+      code: 'useInfoImage',
+      valueType: '附件型',
+      remark: '功能介绍图',
+    },
+    {
+      id: 'openingHours',
+      name: '开放时间',
+      code: 'openingHours',
+      valueType: '描述型',
+      remark: '开放时间',
+    },
+    {
+      id: 'openingHoursImage',
+      name: '开放时间介绍图',
+      code: 'openingHoursImage',
+      valueType: '附件型',
+      remark: '开放时间介绍图',
+    },
+  ] as schema.XProperty[];
+};
+
+export const VirtualColumn = () => {
+  return [
+    {
+      id: 'virtualColumn',
+      name: '虚拟列',
+      code: getUuid(),
+      valueType: '描述型',
+      remark: '虚拟列',
+    },
+  ];
 };

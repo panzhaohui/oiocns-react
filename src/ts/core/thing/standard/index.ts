@@ -10,15 +10,21 @@ import { IProperty, Property } from './property';
 import { ISpecies, Species } from './species';
 import { ITransfer, Transfer } from './transfer';
 import { DistributionTask, IDistributionTask } from './distributiontask';
-import { IReportTree, ReportTree } from './reporttree';
+import { IReportTree } from './reporttree';
+import { ReportTree } from './reporttree/ReportTree';
 import { MallTemplate } from './page/mallTemplate';
-import { View } from './view';
+import { DashboardTemplate } from './page/dashboardTemplate';
+import { DocumentTemplate, IDocumentTemplate } from './document';
+import { IBaseView } from './view/baseView';
+import { ViewFactory } from './view/viewFactory';
 
 export class StandardFiles {
   /** 目录对象 */
   directory: IDirectory;
   /** 表单 */
   forms: IForm[] = [];
+  /** 视图 */
+  views: IBaseView[] = [];
   //这里增加一个打印模板的类型和初始值
   print: IPrint[] = [];
   /** 迁移配置 */
@@ -35,6 +41,8 @@ export class StandardFiles {
   xApplications: schema.XApplication[] = [];
   /** 页面模板 */
   templates: IPageTemplate[] = [];
+  /** 打印模板 */
+  documents: IDocumentTemplate[] = [];
   /** 报表树 */
   reportTrees: IReportTree[] = [];
   /** 分发任务 */
@@ -43,12 +51,16 @@ export class StandardFiles {
   directoryLoaded: boolean = false;
   /** 表单加载完成标志 */
   formLoaded: boolean = false;
+  /** 视图加载完成标识 */
+  viewLoaded: boolean = false;
   /** 打印模板加载完成标志 */
   printLoaded: boolean = false;
   /** 应用加载完成标志 */
   applicationLoaded: boolean = false;
   /** 模板加载完成标志 */
   TemplateLoaded: boolean = false;
+  /** 文档模板加载完成标志 */
+  documentsLoaded: boolean = false;
   /** 迁移配置加载完成标志 */
   transfersLoaded: boolean = false;
   /** 分类字典加载完成标志 */
@@ -76,6 +88,7 @@ export class StandardFiles {
   get standardFiles(): IStandard[] {
     return [
       ...this.forms,
+      ...this.views,
       ...this.print,
       ...this.transfers,
       ...this.propertys,
@@ -83,6 +96,7 @@ export class StandardFiles {
       ...this.directorys,
       ...this.applications,
       ...this.templates,
+      ...this.documents,
       ...this.reportTrees,
       ...this.distributionTasks,
     ];
@@ -90,33 +104,52 @@ export class StandardFiles {
   async loadStandardFiles(reload: boolean = false): Promise<IStandard[]> {
     await Promise.all([
       this.loadForms(reload),
+      this.loadViews(reload),
       this.loadApplications(reload),
       this.loadPropertys(reload),
       this.loadSpecieses(reload),
       this.loadTemplates(reload),
+      this.loadDocuments(reload),
       this.loadReportTrees(reload),
       this.loadPrints(reload),
       this.loadTransfers(reload),
       this.loadDistributionTasks(reload),
     ]);
-    return this.standardFiles;
+    return this.standardFiles as IStandard[];
   }
   async loadForms(reload: boolean = false): Promise<IForm[]> {
     if (this.formLoaded === false || reload) {
       this.formLoaded = true;
       const data = await this.resource.formColl.loadSpace({
-        options: { match: { directoryId: this.id, applicationId: { _exists_: false } } },
+        options: [
+          { match: { directoryId: this.id, applicationId: { _exists_: false } } },
+          {
+            project: {
+              attributes: 0,
+            },
+          },
+        ],
       });
-      this.forms = data.map((i) => {
-        switch (i.typeName) {
-          case '视图':
-            return new View(i, this.directory);
-          default:
-            return new Form(i, this.directory);
-        }
-      });
+      this.forms = data.map((i) => new Form(i, this.directory));
     }
     return this.forms;
+  }
+  async loadViews(reload: boolean = false): Promise<any[]> {
+    if (this.viewLoaded === false || reload) {
+      this.viewLoaded = true;
+      const data = await this.resource.viewColl.loadSpace({
+        options: [
+          { match: { directoryId: this.id } },
+          {
+            project: {
+              options: 0,
+            },
+          },
+        ],
+      });
+      this.views = data.map((i) => ViewFactory.createView(i, this.directory));
+    }
+    return this.views;
   }
   async loadPrints(reload: boolean = false): Promise<IPrint[]> {
     if (this.printLoaded === false || reload) {
@@ -197,12 +230,26 @@ export class StandardFiles {
         switch (i.typeName) {
           case '商城模板':
             return new MallTemplate(i, this.directory);
+          case '数据模板':
+            return new DashboardTemplate(i, this.directory);
+          case '空间模板':
+            return new MallTemplate(i, this.directory);
           default:
             return new PageTemplate(i, this.directory);
         }
       });
     }
     return this.templates;
+  }
+  async loadDocuments(reload: boolean = false): Promise<IDocumentTemplate[]> {
+    if (this.documentsLoaded === false || reload) {
+      this.documentsLoaded = true;
+      const data = await this.resource.documentColl.loadSpace({
+        options: { match: { directoryId: this.id } },
+      });
+      this.documents = data.map((i) => new DocumentTemplate(i, this.directory));
+    }
+    return this.documents;
   }
   async loadReportTrees(reload: boolean = false): Promise<IReportTree[]> {
     if (this.reportTreesLoaded === false || reload) {
@@ -236,6 +283,23 @@ export class StandardFiles {
         next: result,
       });
       await this.resource.formColl.notity({ data: result, operate: 'insert' });
+      return result;
+    }
+  }
+  async createView(data: schema.XView): Promise<schema.XView | undefined> {
+    // console.log('createView', data);
+
+    const result = await this.resource.viewColl.insert({
+      ...data,
+      attributes: [],
+      directoryId: this.id,
+    });
+    if (result) {
+      await this.directory.recorder.creating({
+        coll: this.resource.viewColl,
+        next: result,
+      });
+      await this.resource.viewColl.notity({ data: result, operate: 'insert' });
       return result;
     }
   }
@@ -327,6 +391,22 @@ export class StandardFiles {
       return result;
     }
   }
+  async createDocumentTemplate(
+    data: schema.XDocumentTemplate,
+  ): Promise<schema.XDocumentTemplate | undefined> {
+    const result = await this.resource.documentColl.insert({
+      ...data,
+      directoryId: this.id,
+    });
+    if (result) {
+      await this.directory.recorder.creating({
+        coll: this.resource.documentColl,
+        next: result,
+      });
+      await this.resource.documentColl.notity({ data: result, operate: 'insert' });
+      return result;
+    }
+  }
   async createReportTree(
     data: schema.XReportTree,
   ): Promise<schema.XReportTree | undefined> {
@@ -377,6 +457,7 @@ export class StandardFiles {
     await resource.speciesColl.replaceMany(this.specieses.map((a) => a.metadata));
     await resource.propertyColl.replaceMany(this.propertys.map((a) => a.metadata));
     await resource.reportTreeColl.replaceMany(this.reportTrees.map((a) => a.metadata));
+    await resource.documentColl.replaceMany(this.documents.map((a) => a.metadata));
   }
   async copyStandradFile(
     to: DataResource,
@@ -414,6 +495,11 @@ export class StandardFiles {
         return { ...a.metadata, id: isSameBelong ? 'snowId()' : a.id, directoryId };
       }),
     );
+    await to.documentColl.replaceMany(
+      this.documents.map((a) => {
+        return { ...a.metadata, id: isSameBelong ? 'snowId()' : a.id, directoryId };
+      }),
+    );
     if (!isSameBelong) {
       for (const species of this.specieses) {
         await species.loadItems();
@@ -439,6 +525,9 @@ const subscribeNotity = (directory: IDirectory) => {
   directory.resource.formColl.subscribe([directory.key], (data) => {
     subscribeCallback<schema.XForm>(directory, '表单', data);
   });
+  directory.resource.viewColl.subscribe([directory.key], (data) => {
+    subscribeCallback<schema.XView>(directory, '视图', data);
+  });
   directory.resource.printColl.subscribe([directory.key], (data) => {
     subscribeCallback<schema.XPrint>(directory, '打印模板', data);
   });
@@ -459,6 +548,9 @@ const subscribeNotity = (directory: IDirectory) => {
   });
   directory.resource.templateColl.subscribe([directory.key], (data) => {
     subscribeCallback<schema.XPageTemplate>(directory, '模板', data);
+  });
+  directory.resource.documentColl.subscribe([directory.key], (data) => {
+    subscribeCallback<schema.XDocumentTemplate>(directory, '文档模板', data);
   });
   directory.resource.sequenceColl.subscribe([directory.key], (data) => {
     subscribeCallback<schema.XPageTemplate>(directory, '序列', data);
@@ -486,7 +578,7 @@ function subscribeCallback<T extends schema.XStandard>(
     if (directory.id === entity.directoryId) {
       if (
         ['模块'].includes(entity.typeName) ||
-        ('applicationId' in entity && entity.applicationId)
+        ('applicationId' in entity && (entity as any).applicationId)
       ) {
         for (const app of directory.standard.applications) {
           if (app.receive(operate, entity)) {
@@ -545,6 +637,14 @@ function standardFilesChanged(
         () => new Form(data, directory),
       );
       break;
+    case '视图':
+      directory.standard.views = ArrayChanged(
+        directory.standard.views,
+        operate,
+        data,
+        () => ViewFactory.createView(data, directory),
+      );
+      break;
     case '打印模板':
       directory.standard.print = ArrayChanged(
         directory.standard.print,
@@ -595,6 +695,7 @@ function standardFilesChanged(
       break;
     case '模板':
     case '商城模板':
+    case '数据模板':
       directory.standard.templates = ArrayChanged(
         directory.standard.templates,
         operate,
@@ -603,10 +704,20 @@ function standardFilesChanged(
           switch (data.typeName) {
             case '商城模板':
               return new MallTemplate(data, directory);
+            case '数据模板':
+              return new DashboardTemplate(data, directory);
             default:
               return new PageTemplate(data, directory);
           }
         },
+      );
+      break;
+    case '文档模板':
+      directory.standard.documents = ArrayChanged(
+        directory.standard.documents,
+        operate,
+        data,
+        () => new DocumentTemplate(data, directory),
       );
       break;
     case '目录':

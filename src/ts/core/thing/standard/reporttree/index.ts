@@ -1,29 +1,15 @@
 import _ from 'lodash';
 import { ITarget, XCollection } from '../../..';
-import { model, schema } from '../../../../base';
+import { model } from '../../../../base';
 import { WithChildren } from '../../../../base/common';
 import { ReportTreeTypes } from '../../../../base/enum';
 import { IDirectory } from '../../directory';
 import { IStandardFileInfo, StandardFileInfo } from '../../fileinfo';
 import { ReportTreeGenerator } from './ReportTreeGenerator';
 import { getTreeNodeType, treeTypeNames } from './consts';
-import { IReceptionProvider } from '@/ts/core/work/assign/reception/IReceptionProvider';
-import { getAllNodes } from '@/ts/base/common/tree';
-import { TaskSnapshotInfo } from '@/ts/base/model';
-import {
-  ReportTaskTreeSummary,
-  getEmptySummary,
-  getStatus,
-} from '@/ts/core/work/assign/reception/status';
-import { nextTick } from '@/ts/base/common/timer';
 import { formatDate } from '@/utils';
-import {
-  XDistribution,
-  XReportTaskTree,
-  XReportTaskTreeNode,
-  XReportTree,
-  XReportTreeNode,
-} from '@/ts/base/schema';
+import { XReportTree, XReportTreeNode } from '@/ts/base/schema';
+import { ReportTree } from './ReportTree';
 
 export interface IReportTree extends IStandardFileInfo<XReportTree> {
   /** 报表树节点 */
@@ -62,17 +48,13 @@ export interface IReportTree extends IStandardFileInfo<XReportTree> {
   ): Promise<void>;
   /** 加载子树 */
   loadSubTree(rootNode: XReportTreeNode): Promise<model.ReportTreeNodeView[]>;
-  /** 加载任务分发树 */
-  loadDistributionTree(
-    rootNode: XReportTreeNode,
-    dist: IReceptionProvider,
-    onlyDirectChildren?: boolean,
-  ): Promise<[model.ReportTaskTreeNodeView[], ReportTaskTreeSummary]>;
+  /** 加载下一级节点 */
+  loadChildren(parentId: string): Promise<XReportTreeNode[]>;
   /** 判断有没有下级 */
   hasChildren(node: XReportTreeNode): Promise<boolean>;
 }
 
-abstract class ReportTreeBase<T extends XReportTree, N extends XReportTreeNode>
+export abstract class ReportTreeBase<T extends XReportTree, N extends XReportTreeNode>
   extends StandardFileInfo<T>
   implements IReportTree
 {
@@ -128,7 +110,7 @@ abstract class ReportTreeBase<T extends XReportTree, N extends XReportTreeNode>
           },
           skip: res.length,
           take: 5000,
-        });
+        } as model.LoadOptions<XReportTreeNode>);
         if (data.length == 0) {
           break;
         }
@@ -254,7 +236,7 @@ abstract class ReportTreeBase<T extends XReportTree, N extends XReportTreeNode>
           treeId: this.id,
         },
       },
-    });
+    } as model.LoadOptions<XReportTreeNode>);
     await destination.resource.reportTreeNodeColl.replaceMany(items);
     return true;
   }
@@ -296,63 +278,6 @@ abstract class ReportTreeBase<T extends XReportTree, N extends XReportTreeNode>
     });
   }
 
-  async createTaskTree(dist: XDistribution, destination?: IDirectory): Promise<XReportTaskTree | undefined> {
-    destination ||= this.directory;
-    const newMetaData: XReportTaskTree = {
-      ...(_.omit(this.metadata, [
-        'id',
-        'name',
-        'code',
-        'createUser',
-        'createTime',
-        'updateUser',
-        'updateTime',
-      ]) as any),
-      taskId: dist.taskId,
-      period: dist.period,
-      distId: dist.id,
-      code: this.metadata.code + dist.period.replace('-', ''),
-      name: this.metadata.name + ' ' + dist.period,
-    };
-    newMetaData.id = 'snowId()';
-
-    const treeColl = destination.resource.genTargetColl<XReportTaskTree>(
-      ReportTaskTree.getCollName('报表树'),
-    );
-
-    const data = await treeColl.replace(newMetaData);
-    if (!data) {
-      return;
-    }
-
-    console.warn(data);
-
-    // 递归克隆树节点
-    await this.loadNodes(true);
-    const root = this.nodes.find((n) => n.id == this.metadata.rootNodeId);
-    if (!root) {
-      return;
-    }
-    const tree = await this.loadSubTree(root);
-
-    const newTree = new ReportTaskTree(data, destination);
-    await newTree.cloneNodes(tree, this.nodes.length, () => {});
-
-    // 设置根节点
-    const [newRoot] = await newTree.nodeColl.loadSpace({
-      options: {
-        match: {
-          treeId: newTree.id,
-          _or_: [{ parentId: '' }, { parentId: null }, { parentId: { _exists_: false } }],
-        },
-      },
-    });
-    console.warn(newRoot);
-    newTree.metadata.rootNodeId = newRoot?.id;
-    await treeColl.replace(newTree.metadata);
-
-    return newTree.metadata;
-  }
 
   override async move(destination: IDirectory): Promise<boolean> {
     if (this.allowMove(destination)) {
@@ -423,70 +348,13 @@ abstract class ReportTreeBase<T extends XReportTree, N extends XReportTreeNode>
     await this.clearAllNodes();
     return await super.hardDelete(notify);
   }
-  async loadDistributionTree(
-    parentNode: N,
-    dist: IReceptionProvider,
-    onlyDirectChildren = false,
-  ): Promise<[model.ReportTaskTreeNodeView[], ReportTaskTreeSummary]> {
-    const summary: ReportTaskTreeSummary = getEmptySummary();
 
-    let nodes: N[] = await this.nodeColl.loadSpace({
+  async loadChildren(parentId: string): Promise<N[]> {
+    return await this.nodeColl.loadSpace({
       options: {
-        match: { parentId: parentNode.id },
+        match: { parentId },
       },
-    });
-
-    if (!onlyDirectChildren && nodes.length > 0) {
-      nodes = await this.loadNodes();
-    } else {
-      nodes.unshift(parentNode);
-    }
-
-    const nodeMap = nodes.reduce<Dictionary<model.ReportTaskTreeNodeView>>((a, v) => {
-      a[v.id] = {
-        ...v,
-        children: [],
-        count: 0,
-        isLeaf: true,
-      };
-      return a;
-    }, {});
-
-    const root = nodeMap[parentNode.id];
-    if (!root) {
-      console.warn(`找不到节点 ${parentNode.id}(${parentNode.name})`);
-      return [[], summary];
-    }
-
-    // 公共集合只有新的数据
-    const nodeIds = nodes.map((n) => n.id);
-    const receptionMap = await dist.findReportReceptions(nodeIds);
-
-    const pool = Object.values(nodeMap);
-    for (const node of pool) {
-      node.reception = receptionMap[node.id];
-      // 如果有新的刷新状态
-      if (node.reception) {
-        node.taskStatus = getStatus(node.reception);
-      }
-
-      const parent = nodeMap[node.parentId!];
-      if (!parent) {
-        continue;
-      }
-      parent.children.push(node);
-    }
-
-    await nextTick();
-    // 筛选子树的情况
-    const subNodes = getAllNodes([root]);
-    for (const node of subNodes) {
-      node.isLeaf = node.children.length == 0;
-      summary.total++;
-      const status = node.taskStatus || getStatus(node.reception);
-      summary[status]++;
-    }
-    return [[root], summary];
+    } as model.LoadOptions<XReportTreeNode>);
   }
 
   async hasChildren(node: N): Promise<boolean> {
@@ -494,47 +362,7 @@ abstract class ReportTreeBase<T extends XReportTree, N extends XReportTreeNode>
       options: {
         match: { parentId: node.id },
       },
-    });
+    } as model.LoadOptions<XReportTreeNode>);
     return count > 0;
-  }
-}
-
-export class ReportTree extends ReportTreeBase<XReportTree, XReportTreeNode> {
-  constructor(_metadata: XReportTree, _directory: IDirectory) {
-    super(_metadata, _directory, _directory.resource.reportTreeColl);
-  }
-
-  get nodeColl() {
-    return this.directory.resource.reportTreeNodeColl;
-  }
-}
-
-export class ReportTaskTree extends ReportTreeBase<XReportTaskTree, XReportTaskTreeNode> {
-  static getCollName(typeName: '报表树节点' | '报表树') {
-    if (typeName == '报表树节点') {
-      return 'work-report-task-tree-node';
-    } else {
-      return 'work-report-task-tree';
-    }
-  }
-
-  constructor(_metadata: XReportTaskTree, _directory: IDirectory) {
-    const treeColl = _directory.resource.genTargetColl<XReportTaskTree>(
-      ReportTaskTree.getCollName('报表树'),
-    );
-    super(_metadata, _directory, treeColl);
-    this._nodeColl = _directory.resource.genTargetColl<XReportTaskTreeNode>(
-      ReportTaskTree.getCollName('报表树节点'),
-    );
-    this.info = {
-      taskId: _metadata.taskId,
-      period: _metadata.period,
-    };
-  }
-
-  readonly info: TaskSnapshotInfo;
-  private readonly _nodeColl: XCollection<XReportTaskTreeNode>;
-  get nodeColl() {
-    return this._nodeColl;
   }
 }

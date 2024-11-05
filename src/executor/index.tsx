@@ -44,24 +44,8 @@ const Executor: React.FC = () => {
             return;
           case 'design':
           case 'fillWork':
+          case 'dataAnalysis':
             setContent(<DesignExecutor cmd={cmd} entity={args[0]} finished={resetCtx} />);
-            return;
-          case 'genSpecies':
-            if ('toSpecies' in args[0]) {
-              setContent(
-                <OpenFileDialog
-                  multiple={false}
-                  title="选择组织分类保存位置"
-                  accepts={['目录']}
-                  rootKey={args[0].space.key}
-                  onOk={async (files) => {
-                    await args[0].toSpecies(files[0]);
-                    resetCtx();
-                  }}
-                  onCancel={resetCtx}
-                />,
-              );
-            }
             return;
           case 'lookSubscribe': {
             const file = args[0] as IFile;
@@ -86,6 +70,23 @@ const Executor: React.FC = () => {
               );
             }
             break;
+          case 'generateView':
+            if ('generateView' in args[0]) {
+              setContent(
+                <OpenFileDialog
+                  multiple={false}
+                  title="选择保存位置"
+                  accepts={['目录']}
+                  rootKey={args[0].target.directory.key}
+                  onOk={async (files) => {
+                    await args[0].generateView(files[0]);
+                    resetCtx();
+                  }}
+                  onCancel={resetCtx}
+                />,
+              );
+            }
+            return;
           default:
             setContent(<OperateExecutor cmd={cmd} args={args} finished={resetCtx} />);
             return;

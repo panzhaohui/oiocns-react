@@ -12,9 +12,10 @@ import { ISysFileInfo, SysDirectoryInfo, SysFileInfo } from './systemfile';
 import { IPageTemplate } from './standard/page';
 import { Recorder } from './recorder';
 import { Container, IContainer } from './container';
+import { IDocumentTemplate } from './standard/document';
 
 /** 可为空的进度回调 */
-export type OnProgress = (p: number) => void;
+export type OnProgress = (p: number, key?: string) => void;
 
 /** 目录接口类 */
 export interface IDirectory extends IContainer<schema.XDirectory> {
@@ -32,6 +33,8 @@ export interface IDirectory extends IContainer<schema.XDirectory> {
   sysDirectory: SysDirectoryInfo;
   /** 下级文件系统项数组 */
   children: IDirectory[];
+  /** 是否有权限 */
+  isAuth: boolean;
   /** 目录下的内容 */
   content(store?: boolean): IFile[];
   /** 创建子目录 */
@@ -44,6 +47,8 @@ export interface IDirectory extends IContainer<schema.XDirectory> {
   taskList: model.TaskModel[];
   /** 任务发射器 */
   taskEmitter: common.Emitter;
+  /** 加载所有表单，报表，视图的属性 */
+  load(): Promise<boolean>;
   /** 加载文件 */
   loadFiles(reload?: boolean): Promise<ISysFileInfo[]>;
   /** 加载模板配置 */
@@ -52,6 +57,8 @@ export interface IDirectory extends IContainer<schema.XDirectory> {
   loadAllApplication(): Promise<IApplication[]>;
   /** 加载全部应用 */
   loadAllPrints(): Promise<IPrint[]>;
+  /** 加载全部文档模板 */
+  loadAllDocument(): Promise<IDocumentTemplate[]>;
   /** 加载全部目录 */
   loadAllDirectory(): Promise<IDirectory[]>;
   /** 加载目录资源 */
@@ -104,16 +111,19 @@ export class Directory extends Container<schema.XDirectory> implements IDirector
     '办事',
     '模块',
     '表单',
+    '视图',
     '属性',
     '字典',
     '分类',
     '报表',
     '打印模板',
+    '文档模板',
     '报表树',
     '迁移',
     '任务',
     '页面模板',
     '商城模板',
+    '数据模板',
   ];
   get isContainer(): boolean {
     return true;
@@ -173,15 +183,21 @@ export class Directory extends Container<schema.XDirectory> implements IDirector
   get resource(): DataResource {
     return this.target.resource;
   }
+  get isAuth(): boolean {
+    if (!this._metadata.applyAuths || this._metadata.applyAuths[0] === '0') return true;
+    return this.target.hasAuthoritys(this._metadata.applyAuths);
+  }
   content(_store: boolean = false): IFile[] {
     const cnt: IFile[] = [...this.children];
     cnt.push(...this.standard.forms);
+    cnt.push(...this.standard.views);
     cnt.push(...this.standard.print);
     cnt.push(...this.standard.applications);
     cnt.push(...this.standard.propertys);
     cnt.push(...this.standard.specieses);
     cnt.push(...this.standard.transfers);
     cnt.push(...this.standard.templates);
+    cnt.push(...this.standard.documents);
     cnt.push(...this.standard.reportTrees);
     cnt.push(...this.standard.distributionTasks);
     if (this.files.length > 0) {
@@ -204,6 +220,19 @@ export class Directory extends Container<schema.XDirectory> implements IDirector
     await this.loadFiles(reload);
     await this.standard.loadStandardFiles(reload);
     return true;
+  }
+  async load(): Promise<boolean> {
+    await this.standard.loadStandardFiles(true);
+    try {
+      await Promise.all(
+        this.standard.standardFiles.map(async (file: any) => {
+          await file.load();
+        }),
+      );
+      return true;
+    } catch (error) {
+      return false;
+    }
   }
   override async copy(destination: IDirectory): Promise<boolean> {
     if (this.allowCopy(destination)) {
@@ -322,6 +351,13 @@ export class Directory extends Container<schema.XDirectory> implements IDirector
     }
     return prints;
   }
+  async loadAllDocument(): Promise<IDocumentTemplate[]> {
+    const prints = [];
+    for (const item of await this.loadAllDirectory()) {
+      prints.push(...(await item.standard.loadDocuments()));
+    }
+    return prints;
+  }
   async loadAllTemplate(): Promise<IPageTemplate[]> {
     const templates: IPageTemplate[] = [];
     for (const item of await this.loadAllDirectory()) {
@@ -358,7 +394,7 @@ export class Directory extends Container<schema.XDirectory> implements IDirector
     this.sysDirectory.taskList.push(task);
     const data = await this.resource.fileUpdate(file, `${this.id}/${name}`, (pn) => {
       task.finished = pn;
-      p?.apply(this, [pn]);
+      p?.apply(this, [Number(((pn / file.size) * 100).toFixed(2)), `${this.id}/${name}`]);
       this.sysDirectory.taskEmitter.changCallback();
     });
     if (data) {
@@ -409,6 +445,7 @@ export class Directory extends Container<schema.XDirectory> implements IDirector
           }
         });
       } else {
+        await this.loadAllApplication();
         for (const item of this.standard.applications) {
           const file = await item.searchFile(applicationId, id, key);
           if (file) {

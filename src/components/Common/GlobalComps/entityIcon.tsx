@@ -7,8 +7,8 @@ import TypeIcon from './typeIcon';
 import useAsyncLoad from '@/hooks/useAsyncLoad';
 import { ImInfo } from 'react-icons/im';
 import { IBelong } from '@/ts/core';
-import { TemplateType } from '@/ts/core/public/enums';
 import { isSnowflakeId } from '@/ts/base/common';
+import { TemplateType } from '@/ts/core/public/enums';
 
 interface teamTypeInfo {
   size?: number;
@@ -18,6 +18,7 @@ interface teamTypeInfo {
   typeName?: string;
   title?: string;
   showName?: boolean;
+  showCode?: boolean;
   disableInfo?: boolean;
   onClick?: (entity?: schema.XEntity) => void;
   belong?: IBelong;
@@ -27,7 +28,7 @@ interface teamTypeInfo {
 }
 
 interface shareIconInfo extends teamTypeInfo {
-  share?: ShareIcon;
+  share?: ShareIcon & { code?: string };
 }
 
 /** 实体图标 */
@@ -41,6 +42,11 @@ const EntityIcon = (info: teamTypeInfo) => {
     }
   };
   const entity = getEntity();
+  let typeName = entity?.typeName as string;
+  if (entity?.typeName === '商城模板') {
+    typeName =
+      entity?.template === TemplateType.dataTemplate ? '商城模板-数据' : '商城模板-实体';
+  }
   const loadIconItem = () => {
     if (entity) {
       return (
@@ -48,7 +54,8 @@ const EntityIcon = (info: teamTypeInfo) => {
           {...info}
           share={{
             name: entity.name,
-            typeName: entity.typeName,
+            typeName,
+            code: entity.code,
             avatar: parseAvatar(entity.icon),
           }}
         />
@@ -80,6 +87,7 @@ const ShareIconById = (info: shareIconInfo) => {
           share={{
             name: entity.name,
             typeName: entity.typeName,
+            code: entity.code,
             avatar: parseAvatar(entity.icon),
           }}
         />
@@ -113,11 +121,19 @@ export const ShareIconItem = (info: shareIconInfo) => {
               color={'#abc'}
               onClick={(e) => {
                 e.stopPropagation();
+                let typeName = info.entity?.typeName as string;
+                if (info.entity?.typeName === '商城模板') {
+                  typeName =
+                    info.entity?.template === TemplateType.dataTemplate
+                      ? '商城模板-数据'
+                      : '商城模板-实体';
+                }
                 command.emitter(
                   'executor',
                   'open',
                   {
                     ...info.entity,
+                    typeName,
                   },
                   'preview',
                 );
@@ -148,6 +164,9 @@ export const ShareIconItem = (info: shareIconInfo) => {
                 {info.share.name}
               </strong>
             )}
+            {info.showCode && (
+              <strong className="pickupName">({info.share?.code})</strong>
+            )}
           </div>
         </span>
       );
@@ -171,6 +190,9 @@ export const ShareIconItem = (info: shareIconInfo) => {
                 {info.share.name}
               </b>
             )}
+            {info.showCode && (
+              <strong className="pickupName">({info.share?.code})</strong>
+            )}
           </div>
         </span>
       );
@@ -184,6 +206,7 @@ export const ShareIconItem = (info: shareIconInfo) => {
       {infoMore()}
       <TypeIcon iconType={'其它'} size={size} name={info.entity?.name} />
       {info.showName && <strong className="pickupName">{info.entity?.id}</strong>}
+      {info.showCode && <strong className="pickupName">({info.entity?.code})</strong>}
     </span>
   );
 };

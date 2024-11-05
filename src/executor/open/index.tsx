@@ -16,6 +16,7 @@ import JoinApply from './task/joinApply';
 import { model, schema } from '@/ts/base';
 import TemplateView from './page';
 import MallTemplateView from './mallTemplate';
+import { DashboardTemplateView } from './dashboardTemplate';
 import ThingPreview from './thing';
 import { PreviewDialog } from '@/components/DataPreview';
 import PropertyModal from './property';
@@ -28,6 +29,7 @@ import ReportTreeModal from '@/executor/design/reportTreeModal';
 import { IDirectory } from '@/ts/core';
 import DictFormView from './form/dictFormView';
 import ViewView from './view';
+import SpaceTemplateView from './spaceTemplate';
 
 const audioExt = ['.mp3', '.wav', '.ogg'];
 
@@ -57,6 +59,7 @@ const ExecutorOpen: React.FC<IOpenProps> = (props: IOpenProps) => {
 
   useEffect(() => {
     const getDictLength = async () => {
+      await (props.entity as any)?.load();
       const fields = await (props.entity as any)?.loadFields();
       const species = fields.filter((i: any) => i.options?.species);
       let sumOfLengths = species.reduce((total: number, obj: any) => {
@@ -110,26 +113,22 @@ const ExecutorOpen: React.FC<IOpenProps> = (props: IOpenProps) => {
         return <Directory current={props.entity as any} finished={props.finished} />;
       case '表单':
       case '报表':
-        if (isLoaded) {
-          if (dictLength && dictLength > 2000) {
-            return (
-              <DictFormView
-                form={(props.entity as any)?.metadata}
-                directory={(props.entity as any)?.directory}
-                finished={props.finished}
-              />
-            );
-          } else {
-            return <FormView form={props.entity as any} finished={props.finished} />;
-          }
+        if (dictLength && dictLength > 2000) {
+          return (
+            <DictFormView
+              form={(props.entity as any)?.metadata}
+              directory={(props.entity as any)?.directory}
+              finished={props.finished}
+            />
+          );
         } else {
-          return <></>;
+          return <FormView form={props.entity as any} finished={props.finished} />;
         }
       case '视图':
         return (
           <ViewView
-            form={{ ...(props.entity as any)!.metadata, cmdType: props.cmd }}
-            directory={(props.entity as any)?.directory}
+            current={props.entity as any}
+            cmdType={props.cmd}
             finished={props.finished}
           />
         );
@@ -137,9 +136,20 @@ const ExecutorOpen: React.FC<IOpenProps> = (props: IOpenProps) => {
         return <TransferView current={props.entity as any} finished={props.finished} />;
       case '页面模板':
         return <TemplateView current={props.entity as any} finished={props.finished} />;
+      case '数据模板':
+        return (
+          <DashboardTemplateView
+            current={props.entity as any}
+            finished={props.finished}
+          />
+        );
       case '商城模板':
         return (
           <MallTemplateView current={props.entity as any} finished={props.finished} />
+        );
+      case '空间模板':
+        return (
+          <SpaceTemplateView current={props.entity as any} finished={props.finished} />
         );
       case '任务':
         return (

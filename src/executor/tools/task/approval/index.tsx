@@ -4,11 +4,15 @@ import FormItem from '@/components/DataStandard/WorkForm/Viewer/formItem';
 import { command, model, schema } from '@/ts/base';
 import { IWorkTask, TaskStatus } from '@/ts/core';
 import { IExecutor } from '@/ts/core/work/executor';
-import { ReceptionChange } from '@/ts/core/work/executor/reception';
-import { AddNodeType, convertToFields, getNodeByNodeId } from '@/utils/work';
+import { AddNodeType, convertToFields } from '@/utils/work';
+import { CheckOutlined, CloseOutlined } from '@ant-design/icons';
 import ProTable from '@ant-design/pro-table';
-import { Button, Card, Input, Modal, Space, message } from 'antd';
-import React, { ReactNode, useState } from 'react';
+import { Button, Card, Input, Modal, Space, message, Dropdown } from 'antd';
+import type { ItemType } from 'antd/lib/menu/hooks/useItems';
+import React, { ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
+import cls from './index.module.less';
+import orgCtrl from '@/ts/controller';
+import lodash from 'lodash';
 
 export interface TaskDetailType {
   task: IWorkTask;
@@ -30,21 +34,36 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
   const [confirm, setConfirm] = useState(<></>);
   const gatewayData = new Map<string, string[]>();
   const [nextNodes, setNextNodes] = useState<schema.XWorkNode[]>([]);
+  const [commonLanguage, setCommonLanguage] = useState<string[]>([]);
+  const [currentCommon, setCurrentCommon] = useState<number | null>(null);
+  const getCommonLanguage = async () => {
+    await orgCtrl.user.cacheObj.all(true);
+    const _commonLanguage = await orgCtrl.user.cacheObj.get<string[]>('commonLanguage');
+    if (_commonLanguage) {
+      setCommonLanguage(_commonLanguage);
+    }
+  };
+  useEffect(() => {
+    orgCtrl.user.cacheObj.subscribe('commonLanguage', (res) => {
+      setCommonLanguage(res);
+    });
+    getCommonLanguage();
+  }, []);
   // 审批
-  const approvalTask = async (status: number) => {
-    await task.approvalTask(status, comment, fromData, gatewayData);
+  const approvalTask = async (status: number, backId?: string, isSkip?: boolean) => {
+    await task.approvalTask(status, comment, fromData, gatewayData, backId, isSkip);
     if (status == TaskStatus.RefuseStart) {
-      if (task.instanceData?.reception) {
-        const executor = new ReceptionChange(
-          {
-            id: '',
-            funcName: '任务状态变更',
-            trigger: '',
-          },
-          task,
-        );
-        await executor.reject();
-      }
+      // if (task.instanceData?.reception) {
+      //   const executor = new ReceptionChange(
+      //     {
+      //       id: '',
+      //       funcName: '任务状态变更',
+      //       trigger: '',
+      //     },
+      //     task,
+      //   );
+      //   await executor.reject();
+      // }
     }
     command.emitter('preview', 'work');
     setComment('');
@@ -83,7 +102,10 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
 
   const approving = async () => {
     if (validation()) {
-      if (['事项'].includes(task.taskdata.taskType)) {
+      if (
+        ['事项'].includes(task.taskdata.taskType) &&
+        task.taskdata.approveType != '抄送'
+      ) {
         const res = await task.loadNextNodes();
         if (res.success) {
           if (res.data?.result) {
@@ -147,7 +169,6 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
         message.warning('未找到任务接收信息，该办事需要从任务接收中发起提交！');
         return;
       }
-
       content = (
         <Space style={{ width: '100%' }} direction="vertical">
           <div>
@@ -156,6 +177,7 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
             <span>{task.instanceData.reception.period}</span>
             <span>状态变更为已完成</span>
           </div>
+          <div style={{ color: 'red' }}>任务状态变更执行器已过时且不产生任何效果，所有逻辑已移至数据核，请从办事配置中移除</div>
         </Space>
       );
     } else {
@@ -187,6 +209,114 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
   if (task.taskdata.status >= TaskStatus.ApprovalStart) {
     return <></>;
   }
+
+  const addCommonLanguage = () => {
+    let value: string;
+    const modal = Modal.confirm({
+      icon: <></>,
+      title: '添加常用语',
+      okText: '确认',
+      cancelText: '取消',
+      maskClosable: true,
+      content: (
+        <input
+          style={{ width: '100%' }}
+          onChange={(e) => {
+            value = e.target.value;
+          }}
+        />
+      ),
+      onOk: () => {
+        const _commonLanguage = [...commonLanguage, value];
+        orgCtrl.user.cacheObj.set('commonLanguage', _commonLanguage);
+        orgCtrl.user.cacheObj.notity('commonLanguage', _commonLanguage);
+        modal.destroy();
+      },
+      onCancel: () => modal.destroy(),
+    });
+  };
+
+  const deleteCommonLanguage = (idx: number) => {
+    const _commonLanguage = commonLanguage;
+    _commonLanguage.splice(idx, 1);
+    orgCtrl.user.cacheObj.set('commonLanguage', _commonLanguage);
+    orgCtrl.user.cacheObj.notity('commonLanguage', _commonLanguage);
+  };
+
+  const onBack = (e: any) => {
+    const nodeId = e.key;
+    const _task = task.instance?.tasks?.find((task) => task.nodeId === nodeId);
+    if (_task) {
+      if (_task.approveType === '起始') {
+        approvalTask(TaskStatus.BackStartStatus, '1', false);
+        return
+      }
+      approvalTask(TaskStatus.BackStartStatus, _task.id, false);
+    } else {
+      message.error('办事退回失败');
+    }
+  };
+
+  const memus = useMemo(() => {
+    let nodeList: ItemType[] = [];
+    let node = task.instanceData?.node;
+    if (!node) return nodeList;
+    while (true) {
+      if (node.id === task.taskdata.nodeId) break;
+      nodeList.push({
+        key: node?.id,
+        label: node?.destName || '[起始：发起人]',
+      });
+      if (node.children) {
+        node = node?.children;
+      } else {
+        break;
+      }
+    }
+    return nodeList;
+  }, [task]);
+
+  const renderRefruse = useCallback(() => {
+    if (
+      task.taskdata.approveType != AddNodeType.END &&
+      task.taskdata.approveType != AddNodeType.CC
+    ) {
+      if (task.targets.length > 0) {
+        return (
+          <Button
+            danger
+            onClick={() => {
+              if (task.targets.length === 2) {
+                approvalTask(TaskStatus.RefuseStart, task.id, false);
+              }
+            }}
+            type="primary"
+            style={{ height: '36px', background: '#F43F3F' }}>
+            <div style={{ display: 'flex', alignItems: 'center' }}>
+              <CloseOutlined style={{ fontSize: '12px' }} />
+              &nbsp; 退回
+            </div>
+          </Button>
+        );
+      }
+      return (
+        <Dropdown
+          menu={{
+            items: memus,
+            onClick: onBack,
+          }}
+          placement="topLeft">
+          <Button danger type="primary" style={{ height: '36px', background: '#F43F3F' }}>
+            <div style={{ display: 'flex', alignItems: 'center' }}>
+              <CloseOutlined style={{ fontSize: '12px' }} />
+              &nbsp; 退回
+            </div>
+          </Button>
+        </Dropdown>
+      );
+    }
+    return <></>;
+  }, [task]);
   return (
     <>
       <Modal
@@ -214,50 +344,113 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
             />
           ))}
       </Modal>
-      <div style={{ padding: 10, display: 'flex', alignItems: 'flex-end', gap: 10 }}>
-        <Input.TextArea
-          style={{ height: 100, width: 'calc(100% - 80px)' }}
-          placeholder="请填写备注信息"
-          onChange={(e) => {
-            setComment(e.target.value);
-          }}
-        />
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <div className={cls.examine}>
+        <div className={cls.examineContent}>
+          <div>审批意见：</div>
+          <div className={cls.examineInput}>
+            <Input.TextArea
+              placeholder="请输入审批意见"
+              bordered={false}
+              value={comment}
+              style={{ height: '30px', resize: 'none' }}
+              onChange={(e) => {
+                setComment(e.target.value);
+              }}
+            />
+          </div>
+        </div>
+        <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+          <Dropdown
+            dropdownRender={() => {
+              return (
+                <div className={cls.dropdownContent}>
+                  <div className={cls.commonLanguageHeader}>
+                    <div>常用语</div>
+                    <div onClick={addCommonLanguage}>添加常用语</div>
+                  </div>
+                  {commonLanguage.length ? (
+                    commonLanguage.map((v, i) => {
+                      return (
+                        <div
+                          key={i}
+                          className={cls.commonLanguageItem}
+                          onMouseOut={() => {
+                            setCurrentCommon(null);
+                          }}
+                          onMouseOver={() => {
+                            setCurrentCommon(i);
+                          }}
+                          onClick={() => setComment(v)}>
+                          <div className={cls.text}>{v}</div>
+                          <div>
+                            <img
+                              src="/svg/operate/delCommonLanguage.svg"
+                              style={{ opacity: currentCommon === i ? 100 : 0 }}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                deleteCommonLanguage(i);
+                              }}></img>
+                          </div>
+                        </div>
+                      );
+                    })
+                  ) : (
+                    <div className={cls.noCommonLanguage}>
+                      <img src="/public/img/work/noCommonLanguage.png" alt="" />
+                      <div>
+                        未设置常用语，
+                        <span
+                          style={{ color: '#366ef4', cursor: 'pointer' }}
+                          onClick={addCommonLanguage}>
+                          添加常用语
+                        </span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            }}
+            placement="bottomLeft"
+            arrow>
+            <div>
+              <img
+                src="/public/svg/dot/commonLanguage.svg"
+                onClick={() => {
+                  if (!comment) return;
+                  const _commonLanguage = [...commonLanguage, comment];
+                  orgCtrl.user.cacheObj.set('commonLanguage', _commonLanguage);
+                  orgCtrl.user.cacheObj.notity('commonLanguage', _commonLanguage);
+                }}
+                style={{ cursor: 'pointer' }}
+              />
+              常用语
+            </div>
+          </Dropdown>
+          {renderRefruse()}
           <Button
             type="primary"
-            onClick={() => {
-              const node = getNodeByNodeId(task.taskdata.nodeId, task.instanceData?.node);
-              const executors = node ? task.loadExecutors(node) : [];
-              const executor = executors.find(
-                (item) =>
-                  item.metadata.funcName == '字段变更' ||
-                  item.metadata.funcName == '任务状态变更',
-              );
-              if (executor) {
-                setConfirm(<Confirm task={task} executor={executor} />);
-                return;
-              }
-              approving();
-            }}>
-            通过
+            style={{ height: '36px' }}
+            onClick={lodash.debounce(
+              async () => {
+                const executor = (await task.loadExecutors()).find(
+                  (item) =>
+                    item.metadata.funcName == '字段变更' ||
+                    item.metadata.funcName == '任务状态变更',
+                );
+                if (executor) {
+                  setConfirm(<Confirm task={task} executor={executor} />);
+                  return;
+                }
+                approving();
+              },
+              1000,
+              { leading: true, trailing: false },
+            )}>
+            <div style={{ display: 'flex', alignItems: 'center' }}>
+              <CheckOutlined style={{ fontSize: '12px' }} />
+              &nbsp; 通过
+            </div>
           </Button>
-          {task.taskdata.approveType != AddNodeType.END &&
-            task.taskdata.approveType != AddNodeType.CC && (
-              <>
-                <Button
-                  danger
-                  type="primary"
-                  onClick={() => approvalTask(TaskStatus.BackStartStatus)}>
-                  退回
-                </Button>
-                <Button
-                  danger
-                  type="primary"
-                  onClick={() => approvalTask(TaskStatus.RefuseStart)}>
-                  驳回
-                </Button>
-              </>
-            )}
         </div>
         {confirm}
       </div>

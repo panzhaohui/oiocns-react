@@ -132,7 +132,6 @@ export const Uploader: React.FC<IProps> = ({ templateName, excel, tree, finished
                   }
 
                   const d = handler.sheet.tree;
-                  console.log(d);
                   setData(d);
                   setCount(handler.sheet.data.length);
                 } catch (error: any) {
