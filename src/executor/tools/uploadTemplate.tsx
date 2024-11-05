@@ -194,7 +194,7 @@ export const Uploader: React.FC<IProps> = ({
             } finally {
               setLoading(false);
             }
-            finished(options.file as File, errors, selectItem);
+            finished(options.file as File, errors, selectItem, selectCardItem);
           }}>
           <div style={{ color: 'limegreen', fontSize: 22 }}>点击或拖拽至此处上传</div>
         </Upload>
