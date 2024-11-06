@@ -263,13 +263,16 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
     if (!node) return nodeList;
     while (true) {
       if (node.id === task.taskdata.nodeId) break;
-      nodeList.push({
-        key: node?.id,
-        label: node?.destName || '[起始：发起人]',
-      });
+      if (node?.type === '起始' || node?.type === '审批') {
+        nodeList.push({
+          key: node?.id,
+          label: node?.type === '审批' ? node?.destName : '[起始：发起人]',
+        });
+      }
       if (node.children) {
         node = node?.children;
       } else {
+        nodeList = nodeList.slice(0, 1);
         break;
       }
     }
@@ -396,7 +399,7 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
                     })
                   ) : (
                     <div className={cls.noCommonLanguage}>
-                      <img src="/public/img/work/noCommonLanguage.png" alt="" />
+                      <img src="/img/work/noCommonLanguage.png" alt="" />
                       <div>
                         未设置常用语，
                         <span
