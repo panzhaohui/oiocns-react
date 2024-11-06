@@ -43,7 +43,7 @@ const DataBox: React.FC<DataBoxProps> = (props) => {
   const [form, setForm] = useState<XForm>();
   const [formInst, setFormInst] = useState<IForm>();
   const [dataSource, setDataSource] = useState<XThing[]>(jsonParse(value, defaultValue)||[]);
-  
+
   useEffect(() => {
     setDataSource(jsonParse(value, defaultValue)||[]);
   }, [value]);
@@ -77,6 +77,7 @@ const DataBox: React.FC<DataBoxProps> = (props) => {
               [field.id]: JSON.stringify(ds),
             });
             setDataSource(ds)
+            console.log(ds)
           }
         },
         latlng: dataSource,
@@ -92,6 +93,7 @@ const DataBox: React.FC<DataBoxProps> = (props) => {
         belong: (target as IBelong)!,
         multiple,
         isShowClass: true,
+
         onSave: (values) => {
           const dataSource: any = values.map((item: any) => ({
             ...item,

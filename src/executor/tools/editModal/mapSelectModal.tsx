@@ -15,24 +15,22 @@ const MapSelectModal = ({
   onCancel,
   latlng,
 }: IFormSelectProps) => {
-  let lnglat = latlng[0] ? latlng : [{},{}]
+  let lnglat = latlng ? latlng : [{},{}]
   let marker:any = null
   let map: any = null;
-  
+
   const Map = () => {
     const [searchValue, setSearchValue] = useState('');
     const [tipList, setTipList] = useState<any[]>([]);
-    
+
     useEffect(() => {
       initMap();
     }, []);
-    
+
     const initMap = () => {
 
       map = new AMap.Map('map', {
-        center: latlng[0]
-          ? [lnglat[0].text, lnglat[1].text]
-          : [120.139327, 30.28718],
+        center:  [120.139327, 30.28718],
         zoom: 15,
       });
       map.on('click', (e: any) => {
@@ -45,14 +43,14 @@ const MapSelectModal = ({
         marker.setMap(map);
         lnglat = [{...lnglat[0], text: e.lnglat.getLng()}, {...lnglat[1], text:  e.lnglat.getLat()}]
       })
-      if (latlng[0]) {
+/*      if (latlng[0]) {
         marker = new AMap.Marker({
           position: [lnglat[0].text, lnglat[1].text],
         });
         marker.setMap(map);
-      }
+      }*/
     };
-    
+
     const req = (e:any) => {
       AMap.plugin("AMap.AutoComplete", function () {
         // 注意：输入提示插件2.0版本需引入AMap.AutoComplete，而1.4版本应使用AMap.Autocomplete
@@ -91,7 +89,7 @@ const MapSelectModal = ({
         message.warn('未找到位置, 请继续输入')
       }
     }
-    
+
     return (
       <div className={cls.con}>
         <div id='map' style={{ height: '500px' }}></div>
@@ -113,7 +111,7 @@ const MapSelectModal = ({
       </div>
     )
   }
-  
+
   const loadContent = () => {
     return <Map />
   };
@@ -145,7 +143,7 @@ function debounce(func:any, wait:any, immediate?:any) {
     let args = arguments;
 
     console.log(args);
-    
+
     if (timeout) clearTimeout(timeout); // timeout 不为null
     if (immediate) {
       let callNow = !timeout; // 第一次会立即执行，以后只有事件执行后才会再次触发

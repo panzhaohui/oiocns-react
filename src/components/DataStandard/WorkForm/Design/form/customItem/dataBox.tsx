@@ -90,6 +90,7 @@ const DataBox: React.FC<DataBoxProps> = (props) => {
         },
       });
     }
+
   };
 
   // 初始化
