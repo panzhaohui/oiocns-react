@@ -413,18 +413,11 @@ export const ProductProperties = () => {
       remark: '功能介绍图',
     },
     {
-      id: 'longitude',
-      name: '经度',
-      code: 'longitude',
-      valueType: '数值型',
-      remark: '经度',
-    },
-    {
-      id: 'latitude',
-      name: '维度',
-      code: 'latitude',
-      valueType: '数值型',
-      remark: '维度',
+      id: 'latitudeAndLongitude',
+      name: '经纬度',
+      code: 'latitudeAndLongitude',
+      valueType: '地图型',
+      remark: '经纬度',
     },
   ] as schema.XProperty[];
 };
