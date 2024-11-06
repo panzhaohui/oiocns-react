@@ -21,12 +21,10 @@ const MapEditItem: React.FC<ITextBoxOptions> = (props) => {
   const onClick = () => {
     EditModal.mapSelectModal({
       onSave: (lnglat) => {
-        if (lnglat[0]) setEditor(lnglat)
-        console.log(lnglat)
+        if (lnglat[0]) setEditor(lnglat[0].text +','+ lnglat[1].text)
       },
-      latlng: editor,
+      latlng: editor ? editor.split(',').map((item:any)=>({text:item})):[],
     });
-    return message.warning('拉起地图');
   };
 
   return (

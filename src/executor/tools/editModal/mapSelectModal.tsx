@@ -15,7 +15,7 @@ const MapSelectModal = ({
   onCancel,
   latlng,
 }: IFormSelectProps) => {
-  let lnglat = latlng ? latlng : [{},{}]
+  let lnglat = latlng[0] ? latlng : [{},{}]
   let marker:any = null
   let map: any = null;
 
@@ -30,7 +30,9 @@ const MapSelectModal = ({
     const initMap = () => {
 
       map = new AMap.Map('map', {
-        center:  [120.139327, 30.28718],
+        center: latlng[0]
+          ? [lnglat[0].text, lnglat[1].text]
+          : [120.139327, 30.28718],
         zoom: 15,
       });
       map.on('click', (e: any) => {
@@ -43,12 +45,12 @@ const MapSelectModal = ({
         marker.setMap(map);
         lnglat = [{...lnglat[0], text: e.lnglat.getLng()}, {...lnglat[1], text:  e.lnglat.getLat()}]
       })
-/*      if (latlng[0]) {
+      if (latlng[0]) {
         marker = new AMap.Marker({
           position: [lnglat[0].text, lnglat[1].text],
         });
         marker.setMap(map);
-      }*/
+      }
     };
 
     const req = (e:any) => {

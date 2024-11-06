@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Button, message } from 'antd';
 import _ from 'lodash';
 import { EditModal } from '@/executor/tools/editModal';
-import {IBelong, IForm, ITarget, ValueType} from '@/ts/core';
+import { IBelong, IForm, ITarget } from '@/ts/core';
 import { schema } from '@/utils/excel';
 import { Form } from '@/ts/core/thing/standard/form';
 import { XAttribute, XForm, XThing } from '@/ts/base/schema';
@@ -42,93 +42,57 @@ const DataBox: React.FC<DataBoxProps> = (props) => {
   const targetFormId = attr?.property?.formId;
   const [form, setForm] = useState<XForm>();
   const [formInst, setFormInst] = useState<IForm>();
-  const [dataSource, setDataSource] = useState<XThing[]>(jsonParse(value, defaultValue)||[]);
+  const [dataSource, setDataSource] = useState<XThing[]>(jsonParse(value, defaultValue));
 
   useEffect(() => {
-    setDataSource(jsonParse(value, defaultValue)||[]);
+    setDataSource(jsonParse(value, defaultValue));
   }, [value]);
 
   // 点击选择数据
   const onClick = () => {
-    if (attr.valueType === ValueType.Map) {
-      console.log(dataSource)
-      EditModal.mapSelectModal({
-        onSave: (lnglat) => {
-          if (lnglat[0]) {
-            const ds = [
-              {
-               ...lnglat[0],
-                formId: targetFormId,
-                id: lnglat[0].text,
-                value: lnglat[0].text,
-                text: lnglat[0].text,
-              },
-              {
-               ...lnglat[1],
-                formId: targetFormId,
-                id: lnglat[1].text,
-                value: lnglat[1].text,
-                text: lnglat[1].text,
-              },
-            ]
-
-            props.setFieldsValue &&
-            props.setFieldsValue({
-              [field.id]: JSON.stringify(ds),
-            });
-            setDataSource(ds)
-            console.log(ds)
-          }
-        },
-        latlng: dataSource,
-      });
-      return message.warning('拉起地图');
-    } else {
-      if (!form) {
-        return message.warning('未查询到关联表单，无法选择数据！');
-      }
-      EditModal.showFormSelect({
-        form: form!,
-        fields: formInst?.fields!,
-        belong: (target as IBelong)!,
-        multiple,
-        isShowClass: true,
-
-        onSave: (values) => {
-          const dataSource: any = values.map((item: any) => ({
-            ...item,
-            formId: targetFormId,
-            id: item.id,
-            value: item.id,
-            text: item[nameAttribute],
-          }));
-          // 需要设置表单值
-          if (allowSetFieldsValue) {
-            const toSetData = Object.keys(dataSource[0])
-              .filter((id: any) => !isNaN(id) && id !== field.id)
-              .reduce((pre: any, cur) => {
-                if (fields.current[cur]) {
-                  pre[fields.current[cur]] = values[0][cur];
-                }
-                return pre;
-              }, {});
-            toSetData[field.id] = JSON.stringify(dataSource);
-            props.setFieldsValue && props.setFieldsValue(toSetData);
-            props.onValueChanged &&
+    if (!form) {
+      return message.warning('未查询到关联表单，无法选择数据！');
+    }
+    EditModal.showFormSelect({
+      form: form!,
+      fields: formInst?.fields!,
+      belong: (target as IBelong)!,
+      multiple,
+      isShowClass: true,
+      onSave: (values) => {
+        const dataSource: any = values.map((item: any) => ({
+          ...item,
+          formId: targetFormId,
+          id: item.id,
+          value: item.id,
+          text: item[nameAttribute],
+        }));
+        // 需要设置表单值
+        if (allowSetFieldsValue) {
+          const toSetData = Object.keys(dataSource[0])
+            .filter((id: any) => !isNaN(id) && id !== field.id)
+            .reduce((pre: any, cur) => {
+              if (fields.current[cur]) {
+                pre[fields.current[cur]] = values[0][cur];
+              }
+              return pre;
+            }, {});
+          toSetData[field.id] = JSON.stringify(dataSource);
+          props.setFieldsValue && props.setFieldsValue(toSetData);
+          props.onValueChanged &&
             props.onValueChanged({
               value: JSON.stringify(dataSource),
               type: 'onChange',
             } as any);
-          } else {
-            props.setFieldsValue &&
+        } else {
+          props.setFieldsValue &&
             props.setFieldsValue({
               [field.id]: JSON.stringify(dataSource),
             });
-          }
-          setDataSource(dataSource);
-        },
-      });
-    }
+        }
+        setDataSource(dataSource);
+      },
+    });
   };
 
   // 初始化
