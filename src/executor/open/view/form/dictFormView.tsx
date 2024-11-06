@@ -146,7 +146,6 @@ const DictFormView: React.FC<IProps> = (props) => {
             loadOptions.options = Object.assign(loadOptions.options, {
               project: {
                 data: 0,
-                content: 0,
                 records: 0,
               },
             });
