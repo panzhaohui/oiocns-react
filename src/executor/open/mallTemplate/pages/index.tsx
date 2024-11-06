@@ -1,18 +1,14 @@
 import Banner from '@/pages/Home/components/Common/BannerImg';
 import { LoadBanner } from '@/pages/Home/components/Common/bannerDefaultConfig';
 import { schema } from '@/ts/base';
-import { IForm } from '@/ts/core';
+import { IForm, IWork } from '@/ts/core';
 import { IMallTemplate } from '@/ts/core/thing/standard/page/mallTemplate';
-import {
-  SearchOutlined,
-  ShoppingCartOutlined,
-  FileImageOutlined,
-  GlobalOutlined,
-} from '@ant-design/icons';
+import { SearchOutlined, ShoppingCartOutlined, GlobalOutlined } from '@ant-design/icons';
 import {
   Badge,
   Col,
   Drawer,
+  Dropdown,
   Empty,
   Input,
   Layout,
@@ -24,12 +20,16 @@ import {
 } from 'antd';
 import { Content, Header } from 'antd/lib/layout/layout';
 import { ScrollView, TreeView } from 'devextreme-react';
-import React, { ReactNode, useEffect, useRef, useState } from 'react';
+import React, { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Product } from '../widget/product';
+import { Virtually } from '../widget/virtually';
+import List from '../widget/list';
 import cls from './../index.module.less';
 import { RightCar } from './shoppingCar';
-import DataDetails from '../components/dataDetails';
 import WorkStartDo from '../../work';
+import { TemplateType } from '@/ts/core/public/enums';
+import { cloneDeep } from 'lodash';
+import DataDetails from '../components/dataDetails';
 
 interface IProps {
   current: IMallTemplate;
@@ -37,13 +37,65 @@ interface IProps {
 
 export const MallTemplate: React.FC<IProps> = ({ current }) => {
   const [center, setCenter] = useState(<></>);
+  // 加入购物车
+  const onAddCar = (product: schema.XProduct, staging: boolean) => {
+    if (product.isMultiple) {
+      let num =
+        current.shoppingCar.products.find((i) => i.id === product.id)?.carCount || 0;
+      num++;
+      if (!num) return;
+      if (num > (product.count || 0)) {
+        message.error('库存不足');
+        return;
+      }
+      current.shoppingCar.create({
+        ...product,
+        carCount: num,
+      });
+      message.success('已加入购物车');
+    } else {
+      if (staging) {
+        current.shoppingCar.remove(product);
+      } else {
+        current.shoppingCar.create(product);
+      }
+    }
+  };
+
+  // 批量操作购物车
+  const onBatchAddCar = (products: schema.XProduct[], staging: boolean = false) => {
+    let _products = cloneDeep(products);
+    // 处理可选择多数量商品
+    _products = _products.filter((product) => {
+      if (product.isMultiple) {
+        let num =
+          current.shoppingCar.products.find((i) => i.id === product.id)?.carCount || 0;
+        num++;
+        if (num < (product.count || 0)) {
+          current.shoppingCar.create({
+            ...product,
+            carCount: num,
+          });
+          return;
+        }
+        message.error('库存不足');
+      }
+      return product;
+    });
+    if (staging) {
+      current.shoppingCar.batchRemove(_products);
+      message.success('删除购物车商品');
+    } else {
+      current.shoppingCar.batchCreate(_products);
+      message.success('已加入购物车');
+    }
+  };
   // 结算
-  const onPurchase = async (selectedRows: schema.XProduct[]) => {
+  const onPurchase = async (selectedRows: schema.XProduct[], work: IWork) => {
     if (!selectedRows.length) {
       message.error('请先选择商品');
       return;
     }
-    const work = await current.findWork();
     const node = await work?.loadNode();
     if (work && node) {
       const rows = selectedRows.map((item) => {
@@ -69,16 +121,23 @@ export const MallTemplate: React.FC<IProps> = ({ current }) => {
     return;
   };
   return (
-    <Layout className={cls.dataSharing}>
+    <Layout className={cls.physical}>
       <Header>
         <Banner
-          bannerImg={LoadBanner('assetModule')}
+          bannerImg={LoadBanner(
+            current.metadata.template === 'realTemplate' ? 'trading' : 'assetModule',
+          )}
           target={current.directory.target}
           bannerkey={current.id}
         />
       </Header>
-      <HotBody current={current} onPurchase={onPurchase} />
-      <ContentBody current={current} onPurchase={onPurchase} />
+      <HotBody current={current} onPurchase={onPurchase} onAddCar={onAddCar} />
+      <ContentBody
+        current={current}
+        onPurchase={onPurchase}
+        onAddCar={onAddCar}
+        onBatchAddCar={onBatchAddCar}
+      />
       {center}
     </Layout>
   );
@@ -86,10 +145,11 @@ export const MallTemplate: React.FC<IProps> = ({ current }) => {
 
 interface IHotGroup {
   current: IMallTemplate;
-  onPurchase: (selectedRows: schema.XProduct[]) => void;
+  onAddCar: (product: schema.XProduct, staging: boolean) => void;
+  onPurchase: (selectedRows: schema.XProduct[], work: IWork) => void;
 }
 
-const HotBody: React.FC<IHotGroup> = ({ current, onPurchase }) => {
+const HotBody: React.FC<IHotGroup> = ({ current, onPurchase, onAddCar }) => {
   const [hot, setHot] = useState<IForm>();
   useEffect(() => {
     const id = current.subscribe(async () => setHot(await current.loadHot()));
@@ -109,13 +169,14 @@ const HotBody: React.FC<IHotGroup> = ({ current, onPurchase }) => {
         renderBody={(products) => {
           return (
             <ScrollView direction="horizontal" showScrollbar="always">
-              <Space direction="horizontal" size={[24, 16]}>
+              <Space direction="horizontal" size={[24, 16]} className={cls.space}>
                 {products.map((item) => {
                   return (
                     <Product
                       key={item.id}
                       current={current}
                       product={item}
+                      onAddCar={onAddCar}
                       onPurchase={onPurchase}
                     />
                   );
@@ -133,15 +194,26 @@ interface DataProps extends IProps {
   form: IForm;
 }
 interface IContentBody extends IProps {
-  onPurchase: (selectedRows: schema.XProduct[]) => void;
+  onPurchase: (selectedRows: schema.XProduct[], work: IWork) => void;
+  onAddCar: (product: schema.XProduct, staging: boolean) => void;
+  onBatchAddCar: (products: schema.XProduct[]) => void;
 }
 
-const ContentBody: React.FC<IContentBody> = ({ current, onPurchase }) => {
+type IOpenMode = 'horiz' | 'vertical' | 'map';
+
+const ContentBody: React.FC<IContentBody> = ({
+  current,
+  onPurchase,
+  onAddCar,
+  onBatchAddCar,
+}) => {
   const [loading, setLoading] = useState(true);
   const [form, setForm] = useState<IForm>();
-  const [mapVisible, setMapVisible] = useState(false);
-  const toggleView = (mapV: boolean) => {
-    setMapVisible(mapV);
+  const [openMode, setOpenMode] = useState<IOpenMode>(
+    current.metadata.openMode || 'horiz',
+  );
+  const toggleView = (mapV: 'horiz' | 'vertical' | 'map') => {
+    setOpenMode(mapV);
   };
   const loadContent = async () => {
     setLoading(true);
@@ -162,6 +234,61 @@ const ContentBody: React.FC<IContentBody> = ({ current, onPurchase }) => {
       </Empty>
     );
   }
+  const renderProducts = (products: schema.XProduct[]) => {
+    let el = <></>;
+    switch (openMode) {
+      case 'horiz':
+        el = (
+          <Row gutter={[16, 24]}>
+            {products.map((item) => {
+              return (
+                <Col key={item.id} span={6}>
+                  {current.template === TemplateType.realTemplate ? (
+                    <Product
+                      current={current}
+                      product={item}
+                      onAddCar={onAddCar}
+                      onPurchase={onPurchase}
+                    />
+                  ) : (
+                    <Virtually
+                      current={current}
+                      product={item}
+                      onAddCar={onAddCar}
+                      onPurchase={onPurchase}
+                    />
+                  )}
+                </Col>
+              );
+            })}
+          </Row>
+        );
+        break;
+      case 'vertical':
+        el = (
+          <Row gutter={[16, 24]}>
+            <List
+              current={current}
+              product={products}
+              fields={form.fields}
+              onBatchAddCar={onBatchAddCar}
+              onPurchase={onPurchase}
+            />
+          </Row>
+        );
+        break;
+      case 'map':
+        el = (
+          <Map
+            current={current}
+            products={products}
+            onAddCar={onAddCar}
+            onPurchase={onPurchase}
+          />
+        );
+    }
+    return el;
+  };
   return (
     <Spin spinning={loading}>
       <Content className={cls.content}>
@@ -169,7 +296,7 @@ const ContentBody: React.FC<IContentBody> = ({ current, onPurchase }) => {
         <Layout className={cls.productList}>
           <div className={cls.cardInfo}>
             <Group
-              mapVisible={mapVisible}
+              onPurchase={onPurchase}
               toggleView={toggleView}
               current={current}
               form={form}
@@ -177,36 +304,27 @@ const ContentBody: React.FC<IContentBody> = ({ current, onPurchase }) => {
             <Provider
               current={current}
               form={form}
-              mapVisible={mapVisible}
               renderBody={(products, loader) => {
                 return (
-                  <Space direction="vertical" align="center">
-                    <Row gutter={[16, 24]}>
-                      {products.map((item) => {
-                        return (
-                          <Col key={item.id} span={6} style={{ maxWidth:'unset'}}>
-                            <Product
-                              current={current}
-                              product={item}
-                              onPurchase={onPurchase}
-                            />
-                          </Col>
-                        );
-                      })}
-                    </Row>
-                    <Pagination
-                      current={loader.page}
-                      pageSize={loader.size}
-                      total={loader.total}
-                      showTotal={(total) => `共 ${total} 条`}
-                      showSizeChanger
-                      pageSizeOptions={['12', '24', '48', '96']}
-                      onChange={(current, size) => {
-                        loader.setPage(current);
-                        loader.setSize(size);
-                        loader.loadData(current, size);
-                      }}
-                    />
+                  <Space direction="vertical" align="center" className={cls.space}>
+                    {renderProducts(products)}
+                    {openMode !== 'map' ? (
+                      <Pagination
+                        current={loader.page}
+                        pageSize={loader.size}
+                        total={loader.total}
+                        showTotal={(total) => `共 ${total} 条`}
+                        showSizeChanger
+                        pageSizeOptions={['12', '24', '48', '96']}
+                        onChange={(current, size) => {
+                          loader.setPage(current);
+                          loader.setSize(size);
+                          loader.loadData(current, size);
+                        }}
+                      />
+                    ) : (
+                      <></>
+                    )}
                   </Space>
                 );
               }}
@@ -219,11 +337,11 @@ const ContentBody: React.FC<IContentBody> = ({ current, onPurchase }) => {
 };
 
 interface IGroup extends DataProps {
-  mapVisible: boolean;
-  toggleView: (mapV: boolean) => void;
+  onPurchase: (selectedRows: schema.XProduct[], work: IWork) => void;
+  toggleView: (mapV: 'horiz' | 'vertical' | 'map') => void;
 }
 
-const Group: React.FC<IGroup> = ({ current, form, mapVisible, toggleView }) => {
+const Group: React.FC<IGroup> = ({ current, form, onPurchase, toggleView }) => {
   const [visible, setVisible] = useState(false);
   const [length, setLength] = useState(current.shoppingCar.products.length);
   useEffect(() => {
@@ -233,22 +351,30 @@ const Group: React.FC<IGroup> = ({ current, form, mapVisible, toggleView }) => {
     });
     return () => current.shoppingCar.unsubscribe(id);
   }, []);
+  const menus = useMemo(() => {
+    return [
+      {
+        key: 'horiz',
+        label: <div>横排</div>,
+      },
+      {
+        key: 'vertical',
+        label: <div>竖排</div>,
+      },
+      {
+        key: 'map',
+        label: <div>地图</div>,
+      },
+    ];
+  }, []);
   return (
     <div className={cls.header}>
       <div className={cls.title}>{'实体商品'}</div>
       <Space size={20}>
+        <Dropdown menu={{ items: menus, onClick: (e) => toggleView(e.key) }}>
+          <GlobalOutlined style={{ fontSize: 24, marginRight: 24, cursor: 'pointer' }} />
+        </Dropdown>
         <Badge count={length}>
-          {mapVisible ? (
-            <FileImageOutlined
-              style={{ fontSize: 24, marginRight: 24 }}
-              onClick={() => toggleView(false)}
-            />
-          ) : (
-            <GlobalOutlined
-              style={{ fontSize: 24, marginRight: 24 }}
-              onClick={() => toggleView(true)}
-            />
-          )}
           <ShoppingCartOutlined
             style={{ fontSize: 24 }}
             onClick={() => setVisible(true)}
@@ -258,7 +384,7 @@ const Group: React.FC<IGroup> = ({ current, form, mapVisible, toggleView }) => {
             size={'large'}
             onClose={() => setVisible(false)}
             open={visible}>
-            <RightCar page={current} />
+            <RightCar page={current} onPurchase={onPurchase} />
           </Drawer>
         </Badge>
         <Input
@@ -267,7 +393,11 @@ const Group: React.FC<IGroup> = ({ current, form, mapVisible, toggleView }) => {
           style={{ width: '240px' }}
           onPressEnter={(e) => {
             const reduce = form.fields
-              .filter((item) => item.valueType == '描述型')
+              .filter(
+                (item) =>
+                  item.valueType == '描述型' &&
+                  (item.code === 'belongId' || item.code === 'title'),
+              )
               .map((item) => [item.code, 'contains', e.currentTarget.value] as any[])
               .reduce((p, n, i, f) => {
                 const next = [...p, n];
@@ -286,7 +416,9 @@ const Group: React.FC<IGroup> = ({ current, form, mapVisible, toggleView }) => {
 };
 
 const Filter: React.FC<DataProps> = ({ current, form }) => {
-  const lookups = form.fields.flatMap((item) => item.lookups ?? []);
+  const lookups = form.fields.flatMap((item) =>
+    item.options?.species ? item.lookups ?? [] : [],
+  );
   if (lookups.length === 0) {
     return <></>;
   }
@@ -307,15 +439,20 @@ const Filter: React.FC<DataProps> = ({ current, form }) => {
         selectByClick={true}
         onSelectionChanged={(e) => {
           const match: any = {};
-          const userData: string[] = [];
           for (const { itemData } of e.component.getSelectedNodes()) {
             if (itemData?.value?.startsWith('T')) {
               match[itemData.value] = { _exists_: true };
             } else if (itemData?.value?.startsWith('S')) {
-              userData.push(itemData.value);
+              if (match['T' + itemData.propertyId]?._in_) {
+                match['T' + itemData.propertyId]._in_.push(itemData.value);
+              } else {
+                match['T' + itemData.propertyId] = {
+                  _in_: [itemData.value],
+                };
+              }
             }
           }
-          current.command.emitter('filter', 'species', { match, userData });
+          current.command.emitter('filter', 'species', { match });
         }}
       />
     </div>
@@ -323,12 +460,11 @@ const Filter: React.FC<DataProps> = ({ current, form }) => {
 };
 
 interface FilterProps {
-  species: { userData: string[]; match: any };
+  species: { match: any };
 }
 
 interface ProviderProps extends DataProps {
   renderBody: (products: schema.XProduct[], loader: PageLoader) => ReactNode;
-  mapVisible?: boolean;
 }
 
 interface PageLoader {
@@ -340,19 +476,18 @@ interface PageLoader {
   loadData: (page: number, size: number) => Promise<void>;
 }
 
-const Provider: React.FC<ProviderProps> = ({ current, form, renderBody, mapVisible }) => {
+const Provider: React.FC<ProviderProps> = ({ current, form, renderBody }) => {
   const [loading, setLoading] = useState(false);
   const [products, setProducts] = useState<schema.XProduct[]>([]);
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(24);
   const [total, setTotal] = useState(0);
   const filter = useRef<any[]>([]);
-  const match = useRef<FilterProps>({ species: { userData: [], match: {} } });
+  const match = useRef<FilterProps>({ species: { match: {} } });
   const loadData = async (page: number, size: number) => {
     setLoading(true);
     const result = await form.loadThing({
       requireTotalCount: true,
-      userData: match.current.species.userData,
       skip: (page - 1) * size,
       take: size,
       filter: form.parseFilter(filter.current),
@@ -391,11 +526,7 @@ const Provider: React.FC<ProviderProps> = ({ current, form, renderBody, mapVisib
   }, []);
   return (
     <Spin spinning={loading}>
-      {mapVisible ? (
-        <Map current={current} products={products} />
-      ) : (
-        renderBody(products, { page, setPage, size, setSize, total, loadData })
-      )}
+      {renderBody(products, { page, setPage, size, setSize, total, loadData })}
     </Spin>
   );
 };
@@ -403,9 +534,11 @@ const Provider: React.FC<ProviderProps> = ({ current, form, renderBody, mapVisib
 interface MapProps {
   current: IMallTemplate;
   products: schema.XProduct[];
+  onAddCar: (product: schema.XProduct, staging: boolean) => void;
+  onPurchase: (selectedRows: schema.XProduct[], work: IWork) => void;
 }
 
-const Map: React.FC<MapProps> = ({ current, products }) => {
+const Map: React.FC<MapProps> = ({ current, products, onAddCar, onPurchase }) => {
   let map: any = null;
   const [center, setCenter] = useState(<></>);
   const product = products[0];
@@ -414,7 +547,13 @@ const Map: React.FC<MapProps> = ({ current, products }) => {
   );
 
   useEffect(() => {
+    const id = current.shoppingCar.subscribe(() => {
+      setStaging(
+        current.shoppingCar.products.some((a) => !a.isMultiple && a.id == product.id),
+      );
+    });
     initMap();
+    return () => current.shoppingCar.unsubscribe(id);
   }, []);
 
   const initMap = () => {
@@ -424,8 +563,7 @@ const Map: React.FC<MapProps> = ({ current, products }) => {
         : [120.139327, 30.28718],
       zoom: 15,
     });
-
-    const markers = products.map((item) => {
+    products.forEach((item) => {
       if (!item.longitude) return;
       const marker = new AMap.Marker({
         position: [item.longitude, item.latitude],
@@ -434,7 +572,13 @@ const Map: React.FC<MapProps> = ({ current, products }) => {
 
       marker.on('click', () =>
         setCenter(
-          <DataDetails current={current} data={item} onCancel={() => setCenter(<></>)} />,
+          <DataDetails
+            current={current}
+            data={item}
+            onCancel={() => setCenter(<></>)}
+            onAddCar={onAddCar.bind(this, product, staging)}
+            onPurchase={onPurchase}
+          />,
         ),
       );
       return marker;

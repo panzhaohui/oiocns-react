@@ -18,6 +18,8 @@ export interface IShoppingCar extends Emitter {
   create(item: schema.XProduct): Promise<schema.XProduct | undefined>;
   /** 移除购物车 */
   remove(item: schema.XProduct): Promise<boolean>;
+  /** 批量放入 */
+  batchCreate(items: schema.XProduct[]): Promise<schema.XProduct[] | undefined>;
   /** 批量移除 */
   batchRemove(items: schema.XProduct[]): Promise<boolean>;
   /** 加载购物车 */
@@ -48,6 +50,19 @@ export class ShoppingCar extends Emitter implements IShoppingCar {
     const data = await this.coll.replace(item);
     if (data) {
       await this.coll.notity({ operate: 'create', data });
+    }
+    return data;
+  }
+  async batchCreate(items: schema.XProduct[]): Promise<schema.XProduct[] | undefined> {
+    const _items = items.map((item) => {
+      return {
+        ...item,
+        mallId: this.page.id,
+      };
+    });
+    const data = await this.coll.replaceMany(_items);
+    if (data) {
+      await this.coll.notity({ operate: 'createMany', data });
     }
     return data;
   }
@@ -82,6 +97,13 @@ export class ShoppingCar extends Emitter implements IShoppingCar {
         break;
       case 'remove':
         this.products = this.products.filter((item) => item.id != data.id);
+        break;
+      case 'createMany':
+        data.forEach((item: schema.XProduct) => {
+          if (!this.products.find((i: schema.XProduct) => i.id == item.id)) {
+            this.products.push(item);
+          }
+        });
         break;
       case 'removeMany':
         this.products = this.products.filter((item) => {

@@ -118,3 +118,11 @@ export enum TemplateType {
   // 数据看板模板
   dashboardTemplate = 'dashboardTemplate',
 }
+
+/** 商城模板展示模式 */
+export enum MallTemplateMode {
+  // 共享
+  sharing = '共享',
+  // 交易
+  trading = '交易',
+}

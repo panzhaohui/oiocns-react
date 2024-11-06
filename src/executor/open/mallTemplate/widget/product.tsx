@@ -2,16 +2,19 @@ import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
 import { model, schema } from '@/ts/base';
 import { IMallTemplate } from '@/ts/core/thing/standard/page/mallTemplate';
 import { ShoppingCartOutlined } from '@ant-design/icons';
-import { Carousel, Image, Skeleton, Space } from 'antd';
+import { Carousel, Image, Skeleton, Space, Typography } from 'antd';
 import React, { useEffect, useState } from 'react';
 import cls from './../index.module.less';
 import down from '/public/img/mallTemplate/down.svg';
 import DataDetails from '../components/dataDetails';
+import { IWork } from '@/ts/core';
+import orgCtrl from '@/ts/controller';
 
 interface IProps {
   current: IMallTemplate;
   product: schema.XProduct;
-  onPurchase: (selectedRows: schema.XProduct[]) => void;
+  onAddCar: (product: schema.XProduct, staging: boolean) => void;
+  onPurchase: (selectedRows: schema.XProduct[], work: IWork) => void;
 }
 
 const images = (product: schema.XProduct): model.FileItemShare[] => {
@@ -28,15 +31,22 @@ const images = (product: schema.XProduct): model.FileItemShare[] => {
   return images;
 };
 
-export const Product: React.FC<IProps> = ({ current, product, onPurchase }) => {
+export const Product: React.FC<IProps> = ({ current, product, onAddCar, onPurchase }) => {
   const [center, setCenter] = useState(<></>);
   const [staging, setStaging] = useState(
-    current.shoppingCar.products.some((a) => a.id == product.id),
+    current.shoppingCar.products.some((a) => !a.isMultiple && a.id == product.id),
   );
+  const [works, setWorks] = useState<IWork[]>();
+  const loadWorks = async () => {
+    setWorks(await current.findWork());
+  };
   useEffect(() => {
     const id = current.shoppingCar.subscribe(() => {
-      setStaging(current.shoppingCar.products.some((a) => a.id == product.id));
+      setStaging(
+        current.shoppingCar.products.some((a) => !a.isMultiple && a.id == product.id),
+      );
     });
+    loadWorks();
     return () => current.shoppingCar.unsubscribe(id);
   }, []);
   const loadBody = () => {
@@ -51,89 +61,8 @@ export const Product: React.FC<IProps> = ({ current, product, onPurchase }) => {
                   <DataDetails
                     data={product}
                     current={current}
-                    onCancel={() => setCenter(<></>)}
-                  />,
-                )
-              }>
-              <div>
-                {images(product).map((item, index) => {
-                  return (
-                    <Image
-                      key={index}
-                      src={item.shareLink}
-                      preview={false}
-                      style={{
-                        borderRadius: '2px',
-                        width: '23px',
-                        height: '23px',
-                        marginRight: '6px',
-                      }}
-                    />
-                  );
-                })}
-                {product.title ?? '[未设置名称]'}
-              </div>
-              <div className={cls.productInfo}>
-                <Space size={8} direction="vertical">
-                  <div className={cls.introduce}>{product.remark}</div>
-                  {current.metadata.mode === 'sharing' && (
-                    <>
-                      <div>
-                        供给方：
-                        <EntityIcon entityId={product.belongId} showName />
-                      </div>
-                      <div>上架时间：{product.updateTime}</div>
-                    </>
-                  )}
-                </Space>
-              </div>
-            </div>
-            <div className={cls.footer}>
-              {current.metadata.mode !== 'sharing' && (
-                <div className={cls.purchaseInfo}>
-                  <span className={cls.price}>￥{product.price || 0}</span>
-                  <span className={cls.buyersNum}>{0}人已买</span>
-                </div>
-              )}
-              <div className={cls.purchaseControls}>
-                <div className={cls.purchaseNow} onClick={onPurchase.bind(this, [product])}>
-                  <img src={down}></img>
-                  <span className={cls.purchase}>
-                    {current.metadata.mode !== 'sharing' ? '立即购买' : '立即申领'}
-                  </span>
-                </div>
-                <div className={cls.purchaseCar}>
-                  <ShoppingCartOutlined
-                    onClick={() => {
-                      if (staging) {
-                        current.shoppingCar.remove(product);
-                      } else {
-                        current.shoppingCar.create(product);
-                      }
-                    }}
-                    style={{
-                      fontSize: 20,
-                      color: staging ? 'red' : undefined,
-                    }}
-                  />
-                  {current.metadata.mode === 'sharing' && (
-                    <span className={cls.purchase}>加入购物车</span>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
-        );
-      default:
-        return (
-          <div key={product.id} className={cls.listItem} style={{ padding: 0 }}>
-            <div
-              className={cls.detail}
-              onClick={() =>
-                setCenter(
-                  <DataDetails
-                    current={current}
-                    data={product}
+                    onAddCar={onAddCar.bind(this, product, staging)}
+                    onPurchase={onPurchase}
                     onCancel={() => setCenter(<></>)}
                   />,
                 )
@@ -156,47 +85,135 @@ export const Product: React.FC<IProps> = ({ current, product, onPurchase }) => {
                 <Space size={8} direction="vertical">
                   <div className={cls.title}>
                     {product.brand && `[${product.brand}]`}
-                    {product.title || '【暂无标题】'}
+                    {product.title || '[未设置名称]'}
                   </div>
-                  <div>
+                  <div className={cls.belong}>
                     供给方：
-                    <EntityIcon entityId={product.belongId} showName />
+                    <EntityIcon entityId={product.belongId} />
+                    <Typography.Text
+                      className={cls.belongName}
+                      ellipsis={{
+                        tooltip: {
+                          title: <EntityIcon entityId={product.belongId} showName />,
+                          color: '#fff',
+                        },
+                      }}
+                      style={{ flex: 1 }}>
+                      {orgCtrl.user.findMetadata<schema.XEntity>(product.belongId)?.name}
+                    </Typography.Text>
                   </div>
                   <div>上架时间：{product.updateTime}</div>
                 </Space>
               </div>
             </div>
             <div className={cls.footer}>
-              {current.metadata.mode !== 'sharing' && (
-                <div className={cls.purchaseInfo}>
-                  <div className={cls.price}>￥{product.price ?? 0}</div>
-                  <div className={cls.buyersNum}>{0}人已买</div>
-                </div>
-              )}
               <div className={cls.purchaseControls}>
-                <div className={cls.purchaseNow} onClick={onPurchase.bind(this, [product])}>
-                  <img src={down}></img>
-                  <span className={cls.purchase}>
-                    {current.metadata.mode !== 'sharing' ? '立即购买' : '立即申领'}
-                  </span>
-                </div>
-                <div className={cls.purchaseCar}>
+                {works ? (
+                  <div
+                    className={cls.purchaseNow}
+                    onClick={onPurchase.bind(this, [product], works?.[0])}>
+                    <img src={down}></img>
+                    <span className={cls.purchase}>{works?.[0]?.name}</span>
+                  </div>
+                ) : (
+                  <></>
+                )}
+                <div
+                  className={cls.purchaseCar}
+                  onClick={onAddCar.bind(this, product, staging)}>
                   <ShoppingCartOutlined
-                    onClick={() => {
-                      if (staging) {
-                        current.shoppingCar.remove(product);
-                      } else {
-                        current.shoppingCar.create(product);
-                      }
-                    }}
                     style={{
                       fontSize: 20,
                       color: staging ? 'red' : undefined,
                     }}
                   />
-                  {current.metadata.mode === 'sharing' && (
-                    <span className={cls.purchase}>加入购物车</span>
-                  )}
+                  <span className={cls.purchase}>加入购物车</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      default:
+        return (
+          <div key={product.id} className={cls.listItem} style={{ padding: 0 }}>
+            <div
+              className={cls.detail}
+              onClick={() =>
+                setCenter(
+                  <DataDetails
+                    current={current}
+                    data={product}
+                    onAddCar={onAddCar.bind(this, product, staging)}
+                    onCancel={() => setCenter(<></>)}
+                    onPurchase={onPurchase}
+                  />,
+                )
+              }>
+              <Carousel autoplay={true}>
+                {images(product).map((item, index) => {
+                  return (
+                    <Image
+                      key={index}
+                      width={'100%'}
+                      src={item.shareLink}
+                      preview={false}
+                      className={cls.productImg}
+                      placeholder={<Skeleton.Image className={cls.productImg} />}
+                    />
+                  );
+                })}
+              </Carousel>
+              <div className={cls.productInfo}>
+                <Space size={8} direction="vertical">
+                  <div className={cls.title}>
+                    {product.brand && `[${product.brand}]`}
+                    {product.title || '[未设置名称]'}
+                  </div>
+                  <div className={cls.belong}>
+                    供给方：
+                    <EntityIcon entityId={product.belongId} />
+                    <Typography.Text
+                      className={cls.belongName}
+                      ellipsis={{
+                        tooltip: {
+                          title: <EntityIcon entityId={product.belongId} showName />,
+                          color: '#fff',
+                        },
+                      }}
+                      style={{ flex: 1 }}>
+                      {orgCtrl.user.findMetadata<schema.XEntity>(product.belongId)?.name}
+                    </Typography.Text>
+                  </div>
+                  <div>上架时间：{product.updateTime}</div>
+                </Space>
+              </div>
+            </div>
+            <div className={cls.footer}>
+              <div className={cls.purchaseInfo}>
+                <div className={cls.price}>￥{product.price ?? 0}</div>
+                <div className={cls.buyersNum}>
+                  {0}人下单{product.isMultiple && ` 数量:${product.count}件`}
+                </div>
+              </div>
+              <div className={cls.purchaseControls}>
+                {works ? (
+                  <div
+                    className={cls.purchaseNow}
+                    onClick={onPurchase.bind(this, [product], works?.[0])}>
+                    <img src={down}></img>
+                    <span className={cls.purchase}>{works?.[0]?.name}</span>
+                  </div>
+                ) : (
+                  <></>
+                )}
+                <div className={cls.purchaseCar}>
+                  <ShoppingCartOutlined
+                    onClick={onAddCar.bind(this, product, staging)}
+                    style={{
+                      fontSize: 20,
+                      color: staging ? 'red' : undefined,
+                    }}
+                  />
                 </div>
               </div>
             </div>
