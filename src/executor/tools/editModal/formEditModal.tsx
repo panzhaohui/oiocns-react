@@ -32,19 +32,17 @@ const FormEditModal = async ({
     }
   }
   const editData = { ...initialValues } as XThing;
-  const work = WorkFormService.createStandalone(belong, form, fields, true, {
-    [form.id]: [
-      {
-        before: [],
-        after: [editData],
-        nodeId: 'nodeId',
-        formName: form.name,
-        creator: belong.userId,
-        createTime: formatDate(new Date(), 'yyyy-MM-dd HH:mm:ss.S'),
-        rules: [],
-      },
-    ],
-  });
+  const work = WorkFormService.createStandalone(belong, form, fields, true, [
+    {
+      before: [],
+      after: [editData],
+      nodeId: 'nodeId',
+      formName: form.name,
+      creator: belong.userId,
+      createTime: formatDate(new Date(), 'yyyy-MM-dd HH:mm:ss.S'),
+      rules: [],
+    },
+  ]);
 
   return await new Promise<XThing>((s, e) => {
     function close() {

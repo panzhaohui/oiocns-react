@@ -99,19 +99,17 @@ const FormView: React.FC<IProps> = ({ form, finished }) => {
         form.metadata,
         form.fields,
         false,
-        {
-          [form.id]: [
-            {
-              before: [],
-              after: [data],
-              nodeId: '',
-              formName: form.name,
-              createTime: '',
-              creator: '',
-              rules: [],
-            },
-          ],
-        },
+        [
+          {
+            before: [],
+            after: [data],
+            nodeId: '',
+            formName: form.name,
+            createTime: '',
+            creator: '',
+            rules: [],
+          },
+        ],
       );
       svc.init();
       svc.updatePrimaryData(form.id, data);
