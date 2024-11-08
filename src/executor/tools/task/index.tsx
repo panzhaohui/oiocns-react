@@ -298,6 +298,18 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
                     {task.approveType === '子流程' && <Tag color="red">子流程未开放</Tag>}
                   </div>
                 )}
+                {task.status === 1 && direction === 'after' && (
+                  <div
+                    style={{
+                      display: 'flex',
+                      gap: 16,
+                      alignItems: 'center',
+                      marginTop: -2,
+                    }}>
+                    <div>{task.title}</div>
+                    <div className={cls.destName}>{task.createTime}</div>
+                  </div>
+                )}
               </div>
             </div>
             <div>
