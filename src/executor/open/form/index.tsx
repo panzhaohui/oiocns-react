@@ -111,7 +111,6 @@ const FormView: React.FC<IProps> = ({ form, finished }) => {
           },
         ],
       );
-      svc.init();
       svc.updatePrimaryData(form.id, data);
       setService(svc);
 

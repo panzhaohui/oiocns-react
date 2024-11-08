@@ -50,6 +50,7 @@ export default class WorkFormService extends mixins(
         formRules: [],
         executors: [],
         id: 'nodeId',
+        documentConfig: form.documentConfig,
       } as any,
       fields: {
         [form.id]: fields || [],
