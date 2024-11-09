@@ -1,29 +1,24 @@
-import React, { memo, useCallback, useState, useEffect } from 'react';
+import React, { memo, useCallback, useEffect, useState } from 'react';
 import { Modal, Image, Tabs, Carousel, Skeleton } from 'antd';
 import type { schema, model } from '@/ts/base';
 import { IMallTemplate } from '@/ts/core/thing/standard/page/mallTemplate';
 import cls from './index.module.less';
+import { IWork } from '@/ts/core';
 
 interface IDataDetails {
   data: schema.XProduct;
   current: IMallTemplate;
   onCancel: () => void;
+  onAddCar: () => void;
+  onPurchase: (selectedRows: schema.XProduct[], work: IWork) => void;
 }
 
-const DataDetails = ({ current, data, onCancel }: IDataDetails) => {
-  const [staging, setStaging] = useState(
-    current.shoppingCar.products.some((a) => a.id == data.id),
-  );
+const DataDetails = ({ current, data, onCancel, onAddCar, onPurchase }: IDataDetails) => {
+  const [works, setWorks] = useState<IWork[]>();
   const getImage = useCallback((type: string, num?: number) => {
     let images: model.FileItemShare[] = [];
     images = JSON.parse(data[type] || '[]');
     return num ? images.splice(0, num) : images;
-  }, []);
-  useEffect(() => {
-    const id = current.shoppingCar.subscribe(() => {
-      setStaging(current.shoppingCar.products.some((a) => a.id == data.id));
-    });
-    return () => current.shoppingCar.unsubscribe(id);
   }, []);
   const evaluateData = [
     {
@@ -83,6 +78,12 @@ const DataDetails = ({ current, data, onCancel }: IDataDetails) => {
   ];
   const loadMoreData = useCallback(() => {
     console.log(loadMoreData, 'loadMoreData');
+  }, []);
+  const loadWorks = async () => {
+    setWorks(await current.findWork());
+  };
+  useEffect(() => {
+    loadWorks();
   }, []);
 
   const tabs = [
@@ -173,7 +174,7 @@ const DataDetails = ({ current, data, onCancel }: IDataDetails) => {
       <div className={cls.header}>
         {current.metadata.template === 'dataTemplate' ? (
           <Image
-            src={getImage('icon', 1)[0]?.shareLink}
+            src={getImage('icons', 1)[0]?.shareLink}
             preview={false}
             placeholder={<Skeleton.Image className={cls.productImg} />}
             className={cls.productImg}
@@ -203,30 +204,24 @@ const DataDetails = ({ current, data, onCancel }: IDataDetails) => {
           <div className={cls.info}>
             <div className={cls.title}>{data.title || '[未设置名称]'}</div>
             <div className={cls.introduce}>{data.remark}</div>
-            {current.metadata.mode !== 'sharing' && (
+            {data.mode !== '共享' && (
               <div className={cls.buyerFooter}>
                 <div className={cls.price}>￥{data.price || 0}</div>
-                <div>{0}人已买</div>
+                <div>{0}人下单</div>
               </div>
             )}
           </div>
           <div className={cls.controls}>
-            <div className={cls.purchaseNow}>
-              {current.metadata.mode === 'sharing' ? (
-                <span>立即申领</span>
-              ) : (
-                <span onClick={() => {}}>立即购买</span>
-              )}
-            </div>
-            <div
-              className={cls.purchaseCar}
-              onClick={() => {
-                if (staging) {
-                  current.shoppingCar.remove(data);
-                } else {
-                  current.shoppingCar.create(data);
-                }
-              }}>
+            {works ? (
+              <div className={cls.purchaseNow}>
+                <span onClick={onPurchase.bind(this, [data], works[0])}>
+                  {works[0].name}
+                </span>
+              </div>
+            ) : (
+              <></>
+            )}
+            <div className={cls.purchaseCar} onClick={onAddCar}>
               <span>加入购物车</span>
             </div>
           </div>
