@@ -691,37 +691,44 @@ const loadWorkStatus = (status: TaskStatus) => {
         className: 'timelineSuccess',
         img: '/svg/dot/begin.svg',
         text: '已发起',
+        statusClassName: 'statusSuccess',
       };
     case TaskStatus.ApprovalStart:
       return {
         className: 'timelineSuccess',
         img: '/svg/dot/success.svg',
-        text: '通过',
+        text: '已通过',
+        statusClassName: 'statusSuccess',
+      };
+    case TaskStatus.InApproval:
+      return {
+        className: 'timelineReview',
+        img: '/svg/dot/review.svg',
+        text: '审核中',
+        statusClassName: 'statusReview',
       };
     case TaskStatus.RefuseStart:
       return {
         className: 'timelineRefuse',
         img: '/svg/dot/refuse.svg',
-        text: '拒绝',
+        text: '已拒绝',
+        statusClassName: 'statusRefuse',
       };
     case TaskStatus.BackStartStatus:
       return {
         className: 'timelineRefuse',
         img: '/svg/dot/refuse.svg',
-        text: '退回',
+        text: '已驳回',
+        statusClassName: 'statusRefuse',
       };
     case TaskStatus.undefinedStatus:
       return {
         className: 'timelineRefuse',
         img: '/svg/dot/refuse.svg',
         text: '未定义',
+        statusClassName: 'statusRefuse',
       };
   }
-  return {
-    className: 'timelineRefuse',
-    img: '/svg/dot/refuse.svg',
-    text: '未定义',
-  };
 };
 
 const loadParentApprovalNode = (code: string, parentNode: WorkNodeDisplayModel) => {
