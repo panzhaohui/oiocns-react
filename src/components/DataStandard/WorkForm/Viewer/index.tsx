@@ -37,7 +37,7 @@ const WorkFormViewer: React.FC<IWorkFormProps> = (props) => {
 
   return (
     <div>
-      <Toolbar style={{marginBottom: '10px'}}>
+      <Toolbar style={{ marginBottom: '10px' }}>
         <Item
           location="after"
           locateInMenu="never"
@@ -99,21 +99,23 @@ const WorkFormViewer: React.FC<IWorkFormProps> = (props) => {
           numStr={colNum}
           rules={[]}
           readOnly={props.allowEdit}
-          field={{
-            id: 'name',
-            name: '名称',
-            code: 'name',
-            valueType: '描述型',
-            remark: '数据的名称。',
-            options: { hideField: true },
-          }}
+          field={
+            {
+              id: 'name',
+              name: '名称',
+              code: 'name',
+              valueType: '描述型',
+              remark: '数据的名称。',
+              options: { hideField: true },
+            } as model.FieldModel
+          }
           belong={props.service.belong}
           service={props.service}
         />
         {fields.map((field) => {
           if (!('id' in field)) {
             return (
-              <div className={styles['groups']}>
+              <div className={styles['groups']} key={field.name}>
                 <Divider type="vertical" className={styles['divider']} />
                 <span>{field.name}</span>
               </div>

@@ -207,7 +207,13 @@ const FormItem: React.FC<IFormItemProps> = (props) => {
       case '操作人':
         return <CurrentTargetItem {...mixOptions} target={props.belong.user.metadata} />;
       case '操作组织':
-        return <CurrentTargetItem {...mixOptions} target={props.belong.metadata} />;
+        return (
+          <CurrentTargetItem
+            {...mixOptions}
+            target={props.belong.metadata}
+            isCreate={props.service?.work.isCreate}
+          />
+        );
       case '人员搜索框':
         return <SearchTargetItem {...mixOptions} typeName={TargetType.Person} />;
       case '单位搜索框':

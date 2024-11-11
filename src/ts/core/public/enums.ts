@@ -54,6 +54,7 @@ export enum MessageType {
 /** 任务状态 */
 export enum TaskStatus {
   ApplyStart = 0,
+  InApproval = 1,
   ApprovalStart = 100,
   RefuseStart = 200,
   BackStartStatus = 230,
@@ -118,4 +119,12 @@ export enum TemplateType {
   realTemplate = 'realTemplate',
   // 数据看板模板
   dashboardTemplate = 'dashboardTemplate',
+}
+
+/** 商城模板展示模式 */
+export enum MallTemplateMode {
+  // 共享
+  sharing = '共享',
+  // 交易
+  trading = '交易',
 }

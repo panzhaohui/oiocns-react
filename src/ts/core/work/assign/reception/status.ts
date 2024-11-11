@@ -1,5 +1,4 @@
 import { ReceptionStatusModel } from '@/ts/base/model';
-import { XReception } from '@/ts/base/schema';
 
 export type ReceptionStatus =
   | 'empty'

@@ -1825,6 +1825,7 @@ export interface SummaryOptions<T extends {} = Dictionary<any>> {
   match?: FilterQuery<T> & RootQuerySelector & Dictionary<any>;
   fields: string[];
   ids?: string[];
+  chunkSize?: number;
 }
 
 export type DirectoryContent = {

@@ -6,10 +6,9 @@ import { Empty, Tabs } from 'antd';
 import React, { useRef, useState } from 'react';
 import { model, schema } from '../../../ts/base';
 import { useRefInit } from '@/hooks/useRefInit';
-import { Field } from 'devextreme-react/cjs/data-grid';
 import type { TabBarExtraContent } from 'rc-tabs/lib/interface';
 
-interface PrimaryForm {
+interface PrimaryFormType {
   allowEdit: boolean;
   form: schema.XForm;
   info: model.FormInfo;
@@ -17,7 +16,7 @@ interface PrimaryForm {
   node: model.WorkNodeModel;
 }
 
-export const PrimaryForm: React.FC<PrimaryForm> = (props) => {
+export const PrimaryForm: React.FC<PrimaryFormType> = (props) => {
   const service = useRefInit(() => new FormService(props.form, props.service));
   const getData = () => {
     let d = service.current.formData.after.at(-1);
