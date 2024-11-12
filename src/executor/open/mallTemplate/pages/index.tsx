@@ -558,15 +558,13 @@ const Map: React.FC<MapProps> = ({ current, products, onAddCar, onPurchase }) =>
 
   const initMap = () => {
     map = new AMap.Map('map', {
-      center: product.longitude
-        ? [product.longitude, product.latitude]
-        : [120.139327, 30.28718],
+      center: product.latitudeAndLongitude ?  [product.latitudeAndLongitude.split(',')[0], product.latitudeAndLongitude.split(',')[1]] : [120.139327,30.28718],
       zoom: 15,
     });
     products.forEach((item) => {
       if (!item.longitude) return;
       const marker = new AMap.Marker({
-        position: [item.longitude, item.latitude],
+        position: [item.latitudeAndLongitude.split(',')[0], item.latitudeAndLongitude.split(',')[1]],
       });
       marker.setMap(map);
 

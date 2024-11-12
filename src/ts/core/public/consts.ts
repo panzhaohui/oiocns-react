@@ -37,6 +37,7 @@ export const valueTypes = [
   ValueType.Date,
   ValueType.File,
   ValueType.Reference,
+  ValueType.Map,
   ValueType.Object,
 ];
 /** 表单弹框支持的类型 */

@@ -21,6 +21,7 @@ import TreeModal from './customItem/treeModal';
 import { DisplayType } from '@/utils/work';
 import TreeSelect from './customItem/treeSelect';
 import { isNumber } from 'lodash';
+import MapEditItem from "@/components/DataStandard/WorkForm/Design/form/customItem/mapItem";
 
 interface IFormItemProps {
   data: any;
@@ -289,6 +290,8 @@ const FormItem: React.FC<IFormItemProps> = (props) => {
         );
       case '文件选择框':
         return <SelectFilesItem {...mixOptions} />;
+      case '地图选择框':
+        return <MapEditItem {...mixOptions} />;
       default:
         return <TextArea {...mixOptions} />;
     }

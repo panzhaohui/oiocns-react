@@ -82,6 +82,7 @@ export enum ValueType {
   'Date' = '日期型',
   'Target' = '用户型',
   'Reference' = '引用型',
+  'Map' = '地图型',
   'Object' = '对象型',
   'Currency' = '货币型',
 }
