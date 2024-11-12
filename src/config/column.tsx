@@ -606,7 +606,7 @@ export const SpeacProperties = () => {
 export const VirtualColumn = () => {
   return [
     {
-      id: 'virtualColumn',
+      id: 'virtualColumn'+getUuid(),
       name: '虚拟列',
       code: getUuid(),
       valueType: '描述型',
