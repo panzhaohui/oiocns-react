@@ -580,6 +580,7 @@ const DefaultWayStart: React.FC<IProps> = ({
         title="请选择审批人"
         open={openGatewayModal}
         onOk={() => {
+          if (gatewayData.current.size === 0) return message.error('请选择审批人');
           setOpenGatewayModal(false);
           setIsModalOpen(true);
         }}
