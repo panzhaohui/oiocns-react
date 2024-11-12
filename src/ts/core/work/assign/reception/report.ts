@@ -9,7 +9,7 @@ import { XForm, XReportTaskTreeNode } from '@/ts/base/schema';
 import { is } from '@/ts/base/common/lang/type';
 import { ITarget, XCollection } from '@/ts/core';
 import { nextTick } from '@/ts/base/common/timer';
-import { getAllNodes } from '@/ts/base/common/tree';
+import { WithChildren, getAllNodes } from '@/ts/base/common/tree';
 
 export interface NodeReceptionQuery {
   taskId: string;
@@ -34,6 +34,7 @@ export interface IReportReception
   getReception(params: BelongReceptionQuery): Promise<IReportReception[]>;
   /** 全部汇总 */
   summaryAll(recursive?: boolean): Promise<Dictionary<Partial<schema.XEntity>>>;
+  summaryAllV2(recursive?: boolean): Promise<Dictionary<Partial<schema.XEntity>>>;
   /** 返回一个查群公共集合的`IReceptionProvider` */
   getPublicProvider(): IReceptionProvider;
   /** 返回一个查群缓存（私有）集合的`IReceptionProvider` */
@@ -56,6 +57,20 @@ export function getSummaryNodes(
       } else {
         ret.push(...getSummaryNodes(node.children));
       }
+    } else {
+      ret.push(node);
+    }
+  }
+  return ret;
+}
+
+export function getLeafNodes(
+  nodes: WithChildren<XReportTaskTreeNode>[],
+): WithChildren<XReportTaskTreeNode>[] {
+  const ret: WithChildren<XReportTaskTreeNode>[] = [];
+  for (const node of nodes) {
+    if (node.children.length > 0) {
+      ret.push(...getLeafNodes(node.children));
     } else {
       ret.push(node);
     }
@@ -200,6 +215,54 @@ export class ReportReception
         if (!summary) {
           throw new Error(`汇总 ${form.name} 失败`);
         };
+
+        const item: any = {};
+        for (const field of form.summaryFields) {
+          item[field.id] = summary[field.code];
+        }
+        result[form.id] = item;
+      }
+    }
+    return result;
+  }
+
+  async summaryAllV2(recursive = false): Promise<Dictionary<Partial<schema.XEntity>>> {
+    if (this.data.treeNode.nodeType != NodeType.Summary) {
+      throw new Error('当前节点不可汇总');
+    }
+    const result: Dictionary<Partial<schema.XEntity>> = {};
+    await this.holder.loadTree();
+    if (this.work && this.holder.tree) {
+      const subTrees = await this.holder.tree.loadSubTree(this.data.treeNode as any);
+      if (subTrees.length == 0) {
+        return result;
+      }
+      const children = recursive
+        ? getLeafNodes(subTrees[0].children)
+        : subTrees[0].children;
+      const forms = [...this.work.primaryForms, ...this.work.detailForms];
+      for (const form of forms) {
+        const ids = children.map((i) => i.id);
+
+        const loadOptions: LoadOptions<schema.XThing> = {
+          options: {
+            match: {
+              taskId: this.metadata.taskId,
+              period: this.period,
+              distId: this.metadata.distId,
+              nodeId: {
+                _in_: ids,
+              },
+              isDeleted: false,
+            },
+          },
+          userData: ['F' + form.id],
+        };
+
+        const summary = await form.loadSummary(loadOptions);
+        if (!summary) {
+          throw new Error(`汇总 ${form.name} 失败`);
+        }
 
         const item: any = {};
         for (const field of form.summaryFields) {
