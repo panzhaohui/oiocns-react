@@ -51,7 +51,7 @@ export function TableCell(props: TableCellProps) {
               添加内容
             </Button>
           </div>
-        );        
+        );
       }
     }
   }

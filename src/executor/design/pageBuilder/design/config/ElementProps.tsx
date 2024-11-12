@@ -61,13 +61,14 @@ export default function ElementProps(props: Props) {
       label: 'CSS类名',
     },
     style: {
-      type: 'string',
+      type: 'json',
       label: 'CSS样式',
     },
   };
 
-
-  const [attachProps, parent] = useMemo<[Dictionary<TypeMeta>, PageElementView | null]>(() => {
+  const [attachProps, parent] = useMemo<
+    [Dictionary<TypeMeta>, PageElementView | null]
+  >(() => {
     if (!element) {
       return [{}, null];
     }

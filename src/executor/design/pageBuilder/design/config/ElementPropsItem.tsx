@@ -55,6 +55,7 @@ export default function ElementPropsItem(props: Props) {
 
   function renderComponent(meta: TypeMeta) {
     switch (meta.type) {
+      case 'json':
       case 'string':
         if (meta.inputType == 'textarea') {
           return (

@@ -13,10 +13,10 @@ import ElementFactory from '@/ts/element/ElementFactory';
 import { HostMode } from '@/ts/element/IViewHost';
 import { PageElement } from '@/ts/element/PageElement';
 import { ElementFC } from '../elements/defineElement';
-import DropMenu from './DropMenu';
 import ErrorBoundary from './ErrorBoundary';
 import { DesignContext, PageContext, ViewContext } from './PageContext';
 import { Slot } from './Slot';
+import { tryParseJson } from '@/utils/tools';
 
 export type Render = FC<ElementRenderProps>;
 
@@ -75,6 +75,10 @@ export function mergeProps(
       return p;
     }),
   );
+  if (e.style) {
+    style = tryParseJson(e.style) || style;
+  }
+
   props.style = style;
   props.id = e.id;
   props.children = e.children;
@@ -126,18 +130,18 @@ function createDesignRender(component: ElementFC) {
     return (
       <ErrorBoundary>
         {/* <DropMenu ctx={ctx} element={props.element}> */}
-          <div
-            key={key}
-            className={[
-              'element-wrapper',
-              element?.id == props.element.id ? 'is-current' : '',
-            ].join(' ')}
-            onClick={handleClick}>
-            {h(
-              component,
-              mergeProps(props.element, ctx.view.treeManager.factory, props.slotParams),
-            )}
-          </div>
+        <div
+          key={key}
+          className={[
+            'element-wrapper',
+            element?.id == props.element.id ? 'is-current' : '',
+          ].join(' ')}
+          onClick={handleClick}>
+          {h(
+            component,
+            mergeProps(props.element, ctx.view.treeManager.factory, props.slotParams),
+          )}
+        </div>
         {/* </DropMenu> */}
       </ErrorBoundary>
     );

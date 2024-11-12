@@ -2,7 +2,7 @@
 /* prettier-ignore */
 /** 不要格式化此文件，会对阅读源码造成严重影响 */
 
-export type PrimitiveType = "string" | "number" | "boolean" | "date";
+export type PrimitiveType = "string" | "number" | "boolean" | "date"| "json";
 export type ComplexType = "enum" | "array" | "object" | "type";
 export type DataType = PrimitiveType | ComplexType;
 
@@ -28,6 +28,9 @@ export interface TypeMetaBase<T extends DataType> {
 }
 
 export interface StringTypeMeta extends TypeMetaBase<'string'> {
+  inputType?: string;
+}
+export interface JsonTypeMeta extends TypeMetaBase<'json'> {
   inputType?: string;
 }
 export interface NumberTypeMeta extends TypeMetaBase<'number'> {
@@ -73,6 +76,7 @@ export interface ExistTypeMeta<T, C extends {} = Dictionary<any>>
 
 export type TypeMeta =
   | StringTypeMeta
+  | JsonTypeMeta
   | NumberTypeMeta
   | BooleanTypeMeta
   | DateTypeMeta
