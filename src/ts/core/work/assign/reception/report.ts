@@ -190,6 +190,12 @@ export class ReportReception
           return id;
         }, 1);
 
+        // HACK: 当ids为空时，mongodb会错误地查全表
+        if (ids.length == 0) {
+          result[form.id] = {};
+          continue;
+        }
+
         const summary = await form.loadSummary({ ids });
         if (!summary) {
           throw new Error(`汇总 ${form.name} 失败`);
