@@ -338,7 +338,8 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
                             <div className={cls.approverTime}>{record.createTime}</div>
                           </div>
                           <div className={cls.comment}>
-                            审批意见：{record!.comment || '通过'}
+                            审批意见：
+                            {record!.comment || record.status >= 200 ? '驳回' : '通过'}
                           </div>
                         </>
                       );
