@@ -154,6 +154,11 @@ const Print = ({ current, service }: IPrint) => {
       {((printLoaded && resource.print?.length > 0) || resource.print?.length == 0) && (
         <Button
           onClick={() => {
+            const name = print.filter(
+              (option: { id: string }) => option.id === resource.printData.type,
+            )[0].table[0].title.name;
+            const originalTitle = document.title;
+            document.title = name ? name : document.title; // 设置自定义标题
             removePrintIframe();
             const iframe = document.createElement('IFRAME') as HTMLIFrameElement;
             iframe.setAttribute(
@@ -167,6 +172,7 @@ const Print = ({ current, service }: IPrint) => {
                 setTimeout(() => {
                   iframe.contentWindow?.focus();
                   iframe.contentWindow?.print();
+                  document.title = originalTitle; // 打印后恢复原始标题
                 }, 1000);
                 if (navigator.userAgent.indexOf('MSIE') > 0) {
                   document.body.removeChild(iframe);

@@ -1,12 +1,17 @@
+import ImageView from './image';
+import VideoView from './video';
 import React, { useEffect, useState } from 'react';
 import FormView from './form';
 import WorkStart from './work';
 import TaskContent from './task';
+import OfficeView from './office';
 import TransferView from './transfer';
+import AudioPlayer from './audio';
 import EntityPreview from './entity';
+import CodeEditor from './codeeditor';
 import Directory from './directory';
 import EntityForm from '../operate/entityForm';
-import { IDirectory, IEntity, ISysFileInfo, TargetType } from '@/ts/core';
+import { IEntity, ISysFileInfo, TargetType } from '@/ts/core';
 import JoinApply from './task/joinApply';
 import { model, schema } from '@/ts/base';
 import TemplateView from './page';
@@ -21,18 +26,14 @@ import Print from './print';
 import DistributionTask from './distributiontask';
 import Distribution from './distribution';
 import ReportTreeModal from '@/executor/design/reportTreeModal';
+import { IDirectory } from '@/ts/core';
 import DictFormView from './form/dictFormView';
 import ViewView from './view';
-import { EntityFiles } from 'oiocns-editer';
-import 'oiocns-editer/dist/style.css';
-import FullScreenModal from '@/components/Common/fullScreen';
-import { shareOpenLink } from '@/utils/tools';
 import SpaceTemplateView from './spaceTemplate';
 
 const audioExt = ['.mp3', '.wav', '.ogg'];
 
 const officeExt = ['.md', '.pdf', '.xls', '.xlsx', '.doc', '.docx', '.ppt', '.pptx'];
-const codeExt = ['.vue', '.tsx', '.jsx', '.js', '.json', '.html', '.java', 'ts'];
 const videoExt = ['.mp4', '.avi', '.mov', '.mpg', '.swf', '.flv', '.mpeg'];
 const remarkTypes: any = {
   分类: 'Species',
@@ -41,6 +42,7 @@ const remarkTypes: any = {
   目录: 'Dir',
   序列: 'Sequence',
 };
+
 interface IOpenProps {
   cmd: string;
   entity:
@@ -54,6 +56,7 @@ interface IOpenProps {
 const ExecutorOpen: React.FC<IOpenProps> = (props: IOpenProps) => {
   const [dictLength, setDictLength] = useState<number | null>(null);
   const [isLoaded, setIsLoaded] = useState<boolean>();
+
   useEffect(() => {
     const getDictLength = async () => {
       await (props.entity as any)?.load();
@@ -69,99 +72,38 @@ const ExecutorOpen: React.FC<IOpenProps> = (props: IOpenProps) => {
       getDictLength();
     }
   }, [props.entity, isLoaded]);
+
   if (props.entity === undefined) return <></>;
   if ('size' in props.entity || 'filedata' in props.entity) {
     const data = 'size' in props.entity ? props.entity : props.entity.filedata;
-    const isDcm = data.extension === '.dcm';
-    const isCode = codeExt.includes(data.extension ?? '-');
-    const isVideo =
-      data.contentType?.startsWith('video') || videoExt.includes(data.extension ?? '-');
-    const isOffice = officeExt.includes(data.extension ?? '-');
-    const isImage = data.contentType?.startsWith('image');
-    const isAudio =
-      data.contentType?.startsWith('audio') || audioExt.includes(data.extension ?? '-');
-    let mkHtml = '<p></p>';
-    const getHtml = (html: any) => {
-      mkHtml = html;
-    };
-    const mkSave = async () => {
-      //保存方法，目前只有md文件
-      let type; //给传递的类型
-      let content; //给传递的内容
-      switch (data.extension) {
-        case '.md':
-          content = mkHtml;
-          type = 'text/markdown';
-          break;
-        case '.pdf':
-          content = ''; //后续office东西放入
-          type = 'application/pdf';
-          break;
-        case '.doc':
-          content = ''; //后续office东西放入
-          type = 'application/msword';
-          break;
-        case '.docx':
-          content = ''; //后续office东西放入
-          type =
-            'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
-          break;
-        case '.xls':
-          content = ''; //后续office东西放入
-          type = 'application/vnd.ms-excel';
-          break;
-        case '.xlsx':
-          content = ''; //后续office东西放入
-          type = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-          break;
-        default:
-          content = '';
-          type = '';
-          break;
-      }
-      let directory = (props.entity as unknown as IDirectory).directory;
-      await (props.entity as unknown as IDirectory).delete();
-      let blob = new Blob([content], { type: type });
-      const file = new File([blob], data.name);
-      await directory.createFile(data.name, file);
-      props.finished();
-    };
     data.extension = data.extension?.toLowerCase();
-    if (isDcm || isCode || isVideo || isOffice) {
-      return (
-        <FullScreenModal
-          onSave={['.md'].includes(data.extension ?? '') ? mkSave : undefined}
-          fullScreen={isOffice ?? false}
-          hideMaxed={isCode || isOffice ? false : true}
-          centered
-          open={true}
-          destroyOnClose
-          title={data.name}
-          width={isOffice ? '80vw' : isCode ? 900 : 850}
-          bodyHeight={isOffice ? '80vh' : isVideo ? 500 : 600}
-          onCancel={() => props.finished()}>
-          <EntityFiles
-            type={isVideo ? '.video' : data.extension!}
-            name={data.name}
-            link={shareOpenLink(data.shareLink!)}
-            requestType="wadouri"
-            poster={shareOpenLink(data.poster)}
-            contentType={data.contentType}
-            getHtml={['.md'].includes(data.extension ?? '') ? getHtml : undefined}
-          />
-        </FullScreenModal>
-      );
+    if (data.contentType?.startsWith('image')) {
+      return <ImageView share={data} finished={props.finished} />;
     }
-    if (isImage || isAudio) {
+    if (
+      data.contentType?.startsWith('video') ||
+      videoExt.includes(data.extension ?? '-')
+    ) {
+      return <VideoView share={data} finished={props.finished} />;
+    }
+    if (officeExt.includes(data.extension ?? '-')) {
       return (
-        <EntityFiles
-          type={isImage ? '.image' : '.audio'}
-          name={data.name}
-          link={shareOpenLink(data.shareLink!)}
+        <OfficeView
+          share={data}
           finished={props.finished}
-          shareFile={data}
+          current={props.entity as unknown as IDirectory}
         />
       );
+    }
+    if (
+      data.contentType?.startsWith('audio') ||
+      audioExt.includes(data.extension ?? '-')
+    ) {
+      const dir = 'filedata' in props.entity ? props.entity.directory : undefined;
+      return <AudioPlayer finished={props.finished} directory={dir} share={data} />;
+    }
+    if (data.contentType?.startsWith('text')) {
+      return <CodeEditor share={data} finished={props.finished} />;
     }
   } else if ('key' in props.entity) {
     switch (props.entity.typeName) {
