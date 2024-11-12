@@ -184,6 +184,28 @@ const PageTemplateForm: React.FC<IProps> = ({ formType, current, finished }) => 
       },
     },
     {
+      title: '打开方式',
+      dataIndex: 'openMode',
+      valueType: 'select',
+      initialValue: 'horiz',
+      fieldProps: {
+        options: [
+          {
+            label: '横排',
+            value: 'horiz',
+          },
+          {
+            label: '竖排',
+            value: 'vertical',
+          },
+          {
+            label: '地图',
+            value: 'map',
+          }
+        ],
+      },
+    },
+    {
       title: '模板',
       dataIndex: 'kind',
       colProps: { span: 24 },
