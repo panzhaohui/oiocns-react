@@ -182,6 +182,8 @@ const ReportTreeModal: React.FC<IProps> = ({ current, finished, readonly }) => {
     : { transform: 'translateX(0px)' };
   const rightContentStyle = collapsed ? { marginLeft: 0 } : { marginLeft: 250 };
 
+  const [nodeId, setNodeId] = useState('');
+
   const nodeMap = useMemo(() => {
     return current.nodes.reduce<Dictionary<schema.XReportTreeNode>>((a, v) => {
       a[v.id] = v;
@@ -605,19 +607,13 @@ const ReportTreeModal: React.FC<IProps> = ({ current, finished, readonly }) => {
           <ReportTree
             key={tkey}
             nodes={treeNodes}
-            checkable
-            onCheck={(_, info) => {
-              if (info.checkedNodes.length > 0) {
-                let filterNodes = current.nodes.filter((item2: any) => {
-                  let findIndex = info.checkedNodes.findIndex((item1: any) => {
-                    return item1.id === item2.id;
-                  });
-                  return findIndex !== -1;
-                });
-                setFilterNodes(filterNodes);
-              } else {
-                setFilterNodes(current.nodes);
-              }
+            selectedKeys={nodeId ? [nodeId] : []}
+            onSelect={(_, n) => {
+              setNodeId(n.node.id);
+              setFilterNodes([
+                n.node,
+                ...current.nodes.filter(x => x.parentId == n.node.id),
+              ]);
             }}></ReportTree>
         </div>
         <div className={cls['right-content']} style={rightContentStyle}>
