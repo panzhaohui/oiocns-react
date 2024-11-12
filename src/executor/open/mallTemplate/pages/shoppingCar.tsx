@@ -78,13 +78,13 @@ export const RightCar: React.FC<IProps> = ({ page, onPurchase }) => {
   }, [selectedRows]);
 
   // 是否展示办事结算
-  const isShowWork= useMemo(() => {
+  const isShowWork = useMemo(() => {
     if (selectedRows.length) {
-      const belongId = selectedRows[0].belongId
-      return !selectedRows.find(item=> item.belongId !== belongId)
+      const belongId = selectedRows[0].belongId;
+      return !selectedRows.find((item) => item.belongId !== belongId);
     }
-    return false
-  }, [selectedRows])
+    return false;
+  }, [selectedRows]);
   return (
     <>
       <div className={cls.rightCar}>
@@ -126,7 +126,6 @@ export const RightCar: React.FC<IProps> = ({ page, onPurchase }) => {
               itemRender={(item: schema.XProduct) => {
                 return (
                   <ItemProduct
-                    current={page}
                     product={item}
                     images={(product) => {
                       const getImages = (key: string) => {
@@ -142,6 +141,24 @@ export const RightCar: React.FC<IProps> = ({ page, onPurchase }) => {
                         default:
                           return getImages('images');
                       }
+                    }}
+                    onNumberChange={(e) => {
+                      const value =
+                        +e.target.value > +item.count ? item.count : e.target.value;
+                      page.shoppingCar.create({
+                        ...item,
+                        carCount: +value,
+                      });
+                      const _selectRows = selectedRows.map((i) => {
+                        if (item.id === i.id) {
+                          return {
+                            ...item,
+                            carCount: +value,
+                          };
+                        }
+                        return i;
+                      });
+                      setSelectedRows(_selectRows);
                     }}
                   />
                 );
@@ -173,10 +190,13 @@ export const RightCar: React.FC<IProps> = ({ page, onPurchase }) => {
               批量删除
             </Button>
 
-            {works && isShowWork && 
+            {works &&
+              isShowWork &&
               works.map((work) => {
                 return (
-                  <Button type="primary" onClick={onPurchase.bind(this, selectedRows, work)}>
+                  <Button
+                    type="primary"
+                    onClick={onPurchase.bind(this, selectedRows, work)}>
                     {work.name}
                   </Button>
                 );
