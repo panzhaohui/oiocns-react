@@ -301,6 +301,7 @@ export class ReportReception
           match: {
             taskId: this.metadata.taskId,
             period: this.period,
+            distId: this.metadata.distId,
             nodeId: {
               _in_: children.map((i) => i.id),
             },
