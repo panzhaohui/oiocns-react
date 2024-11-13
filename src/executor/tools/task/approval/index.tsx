@@ -177,7 +177,9 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
             <span>{task.instanceData.reception.period}</span>
             <span>状态变更为已完成</span>
           </div>
-          <div style={{ color: 'red' }}>任务状态变更执行器已过时且不产生任何效果，所有逻辑已移至数据核，请从办事配置中移除</div>
+          <div style={{ color: 'red' }}>
+            任务状态变更执行器已过时且不产生任何效果，所有逻辑已移至数据核，请从办事配置中移除
+          </div>
         </Space>
       );
     } else {
@@ -249,7 +251,7 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
     if (_task) {
       if (_task.approveType === '起始') {
         approvalTask(TaskStatus.BackStartStatus, '1', false);
-        return
+        return;
       }
       approvalTask(TaskStatus.BackStartStatus, _task.id, false);
     } else {
@@ -327,6 +329,7 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
         title="请选择审批人"
         open={open}
         onOk={async () => {
+          if (gatewayData.size === 0) return message.error('请选择审批人');
           setOpen(false);
           await approvalTask(TaskStatus.ApprovalStart);
         }}
