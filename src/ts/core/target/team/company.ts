@@ -161,6 +161,21 @@ export class Company extends Belong implements ICompany {
           subId: this.id,
         });
       }
+      if (
+        member.typeName === TargetType.Department ||
+        member.typeName === TargetType.College ||
+        member.typeName === TargetType.Section ||
+        member.typeName === TargetType.Major ||
+        member.typeName === TargetType.Research ||
+        member.typeName === TargetType.Laboratory ||
+        member.typeName === TargetType.Office ||
+        member.typeName === TargetType.Working
+      ) {
+        await kernel.applyJoinTeam({
+          id: member.id,
+          subId: this.user.id,
+        });
+      }
     }
     return true;
   }
@@ -196,7 +211,7 @@ export class Company extends Belong implements ICompany {
     }
     for (const item of this.cohorts) {
       chats.push(...item.chats);
-    } 
+    }
     chats.push(...this.memberChats);
     return chats;
   }
@@ -206,10 +221,10 @@ export class Company extends Belong implements ICompany {
       activitys.push(item.session.activity);
     }
     for (const item of this.departments) {
-      activitys.push(...item.chats.map((i) => i.activity))
+      activitys.push(...item.chats.map((i) => i.activity));
     }
     for (const item of this.groups) {
-      activitys.push(...item.chats.map((i) => i.activity))
+      activitys.push(...item.chats.map((i) => i.activity));
     }
     return activitys;
   }
@@ -241,7 +256,9 @@ export class Company extends Belong implements ICompany {
     ]);
     await this.directory.loadDirectoryResource(reload);
     setTimeout(async () => {
-      await Promise.all(this.departments.map((department) => department.deepLoad(reload)));
+      await Promise.all(
+        this.departments.map((department) => department.deepLoad(reload)),
+      );
       await Promise.all(this.cohorts.map((cohort) => cohort.deepLoad(reload)));
       await this.manager.loadSubscriptions();
       await Promise.all(this.groups.map((group) => group.deepLoad(reload)));
