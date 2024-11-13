@@ -193,7 +193,12 @@ const GenerateThingTable = (props: IProps) => {
                     ) {
                       item[type.code] = findTextWithParent(item[type.code], type.lookups);
                     }
-                    if (user && column.dataField && !regex.test(item[user.code])) {
+                    if (
+                      user &&
+                      column.dataField &&
+                      !regex.test(item[user.code]) &&
+                      item[user.code]
+                    ) {
                       if (entity == undefined) {
                         if (user.lookups && user.lookups.length > 0) {
                           item[user.code] =
