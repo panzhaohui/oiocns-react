@@ -31,6 +31,8 @@ export type Xbase = {
   shareId: string;
   // 归属用户ID
   belongId: string;
+  // 关系
+  extraReations?: any;
 };
 
 export type XCache = {

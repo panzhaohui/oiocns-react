@@ -97,13 +97,18 @@ export interface IFinancial extends common.Emitter {
   /** 加载分类明细项 */
   loadSpeciesItems(speciesId: string): Promise<schema.XSpeciesItem[]>;
   /** 加载所有分类项 */
-  loadSpecies(props: schema.XProperty[]): Promise<SpeciesRecord>;
+  loadSpecies(props: schema.XProperty[], args?: any): Promise<SpeciesRecord>;
   /** 加载财务数据 */
   loadContent(): Promise<void>;
   /** 加载账期 */
-  loadPeriods(reload?: boolean): Promise<IPeriod[]>;
+  loadPeriods(
+    reload?: boolean,
+    skip?: number,
+    take?: number,
+    args?: any,
+  ): Promise<IPeriod[]>;
   /** 加载查询方案 */
-  loadQueries(reload?: boolean): Promise<IQuery[]>;
+  loadQueries(reload?: boolean, skip?: number, args?: any): Promise<IQuery[]>;
   /** 加载表单 */
   loadForm(reload?: boolean): Promise<IForm | undefined>;
   /** 加载负债表 */
@@ -373,7 +378,11 @@ export class Financial extends common.Emitter implements IFinancial {
       return result;
     }
   }
-  async loadQueries(reload: boolean = false, skip: number = 0): Promise<IQuery[]> {
+  async loadQueries(
+    reload: boolean = false,
+    skip: number = 0,
+    args?: any,
+  ): Promise<IQuery[]> {
     if (!this.queryLoaded || reload) {
       this.queryLoaded = true;
       if (skip == 0) {
@@ -386,6 +395,7 @@ export class Financial extends common.Emitter implements IFinancial {
         options: {
           match: { typeName: '总账' },
         },
+        ...(args || {}),
       });
       if (res.success) {
         if (res.data && res.data.length > 0) {
@@ -404,13 +414,30 @@ export class Financial extends common.Emitter implements IFinancial {
     }
     return this.queries;
   }
-  async loadPeriods(reload: boolean = false, skip: number = 0): Promise<IPeriod[]> {
+  async loadPeriods(
+    reload: boolean = false,
+    skip: number = 0,
+    take: number = 12 * 6,
+    loadOptions?: any,
+  ): Promise<IPeriod[]> {
     if (!this.periodLoaded || reload) {
       this.periodLoaded = true;
       if (skip == 0) {
         this.periods = [];
       }
-      const take = 12 * 6;
+      let _belongId = this.space.id;
+      if (loadOptions?.extraReations) {
+        if (
+          Array.isArray(loadOptions.extraReations) &&
+          loadOptions.extraReations.length > 0
+        ) {
+          _belongId = loadOptions.extraReations.at(-1) as string;
+        }
+        if (typeof loadOptions.extraReations === 'string') {
+          _belongId = loadOptions.extraReations;
+        }
+      }
+
       const res = await this.periodColl.loadResult({
         requireTotalCount: true,
         skip: skip,
@@ -418,12 +445,13 @@ export class Financial extends common.Emitter implements IFinancial {
         options: {
           match: {
             isDeleted: false,
-            belongId: this.space.id,
+            belongId: _belongId,
           },
           sort: {
             period: -1,
           },
         },
+        ...(loadOptions || {}),
       });
       if (res.success) {
         if (res.data && res.data.length > 0) {
@@ -480,7 +508,7 @@ export class Financial extends common.Emitter implements IFinancial {
     }
     return this.work;
   }
-  async loadSpecies(props: schema.XProperty[]): Promise<SpeciesRecord> {
+  async loadSpecies(props: schema.XProperty[], args?: any): Promise<SpeciesRecord> {
     const result: SpeciesRecord = {};
     for (const prop of props) {
       switch (prop.valueType) {
@@ -488,9 +516,11 @@ export class Financial extends common.Emitter implements IFinancial {
         case '选择型': {
           const species = await this.space.resource.speciesColl.loadSpace({
             options: { match: { id: prop.speciesId } },
+            ...(args || {}),
           });
           const speciesItems = await this.space.resource.speciesItemColl.loadSpace({
             options: { match: { speciesId: prop.speciesId } },
+            ...(args || {}),
           });
           if (species.length > 0) {
             result['T' + prop.id] = {

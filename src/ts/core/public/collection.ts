@@ -72,15 +72,24 @@ export class XCollection<T extends schema.Xbase> {
     options.options = options.options || {};
     options.options.match = options.options.match || {};
     let _targetId = this._target.id;
+    let _belongId = this._target.belongId;
     let _relations = [...this._relations];
-    if (options.extraReations && options.extraReations.length > 5) {
-      _relations.push(options.extraReations);
-      _targetId = options.extraReations;
-      // delete options.extraReations;
+    if (options?.extraReations) {
+      if (Array.isArray(options.extraReations) && options.extraReations.length > 0) {
+        _relations = _relations.concat(options.extraReations);
+        _targetId = options.extraReations.at(-1) as string;
+      }
+
+      if (typeof options.extraReations === 'string') {
+        _relations.push(options.extraReations);
+        _targetId = options.extraReations;
+      }
+
+      delete options.extraReations;
     }
     return await kernel.collectionLoad<T[]>(
       _targetId,
-      this._target.belongId,
+      _belongId,
       _relations,
       this._collName,
       options,
@@ -90,7 +99,7 @@ export class XCollection<T extends schema.Xbase> {
   async loadSpace<U = T>(options: LoadOptions<T>): Promise<U[]> {
     const res = await this.loadResult(options);
     if (res.success && res.data) {
-      return res.data as any as U[] || [];
+      return (res.data as any as U[]) || [];
     }
     return [];
   }

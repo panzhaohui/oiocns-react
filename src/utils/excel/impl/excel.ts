@@ -25,7 +25,16 @@ export const generateXlsx = async (excel: t.IExcel, filename: string) => {
       } else {
         worksheet.addRows(sheet.getRows(sheet.data));
       }
-      sheet.getMerges().forEach((item) => worksheet.mergeCells(item));
+      // sheet.getMerges().forEach((item) => worksheet.mergeCells(item));
+      // 合并单元格前去重，以避免重复合并
+      const merges = Array.from(new Set(sheet.getMerges()));
+      merges.forEach((mergeRange) => {
+        try {
+          worksheet.mergeCells(mergeRange);
+        } catch (error) {
+          console.warn(`Failed to merge cells ${mergeRange}: ${error}`);
+        }
+      });
       sheet.append?.(worksheet);
       setStyle(worksheet, sheet, headers);
     }
