@@ -22,6 +22,8 @@ export const getWidget = (valueType?: string, widget?: string) => {
         return '人员搜索框';
       case '附件型':
         return '文件选择框';
+      case '地图型':
+        return '地图选择框';
       default:
         return '文本框';
     }
@@ -60,6 +62,8 @@ export const loadwidgetOptions = (attribute: schema.XAttribute) => {
       return ['文本框', '引用选择框'];
     case '报表型':
       return ['文本框', '数字框'];
+    case '地图型':
+      return ['地图选择框'];
     default:
       return ['文本框'];
   }

@@ -3,7 +3,7 @@ import FormValidateMessage from '@/components/DataStandard/ReportForm/Viewer/com
 import FormItem from '@/components/DataStandard/WorkForm/Viewer/formItem';
 import Confirm from '@/executor/open/reconfirm';
 import WorkForm from '@/executor/tools/workForm';
-import { command, kernel } from '@/ts/base';
+import { command } from '@/ts/base';
 import {
   FieldModel,
   NodeCodeRule,
@@ -12,7 +12,7 @@ import {
 } from '@/ts/base/model';
 import { NodeType } from '@/ts/base/enum';
 import orgCtrl from '@/ts/controller';
-import { IFinancial, IWork, IWorkApply, IWorkTask } from '@/ts/core';
+import { IWork, IWorkApply, IWorkTask } from '@/ts/core';
 import { DealGatewayFields } from '@/utils/work';
 import { Button, Dropdown, Input, Modal, Spin, message } from 'antd';
 import 'lodash';
@@ -47,7 +47,6 @@ interface IProps {
   content?: string;
   children?: ReactElement;
   splitDetailFormId?: string;
-  financial: IFinancial;
 }
 
 /** 办事发起-默认类型 */
@@ -60,7 +59,6 @@ const DefaultWayStart: React.FC<IProps> = ({
   content = '',
   children,
   splitDetailFormId,
-  financial,
 }) => {
   const gatewayData = useRef(new Map<string, string[]>());
   const [openGatewayModal, setOpenGatewayModal] = useState<boolean>();
@@ -82,29 +80,6 @@ const DefaultWayStart: React.FC<IProps> = ({
     () => apply.primaryForms.some((f) => f.typeName === '报表'),
     [apply.instanceData.node],
   );
-  //针对办事发起时的校验规则
-  const getCheck = async () => {
-    financial = work.directory.target.space.financial;
-    let check = false;
-    if (work.directory.metadata.name == '预算一体化资产管理模块') {
-      await financial.loadPeriods();
-      await financial.loadContent();
-      const periods = financial.periods;
-      const targetPeriod = financial.current;
-      for (const item of periods) {
-        await item.loadMetadata();
-        if (item.metadata.period == targetPeriod && item.metadata.depreciated == true) {
-          check = true;
-        } else if (
-          item.metadata.period == targetPeriod &&
-          item.metadata.depreciated == false
-        ) {
-          check = false;
-        }
-      }
-      return check;
-    }
-  };
   // 是否为资产合并办事
   const hasMerge = useMemo(
     () =>
@@ -573,24 +548,17 @@ const DefaultWayStart: React.FC<IProps> = ({
           <Button
             type="primary"
             onClick={async () => {
-              const check = await getCheck();
-              if (check) {
-                message.error(
-                  '单位当前账期处于已折旧状态，不允许做预算一体化资产管理模块下的任何业务',
-                );
+              let errors = service.current.validateAll();
+              if (errors.some((e) => e.errorLevel == 'error')) {
+                message.error('校验失败');
               } else {
-                let errors = service.current.validateAll();
-                if (errors.some((e) => e.errorLevel == 'error')) {
-                  message.error('校验失败');
+                await filterFormRules();
+                var gateways = DealGatewayFields(apply);
+                if (gateways.length > 0) {
+                  setGatewayFields(gateways);
+                  setOpenGatewayModal(true);
                 } else {
-                  await filterFormRules();
-                  var gateways = DealGatewayFields(apply);
-                  if (gateways.length > 0) {
-                    setGatewayFields(gateways);
-                    setOpenGatewayModal(true);
-                  } else {
-                    setIsModalOpen(true);
-                  }
+                  setIsModalOpen(true);
                 }
               }
             }}>
@@ -612,6 +580,7 @@ const DefaultWayStart: React.FC<IProps> = ({
         title="请选择审批人"
         open={openGatewayModal}
         onOk={() => {
+          if (gatewayData.current.size === 0) return message.error('请选择审批人');
           setOpenGatewayModal(false);
           setIsModalOpen(true);
         }}

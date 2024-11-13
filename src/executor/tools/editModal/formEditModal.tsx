@@ -72,6 +72,7 @@ const FormEditModal = async ({
           }}>
           <WorkForm
             allowEdit={true}
+            isCreate={create}
             belong={belong}
             nodeId={work.model.node.id}
             data={work.model}

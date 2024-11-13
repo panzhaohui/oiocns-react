@@ -1,6 +1,6 @@
 import { LoadOptions } from '@/ts/base/model';
 import { IReception, Reception } from '.';
-import { kernel, model, schema } from '../../../../base';
+import { model, schema } from '../../../../base';
 import { NodeType } from '../../../../base/enum';
 import { IReceptionProvider } from './IReceptionProvider';
 import { ITreeHolder, TreeHolder } from '../reporttree/TreeHolder';
@@ -45,6 +45,24 @@ export interface IReportReception
   ): Promise<model.ReportSummaryTreeNodeView>;
 }
 
+export function getSummaryNodes(
+  nodes: model.ReportTaskTreeNodeView[],
+): model.ReportTaskTreeNodeView[] {
+  const ret: model.ReportTaskTreeNodeView[] = [];
+  for (const node of nodes) {
+    if (node.children.length > 0) {
+      if (Object.keys(node.reception?.thingId ?? {}).length > 0) {
+        ret.push(node);
+      } else {
+        ret.push(...getSummaryNodes(node.children));
+      }
+    } else {
+      ret.push(node);
+    }
+  }
+  return ret;
+}
+
 export class ReportReception
   extends Reception<model.ReportStatus>
   implements IReportReception
@@ -56,7 +74,7 @@ export class ReportReception
     isMySpace = true,
   ) {
     super(metadata, target, isMySpace);
-    this.holder = holder ?? new TreeHolder(this.treeId, metadata, this.group.directory);
+    this.holder = holder ?? new TreeHolder(this.treeId, metadata, this.group?.directory ?? target);
   }
   holder: ITreeHolder;
 
@@ -138,7 +156,10 @@ export class ReportReception
     };
   }
 
-  async summaryAll(recursive = false): Promise<Dictionary<Partial<schema.XEntity>>> {
+  async summaryAll(
+    recursive = false,
+    forceFullSummary = false,
+  ): Promise<Dictionary<Partial<schema.XEntity>>> {
     if (this.data.treeNode.nodeType != NodeType.Summary) {
       throw new Error('当前节点不可汇总');
     }
@@ -153,7 +174,11 @@ export class ReportReception
       if (subTrees.length == 0) {
         return result;
       }
-      const children = recursive ? getAllNodes(subTrees[0].children) : subTrees[0].children;
+      const children = recursive
+        ? forceFullSummary
+          ? getAllNodes(subTrees[0].children)
+          : getSummaryNodes(subTrees[0].children)
+        : subTrees[0].children;
       const forms = [...this.work.primaryForms, ...this.work.detailForms];
       for (const form of forms) {
         const ids = children.flatMap((item) => {
@@ -213,7 +238,7 @@ export class ReportReception
             isDeleted: false,
           },
         },
-        userData: ["F" + form.id],
+        userData: ['F' + form.id],
       };
 
       const thingColl = form.collName

@@ -213,7 +213,7 @@ const FormSelectModal = ({
           }}
           onCellPrepared={onCellPrepared}
           onLockCell={onLockCell}
-          pager={{ visible: true }}
+          // pager={{ visible: true }}
           onSelectionChanged={(e) => {
             editData.rows = e.selectedRowsData;
           }}

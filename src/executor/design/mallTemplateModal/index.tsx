@@ -1,7 +1,8 @@
 import FullScreenModal from '@/components/Common/fullScreen';
 import OpenFileDialog from '@/components/OpenFileDialog';
+import { schema } from '@/ts/base';
 import { IMallTemplate } from '@/ts/core/thing/standard/page/mallTemplate';
-import { Card, Space, Typography } from 'antd';
+import { Card, Input, Space, Typography } from 'antd';
 import React, { useEffect, useState } from 'react';
 import { AiOutlineCloseCircle } from 'react-icons/ai';
 import cls from './index.module.less';
@@ -13,7 +14,7 @@ interface IProps {
 
 interface IRenderCard {
   current: IMallTemplate;
-  keyword: 'form' | 'hot' | 'work' | 'borrow';
+  keyword: 'form' | 'hot' | 'work' | 'text';
   title: string;
   accepts: string[];
 }
@@ -29,6 +30,41 @@ const RenderCard = (props: IRenderCard) => {
       props.current.unsubscribe(id);
     };
   }, []);
+
+  const renderList = (_bind: schema.Binding) => {
+    return (
+      <div className={cls.row} key={_bind.id}>
+        <Typography.Text
+          style={{
+            fontSize: 14,
+            width: '200px',
+            lineHeight: '24px',
+            color: '#888',
+          }}
+          title={_bind?.name as string}
+          ellipsis>
+          {_bind?.name}
+        </Typography.Text>
+        {!!_bind?.name && (
+          <div className={cls.closeIconWrapper}>
+            <AiOutlineCloseCircle
+              onClick={() => {
+                props.current.update({
+                  ...props.current.metadata,
+                  params: {
+                    ...props.current.metadata.params,
+                    [props.keyword]: Array.isArray(bind)
+                      ? bind.filter((work) => work.id !== _bind.id)
+                      : undefined,
+                  },
+                });
+              }}
+            />
+          </div>
+        )}
+      </div>
+    );
+  };
   return (
     <>
       <Space direction="vertical" size="middle" style={{ width: '100%' }}>
@@ -54,19 +90,38 @@ const RenderCard = (props: IRenderCard) => {
                     onOk={async (files) => {
                       if (files.length > 0) {
                         const file = files[0].metadata as any;
-                        await props.current.update({
-                          ...props.current.metadata,
-                          params: {
-                            ...props.current.metadata.params,
-                            [props.keyword]: {
-                              id: file.id,
-                              name: file.name,
-                              directoryId: file.directoryId,
-                              applicationId: file.applicationId ?? file.directoryId,
-                              typeName: file.typeName,
+                        const _data = {
+                          id: file.id,
+                          name: file.name,
+                          directoryId: file.directoryId,
+                          applicationId: file.applicationId ?? file.directoryId,
+                          typeName: file.typeName,
+                        };
+                        if (props.keyword === 'work') {
+                          let work = props.current.metadata.params?.[props.keyword];
+                          if (work) {
+                            if (!Array.isArray(work)) {
+                              work = [work];
+                            }
+                          } else {
+                            work = [];
+                          }
+                          await props.current.update({
+                            ...props.current.metadata,
+                            params: {
+                              ...props.current.metadata.params,
+                              [props.keyword]: [...work, _data],
                             },
-                          },
-                        });
+                          });
+                        } else {
+                          await props.current.update({
+                            ...props.current.metadata,
+                            params: {
+                              ...props.current.metadata.params,
+                              [props.keyword]: _data,
+                            },
+                          });
+                        }
                       }
                       setCenter(<></>);
                     }}
@@ -76,32 +131,17 @@ const RenderCard = (props: IRenderCard) => {
               绑定
             </a>
           }>
-          <div className={cls.row}>
-            <Typography.Text
-              style={{
-                fontSize: 14,
-                width: '200px',
-                lineHeight: '24px',
-                color: '#888',
-              }}
-              title={bind?.name}
-              ellipsis>
-              {bind?.name}
-            </Typography.Text>
-            <div className={cls.closeIconWrapper}>
-              <AiOutlineCloseCircle
-                onClick={() =>
-                  props.current.update({
-                    ...props.current.metadata,
-                    params: {
-                      ...props.current.metadata.params,
-                      [props.keyword]: undefined,
-                    },
-                  })
-                }
-              />
-            </div>
-          </div>
+          {bind ? (
+            Array.isArray(bind) ? (
+              bind.map((item) => {
+                return renderList(item);
+              })
+            ) : (
+              renderList(bind as schema.Binding)
+            )
+          ) : (
+            <></>
+          )}
         </Card>
       </Space>
       {center}
@@ -138,12 +178,6 @@ const TemplateModal: React.FC<IProps> = ({ current, finished }) => {
             keyword={'work'}
             current={current}
             title={'领用办事'}
-            accepts={['办事']}
-          />
-          <RenderCard
-            keyword={'borrow'}
-            current={current}
-            title={'借用办事'}
             accepts={['办事']}
           />
         </div>

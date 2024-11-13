@@ -66,7 +66,9 @@ export interface IForm extends IStandardFileInfo<schema.XForm> {
   /** 查询表数据 */
   loadThing(loadOptions: LoadOptions<XThing>): Promise<LoadResult<XThing[]>>;
   /** 查询表汇总数据 */
-  loadSummary(loadOptions: LoadOptions & { ids?: string[] }): Promise<{ [key: string]: number } | undefined>;
+  loadSummary(
+    loadOptions: LoadOptions & { ids?: string[] },
+  ): Promise<{ [key: string]: number } | undefined>;
   /** 查询历史流程 */
   loadHistoryFlows(id: string): Promise<LoadResult<schema.XHistoryFlow[]>>;
   /** 加载历史文件 */
@@ -93,6 +95,8 @@ export interface IForm extends IStandardFileInfo<schema.XForm> {
     selectSpeciesIds: string[],
     quotaRule: model.QuotaRuleType,
   ): Promise<{ [key: string]: number }>;
+  /** 解锁 */
+  unlock(things: schema.XThing[]): Promise<schema.XThing[]>;
 }
 
 const getString = (datas: any[]) => {
@@ -549,6 +553,16 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
     }
     return [fileOperates.Copy, entityOperates.Remark];
   }
+  updataSort(loadOptions: LoadOptions): LoadOptions {
+    if (['升序', '降序'].includes(this._metadata.sort) && !loadOptions.isExporting) {
+      if (!loadOptions?.sort || loadOptions.sort?.length < 2) {
+        loadOptions.sort = [
+          { selector: 'updateTime', desc: this._metadata.sort === '降序' },
+        ];
+      }
+    }
+    return loadOptions;
+  }
   async loadThing(loadOptions: LoadOptions): Promise<LoadResult<any>> {
     loadOptions = loadOptions || {};
     loadOptions.options = loadOptions.options || {};
@@ -570,19 +584,7 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
         };
       }
     }
-    if (this._metadata.sort && this._metadata.sort !== '不排序') {
-      if (
-        !loadOptions.isExporting &&
-        loadOptions.sort &&
-        loadOptions.sort?.filter((i) => i.selector === 'updateTime')?.length
-      ) {
-        loadOptions.sort = [
-          { selector: 'updateTime', desc: this._metadata.sort === '降序' },
-          ...loadOptions.sort,
-        ];
-      }
-    }
-    const res = await this.thingColl.loadResult(loadOptions);
+    const res = await this.thingColl.loadResult(this.updataSort(loadOptions));
     res.totalCount = res.totalCount ?? 0;
     res.groupCount = res.groupCount ?? 0;
     res.data = Array.isArray(res.data) ? res.data : [];
@@ -662,6 +664,8 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
 
     if (Array.isArray(loadOptions.ids) && loadOptions.ids.length > 0) {
       options.ids = loadOptions.ids;
+      // 经过月报全省大树测试，在最快情况下的每批大小，大于1800会单个查询超时，小于600会因并发压力超时
+      options.chunkSize = 1000;
     }
 
     options.match = match;
@@ -997,6 +1001,12 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
       });
     }
     return false;
+  }
+  async unlock(things: schema.XThing[]): Promise<schema.XThing[]> {
+    return this.thingColl.updateMany(
+      things.map((item) => item.id),
+      { _unset_: { locks: '' } },
+    );
   }
 }
 // 函数：提取匹配的数据

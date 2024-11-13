@@ -611,6 +611,7 @@ export {
   formatZhDate,
   generateCodeByInitials,
   getNewKeyWithString,
+  getPlatFormName,
   getUuid,
   handleFormatDate,
   isURL,
@@ -628,5 +629,4 @@ export {
   tryParseJson,
   userFormatFilter,
   validIsSocialCreditCode,
-  getPlatFormName,
 };

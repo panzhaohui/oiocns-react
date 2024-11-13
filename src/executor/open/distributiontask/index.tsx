@@ -15,7 +15,7 @@ import { Button, Descriptions, Spin, Typography, message } from 'antd';
 import React, { useState } from 'react';
 import cls from './index.module.less';
 import saveAs from 'file-saver';
-import { ReportTaskTree } from '@/ts/core/work/assign/reporttree/ReportTaskTree';
+import { IReportTaskTree } from '@/ts/core/work/assign/reporttree/ReportTaskTree';
 import ReportTreeModal from '@/executor/design/reportTreeModal';
 
 type IProps = {
@@ -35,7 +35,7 @@ const DistributionTaskModal: React.FC<IProps> = ({ current, finished }) => {
 
   const [loading, setLoading] = useState(false);
 
-  const [taskTree, setTaskTree] = useState<ReportTaskTree | null>(null);
+  const [taskTree, setTaskTree] = useState<IReportTaskTree | null>(null);
   const [taskTreeVisible, setTaskTreeVisible] = useState(false);
 
   function viewReception(item: schema.XDistribution) {
@@ -193,10 +193,6 @@ const DistributionTaskModal: React.FC<IProps> = ({ current, finished }) => {
                   return;
                 }
 
-                if (!(tree instanceof ReportTaskTree)) {
-                  message.info('该分发没有对应任务树形，正在使用当前树形');
-                  return;
-                }
                 setTaskTree(tree);
                 setTaskTreeVisible(true);
               },

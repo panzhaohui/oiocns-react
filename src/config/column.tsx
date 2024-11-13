@@ -413,18 +413,11 @@ export const ProductProperties = () => {
       remark: '功能介绍图',
     },
     {
-      id: 'longitude',
-      name: '经度',
-      code: 'longitude',
-      valueType: '数值型',
-      remark: '经度',
-    },
-    {
-      id: 'latitude',
-      name: '维度',
-      code: 'latitude',
-      valueType: '数值型',
-      remark: '维度',
+      id: 'latitudeAndLongitude',
+      name: '经纬度',
+      code: 'latitudeAndLongitude',
+      valueType: '地图型',
+      remark: '经纬度',
     },
   ] as schema.XProperty[];
 };
@@ -492,6 +485,16 @@ export const WorkProperties = () => {
       ],
     },
     {
+      id: 'content',
+      code: 'content',
+      name: '摘要',
+      valueType: '描述型',
+      remark: '摘要',
+      options: {
+        visible: true,
+      },
+    },
+    {
       id: 'remark',
       code: 'remark',
       name: '备注',
@@ -542,18 +545,11 @@ export const SpeacProperties = () => {
       remark: '场地价格',
     },
     {
-      id: 'longitude',
-      name: '经度',
-      code: 'longitude',
-      valueType: '数值型',
-      remark: '经度',
-    },
-    {
-      id: 'latitude',
-      name: '维度',
-      code: 'latitude',
-      valueType: '数值型',
-      remark: '维度',
+      id: 'latitudeAndLongitude',
+      name: '经纬度',
+      code: 'latitudeAndLongitude',
+      valueType: '地图型',
+      remark: '经纬度',
     },
     {
       id: 'images',
@@ -610,7 +606,7 @@ export const SpeacProperties = () => {
 export const VirtualColumn = () => {
   return [
     {
-      id: 'virtualColumn',
+      id: 'virtualColumn'+getUuid(),
       name: '虚拟列',
       code: getUuid(),
       valueType: '描述型',

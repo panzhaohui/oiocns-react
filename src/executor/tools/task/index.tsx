@@ -62,7 +62,6 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
   const [selectKey, setSelectKey] = useState('');
   const [item, setItem] = useState<any>();
   const [membersObj, setMembersObj] = useState<IMembersObj>();
-
   useEffect(() => {
     const id = Command.subscribe((type, flag_, args: ArgsType, tag: string) => {
       if (type != 'preview' || flag_ != 'work') return;
@@ -173,7 +172,10 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
                 taskId={taskId}
               />
             ) : taskId && direction != 'after' ? (
-              <div><Tag color='red'>主流程未开放</Tag>{subNode}</div>
+              <div>
+                <Tag color="red">主流程未开放</Tag>
+                {subNode}
+              </div>
             ) : (
               subNode
             ))}
@@ -254,32 +256,16 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
       node: model.WorkNodeModel | undefined,
       task: schema.XWorkTask,
     ) => {
-      const isTodo = current
-        .instance!.tasks!.filter((a) => a.status < 100)
-        .find((i) => i.id === task.id);
-      const _isSendInfo = isSendInfo && isTodo;
-      const approvalStatus = (status: number) => {
-        switch (status) {
-          case TaskStatus.BackStartStatus:
-            return (
-              <div
-                className={cls.approval}
-                style={{ color: '#E37318', backgroundColor: '#FFF1E9' }}>
-                <img src="/svg/dot/refuse.svg" alt="" />
-                已驳回
-              </div>
-            );
-          case TaskStatus.ApprovalStart:
-            return (
-              <div
-                className={cls.approval}
-                style={{ color: '#32BD41', backgroundColor: 'rgba(46, 202, 181, 0.1)' }}>
-                <img src="/svg/dot/success.svg" alt="" />
-                已通过
-              </div>
-            );
-        }
-        return <></>;
+      const _isSendInfo = isSendInfo && task.status === TaskStatus.InApproval;
+      const approvalStatus = (TaskStatus: number) => {
+        return (
+          <div className={cls.approval}>
+            <div className={cls[loadWorkStatus(TaskStatus).statusClassName]}>
+              <img src={loadWorkStatus(TaskStatus).img} alt="" />
+              {loadWorkStatus(TaskStatus).text}
+            </div>
+          </div>
+        );
       };
       return (
         <div className={cls.approverInfo}>
@@ -312,6 +298,18 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
                     {task.approveType === '子流程' && <Tag color="red">子流程未开放</Tag>}
                   </div>
                 )}
+                {task.status === 1 && direction === 'after' && (
+                  <div
+                    style={{
+                      display: 'flex',
+                      gap: 16,
+                      alignItems: 'center',
+                      marginTop: -2,
+                    }}>
+                    <div>{task.title}</div>
+                    <div className={cls.destName}>{task.createTime}</div>
+                  </div>
+                )}
               </div>
             </div>
             <div>
@@ -340,13 +338,14 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
                             <div className={cls.approverTime}>{record.createTime}</div>
                           </div>
                           <div className={cls.comment}>
-                            审批意见：{record!.comment || '通过'}
+                            审批意见：
+                            {record!.comment || record.status >= 200 ? '驳回' : '通过'}
                           </div>
                         </>
                       );
                     }
                   })}
-              {isTodo && (
+              {task.status === TaskStatus.InApproval && (
                 <div
                   className={cls.approval}
                   style={{ color: '#0052d9', backgroundColor: '#d9e1ff' }}>
@@ -376,8 +375,8 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
       );
     };
     const loadTodoTaskInfo = () => {
-      return current
-        .instance!.tasks!.filter((a) => a.status < 100)
+      return instance!
+        .tasks!.filter((a) => a.status < 100)
         .sort((a, b) => (a.createTime < b.createTime ? -1 : 1))
         .map((task) => {
           const node = getNodeByNodeId(task.nodeId, current.instanceData?.node);
@@ -397,7 +396,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
             return (
               <Timeline.Item
                 className={cls.timelineReview}
-                dot={<img src="/svg/dot/review.svg"></img>}
+                dot={<img src={loadWorkStatus(task.status).img}></img>}
                 key={task.id}>
                 <Collapse>
                   <Panel header={header} key={'1'}>
@@ -413,7 +412,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
             <Timeline.Item
               key={task.id}
               className={cls.timelineReview}
-              dot={<img src="/svg/dot/review.svg"></img>}>
+              dot={<img src={loadWorkStatus(task.status).img}></img>}>
               {header}
             </Timeline.Item>
           );
@@ -474,7 +473,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
             {instance.title}
           </span>
         </div>
-        <div style={{ padding: '0px 20px' }}>
+        <div className={cls.timeline} style={{ padding: '0px 20px' }}>
           <Timeline>
             <Space
               size={12}
@@ -489,19 +488,19 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
         </div>
       </>
     );
-    if (direction != 'after' && instance.taskId && instance.taskId.length > 10) {
-      const startTask = instance.tasks?.find((i) => i.approveType == '起始');
-      if (startTask) {
-        return (
-          <RenderOtherWorkInstance
-            task={startTask}
-            current={current}
-            direction={'before'}
-            taskId={instance.taskId}
-            subNode={mainContent}></RenderOtherWorkInstance>
-        );
-      }
-    }
+    // if (direction != 'after' && instance.taskId && instance.taskId.length > 10) {
+    //   const startTask = instance.tasks?.find((i) => i.approveType == '起始');
+    //   if (startTask) {
+    //     return (
+    //       <RenderOtherWorkInstance
+    //         task={startTask}
+    //         current={current}
+    //         direction={'before'}
+    //         taskId={instance.taskId}
+    //         subNode={mainContent}></RenderOtherWorkInstance>
+    //     );
+    //   }
+    // }
     return mainContent;
   };
   const loadCurrentFormInfo = () => {

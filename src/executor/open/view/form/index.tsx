@@ -3,7 +3,7 @@ import FullScreenModal from '@/components/Common/fullScreen';
 import { schema } from '@/ts/base';
 import { IDirectory } from '@/ts/core';
 import React from 'react';
-import DictFormView from './DictFormView';
+import DictFormView from './dictFormView';
 interface IProps {
   form: schema.XView;
   directory: IDirectory;

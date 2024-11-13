@@ -45,7 +45,11 @@ export default defineElement({
     }
     return (
       <span
-        className={['document-property-value', isDesign ? 'is-design' : ''].join(' ')}>
+        className={[
+          'document-property-value',
+          isDesign ? 'is-design' : props.className ?? '',
+        ].join(' ')}
+        style={props.style ?? {}}>
         {content}
       </span>
     );
@@ -61,12 +65,12 @@ export default defineElement({
         typeName: 'propertyFile',
       } as ExistTypeMeta<SEntity | undefined>,
       accuracy: {
-        type: "number",
-        label: "小数位数",
+        type: 'number',
+        label: '小数位数',
       },
       dateFormat: {
-        type: "string",
-        label: "日期格式",
+        type: 'string',
+        label: '日期格式',
       },
     },
     childrenFilter: () => {

@@ -18,6 +18,7 @@ import {
   Select,
 } from 'antd';
 import React, { useEffect, useRef, useState } from 'react';
+import _ from 'lodash';
 import { setDefaultField } from '@/ts/scripting/core/services/FormService';
 
 /** 上传业务导入模板 */
@@ -111,7 +112,12 @@ interface IProps {
   fields?: model.FieldModel[];
   type?: string;
   belondId?: string;
-  finished: (file: File, errors: el.Error[], conditions: ConditionsType, cardConditions: CardConditionsType) => void;
+  finished: (
+    file: File,
+    errors: el.Error[],
+    conditions: ConditionsType,
+    cardConditions: CardConditionsType,
+  ) => void;
 }
 
 export type ConditionsType = 'allnew' | 'partnew';
@@ -188,7 +194,7 @@ export const Uploader: React.FC<IProps> = ({
             } finally {
               setLoading(false);
             }
-            finished(options.file as File, errors, selectItem);
+            finished(options.file as File, errors, selectItem, selectCardItem);
           }}>
           <div style={{ color: 'limegreen', fontSize: 22 }}>点击或拖拽至此处上传</div>
         </Upload>
@@ -413,6 +419,7 @@ export const generating = (
   });
 };
 
+// 导入匹配
 export const matching = (
   belong: IBelong,
   form: schema.XForm,
@@ -420,14 +427,15 @@ export const matching = (
   formData: model.FormEditData,
   fieldsData: model.FieldModel[],
   finished: () => void,
+  type: 'match' | 'matchChange' = 'match',
 ) => {
   let matched: number = 0;
   const Progressing = () => {
     const [progress, setProgress] = useState(0);
     useEffect(() => {
       if (data.length > 0) {
-        loadThings().then((res) => {
-          importData(res.data, matched, setProgress);
+        loadThings().then((result) => {
+          importData(result, matched, setProgress);
           modal.destroy();
           finished();
         });
@@ -449,6 +457,7 @@ export const matching = (
     const assetNumberCodes = data.map((item) => item[assetNumberField?.code!]);
     const classifyExp = tryParseJson(form.options?.dataRange?.classifyExp);
     const filterExp = tryParseJson(form.options?.dataRange?.filterExp);
+    let resultData: schema.XForm[] = [];
     const loadOptions: any = {};
     loadOptions.userData = [];
     loadOptions.options = {
@@ -470,16 +479,35 @@ export const matching = (
     if (res.success && !Array.isArray(res.data)) {
       res.data = [];
     }
-    return res;
+    const deepCloneData = _.cloneDeep(res.data);
+    if (type === 'matchChange') {
+      const changeData = analysisData(data) as el.schema.XThing[];
+      const fields = FullThingColumns(fieldsData);
+      for (const item of deepCloneData) {
+        const newData: any = {};
+        fields.forEach((c) => {
+          if (item[c.code]) {
+            newData[c.id] = item[c.code];
+          }
+        });
+        if (formData.before.every((i) => i.id !== newData.id)) {
+          formData.before.unshift({ ...newData });
+        }
+      }
+      const result = modifyData(res.data, changeData, assetNumberField);
+      resultData = result;
+    } else {
+      resultData = res.data;
+    }
+    return resultData;
   };
   /** 数据导入 */
   const importData = (
-    matchData: any[],
+    matchData: schema.XForm[],
     matched: number,
     setProgress: (num: number) => void,
   ) => {
     const fields = FullThingColumns(fieldsData);
-    const convertedData: schema.XThing[] = [];
     for (const item of matchData) {
       const newData: any = {};
       fields.forEach((c) => {
@@ -489,15 +517,38 @@ export const matching = (
       });
       matched++;
       setProgress((matched / data.length) * 100);
-      convertedData.push(newData);
+      if (formData.after.every((i) => i.id !== newData.id)) {
+        formData.after.unshift(newData);
+      }
     }
-    convertedData.forEach((conver) => {
-      if (formData.after.every((i) => i.id !== conver.id)) {
-        formData.after.unshift(conver);
+  };
+
+  // 解析数据过滤
+  const analysisData = (data: el.schema.XThing[]) => {
+    return data.map((item) => {
+      const { labels, ...rest } = item;
+      return rest;
+    });
+  };
+
+  // 变更字段
+  const modifyData = (
+    data: schema.XForm[],
+    changeData: el.schema.XThing[],
+    assetNumberField: model.FieldModel | undefined,
+  ) => {
+    return data.map((item) => {
+      const curItem = changeData.find(
+        (i) => i[assetNumberField!.code] === item[assetNumberField!.code],
+      );
+      if (curItem) {
+        Object.keys(item).forEach((key) => {
+          if (curItem.hasOwnProperty(key)) {
+            item[key] = curItem[key];
+          }
+        });
       }
-      if (formData.before.every((i) => i.id !== conver.id)) {
-        formData.before.unshift({ ...conver });
-      }
+      return item;
     });
   };
 

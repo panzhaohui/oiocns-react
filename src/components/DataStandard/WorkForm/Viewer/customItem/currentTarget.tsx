@@ -7,12 +7,17 @@ import { ISelectBoxOptions } from 'devextreme-react/select-box';
 
 interface CurrentTargetItemProps extends ISelectBoxOptions {
   target: schema.XTarget;
+  isCreate?: boolean;
 }
 
 const CurrentTargetItem: React.FC<CurrentTargetItemProps> = (props) => {
-  const [selectTarget, setSelectTarget] = useState<schema.XTarget>(props.target);
+  const [selectTarget, setSelectTarget] = useState<schema.XTarget | undefined>(
+    props.target,
+  );
   useEffect(() => {
-    if (props.value && props.value.length > 5) {
+    if (!props.isCreate && !props.value) {
+      setSelectTarget(undefined);
+    } else if (props.value && props.value.length > 5) {
       orgCtrl.user.findEntityAsync(props.value).then((value) => {
         setSelectTarget(value as schema.XTarget);
       });
@@ -39,7 +44,9 @@ const CurrentTargetItem: React.FC<CurrentTargetItemProps> = (props) => {
               paddingTop: 2,
             }}>
             <EntityIcon entity={selectTarget} />
-            <TextBox value={`${selectTarget?.name}(${selectTarget?.code})`} />
+            <TextBox
+              value={selectTarget ? `${selectTarget?.name}(${selectTarget?.code})` : ''}
+            />
           </div>
         );
       }}

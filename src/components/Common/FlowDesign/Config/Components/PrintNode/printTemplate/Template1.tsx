@@ -300,9 +300,15 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
       const parentNodeText = newParentObj.join('、');
       return <span>{parentNodeText}</span>;
     } else if (type === '选择型') {
+      const lookups =
+        attrsObj.lookups != undefined && attrsObj.lookups.length > 0
+          ? attrsObj.lookups
+          : current.instanceData!.fields[attrsObj.xfield.formId].filter(
+              (obj) => obj.id == attrsObj.id,
+            )[0].lookups;
       return (
         <div style={{ display: 'flex', flexWrap: 'wrap' }}>
-          {attrsObj.lookups
+          {lookups
             .filter((item: any) => !item.hide)
             .map((lookup: any) => (
               <label
@@ -329,8 +335,14 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
         </div>
       );
     } else if (type === '分类型') {
+      const lookups =
+        attrsObj.lookups != undefined && attrsObj.lookups.length > 0
+          ? attrsObj.lookups
+          : current.instanceData!.fields[attrsObj.xfield.formId].filter(
+              (obj) => obj.id == attrsObj.id,
+            )[0].lookups;
       let flText = '';
-      attrsObj.lookups.forEach((item: any) => {
+      lookups.forEach((item: any) => {
         if (
           item.value ==
           current.instanceData!.data[attrsObj.xfield.name.split('-')[0]][0].after?.[0]?.[
@@ -419,13 +431,19 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
       const parentNodeText = newParentObj.join('、');
       return <span>{parentNodeText}</span>;
     } else if (valueType == '选择型') {
+      const isLookups =
+        attrsObj.lookups != undefined && attrsObj.lookups.length > 0
+          ? attrsObj.lookups
+          : current.instanceData!.fields[attrsObj.formId].filter(
+              (obj) => obj.id == attrsObj.id,
+            )[0].lookups;
       const lookups = attrsObj.checkTrue
-        ? attrsObj.lookups.filter((item: any) =>
+        ? isLookups.filter((item: any) =>
             attrsObj.widget == '多选框'
               ? value.includes(item.value)
               : value === item.value,
           )
-        : attrsObj.lookups;
+        : isLookups;
       return (
         <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center' }}>
           {lookups
@@ -452,9 +470,15 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
         </div>
       );
     } else if (valueType == '分类型') {
+      const lookups =
+        attrsObj.lookups != undefined && attrsObj.lookups.length > 0
+          ? attrsObj.lookups
+          : current.instanceData!.fields[attrsObj.formId].filter(
+              (obj) => obj.id == attrsObj.id,
+            )[0].lookups;
+
       if (!attrsObj.parentCheck) {
         let flText = '';
-        const lookups = attrsObj.lookups;
         lookups.forEach((item: any) => {
           if (item.value == value) {
             flText = item.text;
@@ -462,7 +486,7 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
         });
         return <span>{flText}</span>;
       } else {
-        const treeData = buildTree(attrsObj.lookups, undefined, 1);
+        const treeData = buildTree(lookups, undefined, 1);
         const parentNode = findParentNodeByIdAndLevel(
           treeData,
           value,

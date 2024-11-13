@@ -22,6 +22,7 @@ import {
 import React, { useEffect, useState, createRef, useCallback } from 'react';
 import { DropDownBoxTypes } from 'devextreme-react/drop-down-box';
 import styles from './index.module.less';
+import MapEditItem from "@/components/DataStandard/WorkForm/Design/form/customItem/mapItem";
 
 export const FormItem: React.FC<{
   current: IForm;
@@ -177,6 +178,8 @@ export const FormItem: React.FC<{
         return <DateBox {...mixOptions} type={'datetime'} />;
       case '文件选择框':
         return <SelectFilesItem {...mixOptions} />;
+      case '地图选择框':
+        return <MapEditItem {...mixOptions} />;
       default:
         return <TextArea {...mixOptions} />;
     }

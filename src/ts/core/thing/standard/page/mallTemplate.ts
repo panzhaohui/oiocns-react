@@ -16,9 +16,7 @@ export interface IMallTemplate extends IPageTemplate<NullableCtn> {
   /** 加载热度表单 */
   loadHot(): Promise<IForm | undefined>;
   /** 加载办事 */
-  findWork(): Promise<IWork | undefined>;
-  /** 加载借用办事 */
-  findBorrow(): Promise<IWork | undefined>;
+  findWork(): Promise<IWork[] | undefined>;
 }
 
 export class MallTemplate extends BaseTemplate<NullableCtn> implements IMallTemplate {
@@ -27,13 +25,8 @@ export class MallTemplate extends BaseTemplate<NullableCtn> implements IMallTemp
     this.shoppingCar = new ShoppingCar(this);
   }
   shoppingCar: IShoppingCar;
-  async findBorrow(): Promise<IWork | undefined> {
-    if (this.params?.borrow) {
-      const work = await this.loadWork(this.params.borrow.id);
-      await work?.loadNode();
-      return work;
-    }
-  }
+  isLoadWork: boolean = false;
+  works: IWork[] | undefined;
   async loadForm(): Promise<IForm | undefined> {
     if (this.params?.form) {
       return await this.searchForm(this.params.form);
@@ -74,11 +67,24 @@ export class MallTemplate extends BaseTemplate<NullableCtn> implements IMallTemp
       return form;
     }
   }
-  async findWork(): Promise<IWork | undefined> {
-    if (this.params?.work) {
-      const work = await this.loadWork(this.params.work.id);
-      await work?.loadNode();
-      return work;
+  async findWork(): Promise<IWork[] | undefined> {
+    if (!this.isLoadWork) {
+      if (this.params?.work) {
+        let xWorks = !Array.isArray(this.params?.work)
+          ? [this.params?.work]
+          : this.params?.work;
+        const works = await Promise.all(
+          xWorks.map(async (work) => {
+            const _work = await this.loadWork(work.id);
+            await _work?.loadNode();
+            return _work;
+          }),
+        );
+        return works.filter((i) => i) as IWork[];
+      }
+      this.isLoadWork = true;
+    } else {
+      return this.works;
     }
   }
 }
