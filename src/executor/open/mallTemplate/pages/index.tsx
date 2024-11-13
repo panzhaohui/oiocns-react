@@ -101,7 +101,7 @@ export const MallTemplate: React.FC<IProps> = ({ current }) => {
       const rows = selectedRows.map((item) => {
         return {
           ...item,
-          orderCount: item.carCount,
+          orderCount: item.carCount || (item.isMultiple && 1),
         };
       });
       const instance = await work.applyData(node, rows);

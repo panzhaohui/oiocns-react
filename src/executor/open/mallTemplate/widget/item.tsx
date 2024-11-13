@@ -1,23 +1,15 @@
 import { model, schema } from '@/ts/base';
-import { IMallTemplate } from '@/ts/core/thing/standard/page/mallTemplate';
 import { Carousel, Image, Skeleton, Tag, InputNumber } from 'antd';
 import React from 'react';
 import cls from './../index.module.less';
 
 interface IProps {
-  current: IMallTemplate;
   product: schema.XProduct;
   images: (product: schema.XProduct) => model.FileItemShare[];
+  onNumberChange: (e: any) => void;
 }
 
-export const ItemProduct: React.FC<IProps> = ({ current, product, images }) => {
-  const onChange = (e: any) => {
-    const value = +e.target.value > +product.count ? product.count : e.target.value;
-    current.shoppingCar.create({
-      ...product,
-      carCount: +value,
-    });
-  };
+export const ItemProduct: React.FC<IProps> = ({ product, images, onNumberChange }) => {
   return (
     <div key={product.id} className={cls.carItem}>
       <div className={cls.carItemInfo}>
@@ -49,12 +41,16 @@ export const ItemProduct: React.FC<IProps> = ({ current, product, images }) => {
         <div
           onClick={(e) => {
             e.stopPropagation();
+            e.preventDefault();
+          }}
+          onMouseDown={(e) => {
+            e.stopPropagation();
           }}>
           <InputNumber
             min={1}
             max={product.count || 0}
             defaultValue={product.carCount}
-            onBlur={onChange}
+            onBlur={onNumberChange}
             style={{ width: '100px' }}
           />
         </div>
