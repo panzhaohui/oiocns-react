@@ -1429,6 +1429,8 @@ export type XProduct = {
   images?: string;
   // 品牌
   brand?: string;
+  //规格型号
+  specModel?: string;
 } & XThing;
 
 // 订单
