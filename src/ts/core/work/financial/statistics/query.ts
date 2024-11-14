@@ -11,6 +11,7 @@ export interface LedgerParams {
   records: SpeciesRecord;
   start: string;
   end: string;
+  extraReations?: string | string[];
 }
 
 export interface IQuery extends IEntity<schema.XQuery> {
@@ -41,7 +42,7 @@ export interface IQuery extends IEntity<schema.XQuery> {
   /** 总账 */
   ledgerSummary(params: LedgerParams): Promise<common.Tree<SumItem>>;
   /** 加载分类 */
-  loadSpecies(reload?: boolean): Promise<SpeciesRecord>;
+  loadSpecies(reload?: boolean, props?: any, args?: any): Promise<SpeciesRecord>;
 }
 
 export class Query extends Entity<schema.XQuery> implements IQuery {
@@ -102,13 +103,13 @@ export class Query extends Entity<schema.XQuery> implements IQuery {
     }
     return false;
   }
-  async loadSpecies(reload?: boolean): Promise<SpeciesRecord> {
+  async loadSpecies(reload?: boolean, props?: any, args?: any): Promise<SpeciesRecord> {
     if (!this.speciesLoaded || reload) {
       this.speciesLoaded = true;
-      this.speciesItems = await this.financial.loadSpecies([
-        this.metadata.species,
-        ...this.metadata.dimensions,
-      ]);
+      this.speciesItems = await this.financial.loadSpecies(
+        props ?? [this.metadata.species, ...this.metadata.dimensions],
+        args,
+      );
     }
     return this.speciesItems;
   }
@@ -129,6 +130,7 @@ export class Query extends Entity<schema.XQuery> implements IQuery {
         dimensions: this.allDimension.map((item) => item.id),
         sumFields: this.fields.map((item) => item.id),
         limit: limit,
+        extraReations: params?.extraReations,
       };
     };
     const getSymbolParams = (key: string, symbol: number): SummaryParams => {
@@ -147,6 +149,7 @@ export class Query extends Entity<schema.XQuery> implements IQuery {
         dimensions: [...this.allDimension.map((item) => item.id), 'propId'],
         sumFields: ['change'],
         limit: limit,
+        extraReations: params?.extraReations,
       };
     };
     return this.summary.summaries({

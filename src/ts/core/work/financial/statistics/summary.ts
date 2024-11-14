@@ -10,6 +10,7 @@ export interface SummaryParams {
   dimensions: string[];
   sumFields: string[];
   limit: number;
+  extraReations?: string | string[];
 }
 
 export interface SummaryRecursion<T> {
@@ -71,10 +72,27 @@ export class Summary implements ISummary {
     params.sumFields.forEach((item) => {
       group[item] = { _sum_: '$' + item };
     });
+    let _targetId = this.space.id;
+    let _belongId = this.space.id;
+    let _relations = [this.space.id];
+
+    if (params?.extraReations) {
+      if (Array.isArray(params.extraReations) && params.extraReations.length > 0) {
+        _relations = _relations.concat(params.extraReations);
+        _targetId = params.extraReations.at(-1) as string;
+      }
+
+      if (typeof params.extraReations === 'string') {
+        _relations.push(params.extraReations);
+        _targetId = params.extraReations;
+      }
+      delete params.extraReations;
+      match.belongId = _targetId;
+    }
     const result = await kernel.collectionAggregate(
-      this.space.id,
-      this.space.id,
-      [this.space.id],
+      _targetId,
+      _belongId,
+      _relations,
       params.collName,
       [{ match }, { group }, { limit: params.limit }],
     );
