@@ -314,7 +314,7 @@ export type XForm = {
   matchImport?: string;
   // 分组展示
   groups?: XGroups[];
-} & XStandard;
+} & XStandard & model.IDocumentConfigHost;
 
 // 视图特性配置参数
 export type XViewProps = {

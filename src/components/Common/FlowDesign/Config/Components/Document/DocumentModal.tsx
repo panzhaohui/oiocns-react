@@ -1,10 +1,14 @@
 import { DocumentPropertyMapping } from '@/ts/base/model';
-import { XDocumentTemplate } from '@/ts/base/schema';
-import { IForm, IWork } from '@/ts/core';
+import { XDocumentTemplate, XEntity } from '@/ts/base/schema';
+import { IFileInfo, IForm, IWork } from '@/ts/core';
 import { Button, Modal, Table, message } from 'antd';
 import _ from 'lodash';
 import React, { useEffect, useMemo, useState } from 'react';
 import { getAllProps } from '@/ts/element/standard/document/util';
+
+export function isForm(entity: IFileInfo<XEntity>): entity is IForm {
+  return entity.typeName == '表单' || entity.typeName == '报表';
+}
 
 interface DocumentPropertyMappingView extends DocumentPropertyMapping {
   propCode: string;
@@ -15,7 +19,7 @@ interface DocumentPropertyMappingView extends DocumentPropertyMapping {
 interface IProps {
   current: XDocumentTemplate;
   mapping: DocumentPropertyMapping[];
-  work: IWork;
+  formHost: IWork | IForm;
   onOk: (mapping: DocumentPropertyMapping[]) => void;
   onCancel: () => void;
 }
@@ -25,18 +29,23 @@ const DocumentModal: React.FC<IProps> = (props) => {
   const [mapping, setMapping] = useState<DocumentPropertyMappingView[]>([]);
 
   const forms = useMemo(() => {
-    return props.work.forms.reduce<Dictionary<IForm>>((a, v) => {
+    if (isForm(props.formHost)) {
+      return {
+        [props.formHost.id]: props.formHost
+      };
+    }
+    return props.formHost.forms.reduce<Dictionary<IForm>>((a, v) => {
       a[v.id] = v;
       return a;
     }, {});
-  }, [props.work]);
+  }, [props.formHost]);
 
   useEffect(() => {
     loadDocumentContent();
   }, []);
 
   async function loadDocumentContent() {
-    const [temp] = await props.work.directory.resource.documentColl.find([
+    const [temp] = await props.formHost.directory.resource.documentColl.find([
       props.current.id,
     ]);
     if (!temp) {
@@ -80,7 +89,8 @@ const DocumentModal: React.FC<IProps> = (props) => {
 
   function bindProps() {
     const mappings = [...mapping];
-    for (const form of props.work.primaryForms) {
+    const primaryForms = isForm(props.formHost) ? [props.formHost] : props.formHost.primaryForms;
+    for (const form of primaryForms) {
       for (const attr of form.attributes) {
         for (const m of mappings) {
           if (m.propId == attr.propId) {

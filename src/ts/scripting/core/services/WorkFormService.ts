@@ -41,7 +41,7 @@ export default class WorkFormService extends mixins(
     form: schema.XForm,
     fields?: FieldModel[],
     allowEdit = false,
-    data?: Dictionary<model.FormEditData[]>,
+    data: model.FormEditData[] = [],
   ): WorkFormService {
     const model: model.InstanceDataModel = {
       node: {
@@ -50,11 +50,14 @@ export default class WorkFormService extends mixins(
         formRules: [],
         executors: [],
         id: 'nodeId',
+        documentConfig: form.documentConfig,
       } as any,
       fields: {
         [form.id]: fields || [],
       },
-      data: data ?? {},
+      data: data.length > 0 ? {
+        [form.id]: data
+      } : {},
       primary: {},
       rules: [],
     };

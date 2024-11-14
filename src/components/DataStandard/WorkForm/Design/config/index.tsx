@@ -7,6 +7,7 @@ import FormPrint from './formPrint';
 import { Emitter } from '@/ts/base/common';
 import { Tabs } from 'antd';
 import ViewConfig from './view';
+import DocumentConfig from '@/components/Common/FlowDesign/Config/Components/Document';
 
 interface IAttributeProps {
   current: IForm;
@@ -50,6 +51,12 @@ const Config: React.FC<IAttributeProps> = (props) => {
         label: '打印模板设置',
         forceRender: true,
         children: <FormPrint {...props} />,
+      },
+      {
+        key: 'doc',
+        label: '文档模板设置',
+        forceRender: true,
+        children: <DocumentConfig formHost={props.current} current={props.current.metadata} />,
       },
       // {
       //   key: 'rule',
