@@ -154,12 +154,13 @@ const DefaultWayStart: React.FC<IProps> = ({
     }
   }
 
-  async function summaryAll(recursive = false) {
+  async function summaryAll(recursive = false, mode: 1 | 2) {
     try {
       setLoading(true);
       const changes = await service.current.summaryAll(
         reception as IReportReception,
         recursive,
+        mode,
       );
       if (changes.length > 0) {
         message.success('汇总成功');
@@ -493,14 +494,28 @@ const DefaultWayStart: React.FC<IProps> = ({
                     key: 'summary',
                     label: '汇总',
                     onClick: () => {
-                      summaryAll(false);
+                      summaryAll(false, 1);
+                    },
+                  },
+                  {
+                    key: 'summary2',
+                    label: '汇总（模式2）',
+                    onClick: () => {
+                      summaryAll(false, 2);
                     },
                   },
                   {
                     key: 'summaryAll',
                     label: '逐级汇总',
                     onClick: () => {
-                      summaryAll(true);
+                      summaryAll(true, 1);
+                    },
+                  },
+                  {
+                    key: 'summaryAll2',
+                    label: '逐级汇总（模式2）',
+                    onClick: () => {
+                      summaryAll(true, 2);
                     },
                   },
                 ],
