@@ -558,6 +558,9 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
         ];
       }
     }
+    if (loadOptions.sort?.length === 2) {
+      loadOptions.sort = loadOptions.sort.filter((i) => i.selector !== 'id');
+    }
     return loadOptions;
   }
   async loadThing(loadOptions: LoadOptions): Promise<LoadResult<any>> {

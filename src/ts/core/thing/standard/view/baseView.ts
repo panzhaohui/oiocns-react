@@ -207,7 +207,25 @@ export class BaseView extends StandardFileInfo<schema.XView> implements IBaseVie
       options: { match: { speciesId: { _in_: ids } } },
     });
   }
-
+  updataSort(loadOptions: LoadOptions): LoadOptions {
+    // 导出时 使用导出的排序
+    if (loadOptions.isExporting) {
+      return loadOptions;
+    }
+    // 未主动设置排序，使用表单设置的默认排序
+    if (['升序', '降序'].includes(this._metadata.sort)) {
+      if (!loadOptions?.sort || loadOptions.sort?.length < 2) {
+        loadOptions.sort = [
+          { selector: 'updateTime', desc: this._metadata.sort === '降序' },
+        ];
+      }
+    }
+    // 若存在多个排序规则 将id 排序规则去掉--修复排序异常问题
+    if (loadOptions.sort?.length === 2) {
+      loadOptions.sort = loadOptions.sort.filter((i) => i.selector !== 'id');
+    }
+    return loadOptions;
+  }
   async loadThing(loadOptions: LoadOptions): Promise<LoadResult<any>> {
     loadOptions = loadOptions || {};
     loadOptions.options = loadOptions.options || {};
@@ -215,19 +233,7 @@ export class BaseView extends StandardFileInfo<schema.XView> implements IBaseVie
     loadOptions.options.match.isDeleted = false;
     loadOptions.options.match = { ...loadOptions.options.match, ...this.parseClassify() };
 
-    if (this._metadata.sort && this._metadata.sort !== '不排序') {
-      if (
-        !loadOptions.sort?.some((i) => i.selector === 'updateTime') &&
-        loadOptions.sort
-      ) {
-        loadOptions.sort = [
-          { selector: 'updateTime', desc: this._metadata.sort === '降序' },
-          ...loadOptions.sort,
-        ];
-      }
-    }
-
-    const res = await this.thingColl.loadResult(loadOptions);
+    const res = await this.thingColl.loadResult(this.updataSort(loadOptions));
     res.data = Array.isArray(res.data) ? res.data : [];
     res.totalCount = res.totalCount ?? 0;
     res.groupCount = res.groupCount ?? 0;
