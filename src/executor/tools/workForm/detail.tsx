@@ -11,7 +11,7 @@ import { AiFillCopy, AiFillEdit, AiFillRest } from 'react-icons/ai';
 import { deepClone, getAsyncTime } from '@/ts/base/common';
 import WorkFormService from '@/ts/scripting/core/services/WorkFormService';
 import { DetailOperationType } from '@/ts/scripting/core/types/service';
-import _ from 'lodash';
+import _, { cloneDeep } from 'lodash';
 import { Form } from '@/ts/core/thing/standard/form';
 import OpenFileDialog from '@/components/OpenFileDialog';
 import { Theme } from '@/config/theme';
@@ -22,6 +22,8 @@ import { IBelong } from '@/utils/excel';
 import { Sequence } from '@/ts/core/thing/standard/sequence';
 import { FormChangeEvent } from '@/ts/scripting/core/types/rule';
 import type { TabBarExtraContent } from 'rc-tabs/lib/interface';
+import CustomStore from 'devextreme/data/custom_store';
+import ArrayStore from 'devextreme/data/array_store';
 const pattern = /^T\d+$/;
 interface FormProps {
   allowEdit: boolean;
@@ -491,6 +493,39 @@ const DetailTable: React.FC<FormProps> = (props) => {
       };
     }
   };
+  const handleHeightLight = (things: XThing[]) => {
+    if (!things.length) return [];
+    const after = cloneDeep(things);
+    return new CustomStore({
+      key: 'id',
+      async load() {
+        let redRowRule = '';
+        try {
+          let filterRedRowExp = form.options?.dataRange?.filterRedRowExp;
+          if (filterRedRowExp) {
+            form.attributes.forEach((item) => {
+              if (filterRedRowExp!.includes(item.property!.id)) {
+                filterRedRowExp = filterRedRowExp!.replaceAll(
+                  `T${item.property!.id}`,
+                  item.id,
+                );
+              }
+            });
+            redRowRule = JSON.parse(filterRedRowExp);
+          }
+          // eslint-disable-next-line no-empty
+        } catch (_e) {}
+        if (after && after.length > 0 && redRowRule) {
+          const d = await new ArrayStore({ data: after }).load({ filter: redRowRule });
+          d.forEach((item) => {
+            const index = after.findIndex((j) => j.id === item.id);
+            if (index > -1) after[index]['redRowFlag'] = true;
+          });
+        }
+        return { data: after ?? [], totalCount: after.length };
+      },
+    });
+  };
   return (
     <>
       <GenerateThingTable
@@ -924,7 +959,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
           ],
         }}
         dataMenus={loadMenus()}
-        dataSource={data.after}
+        dataSource={handleHeightLight(data.after)}
         beforeSource={data.before}
       />
       {center}

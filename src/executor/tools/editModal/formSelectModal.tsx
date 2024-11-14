@@ -1,4 +1,4 @@
-import { Button, Modal, Spin } from 'antd';
+import { Button, Modal } from 'antd';
 import React, { useState } from 'react';
 import { command, kernel, model, schema } from '@/ts/base';
 import { ITarget } from '@/ts/core';

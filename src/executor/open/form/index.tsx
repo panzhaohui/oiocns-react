@@ -140,20 +140,7 @@ const FormView: React.FC<IProps> = ({ form, finished }) => {
                   loadOptions.options.match = loadOptions.options.match || {};
                   loadOptions.options.match[selectMenu.item.code] = { _exists_: true };
                 }
-                const res = await form.loadThing(loadOptions);
-                const { data = [] } = res;
-                if (data && data.length > 0 && redRowRule) {
-                  const flags = await new ArrayStore({ data }).load({
-                    filter: redRowRule,
-                  });
-                  flags.forEach((item) => {
-                    const index = data.findIndex((j) => j.id === item.id);
-                    if (index > -1) {
-                      data[index]['redRowFlag'] = true;
-                    }
-                  });
-                }
-                return res;
+                return await form.loadThing(loadOptions);
               },
             })
           }
