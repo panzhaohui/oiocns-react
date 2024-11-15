@@ -53,7 +53,7 @@ export const Product: React.FC<IProps> = ({ current, product }) => {
             )
           }>
           <Carousel autoplay={true}>
-            {images(product).map((item, index) => {
+            {images(product.field).map((item, index) => {
               return (
                 <Image
                   key={index}
@@ -69,9 +69,10 @@ export const Product: React.FC<IProps> = ({ current, product }) => {
           <div className={cls.productInfo}>
             <Space size={8} direction="vertical">
               <div className={cls.title}>
-                {product.brand && `[${product.brand}]`}
-                {product.title || '【暂无标题】'}
+                {product.field.brand && `[${product.field.brand}]`}
+                {product.field.title || '【暂无标题】'}
               </div>
+              <div>{product.startHours}-{product.endHours}</div>
               <div>
                 供给方：
                 <EntityIcon entityId={product.belongId} showName />

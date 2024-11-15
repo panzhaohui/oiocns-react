@@ -289,8 +289,10 @@ export const FullProperties = (typeName: string) => {
       return ReportProperties();
     case '办事数据':
       return WorkProperties();
-    case '空间数据':
+    case '空间场地数据':
       return SpeacProperties();
+    case '空间上架数据':
+      return SpeacTimeProperties();
     case '虚拟列':
       return VirtualColumn();
     default:
@@ -538,13 +540,6 @@ export const SpeacProperties = () => {
       remark: '上架名称',
     },
     {
-      id: 'price',
-      name: '场地价格',
-      code: 'price',
-      valueType: '数值型',
-      remark: '场地价格',
-    },
-    {
       id: 'latitudeAndLongitude',
       name: '经纬度',
       code: 'latitudeAndLongitude',
@@ -585,13 +580,31 @@ export const SpeacProperties = () => {
       code: 'useInfoImage',
       valueType: '附件型',
       remark: '功能介绍图',
+    }
+  ] as schema.XProperty[];
+};
+export const SpeacTimeProperties = () => {
+  return [
+    {
+      id: 'price',
+      name: '场地价格',
+      code: 'price',
+      valueType: '数值型',
+      remark: '场地价格',
     },
     {
-      id: 'openingHours',
-      name: '开放时间',
-      code: 'openingHours',
-      valueType: '描述型',
-      remark: '开放时间',
+      id: 'startHours',
+      name: '开始时间',
+      code: 'startHours',
+      valueType: '时间型',
+      remark: '开始时间',
+    },
+    {
+      id: 'endHours',
+      name: '结束时间',
+      code: 'endHours',
+      valueType: '时间型',
+      remark: '结束时间',
     },
     {
       id: 'openingHoursImage',
@@ -600,9 +613,22 @@ export const SpeacProperties = () => {
       valueType: '附件型',
       remark: '开放时间介绍图',
     },
+    {
+      id: 'fieldId',
+      name: '场地属性ID',
+      code: 'fieldId',
+      valueType: '描述型',
+      remark: '场地属性ID',
+    },
+    {
+      id: 'remarks',
+      name: '备注信息',
+      code: 'remarks',
+      valueType: '描述型',
+      remark: '备注信息',
+    },
   ] as schema.XProperty[];
 };
-
 export const VirtualColumn = () => {
   return [
     {
