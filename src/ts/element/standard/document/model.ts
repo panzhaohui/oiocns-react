@@ -141,3 +141,28 @@ export interface FormRef extends SEntity {
 export interface SpeciesSummaryData extends XThing {
   classifyId: string;
 }
+export interface WorkTaskInfo {
+  /** 审批单位 `XWorkInstance.belongId`*/
+  belongId: string;
+  /** 发起单位 `XWorkInstance.applyId`*/
+  applyId: string;
+
+  /** 任务名称 `XWorkTask.title` */
+  title: string;
+  /** 任务ID `XWorkTask.id` */
+  id: string;
+  /** 节点ID `XWorkTask.nodeId` */
+  nodeId: string;
+
+  /** 是否已审批 `XWorkTask.records.length > 0` */
+  isApproved: boolean;
+  /** 最新评论 `XWorkTask.records[-1].comment` */
+  comment?: string;
+  /** 最新审批人 `XWorkTask.records[-1].createUser` */
+  createUser?: string;
+  /** 最新审批时间 `XWorkTask.records[-1].createTime` */
+  createTime?: string;
+  /** 最新审批状态 `XWorkTask.records[-1].status`*/
+  status?: number;
+
+}

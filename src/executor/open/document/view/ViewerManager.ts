@@ -1,6 +1,6 @@
 import HostManagerBase from '@/components/PageElement/render/HostManager';
 import { IDisposable } from '@/ts/base/common';
-import { XDocumentTemplate } from '@/ts/base/schema';
+import { XDocumentTemplate, XWorkInstance } from '@/ts/base/schema';
 import { IDocumentTemplate } from '@/ts/core/thing/standard/document';
 import { DocumentDataset } from '@/ts/element/standard/document/data';
 import { DocumentExportModel, PaperElement } from '@/ts/element/standard/document/model';
@@ -14,9 +14,9 @@ export default class DocumentViewerManager
 {
   readonly dataset: DocumentDataset;
 
-  constructor(pageFile: IDocumentTemplate, service: WorkFormService) {
+  constructor(pageFile: IDocumentTemplate, service: WorkFormService, instance?: XWorkInstance) {
     super('view', pageFile);
-    this.dataset = new DocumentDataset(this, service);
+    this.dataset = new DocumentDataset(this, service, instance);
   }
 
   loadData() {

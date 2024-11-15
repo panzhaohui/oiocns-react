@@ -13,11 +13,13 @@ import _ from 'lodash';
 import { $confirm } from '@/utils/react/antd';
 import { PaperElement } from '@/ts/element/standard/document/model';
 import { delay } from '@/ts/base/common/timer';
+import { XWorkInstance } from '@/ts/base/schema';
 
 interface Props {
   current: IDocumentTemplate,
   service: WorkFormService,
   onCancel?: () => void;
+  instance?: XWorkInstance;
 }
 
 export function DocumentViewerModal(props: Props) {
@@ -27,7 +29,7 @@ export function DocumentViewerModal(props: Props) {
     if (!props.current) {
       return null;
     }
-    return new ViewerManager(props.current, props.service);
+    return new ViewerManager(props.current, props.service, props.instance);
   }, [props.current]);
 
 

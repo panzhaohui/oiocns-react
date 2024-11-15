@@ -10,11 +10,12 @@ import {
 import { getAllForms } from './util';
 import { FormRef, SpeciesSummaryData } from './model';
 import _ from 'lodash';
-import { XAttributeProps, XThing } from '@/ts/base/schema';
+import { XAttributeProps, XThing, XWorkInstance } from '@/ts/base/schema';
 import { ShareIdSet } from '@/ts/core/public/entity';
 import { formatDate, formatNumber } from '@/utils';
 import { round } from '@/ts/scripting/core/functions/primitive';
 import { WithChildren, buildTree } from '@/ts/base/common/tree';
+import { WorkTaskInfo } from './model';
 
 interface AttrMapping extends DocumentPropertyMapping {
   attr: FieldModel;
@@ -41,6 +42,7 @@ function getRootSpeciesMap(tree: WithChildren<FiledLookup>[]) {
 
 export class DocumentDataset {
   readonly service: WorkFormService;
+  readonly instance?: XWorkInstance;
   readonly host: IViewHost<'view'>;
 
   propertyRefs: AttrMapping[] = [];
@@ -51,10 +53,13 @@ export class DocumentDataset {
     [sumKey: `${string}Summary`]: Dictionary<number>;
     [sumKey: `${string}Classify`]: XThing[];
   } = {};
+  taskData: WorkTaskInfo[] = [];
+  taskDataMap: Dictionary<WorkTaskInfo> = {};
 
-  constructor(host: IViewHost<'view'>, service: WorkFormService) {
+  constructor(host: IViewHost<'view'>, service: WorkFormService, instance?: XWorkInstance) {
     this.host = host;
     this.service = service;
+    this.instance = instance;
     this.init();
   }
 
@@ -80,6 +85,8 @@ export class DocumentDataset {
   loadData() {
     this.loadPrimaryData();
     this.loadDetailData();
+    this.loadTaskData();
+    console.warn(this)
   }
 
   private loadPrimaryData() {
@@ -197,6 +204,52 @@ export class DocumentDataset {
       }
     }
     this.data[`${form.id}ClassifySummary`] = summary;
+  }
+
+  loadTaskData() {
+    this.taskData = [];
+
+    if (!this.instance) {
+      return;
+    }
+
+    for (const task of this.instance.tasks || []) {
+      let taskData: WorkTaskInfo = {
+        belongId: this.instance.belongId,
+        applyId: this.instance.applyId,
+
+        id: task.id,
+        title: task.title,
+        nodeId: task.nodeId,
+        isApproved: false,
+      };
+
+      if (task.records && task.records.length > 0) {
+        taskData.isApproved = true;
+
+        let lastTaskData: WorkTaskInfo = null!;
+        for (const record of task.records) {
+          const taskDataRecord = _.cloneDeep(taskData);
+          Object.assign(
+            taskDataRecord,
+            _.pick(record, ['comment', 'createUser', 'createTime', 'status']),
+          );
+          this.taskData.push(taskDataRecord);
+          lastTaskData = taskDataRecord;
+        }
+
+        taskData = lastTaskData;
+      } else {
+        this.taskData.push(taskData);
+      }
+
+      this.taskDataMap[task.nodeId] = taskData;
+    }
+
+    this.taskData = _.sortBy(this.taskData, (d, i) =>
+      // 如果已审批，按审批时间排序，否则按任务的默认顺序排到最末尾
+      d.createTime ? (new Date(d.createTime).getTime() / 1000) : (2 ** 32 + i),
+    );
   }
 
   private getFieldSummary(data: XThing[], field: FieldModel) {
