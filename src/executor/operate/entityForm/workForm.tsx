@@ -271,7 +271,7 @@ const WorkForm = ({ finished, formType, current }: Iprops) => {
         values.applyAuth = values.applyAuths.at(-1);
         switch (formType) {
           case 'updateWork':
-            await (current as IWork).update(values);
+            await(current as IWork).update({ ...values, node: undefined });
             break;
           case 'newWork':
             await (current as IApplication).createWork(values);

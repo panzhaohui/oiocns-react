@@ -853,6 +853,8 @@ export type XWorkDefine = {
   isPrivate: boolean;
   // 是否允许短信催办
   canUrge: boolean;
+  // 主Id
+  primaryId: string;
 } & XStandard;
 
 //节点网关
@@ -861,6 +863,10 @@ export type XWorkGateway = {
   nodeId: string;
   // 关联办事Id
   defineId: string;
+  // 关联办事Id
+  defineName: string;
+  // 关联办事ShareId
+  defineShareId: string;
   // 组织Id
   targetId: string;
   // 关联的办事
@@ -977,8 +983,10 @@ export type XWorkTask = {
   nodeId: string;
   // 办事实例id
   instanceId: string;
-  // 流程任务Id
+  // 流程定义Id
   defineId: string;
+  // 流程定义组织Id
+  defineShareId: string;
   // 任务的用户Id
   shareId: string;
   // 归属用户ID

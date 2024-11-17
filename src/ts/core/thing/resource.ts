@@ -211,6 +211,7 @@ export class DataResource {
   async findEntityById<T extends XEntity>(
     id: string,
     typeName: string,
+    shareId?: string,
   ): Promise<T | undefined> {
     let res: XEntity[] = [];
     switch (typeName) {
@@ -256,9 +257,7 @@ export class DataResource {
           (
             await kernel.queryWorkDefine({
               id,
-              belongId: '0',
-              shareId: '0',
-              page: PageAll,
+              shareId: shareId ?? '0',
             })
           ).data?.result ?? [];
         break;

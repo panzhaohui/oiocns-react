@@ -57,7 +57,7 @@ export interface IWorkTask extends IFile {
     isSkip?: boolean,
   ): Promise<boolean>;
   /** 获取办事 */
-  findWorkById(wrokId: string): Promise<IWork | undefined>;
+  findWorkById(wrokId: string, shareId: string): Promise<IWork | undefined>;
   /** 加载执行器 */
   loadExecutors(): Promise<IExecutor[]>;
   /** 获取该任务下一步节点 */
@@ -252,7 +252,11 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
   async createApply(): Promise<IWorkApply | undefined> {
     if (this.metadata.typeName == '子流程') {
       await this.loadInstance();
-      var define = await this.findWorkById(this.taskdata.defineId);
+      var define = await this.findWorkById(
+        this.taskdata.defineId,
+        this.taskdata.defineShareId,
+      );
+      debugger;
       if (define) {
         var instanceId =
           '起始' == this.taskdata.approveType ? this.taskdata.instanceId : '0';
@@ -261,13 +265,11 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
     }
   }
 
-  async findWorkById(wrokId: string): Promise<IWork | undefined> {
+  async findWorkById(wrokId: string, shareId: string): Promise<IWork | undefined> {
     const res = await kernel.queryWorkDefine({
       id: wrokId,
-      shareId: '0',
-      belongId: '0',
-      page: PageAll,
-    });
+      shareId: shareId,
+    }); 
     if (res.success && res.data && res.data.result && res.data.result.length > 0) {
       var define = res.data.result[0];
       var target = this.user.targets.find((i) => i.id === define.shareId);

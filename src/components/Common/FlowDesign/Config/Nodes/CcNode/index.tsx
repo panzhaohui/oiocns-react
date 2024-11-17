@@ -146,8 +146,8 @@ const CcNode: React.FC<IProps> = (props) => {
               if (files.length > 0) {
                 const work = files[0] as IWork;
                 let name = `${work.name} [${work.directory.target.name}]`;
-                props.current.destId = work.id;
                 props.current.destName = name;
+                props.current.destId = work.metadata.primaryId;
                 props.current.destShareId = work.metadata.shareId;
                 setCurrentData({ id: work.id, name: name });
               } else {

@@ -44,7 +44,7 @@ export interface IWork extends IFileInfo<schema.XWorkDefine> {
   distribute(destination: IDirectory): Promise<boolean>;
   /** 绑定成员节点 */
   bingdingGateway(
-    nodeId: string,
+    primaryId: string,
     identity: schema.XIdentity,
     define: schema.XWorkDefine,
   ): Promise<schema.XWorkGateway | undefined>;
@@ -68,24 +68,9 @@ export interface IWork extends IFileInfo<schema.XWorkDefine> {
   ): Promise<model.InstanceDataModel>;
 }
 
-export const fullDefineRule = (data: schema.XWorkDefine, target: ITarget) => {
-  data.hasGateway = false;
-  if (data.rule && data.rule.includes('{') && data.rule.includes('}')) {
-    const rule = JSON.parse(data.rule);
-    data.hasGateway = rule.hasGateway;
-    data.applyType = rule.applyType;
-    data.canUrge = rule.canUrge;
-    data.allowInitiate =
-      rule.allowInitiate ?? ![TargetType.Group].includes(target.typeName as TargetType);
-    data.isPrivate = rule.isPrivate;
-  }
-  data.typeName = data.typeName ?? '办事';
-  return data;
-};
-
 export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
   constructor(_metadata: schema.XWorkDefine, _application: IApplication) {
-    super(fullDefineRule(_metadata, _application.target), _application.directory);
+    super(_metadata, _application.directory);
     this.application = _application;
   }
   canDesign: boolean = true;
@@ -163,11 +148,10 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
     return this.delete(_notity);
   }
   async rename(_name: string): Promise<boolean> {
-    const node = await this.loadNode();
     return await this.update({
       ...this.metadata,
       name: _name,
-      resource: node,
+      node: undefined,
     });
   }
   async copy(destination: IDirectory): Promise<boolean> {
@@ -197,7 +181,7 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
       const data = {
         ...this.metadata,
         sourceId: this.metadata.sourceId ?? this.id,
-        resource: node && node.code ? node : undefined,
+        node: node && node.code ? node : undefined,
         id: '0',
       };
       if (isSameTarget) {
@@ -212,10 +196,11 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
   }
   async move(destination: IDirectory): Promise<boolean> {
     if (this.allowMove(destination)) {
+      var node = await this.loadNode();
       const app = destination as unknown as IApplication;
       const work = await app.createWork({
         ...this.metadata,
-        resource: undefined,
+        node: node,
       });
       if (work) {
         this.notify('workRemove', this.metadata);
@@ -249,6 +234,7 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
       }
       node.children = {
         id: '0',
+        primaryId: '0',
         num: 0,
         type: hasApprovalNode ? '审批' : '抄送',
         destType: '其他办事',
@@ -282,7 +268,7 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
       const data = {
         ...this.metadata,
         sourceId: this.metadata.sourceId ?? this.id,
-        resource: node && node.code ? node : undefined,
+        node: node && node.code ? node : undefined,
         id: '0',
       };
       const res = await app.createWork(data);
@@ -305,16 +291,10 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
   }
   async update(data: model.WorkDefineModel): Promise<boolean> {
     data.id = this.id;
+    data.primaryId = this.metadata.primaryId;
     data.applicationId = this.metadata.applicationId;
     data.shareId = this.directory.target.id;
     data.belongId = this.directory.target.belongId;
-    data.rule = JSON.stringify({
-      applyType: data.applyType,
-      hasGateway: data.hasGateway,
-      allowInitiate: data.allowInitiate,
-      isPrivate: data.isPrivate,
-      canUrge: data.canUrge,
-    });
     const res = await kernel.createWorkDefine(data);
     if (res.success && res.data.id) {
       this.notify('replace', res.data);
@@ -345,21 +325,22 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
     return res.success;
   }
   async bingdingGateway(
-    nodeId: string,
+    primaryId: string,
     identity: schema.XIdentity,
     define: schema.XWorkDefine,
   ): Promise<schema.XWorkGateway | undefined> {
+    debugger;
     const res = await kernel.createWorkGeteway({
-      nodeId: nodeId,
-      defineId: define.id,
+      primaryId: primaryId,
       defineName: define.name,
+      defineId: define.primaryId,
       defineShareId: define.shareId,
       identityId: identity.id,
       memberId: this.directory.target.spaceId,
       shareId: this.metadata.shareId,
     });
     if (res.success) {
-      this.gatewayInfo = this.gatewayInfo.filter((a) => a.nodeId != nodeId);
+      this.gatewayInfo = this.gatewayInfo.filter((a) => a.nodeId != primaryId);
       this.gatewayInfo.push({ ...res.data, define, identity });
     }
     return res.data;
@@ -417,7 +398,8 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
           hook: '',
           taskId: taskId,
           title: this.name,
-          defineId: this.id,
+          defineId: this.metadata.primaryId,
+          shareId: this.target.id,
         } as model.WorkInstanceModel,
         data,
         this.directory.target,
@@ -633,7 +615,7 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
   }
   receive(operate: string, data: schema.XWorkDefine): boolean {
     if (operate === 'replace' && data && data.id === this.id) {
-      this.setMetadata(fullDefineRule(data, this.application.target));
+      this.setMetadata(data);
       this.loadContent(true).then(() => {
         this.changCallback();
       });

@@ -29,7 +29,7 @@ const GatewayNode: React.FC<IProps> = (props) => {
   const [destId, setDestId] = useState<string>(props.current.destId);
   const [loaded, nodeInfo] = useAsyncLoad(async () => {
     await props.define.loadGatewayInfo();
-    return props.define.gatewayInfo.filter((a) => a.nodeId == props.current.id);
+    return props.define.gatewayInfo.filter((a) => a.nodeId == props.current.primaryId);
   });
   const [loadField, fields] = useAsyncLoad(async () => {
     const fields: { text: string; value: string }[] = [];

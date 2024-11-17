@@ -16,28 +16,27 @@ type IProps = {
 
 type IGprops = {
   current: IWork;
+  finished: () => void;
   node: model.WorkNodeModel;
 };
-const GatewayInfo: React.FC<IGprops> = ({ current, node }) => {
+const GatewayInfo: React.FC<IGprops> = ({ current, node, finished }) => {
   const [openType, setOpenType] = useState<string>();
   const [identity, setIdentity] = useState<schema.XIdentity>();
   const [define, setDefine] = useState<schema.XWorkDefine>();
   useEffect(() => {
     const gateway = current.gatewayInfo!.find(
-      (a) => a.nodeId == node.id && a.targetId == current.directory.target.space.id,
+      (a) =>
+        a.nodeId == node.primaryId && a.targetId == current.directory.target.space.id,
     );
-    setIdentity(gateway?.identity);
-    setDefine(gateway?.define);
-  }, []);
-  useEffect(() => {
-    if (identity && define) {
-      current.bingdingGateway(node.id, identity, define).then((success) => {
-        if (success) {
-          message.info('绑定成功!');
-        }
-      });
+    if (gateway) {
+      setIdentity(gateway?.identity);
+      setDefine({
+        primaryId: gateway.defineId,
+        name: gateway.defineName,
+        shareId: gateway.defineShareId,
+      } as schema.XWorkDefine);
     }
-  }, [identity, define]);
+  }, []);
   return (
     <Card
       key={node.id}
@@ -70,6 +69,22 @@ const GatewayInfo: React.FC<IGprops> = ({ current, node }) => {
               setOpenType('identity');
             }}>
             {identity ? '重绑角色' : '绑定角色'}
+          </Button>
+          <Button
+            style={{ display: 'inline-block', marginRight: 10 }}
+            onClick={() => {
+              if (identity && define) {
+                current
+                  .bingdingGateway(node.primaryId, identity, define)
+                  .then((success) => {
+                    if (success) {
+                      message.info('绑定成功!');
+                      finished();
+                    }
+                  });
+              }
+            }}>
+            保存
           </Button>
         </>
       }>
@@ -132,7 +147,9 @@ const FillWorkModal: React.FC<IProps> = ({ current, finished }) => {
       onCancel={() => finished()}>
       {current.node &&
         searchChildNodes(current.node, [], [AddNodeType.GATEWAY])?.map((a) => {
-          return <GatewayInfo key={a.id} current={current} node={a} />;
+          return (
+            <GatewayInfo key={a.id} current={current} node={a} finished={finished} />
+          );
         })}
     </FullScreenModal>
   );

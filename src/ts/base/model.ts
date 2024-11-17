@@ -680,14 +680,14 @@ export type GetDirectoryModel = {
 export type WorkDefineModel = {
   // 流程ID
   id: string;
+  // 主Id
+  primaryId: string;
   // 流程名称
   name: string;
   // 流程编号
   code: string;
   // 图标
   icon: string;
-  // 规则
-  rule: string;
   // 备注
   remark: string;
   // 共享组织ID
@@ -711,7 +711,7 @@ export type WorkDefineModel = {
   // 来源Id
   sourceId: string | undefined;
   // 流程节点
-  resource: WorkNodeModel | undefined;
+  node: WorkNodeModel | undefined;
 };
 
 export type WorkInstanceModel = {
@@ -733,10 +733,12 @@ export type WorkInstanceModel = {
   taskId: string;
   // 发起用户ID
   applyId: string;
+  // 办事组织ID
+  shareId: string;
   // 集群模板 起始集群
   groupId: string;
   // 网关节点信息
-  gateways: string;
+  gateways: string; 
 };
 
 export type WorkGatewayInfoModel = {
@@ -965,7 +967,7 @@ export interface WorkNodeButton {
 /* 节点网关 */
 export type WorkGatewayModel = {
   // 网关节点ID
-  nodeId: string;
+  primaryId: string;
   // 关联组织ID
   memberId: string;
   // 关联流程ID
@@ -992,6 +994,8 @@ export type GetWorkGatewaysModel = {
 
 export type WorkNodeModel = {
   id: string;
+  // 主Id
+  primaryId: string;
   // 节点编号
   code: string;
   // 节点类型

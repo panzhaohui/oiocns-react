@@ -229,6 +229,7 @@ const DefaultWayStart: React.FC<IProps> = ({
         } else {
           newWork = (await current.findWorkById(
             apply.metadata.defineId,
+            apply.metadata.shareId,
           )) as unknown as IWork;
         }
 

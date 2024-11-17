@@ -73,7 +73,11 @@ const ShareIconById = (info: shareIconInfo) => {
   if (info.entityId) {
     const [loaded, entity] = useAsyncLoad(() => {
       if (info.belong && info.typeName) {
-        return info.belong.resource.findEntityById(info.entityId!, info.typeName);
+        return info.belong.resource.findEntityById(
+          info.entityId!,
+          info.typeName,
+          info.entity?.shareId,
+        );
       }
       return orgCtrl.user.findEntityAsync(info.entityId!);
     }, [info.entityId]);
