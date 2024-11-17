@@ -11,7 +11,7 @@ import { DataResource } from '../resource';
 import { Recorder } from '../recorder';
 import { Container, IContainer } from '../container';
 import { ISpecies, Species } from './species';
-import { DocumentTemplate, IDocumentTemplate } from './document';
+import { DocumentTemplate, IDocumentTemplate } from './document'; 
 
 /** 应用/模块接口类 */
 export interface IApplication extends IContainer<schema.XApplication> {
