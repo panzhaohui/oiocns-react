@@ -614,7 +614,11 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
     });
   }
   receive(operate: string, data: schema.XWorkDefine): boolean {
-    if (operate === 'replace' && data && data.id === this.id) {
+    if (
+      operate === 'replace' &&
+      data &&
+      (data.id === this.id || data.primaryId == this.metadata.primaryId)
+    ) {
       this.setMetadata(data);
       this.loadContent(true).then(() => {
         this.changCallback();
