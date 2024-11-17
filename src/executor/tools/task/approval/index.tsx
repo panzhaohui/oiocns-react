@@ -420,7 +420,7 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
             arrow>
             <div>
               <img
-                src="/public/svg/dot/commonLanguage.svg"
+                src="/svg/dot/commonLanguage.svg"
                 onClick={() => {
                   if (!comment) return;
                   const _commonLanguage = [...commonLanguage, comment];
