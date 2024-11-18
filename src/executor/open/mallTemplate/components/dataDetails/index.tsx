@@ -226,8 +226,8 @@ const DataDetails = ({ current, data, onCancel, onAddCar, onPurchase }: IDataDet
             <div className={cls.purchaseCar} onClick={onAddCar}>
               <span>加入购物车</span>
             </div>
-            </div>
           </div>
+        </div>
       </div>
       <Tabs defaultActiveKey="1" items={tabs} onChange={onChange} />
     </Modal>
