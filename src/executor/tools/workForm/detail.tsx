@@ -563,8 +563,10 @@ const DetailTable: React.FC<FormProps> = (props) => {
                 .map((column) => {
                   return { header: column.caption, key: column.dataField };
                 });
-              let result = await e.component.getDataSource().store().load();
-              let data = deepClone(result) as schema.XThing[];
+              let result: any = await e.component.getDataSource().store().load();
+              let data: schema.XThing[] = Array.isArray(result)
+                ? (deepClone(result) as schema.XThing[])
+                : (deepClone(result.data) as schema.XThing[]);
               if (e.selectedRowsOnly) {
                 const selectedRowKeys: string[] = e.component.getSelectedRowKeys();
                 data = data.filter((item) => selectedRowKeys.includes(item.id));
