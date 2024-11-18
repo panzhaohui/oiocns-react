@@ -10,6 +10,7 @@ export const executorNames: Executor['funcName'][] = [
   '字段变更',
   'Webhook',
   '任务状态变更',
+  '复制表到子表'
 ];
 // 类型 枚举
 enum dataType {

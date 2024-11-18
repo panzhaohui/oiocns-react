@@ -1424,13 +1424,19 @@ export interface ReceptionChangeExecutor extends ExecutorBase<'任务状态变�
   //
 }
 
+export interface CopyFormExecutor extends ExecutorBase<'复制表到子表'> {
+  // 表的数据复制
+  copyForm: CopyForm[][]
+}
+
 // 执行器
 export type Executor =
   | AcquireExecutor
   | WebhookExecutor
   | FieldsChangeExecutor
   | AcquireGroupExecutor
-  | ReceptionChangeExecutor;
+  | ReceptionChangeExecutor
+  | CopyFormExecutor
 
 export type Acquire = {
   // 主键
@@ -1462,6 +1468,13 @@ export type FormChange = {
   // 变动字段集合
   fieldChanges: FieldChange[];
 };
+
+export type CopyForm = {
+  // 表单id
+  id: string;
+  // 表单名称
+  name : string
+}
 
 export type FieldChange = {
   // 变动字段

@@ -136,7 +136,6 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
 
     let content: ReactNode = null;
     let title = '字段变更确认';
-
     if (props.executor.metadata.funcName == '字段变更') {
       content = (
         <Space style={{ width: '100%' }} direction="vertical">
@@ -180,6 +179,29 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
           <div style={{ color: 'red' }}>
             任务状态变更执行器已过时且不产生任何效果，所有逻辑已移至数据核，请从办事配置中移除
           </div>
+        </Space>
+      );
+    } else if (props.executor.metadata.funcName == '复制表到子表') {
+      title = '复制表到子表';
+      content = (
+        <Space style={{ width: '100%' }} direction="vertical">
+          <span>确认后，将会将</span>
+          <Space size={10} style={{ fontWeight: 500 }}>
+            {props.executor.metadata.copyForm.map((item, idx) => {
+              return (
+                <div key={idx}>
+                  <span key={item[0].id} style={{ backgroundColor: '#ccc' }}>
+                    {item[0].name}
+                  </span>
+                  复制到
+                  <span key={item[1].id} style={{ backgroundColor: '#ccc' }}>
+                    {item[1].name}
+                  </span>
+                </div>
+              );
+            })}
+          </Space>
+          <div></div>
         </Space>
       );
     } else {
@@ -441,7 +463,8 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
                 const executor = (await task.loadExecutors()).find(
                   (item) =>
                     item.metadata.funcName == '字段变更' ||
-                    item.metadata.funcName == '任务状态变更',
+                    item.metadata.funcName == '任务状态变更' ||
+                    item.metadata.funcName === '复制表到子表',
                 );
                 if (executor) {
                   setConfirm(<Confirm task={task} executor={executor} />);
