@@ -4,7 +4,7 @@ import { IForm, Form } from '../thing/standard/form';
 import { FileInfo, IFile, IFileInfo } from '../thing/fileinfo';
 import { IDirectory } from '../thing/directory';
 import { IWorkApply, WorkApply } from './apply';
-import { TargetType, entityOperates, fileOperates } from '../public';
+import { entityOperates, fileOperates } from '../public';
 import { getUuid } from '@/utils/tools';
 import { getEndNode, isHasApprovalNode } from '@/utils/work';
 import { deepClone, formatDate } from '@/ts/base/common';
@@ -13,7 +13,6 @@ import { IPrint, Print } from '../thing/standard/print';
 import _ from 'lodash';
 import { FormInfo } from '@/ts/base/model';
 import { setDefaultField } from '@/ts/scripting/core/services/FormService';
-import { ITarget } from '../target/base/target';
 
 export interface IWork extends IFileInfo<schema.XWorkDefine> {
   /** 我的办事 */
@@ -34,6 +33,8 @@ export interface IWork extends IFileInfo<schema.XWorkDefine> {
   node: model.WorkNodeModel | undefined;
   /** 更新办事定义 */
   update(req: model.WorkDefineModel): Promise<boolean>;
+  /** 加载所有版本 */
+  loadAllVersion(): Promise<schema.XWorkDefine[]>;
   /** 加载事项定义节点 */
   loadNode(reload?: boolean): Promise<model.WorkNodeModel | undefined>;
   /** 加载成员节点信息 */
@@ -297,7 +298,12 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
     data.belongId = this.directory.target.belongId;
     const res = await kernel.createWorkDefine(data);
     if (res.success && res.data.id) {
-      this.notify('replace', res.data);
+      if (res.data.id != this.id) {
+        this.notify('remove', this.metadata);
+        this.notify('insert', res.data);
+      } else {
+        this.notify('replace', res.data);
+      }
     }
     return res.success;
   }
@@ -344,6 +350,21 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
       this.gatewayInfo.push({ ...res.data, define, identity });
     }
     return res.data;
+  }
+
+  /** 加载所有版本 */
+  async loadAllVersion(): Promise<schema.XWorkDefine[]> {
+    return await this.application.resource.workDefineColl.loadSpace({
+      options: {
+        project: {
+          resource: 0,
+        },
+        match: {
+          primaryId: this.metadata.primaryId,
+          shareId: this.metadata.shareId,
+        },
+      },
+    });
   }
   async loadNode(reload: boolean = false): Promise<model.WorkNodeModel | undefined> {
     if (this.node === undefined || reload) {
@@ -614,11 +635,7 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
     });
   }
   receive(operate: string, data: schema.XWorkDefine): boolean {
-    if (
-      operate === 'replace' &&
-      data &&
-      (data.id === this.id || data.primaryId == this.metadata.primaryId)
-    ) {
+    if (operate === 'replace' && data && data.id === this.id) {
       this.setMetadata(data);
       this.loadContent(true).then(() => {
         this.changCallback();
