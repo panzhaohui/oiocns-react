@@ -106,7 +106,7 @@ const DictFormView: React.FC<IProps> = ({ form, directory, finished }) => {
     }, []);
 
     const [center, setCenter] = useState(<></>);
-        
+
     const [doc, setDoc] = useState<IDocumentTemplate | null>(null);
     const [service, setService] = useState<WorkFormService>(null!);
     async function showDocumentConfig(row: schema.XThing, config: WorkDocumentConfig) {
@@ -165,7 +165,7 @@ const DictFormView: React.FC<IProps> = ({ form, directory, finished }) => {
           selection={{
             mode: 'multiple',
             allowSelectAll: true,
-            selectAllMode: 'page',
+            selectAllMode: 'allPages',
             showCheckBoxesMode: 'always',
           }}
           form={metaForm.metadata}
