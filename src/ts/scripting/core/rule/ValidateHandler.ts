@@ -9,11 +9,27 @@ import {
   ValidateErrorInfo,
 } from '@/ts/base/model';
 import { AssertResult } from '../util/AssertResult';
+import { XValidation } from '@/ts/base/schema';
+import _ from 'lodash';
+
+export function isRequiredValidateError(
+  error: ValidateErrorInfo,
+): error is RequiredValidateError {
+  return (error as any).formId && (error as any).field;
+}
+
+export function isRuleValidateError(
+  error: ValidateErrorInfo,
+): error is RuleValidateError {
+  return (error as any).formId && (error as any).rule;
+}
 
 export default class ValidateHandler implements IService {
   readonly service: FormServiceBase;
 
   readonly graph: ValidateRefGraph;
+
+  validationInfo: XValidation[] = [];
 
   constructor(service: FormServiceBase, allowEdit = true) {
     this.service = service;
@@ -38,7 +54,7 @@ export default class ValidateHandler implements IService {
    * 全部校验
    * @returns 校验结果
    */
-  validateAll() {
+  async validateAll() {
     let errors: ValidateErrorInfo[] = this.validateRequired();
     for (const node of this.graph) {
       try {
@@ -57,6 +73,7 @@ export default class ValidateHandler implements IService {
         });
       }
     }
+    await this.generateValidationInfo(errors);
     return errors;
   }
 
@@ -172,5 +189,49 @@ export default class ValidateHandler implements IService {
       }
     }
     return errors;
+  }
+
+  private async generateValidationInfo(errors: ValidateErrorInfo[]) {
+    const oldInfo = [...this.validationInfo];
+    const addInfo: XValidation[] = [];
+    const updateInfo: XValidation[] = [];
+    const warnings = errors.filter((e) => e.errorLevel != 'error');
+
+    for (const warn of warnings) {
+      let info = oldInfo.find((v) => v.errorCode == warn.errorCode);
+      if (info) {
+        oldInfo.splice(oldInfo.indexOf(info), 1);
+        info.message = warn.message;
+        info.position = warn.position;
+        info.errorLevel = warn.errorLevel;
+        updateInfo.push(info);
+      } else {
+        info = {
+          ...warn,
+          typeName: '校验信息',
+          instanceId: '',
+          reason: '',
+          files: [],
+        } as any as XValidation;
+        if (isRequiredValidateError(warn) || isRuleValidateError(warn)) {
+          let formId = warn.formId || '';
+          if (formId) {
+            info.formId = formId;
+            info.name = this.graph.service.formInfo[formId]?.form.name || formId;            
+          }
+        }
+        addInfo.push(info);
+      }
+    }
+
+    this.validationInfo = [...updateInfo, ...addInfo];
+    this.graph.service.model.validation = this.validationInfo;
+    
+    const allData = [
+      _.cloneDeep(updateInfo).map(v => { v.type = "修改"; return v; }),
+      _.cloneDeep(addInfo).map(v => { v.type = "新增"; return v; }),
+      _.cloneDeep(oldInfo).map(v => { v.type = "删除"; return v; }),
+    ];
+    console.table(allData, ['type', 'code', 'message', 'position', 'reason']);
   }
 }

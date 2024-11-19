@@ -23,6 +23,7 @@ import {
   XDocumentTemplate,
   XWorkInstance,
   XWorkDefine,
+  XValidation,
 } from './schema';
 import { NodeType as ReportTreeNodeType } from './enum';
 // 请求类型定义
@@ -769,6 +770,8 @@ export type InstanceDataModel = {
   rules: model.RenderRule[];
   /** 接收任务的信息 */
   reception?: XReception;
+  /** 强审说明 */
+  validation?: XValidation[];
 };
 
 export type FieldModel = {

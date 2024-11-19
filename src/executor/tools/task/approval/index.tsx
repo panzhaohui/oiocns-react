@@ -7,17 +7,20 @@ import { IExecutor } from '@/ts/core/work/executor';
 import { AddNodeType, convertToFields } from '@/utils/work';
 import { CheckOutlined, CloseOutlined } from '@ant-design/icons';
 import ProTable from '@ant-design/pro-table';
-import { Button, Card, Input, Modal, Space, message, Dropdown } from 'antd';
+import { Button, Card, Input, Modal, Space, message, Dropdown, Badge } from 'antd';
 import type { ItemType } from 'antd/lib/menu/hooks/useItems';
 import React, { ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import cls from './index.module.less';
 import orgCtrl from '@/ts/controller';
 import lodash from 'lodash';
+import { XValidation } from '@/ts/base/schema';
+import { ValidationModal } from '@/components/Common/Validate/ValidationModal';
 
 export interface TaskDetailType {
   task: IWorkTask;
   finished: () => void;
   fromData?: Map<string, model.FormEditData>;
+  children?: ReactNode;
 }
 
 export interface ConfirmProps {
@@ -36,6 +39,10 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
   const [nextNodes, setNextNodes] = useState<schema.XWorkNode[]>([]);
   const [commonLanguage, setCommonLanguage] = useState<string[]>([]);
   const [currentCommon, setCurrentCommon] = useState<number | null>(null);
+
+  const [validates, setValidates] = useState<XValidation[]>([]);
+  const [validateVisible, setValidateVisible] = useState(false);
+
   const getCommonLanguage = async () => {
     await orgCtrl.user.cacheObj.all(true);
     const _commonLanguage = await orgCtrl.user.cacheObj.get<string[]>('commonLanguage');
@@ -48,6 +55,8 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
       setCommonLanguage(res);
     });
     getCommonLanguage();
+
+    setValidates(task.instanceData?.validation ?? []);
   }, []);
   // 审批
   const approvalTask = async (status: number, backId?: string, isSkip?: boolean) => {
@@ -350,6 +359,12 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
             />
           ))}
       </Modal>
+      {validateVisible && (
+        <ValidationModal
+          data={validates}
+          onCancel={() => setValidateVisible(false)}
+        />
+      )}
       <div className={cls.examine}>
         <div className={cls.examineContent}>
           <div>审批意见：</div>
@@ -366,6 +381,18 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
           </div>
         </div>
         <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+          {validates.length > 0 && (
+            <Badge count={validates.length}>
+              <Button
+                style={{ height: '36px' }}
+                onClick={() => {
+                  setValidateVisible(true);
+                }}>
+                校验说明
+              </Button>              
+            </Badge>
+          )}
+
           <Dropdown
             dropdownRender={() => {
               return (
