@@ -1,7 +1,7 @@
 import { Executor } from '.';
 import { FormData } from './index';
 import { CopyFormExecutor } from '@/ts/base/model';
-import { kernel } from '@/ts/base';
+import lodash from 'lodash';
 
 /**
  * 复制数据到子表
@@ -19,11 +19,11 @@ export class CopyForm extends Executor<CopyFormExecutor> {
       const targetFields = instance.fields[executor[1].id];
       const fields = originFields.filter((origin) => {
         return !targetFields.find((target) => {
-          return target.id === origin.id;
+          return target.propId === origin.propId;
         });
       });
       originData[0].after.forEach(async (data) => {
-        const _copyData: any = data;
+        const _copyData: any = lodash.cloneDeep(data);
         fields.forEach((field) => {
           if (data[field.id]) {
             delete _copyData[field.id];
