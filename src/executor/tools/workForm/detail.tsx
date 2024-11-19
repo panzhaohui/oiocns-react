@@ -700,6 +700,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
                         templateName={form.name}
                         excel={excel}
                         fields={fields}
+                        belondId={props.service.belong.id}
                         finished={(_, errors) => {
                           modal.destroy();
                           if (errors.length > 0) {
