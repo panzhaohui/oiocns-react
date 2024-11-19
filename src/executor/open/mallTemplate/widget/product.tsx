@@ -7,12 +7,13 @@ import React, { useEffect, useState } from 'react';
 import cls from './../index.module.less';
 import down from '/public/img/mallTemplate/down.svg';
 import DataDetails from '../components/dataDetails';
-import { IWork } from '@/ts/core';
+import { IForm, IWork } from '@/ts/core';
 import orgCtrl from '@/ts/controller';
 
 interface IProps {
   current: IMallTemplate;
   product: schema.XProduct;
+  form: IForm;
   onAddCar: (product: schema.XProduct, staging: boolean) => void;
   onPurchase: (selectedRows: schema.XProduct[], work: IWork) => void;
 }
@@ -31,7 +32,13 @@ const images = (product: schema.XProduct): model.FileItemShare[] => {
   return images;
 };
 
-export const Product: React.FC<IProps> = ({ current, product, onAddCar, onPurchase }) => {
+export const Product: React.FC<IProps> = ({
+  current,
+  product,
+  onAddCar,
+  onPurchase,
+  form,
+}) => {
   const [center, setCenter] = useState(<></>);
   const [staging, setStaging] = useState(
     current.shoppingCar.products.some((a) => !a.isMultiple && a.id == product.id),
@@ -61,6 +68,7 @@ export const Product: React.FC<IProps> = ({ current, product, onAddCar, onPurcha
                   <DataDetails
                     data={product}
                     current={current}
+                    form={form}
                     onAddCar={onAddCar.bind(this, product, staging)}
                     onPurchase={onPurchase}
                     onCancel={() => setCenter(<></>)}
@@ -143,6 +151,7 @@ export const Product: React.FC<IProps> = ({ current, product, onAddCar, onPurcha
                   <DataDetails
                     current={current}
                     data={product}
+                    form={form}
                     onAddCar={onAddCar.bind(this, product, staging)}
                     onCancel={() => setCenter(<></>)}
                     onPurchase={onPurchase}
