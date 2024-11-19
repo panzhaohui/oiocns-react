@@ -627,6 +627,13 @@ export const SpeacTimeProperties = () => {
       valueType: '描述型',
       remark: '备注信息',
     },
+    {
+      id: 'mode',
+      name: '模式（空间共享）',
+      code: 'mode',
+      valueType: '描述型',
+      remark: '模式（空间共享）',
+    },
   ] as schema.XProperty[];
 };
 export const VirtualColumn = () => {
