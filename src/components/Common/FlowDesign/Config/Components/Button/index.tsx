@@ -153,6 +153,7 @@ const ButtonConfig: React.FC<IProps> = (props) => {
           current={row!}
           rules={props.current.formRules}
           executors={props.current.executors}
+          work={props.work}
           onOk={(button) => {
             if (openType == 'add') {
               addButton(button);
