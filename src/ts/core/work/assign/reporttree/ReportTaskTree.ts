@@ -139,7 +139,7 @@ export class ReportTaskTree
       findReportReceptions: async (nodeIds) => {
         const publicMap = await dist.findReportReceptions(nodeIds);
         const privateMap = await dist.getPrivateProvider().findReportReceptions(nodeIds);
-        return Object.assign({}, privateMap, publicMap);
+        return Object.assign({}, publicMap, privateMap);
       },
     };
     return this.loadDistributionTree(parentNode, p);
