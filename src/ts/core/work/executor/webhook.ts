@@ -46,7 +46,10 @@ const schema = {
 export class Webhook extends Executor<WebhookExecutor> {
   async execute(data: FormData): Promise<boolean> {
     this.changeProgress(0);
-    const work = await this.task.findWorkById(this.task.taskdata.defineId);
+    const work = await this.task.findWorkById(
+      this.task.taskdata.defineId,
+      this.task.taskdata.defineShareId,
+    );
     const result = await kernel.httpForward({
       uri: this.metadata.hookUrl,
       method: 'POST',

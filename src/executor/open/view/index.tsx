@@ -4,6 +4,7 @@ import ReportView from './report';
 import { ViewType } from '@/ts/base/enum';
 import { message } from 'antd';
 import { IView } from '@/ts/core';
+import LedgerForm from './ledger/LedgerForm';
 import { IReportView } from '@/ts/core/thing/standard/view/reportView';
 
 interface ViewContentType {
@@ -26,7 +27,16 @@ const Index: React.FC<ViewContentType> = ({ current, cmdType, finished }) => {
         />
       );
     case ViewType.Chart:
+      break;
     case ViewType.Total:
+      return (
+        <LedgerForm
+          current={current as IView}
+          form={current.metadata as any}
+          directory={current.directory}
+          finished={finished}
+        />
+      );
     case ViewType.Report:
       return (
         <ReportView

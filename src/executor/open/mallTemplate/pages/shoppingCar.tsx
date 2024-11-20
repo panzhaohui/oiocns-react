@@ -9,7 +9,7 @@ import InfiniteScroll from 'react-infinite-scroll-component';
 import { ItemProduct } from '../widget/item';
 import cls from './../index.module.less';
 import { IWork } from '@/ts/core';
-
+import WorkStartDo from '../../work';
 interface IProps {
   page: IMallTemplate;
   onPurchase: (selectedRows: schema.XProduct[], work: IWork) => void;
@@ -29,6 +29,9 @@ export const RightCar: React.FC<IProps> = ({ page, onPurchase }) => {
   const [selectedRows, setSelectedRows] = useState<schema.XProduct[]>([]);
   const [works, setWorks] = useState<IWork[]>();
   const [checked, setChecked] = useState<IChecked>();
+  const [center, setCenter] = useState(<></>);
+  const [borrow, setBorrow] = useState<IWork>();
+  const [loading, setLoading] = useState(false);
   const groups: IGroup[] = useMemo(() => {
     const result = new Link(products).GroupBy((item) => item.belongId);
     return Object.keys(result).map((item) => {
@@ -36,8 +39,11 @@ export const RightCar: React.FC<IProps> = ({ page, onPurchase }) => {
     });
   }, [products]);
   const loadContent = async () => {
+    setLoading(true);
     setWorks(await page.findWork());
+    setBorrow(await page.findBorrow());
     setProducts([...(await page.shoppingCar.loadProducts())]);
+    setLoading(false);
   };
   useEffect(() => {
     const id = page.shoppingCar.subscribe(() => loadContent());
@@ -189,7 +195,34 @@ export const RightCar: React.FC<IProps> = ({ page, onPurchase }) => {
               }}>
               批量删除
             </Button>
-
+            <Button
+              type="primary"
+              loading={loading}
+              disabled={!borrow}
+              onClick={async () => {
+                const node = await borrow?.loadNode();
+                if (borrow && node) {
+                  const instance = await borrow.applyData(node, selectedRows);
+                  setCenter(
+                    <WorkStartDo
+                      current={borrow}
+                      data={instance}
+                      finished={() => setCenter(<></>)}
+                    />,
+                  );
+                }
+                return;
+              }}>
+              {(() => {
+                if (loading) {
+                  return '加载办事中...';
+                }
+                if (!borrow) {
+                  return '借用（平台方未配置结算流程）';
+                }
+                return '借用';
+              })()}
+            </Button>
             {works &&
               isShowWork &&
               works.map((work) => {
@@ -204,6 +237,7 @@ export const RightCar: React.FC<IProps> = ({ page, onPurchase }) => {
           </div>
         </div>
       </div>
+      {center}
     </>
   );
 };

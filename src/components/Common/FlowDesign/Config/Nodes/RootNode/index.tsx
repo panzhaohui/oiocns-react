@@ -157,7 +157,7 @@ const RootNode: React.FC<IProps> = (props) => {
           primaryForms={props.current.primaryForms}
           detailForms={props.current.detailForms}
         />
-        <DocumentConfig work={props.work} current={props.current} />
+        <DocumentConfig formHost={props.work} current={props.current} />
         <Card
           type="inner"
           title={
@@ -234,6 +234,7 @@ const RootNode: React.FC<IProps> = (props) => {
                   hookUrl: '',
                   belongId: props.belong.id,
                   acquires: [],
+                  copyForm: []
                 });
                 setExecutors([...executors]);
                 props.current.executors = executors;

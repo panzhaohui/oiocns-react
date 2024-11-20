@@ -9,7 +9,7 @@ import useAsyncLoad from '@/hooks/useAsyncLoad';
 import useMenuUpdate from '@/hooks/useMenuUpdate';
 import { command, model, schema } from '@/ts/base';
 import { Controller } from '@/ts/controller';
-import { IForm } from '@/ts/core';
+import { IBelong, IForm } from '@/ts/core';
 import { Modal, Spin, message } from 'antd';
 import CustomStore from 'devextreme/data/custom_store';
 import React, { useState, useEffect, useRef } from 'react';
@@ -24,11 +24,14 @@ import orgCtrl from '@/ts/controller';
 import './index.less';
 import { createRoot } from 'react-dom/client';
 import PrintTemplate from './printTemplate';
-import { TableModel } from '@/ts/base/model';
+import { TableModel, WorkDocumentConfig } from '@/ts/base/model';
 import { userFormatFilter } from '@/utils/tools';
 import ArrayStore from 'devextreme/data/array_store';
 import { Form } from '@/ts/core/thing/standard/form';
 import { DataGrid } from 'devextreme-react';
+import WorkFormService from '@/ts/scripting/core/services/WorkFormService';
+import { DocumentTemplate, IDocumentTemplate } from '@/ts/core/thing/standard/document';
+import { DocumentViewerModal } from '../document/DocumentViewerModal';
 
 interface IProps {
   form: IForm;
@@ -81,6 +84,41 @@ const FormView: React.FC<IProps> = ({ form, finished }) => {
       new Controller(form.key),
     );
     const [center, setCenter] = useState(<></>);
+    
+    const [doc, setDoc] = useState<IDocumentTemplate | null>(null);
+    const [service, setService] = useState<WorkFormService>(null!);
+    async function showDocumentConfig(row: schema.XThing, config: WorkDocumentConfig) {
+      let data = { ...row };
+      for (const field of form.fields) {
+        data[field.id] = data[field.code];
+        delete data[field.code];
+      }
+
+      const svc = WorkFormService.createStandalone(
+        form.directory.target as IBelong,
+        form.metadata,
+        form.fields,
+        false,
+        [
+          {
+            before: [],
+            after: [data],
+            nodeId: '',
+            formName: form.name,
+            createTime: '',
+            creator: '',
+            rules: [],
+          },
+        ],
+      );
+      svc.updatePrimaryData(form.id, data);
+      setService(svc);
+
+      const temp = config.templates[0];
+      const [docMeta] = await form.directory.resource.documentColl.find([temp.id]);
+      setDoc(new DocumentTemplate(docMeta, form.directory));
+    }
+
     if (!selectMenu || !rootMenu) return <></>;
 
     const loadDeatil = (select: schema.XThing) => {
@@ -140,20 +178,7 @@ const FormView: React.FC<IProps> = ({ form, finished }) => {
                   loadOptions.options.match = loadOptions.options.match || {};
                   loadOptions.options.match[selectMenu.item.code] = { _exists_: true };
                 }
-                const res = await form.loadThing(loadOptions);
-                const { data = [] } = res;
-                if (data && data.length > 0 && redRowRule) {
-                  const flags = await new ArrayStore({ data }).load({
-                    filter: redRowRule,
-                  });
-                  flags.forEach((item) => {
-                    const index = data.findIndex((j) => j.id === item.id);
-                    if (index > -1) {
-                      data[index]['redRowFlag'] = true;
-                    }
-                  });
-                }
-                return res;
+                return await form.loadThing(loadOptions);
               },
             })
           }
@@ -362,6 +387,11 @@ const FormView: React.FC<IProps> = ({ form, finished }) => {
                 label: '表单打印',
                 icon: <MdOutlinePrint fontSize={22} color={Theme.FocusColor} />,
               },
+              {
+                key: 'formPdf',
+                label: 'PDF打印',
+                icon: <MdOutlinePrint fontSize={22} color={Theme.FocusColor} />,
+              },
             ],
             onMenuClick(_key, _data) {
               let obj: any = {};
@@ -429,6 +459,13 @@ const FormView: React.FC<IProps> = ({ form, finished }) => {
                   };
                   document.body.appendChild(iframe);
                   break;
+                case 'formPdf':
+                  if (!form.metadata.documentConfig?.templates.length) {
+                    message.error('请先配置表单文档模板');
+                    return;
+                  }
+                  showDocumentConfig(_data, form.metadata.documentConfig);
+                  break;
               }
             },
           }}
@@ -446,6 +483,13 @@ const FormView: React.FC<IProps> = ({ form, finished }) => {
           {loadContent()}
         </MinLayout>
         {center}
+        {doc && (
+          <DocumentViewerModal
+            current={doc}
+            service={service}
+            onCancel={() => setDoc(null)}
+          />
+        )}
       </React.Fragment>
     );
   };

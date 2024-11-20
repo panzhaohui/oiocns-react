@@ -211,6 +211,8 @@ const DataDetails = ({ current, data, onCancel, onAddCar, onPurchase }: IDataDet
               </div>
             )}
           </div>
+          <div>品牌：{data.brand}</div>
+          <div>规格型号：{data.specModel}</div>
           <div className={cls.controls}>
             {works ? (
               <div className={cls.purchaseNow}>

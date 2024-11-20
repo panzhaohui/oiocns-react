@@ -127,24 +127,17 @@ export class WorkDarft extends FileInfo<schema.XEntity> implements IWorkDarft {
     await this.loadInstance();
     var define = await this.findWorkById(
       this.draftData.defineId,
-      this.draftData.shareId,
-      this.draftData.belongId,
+      this.draftData.shareId, 
     );
     if (define) {
       return await define.createApply('0', this.instanceData);
     }
   }
 
-  async findWorkById(
-    wrokId: string,
-    shareId: string,
-    belongId: string,
-  ): Promise<IWork | undefined> {
+  async findWorkById(wrokId: string, shareId: string): Promise<IWork | undefined> {
     const res = await kernel.queryWorkDefine({
       id: wrokId,
       shareId: shareId,
-      belongId: belongId,
-      page: PageAll,
     });
     if (res.success && res.data && res.data.result && res.data.result.length > 0) {
       var define = res.data.result[0];

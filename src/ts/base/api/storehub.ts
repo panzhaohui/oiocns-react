@@ -171,7 +171,7 @@ export default class StoreHub implements IDisposable {
         if (!res.success) {
           if (res.code === 401) {
             logger.unauth();
-          } else if (res.msg != '' && !res.msg.includes('不在线')) {
+          } else if (res.msg != '' && !res.msg.includes('不在线') && !res.msg.includes('超时')) {
             if (methodName !== 'HttpForward') {
               logger.warn("请求出错:" + res.msg);
             }

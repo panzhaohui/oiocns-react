@@ -620,7 +620,7 @@ const BalanceSheet: React.FC<BalanceProps> = (props) => {
       props.balance.metadata,
       props.balance.fields,
       false,
-      { [props.balance.id]: [result] },
+      [result],
     );
   });
   if (!loaded) {

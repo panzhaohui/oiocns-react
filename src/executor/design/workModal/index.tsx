@@ -36,7 +36,7 @@ const ApplicationModal: React.FC<IProps> = ({ current, finished }) => {
       if (
         await current.update({
           ...current.metadata,
-          resource: resource_,
+          node: resource_,
         })
       ) {
         message.info('保存成功');

@@ -41,7 +41,7 @@ export default class WorkFormService extends mixins(
     form: schema.XForm,
     fields?: FieldModel[],
     allowEdit = false,
-    data?: Dictionary<model.FormEditData[]>,
+    data: model.FormEditData[] = [],
   ): WorkFormService {
     const model: model.InstanceDataModel = {
       node: {
@@ -50,11 +50,14 @@ export default class WorkFormService extends mixins(
         formRules: [],
         executors: [],
         id: 'nodeId',
+        documentConfig: form.documentConfig,
       } as any,
       fields: {
         [form.id]: fields || [],
       },
-      data: data ?? {},
+      data: data.length > 0 ? {
+        [form.id]: data
+      } : {},
       primary: {},
       rules: [],
     };
@@ -102,8 +105,8 @@ export default class WorkFormService extends mixins(
    * 全部校验
    * @returns 校验结果
    */
-  validateAll() {
-    let errors: ValidateErrorInfo[] = this.validate.validateAll();
+  async validateAll() {
+    let errors: ValidateErrorInfo[] = await this.validate.validateAll();
     this.handlingResult(errors);
     return errors;
   }
@@ -304,8 +307,9 @@ export default class WorkFormService extends mixins(
    * @param svc 报表实例
    * @returns 变更对象
    */
-  async summaryAll(report: IReportReception, recursive = false) {
-    const sum = await report.summaryAll(recursive);
+  async summaryAll(report: IReportReception, recursive = false, mode: 1 | 2 = 1) {
+    const f = mode == 2 ? report.summaryAllV2 : report.summaryAll;
+    const sum = await f.call(report, recursive);
     const changes: FormChangeEvent[] = [];
     for (const [formId, data] of Object.entries(sum)) {
       const form = this.formInfo[formId]?.form;

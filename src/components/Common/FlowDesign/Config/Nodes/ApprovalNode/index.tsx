@@ -272,9 +272,9 @@ const ApprovalNode: React.FC<IProps> = (props) => {
               if (files.length > 0) {
                 const work = files[0] as IWork;
                 let name = `${work.name} [${work.directory.target.name}]`;
-                props.current.destId = work.id;
-                props.current.destName = name;
+                props.current.destId = work.metadata.primaryId;
                 props.current.destShareId = work.metadata.shareId;
+                props.current.destName = name;
                 setCurrentData({ id: work.id, name: name });
               } else {
                 setCurrentData({
@@ -396,6 +396,7 @@ const ApprovalNode: React.FC<IProps> = (props) => {
                   hookUrl: '',
                   belongId: props.belong.id,
                   acquires: [],
+                  copyForm: []
                 });
                 setExecutors([...executors]);
                 props.current.executors = executors;
@@ -489,7 +490,7 @@ const ApprovalNode: React.FC<IProps> = (props) => {
           primaryForms={props.current.primaryForms}
           detailForms={[]}
         />
-        <DocumentConfig work={props.work} current={props.current} />
+        <DocumentConfig formHost={props.work} current={props.current} />
         <Card
           type="inner"
           title={

@@ -14,7 +14,7 @@ interface IProps {
 
 interface IRenderCard {
   current: IMallTemplate;
-  keyword: 'form' | 'hot' | 'work' | 'text';
+  keyword: 'form' | 'hot' | 'work' | 'text' | 'borrow';
   title: string;
   accepts: string[];
 }
@@ -178,6 +178,12 @@ const TemplateModal: React.FC<IProps> = ({ current, finished }) => {
             keyword={'work'}
             current={current}
             title={'领用办事'}
+            accepts={['办事']}
+          />
+          <RenderCard
+            keyword={'borrow'}
+            current={current}
+            title={'借用办事'}
             accepts={['办事']}
           />
         </div>

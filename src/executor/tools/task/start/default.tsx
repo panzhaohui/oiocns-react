@@ -1,5 +1,5 @@
 import { ReceptionContext } from '@/components/DataPreview/task';
-import FormValidateMessage from '@/components/DataStandard/ReportForm/Viewer/components/formValidateMessage';
+import FormValidateMessage from '@/components/Common/Validate/FormValidateMessage';
 import FormItem from '@/components/DataStandard/WorkForm/Viewer/formItem';
 import Confirm from '@/executor/open/reconfirm';
 import WorkForm from '@/executor/tools/workForm';
@@ -154,12 +154,13 @@ const DefaultWayStart: React.FC<IProps> = ({
     }
   }
 
-  async function summaryAll(recursive = false) {
+  async function summaryAll(recursive = false, mode: 1 | 2) {
     try {
       setLoading(true);
       const changes = await service.current.summaryAll(
         reception as IReportReception,
         recursive,
+        mode,
       );
       if (changes.length > 0) {
         message.success('汇总成功');
@@ -177,11 +178,13 @@ const DefaultWayStart: React.FC<IProps> = ({
   const renderNodeButtons = () => {
     const buttons = apply.instanceData.node.buttons || [];
     return buttons.map((button) => {
-      return (
-        <Button key={button.code} onClick={() => handleClick(button)}>
-          {button.name}
-        </Button>
-      );
+      if (button.scene === 'pc') {
+        return (
+          <Button key={button.code} onClick={() => handleClick(button)}>
+            {button.name}
+          </Button>
+        );
+      }
     });
   };
   const removePrintIframe = () => {
@@ -228,6 +231,7 @@ const DefaultWayStart: React.FC<IProps> = ({
         } else {
           newWork = (await current.findWorkById(
             apply.metadata.defineId,
+            apply.metadata.shareId,
           )) as unknown as IWork;
         }
 
@@ -493,14 +497,28 @@ const DefaultWayStart: React.FC<IProps> = ({
                     key: 'summary',
                     label: '汇总',
                     onClick: () => {
-                      summaryAll(false);
+                      summaryAll(false, 1);
+                    },
+                  },
+                  {
+                    key: 'summary2',
+                    label: '汇总（模式2）',
+                    onClick: () => {
+                      summaryAll(false, 2);
                     },
                   },
                   {
                     key: 'summaryAll',
                     label: '逐级汇总',
                     onClick: () => {
-                      summaryAll(true);
+                      summaryAll(true, 1);
+                    },
+                  },
+                  {
+                    key: 'summaryAll2',
+                    label: '逐级汇总（模式2）',
+                    onClick: () => {
+                      summaryAll(true, 2);
                     },
                   },
                 ],
@@ -532,7 +550,7 @@ const DefaultWayStart: React.FC<IProps> = ({
           {hasReport && (
             <Button
               onClick={async () => {
-                const errors = service.current.validateAll();
+                const errors = await service.current.validateAll();
                 if (errors.some((e) => e.errorLevel == 'error')) {
                   message.error('校验失败');
                 } else if (errors.length > 0) {
@@ -548,10 +566,13 @@ const DefaultWayStart: React.FC<IProps> = ({
           <Button
             type="primary"
             onClick={async () => {
-              let errors = service.current.validateAll();
+              let errors = await service.current.validateAll();
               if (errors.some((e) => e.errorLevel == 'error')) {
                 message.error('校验失败');
               } else {
+                let reasonFlag = service.current.validate.validationInfo.some(e => !e.reason)
+                if(reasonFlag) return message.error('存在说明未填写');
+
                 await filterFormRules();
                 var gateways = DealGatewayFields(apply);
                 if (gateways.length > 0) {

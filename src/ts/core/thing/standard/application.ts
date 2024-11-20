@@ -11,7 +11,7 @@ import { DataResource } from '../resource';
 import { Recorder } from '../recorder';
 import { Container, IContainer } from '../container';
 import { ISpecies, Species } from './species';
-import { DocumentTemplate, IDocumentTemplate } from './document';
+import { DocumentTemplate, IDocumentTemplate } from './document'; 
 
 /** 应用/模块接口类 */
 export interface IApplication extends IContainer<schema.XApplication> {
@@ -320,6 +320,7 @@ export class Application extends Container<schema.XApplication> implements IAppl
   override async move(destination: IDirectory): Promise<boolean> {
     if (this.allowMove(destination)) {
       const applications = this.getChildren(this);
+      // TODO 这里的复制存在问题
       if (destination.target.id != this.target.id) {
         for (var app of applications) {
           var works = await app.loadWorks();
@@ -327,7 +328,7 @@ export class Application extends Container<schema.XApplication> implements IAppl
             await work.update({
               ...work.metadata,
               shareId: destination.target.id,
-              resource: undefined,
+              node: undefined,
             });
           }
         }
@@ -507,7 +508,7 @@ export class Application extends Container<schema.XApplication> implements IAppl
   async findWork(id: string, applicationId?: string): Promise<IWork | undefined> {
     if (applicationId === undefined || applicationId == this.id) {
       await this.loadWorks();
-      const find = this.works.find((i) => i.id === id);
+      const find = this.works.find((i) => i.id === id || i.metadata.primaryId == id);
       if (find) {
         return find;
       }
@@ -524,23 +525,10 @@ export class Application extends Container<schema.XApplication> implements IAppl
       const res = await kernel.queryWorkDefine({
         id: this.id,
         shareId: this.target.id,
-        belongId: this.target.belongId,
-        page: PageAll,
       });
       if (res.success) {
         this._worksLoaded = true;
         this.works = (res.data.result || []).map((a) => new Work(a, this));
-        // TODO 修正应用移动操作后，办事shareId未变化导致的脏数据。后续将移除
-        if (this.target.hasSuperAuth()) {
-          for (var work of this.works) {
-            if (work.metadata.shareId != this.target.id) {
-              work.update({
-                ...work.metadata,
-                resource: undefined,
-              });
-            }
-          }
-        }
       }
     }
     return this.works;
@@ -557,13 +545,6 @@ export class Application extends Container<schema.XApplication> implements IAppl
     data.applicationId = this.id;
     data.shareId = this.directory.target.id;
     data.belongId = data.belongId ?? this.directory.belongId;
-    data.rule = JSON.stringify({
-      applyType: data.applyType,
-      hasGateway: data.hasGateway,
-      allowInitiate: data.allowInitiate,
-      isPrivate: data.isPrivate,
-      canUrge: data.canUrge,
-    });
     const res = await kernel.createWorkDefine(data);
     if (res.success && res.data.id) {
       await this.recorder.creating({

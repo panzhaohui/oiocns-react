@@ -137,6 +137,7 @@ export const FormOption = (props: {
       {loadOperateRule('生成', props.operateRule, 'allowGenerate')}
       {loadOperateRule('选择文件', props.operateRule, 'allowSelectFile')}
       {loadOperateRule('单位空间', props.operateRule, 'selectBelong')}
+      {loadOperateRule('关闭锁', props.operateRule, 'closeLock')}
       {props.operateRule.typeName === '子表' &&
         loadOperateRule(
           '仅显示变更数据',

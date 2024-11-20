@@ -542,11 +542,10 @@ export const matching = (
         (i) => i[assetNumberField!.code] === item[assetNumberField!.code],
       );
       if (curItem) {
-        Object.keys(item).forEach((key) => {
-          if (curItem.hasOwnProperty(key)) {
-            item[key] = curItem[key];
-          }
-        });
+        return {
+          ...item,
+          ...curItem,
+        };
       }
       return item;
     });

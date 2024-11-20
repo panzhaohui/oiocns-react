@@ -10,6 +10,7 @@ export const executorNames: Executor['funcName'][] = [
   '字段变更',
   'Webhook',
   '任务状态变更',
+  '复制表到子表'
 ];
 // 类型 枚举
 enum dataType {
@@ -314,12 +315,14 @@ const convertNode = (
       type: resource.type,
       name: resource.name,
       num: resource.num ?? 1,
+      primaryId: resource.primaryId,
       destType: resource.destType ?? '身份',
       forms: resource.forms ?? [],
       primaryForms: resource.primaryForms ?? [],
       primaryPrints: resource.primaryPrints ?? [],
       detailForms: resource.detailForms ?? [],
       destId: resource.destId,
+      destShareId: resource.destShareId,
       executors: resource.executors,
       encodes: resource.encodes,
       formRules: resource.formRules,
@@ -395,6 +398,7 @@ const loadResource = (resource: any, parentCode: string = ''): any => {
       id: resource.id,
       code: resource.code,
       parentCode: parentCode,
+      primaryId: resource.primaryId,
       name: resource.name,
       num: resource.num ?? 0,
       forms: resource.forms || [],
@@ -514,19 +518,39 @@ const DealGatewayFields = (apply: IWorkApply): model.FieldModel[] => {
     if (node.destId != '') {
       var value = apply.instanceData.primary[node.destId];
       if (value) {
-        apply.gatewayData.push({
-          nodeId: node.id,
-          targetIds: Array.isArray(value) ? value : [value],
-        });
+        if (AddNodeType.GATEWAY == (node.type as AddNodeType)) {
+          apply.gatewayData.push({
+            nodeId: node.primaryId,
+            targetIds: Array.isArray(value) ? value : [value],
+          });
+        } else {
+          apply.gatewayData.push({
+            nodeId: node.id,
+            targetIds: Array.isArray(value) ? value : [value],
+          });
+        }
         continue;
       }
     }
-    result.push(
-      convertToFields(
-        { ...node, nodeType: node.type } as unknown as schema.XWorkNode,
-        apply.target,
-      ),
-    );
+    if (AddNodeType.GATEWAY == (node.type as AddNodeType)) {
+      result.push(
+        convertToFields(
+          {
+            ...node,
+            nodeType: node.type,
+            id: node.primaryId,
+          } as unknown as schema.XWorkNode,
+          apply.target,
+        ),
+      );
+    } else {
+      result.push(
+        convertToFields(
+          { ...node, nodeType: node.type } as unknown as schema.XWorkNode,
+          apply.target,
+        ),
+      );
+    }
   }
 
   return result;

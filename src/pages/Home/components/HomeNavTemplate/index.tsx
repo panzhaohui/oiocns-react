@@ -11,6 +11,9 @@ import { DashboardTemplateHomeView } from '@/executor/open/dashboardTemplate';
 import AssetModule from '../Content/AssetModule/index';
 import DictFormView from '@/executor/open/view/form/dictFormView';
 import { model } from '@/ts/base';
+import { TotalView } from '@/ts/core/thing/standard/view/totalView';
+import LedgerForm from '@/executor/open/view/ledger/LedgerForm';
+import { IView } from '@/ts/core';
 
 const resource = getResouces();
 
@@ -80,7 +83,18 @@ const HomeNavTemplate: React.FC = () => {
         data = <DashboardTemplateHomeView current={entity as IDashboardTemplate} />;
         break;
       case '视图':
-        data = <DictFormView form={entity.metadata} directory={entity.directory} />;
+        if (entity instanceof TotalView) {
+          data = (
+            <LedgerForm
+              isFull={false}
+              current={entity as IView}
+              form={entity.metadata as any}
+              directory={entity.directory}
+            />
+          );
+        } else {
+          data = <DictFormView form={entity.metadata} directory={entity.directory} isMemberView={false} />;
+        }
         break;
     }
     return data;

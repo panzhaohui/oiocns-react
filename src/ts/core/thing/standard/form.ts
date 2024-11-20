@@ -11,11 +11,8 @@ import { XThing } from '@/ts/base/schema';
 import orgCtrl from '@/ts/controller';
 import { ICompany } from '../../target/team/company';
 import { TargetType } from '@/ts/core';
-import {
-  deprecitionForm,
-  monthsDifference,
-  validForDepreciation,
-} from '@/ts/core/public/consts';
+import { deprecitionForm, validForDepreciation } from '@/ts/core/public/consts';
+import ArrayStore from 'devextreme/data/array_store';
 
 /** 表单类接口 */
 export interface IForm extends IStandardFileInfo<schema.XForm> {
@@ -85,12 +82,12 @@ export interface IForm extends IStandardFileInfo<schema.XForm> {
   combineFilter(origin: any[], filters?: any[], isAuth?: boolean): any[];
   /** 查询资产分类汇总数据 */
   loadAssetClassSummary(
-    loadOptions: any,
+    loadOptions: LoadOptions,
     speciesId: string | undefined,
   ): Promise<{ [key: string]: number }>;
   /** 查询资产分类配置限额可更新数汇总 */
   loadAssetClassQuotaSummary(
-    loadOptions: any,
+    loadOptions: LoadOptions,
     speciesCode: string | undefined,
     selectSpeciesIds: string[],
     quotaRule: model.QuotaRuleType,
@@ -561,6 +558,9 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
         ];
       }
     }
+    if (loadOptions.sort?.length === 2) {
+      loadOptions.sort = loadOptions.sort.filter((i) => i.selector !== 'id');
+    }
     return loadOptions;
   }
   async loadThing(loadOptions: LoadOptions): Promise<LoadResult<any>> {
@@ -572,58 +572,46 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
       ...loadOptions.options.match,
       ...this.parseClassify(),
     };
-    const [groupId, filter] = this.parseGroupFilter();
-    if (groupId) {
-      let groupDataIds = await this.loadGroupThing(groupId, filter);
-      if (groupDataIds.length > 0) {
-        loadOptions.options.match = {
-          ...loadOptions.options.match,
-          id: {
-            _in_: groupDataIds,
-          },
-        };
-      }
-    }
+    await this.loadGroupThingOptions(loadOptions);
     const res = await this.thingColl.loadResult(this.updataSort(loadOptions));
+    res.data = await this.highlightRule(Array.isArray(res.data) ? res.data : []);
     res.totalCount = res.totalCount ?? 0;
     res.groupCount = res.groupCount ?? 0;
-    res.data = Array.isArray(res.data) ? res.data : [];
     res.summary = Array.isArray(res.summary) ? res.summary : [];
     return res;
   }
   //获取集群数据
-  async loadGroupThing(groupId: string, filter: string[]): Promise<string[]> {
-    let groupFetchDataIds: string[] = [];
-    if (!groupId || !filter || filter.length == 0) {
-      return groupFetchDataIds;
-    }
+  async loadGroupThingOptions(loadOptions: LoadOptions): Promise<LoadOptions> {
+    const [groupId, filter] = this.parseGroupFilter();
+    if (!groupId || !filter || filter.length == 0) return loadOptions;
+
     const groupTarget = this.directory.target.targets.find((g) => g.id === groupId);
     if (groupTarget && groupTarget.id) {
-      const loadOptions = {
+      const groupOptions: LoadOptions = {
         belongId: groupTarget.belongId,
         filter,
-        group: null,
         options: {
           match: { isDeleted: false, belongId: this.belongId },
         },
-        searchExpr: undefined,
-        searchOpration: 'contains',
-        searchValue: null,
         userData: [],
         skip: 0,
         take: 100,
       };
-      const res = await groupTarget.resource.thingColl.loadResult(loadOptions);
-      if (res.success) {
-        if (!Array.isArray(res.data)) {
-          res.data = [];
-        }
-        groupFetchDataIds = res.data.map((d) => d.id);
+      const res = await groupTarget.resource.thingColl.loadResult(groupOptions);
+      res.data = Array.isArray(res.data) ? res.data : [];
+      if (res.data.length > 0) {
+        loadOptions.options.match = {
+          ...loadOptions.options.match,
+          id: {
+            _in_: res.data.map((d) => d.id),
+          },
+        };
       }
     }
-    return groupFetchDataIds;
+
+    return loadOptions;
   }
-  async filterSummary(loadOptions: any): Promise<any[]> {
+  async filterSummary(loadOptions: LoadOptions): Promise<any[]> {
     const result = await this.loadSummary(loadOptions);
     return this.summaryFields.map((item) => {
       return result?.[item.code] ?? 0;
@@ -680,7 +668,7 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
   }
 
   async loadAssetClassSummary(
-    loadOptions: any,
+    loadOptions: LoadOptions,
     speciesId: string,
   ): Promise<{ [key: string]: number }> {
     loadOptions = loadOptions || {};
@@ -714,7 +702,7 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
   }
 
   async loadAssetClassQuotaSummary(
-    loadOptions: any,
+    loadOptions: LoadOptions,
     speciesCode: string,
     selectSpeciesIds: string[],
     quotaRule: model.QuotaRuleType,
@@ -966,6 +954,19 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
       }
     }
     return origin;
+  }
+  //数据高亮规则统一处理
+  async highlightRule(data: schema.XThing[]): Promise<schema.XThing[]> {
+    if (!this.metadata.options?.dataRange?.filterRedRowExp || !data.length) return data;
+    const redRowRule = this.parseRedRow();
+    if (redRowRule) {
+      const flags = await new ArrayStore({ data }).load({ filter: redRowRule });
+      flags.forEach((item) => {
+        const index = data.findIndex((j: any) => j.id === item.id);
+        if (index > -1) data[index]['redRowFlag'] = true;
+      });
+    }
+    return data;
   }
   async loadHistoryFlows(id: string): Promise<LoadResult<schema.XHistoryFlow[]>> {
     const flows = this.directory.resource.historyFlowColl;

@@ -10,7 +10,7 @@ import {
   ReportTreeTypes,
   ViewType,
 } from './enum';
-import { ReceptionStatusModel } from './model';
+import { FileItemShare, ReceptionStatusModel, ValidateErrorInfo } from './model';
 
 export type Xbase = {
   // 雪花ID
@@ -31,6 +31,8 @@ export type Xbase = {
   shareId: string;
   // 归属用户ID
   belongId: string;
+  // 关系
+  extraReations?: any;
 };
 
 export type XCache = {
@@ -312,7 +314,8 @@ export type XForm = {
   matchImport?: string;
   // 分组展示
   groups?: XGroups[];
-} & XStandard;
+} & XStandard &
+  model.IDocumentConfigHost;
 
 // 视图特性配置参数
 export type XViewProps = {
@@ -786,7 +789,13 @@ export type XThing = {
   labels: string[];
   // 业务锁
   locks?: Locks;
+  // 点击量
+  clicksCount?: number;
 } & Xbase;
+// 点击量
+export interface clicksCount extends Xbase {
+  count: number;
+}
 // 锁对象
 export interface Locks {
   // 全局锁
@@ -851,6 +860,8 @@ export type XWorkDefine = {
   isPrivate: boolean;
   // 是否允许短信催办
   canUrge: boolean;
+  // 主Id
+  primaryId: string;
 } & XStandard;
 
 //节点网关
@@ -859,6 +870,10 @@ export type XWorkGateway = {
   nodeId: string;
   // 关联办事Id
   defineId: string;
+  // 关联办事Id
+  defineName: string;
+  // 关联办事ShareId
+  defineShareId: string;
   // 组织Id
   targetId: string;
   // 关联的办事
@@ -975,8 +990,10 @@ export type XWorkTask = {
   nodeId: string;
   // 办事实例id
   instanceId: string;
-  // 流程任务Id
+  // 流程定义Id
   defineId: string;
+  // 流程定义组织Id
+  defineShareId: string;
   // 任务的用户Id
   shareId: string;
   // 归属用户ID
@@ -1045,6 +1062,8 @@ export type MallContent = {
   work?: Binding;
   // 借用办事
   borrow?: Binding;
+  // 商品点击量
+  clicksCount?: Binding;
 };
 
 export type DashboardContent = {};
@@ -1427,6 +1446,10 @@ export type XProduct = {
   images?: string;
   // 品牌
   brand?: string;
+  //规格型号
+  specModel?: string;
+  // 点击量
+  clicksCount?: number;
 } & XThing;
 
 // 订单
@@ -1442,3 +1465,15 @@ export type XOrder = {
   // 商品集合
   products: XProduct[];
 } & XEntity;
+
+
+export interface XValidation extends XThing, ValidateErrorInfo {
+  typeName: '校验信息';
+  formId?: string;
+  /** 流程实例ID */
+  instanceId: string;
+  /** 强审理由 */
+  reason: string;
+  /** 附件 */
+  files?: FileItemShare[];
+}

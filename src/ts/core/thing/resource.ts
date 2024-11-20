@@ -69,7 +69,7 @@ export class DataResource {
     this.revisionColl = this.genTargetColl<XRevision<any>>('standard-revision');
     this.historyFileColl = this.genTargetColl<XHistoryFile>('work-history-file');
     this.historyFlowColl = this.genTargetColl<XHistoryFlow>('work-history-flow');
-    this.workDefineColl = this.genTargetColl<XWorkDefine>('standard-work-define');
+    this.workDefineColl = this.genTargetColl<XWorkDefine>('work-flow-define');
     this.subscriptionColl = this.genTargetColl<XSubscription>('standard-subscribe');
     this.distributionColl = this.genTargetColl<XDistribution>('work-distribution');
     this.receptionColl = this.genTargetColl<XReception>('work-reception');
@@ -211,6 +211,7 @@ export class DataResource {
   async findEntityById<T extends XEntity>(
     id: string,
     typeName: string,
+    shareId?: string,
   ): Promise<T | undefined> {
     let res: XEntity[] = [];
     switch (typeName) {
@@ -256,9 +257,7 @@ export class DataResource {
           (
             await kernel.queryWorkDefine({
               id,
-              belongId: '0',
-              shareId: '0',
-              page: PageAll,
+              shareId: shareId ?? '0',
             })
           ).data?.result ?? [];
         break;

@@ -8,6 +8,7 @@ import { IReceptionProvider, IReceptionStatus } from '../reception/IReceptionPro
 import { ReportTaskTreeSummary, getEmptySummary, getStatus } from '../reception/status';
 import { nextTick } from '@/ts/base/common/timer';
 import { getAllNodes } from '@/ts/base/common/tree';
+import { IReportDistribution, ReportDistribution } from '../distribution/report';
 
 export interface IReportTaskTree extends IReportTree {
   /** 加载任务分发树 */
@@ -15,6 +16,11 @@ export interface IReportTaskTree extends IReportTree {
     rootNode: ReportStatus['treeNode'],
     dist: IReceptionProvider,
     onlyDirectChildren?: boolean,
+  ): Promise<[model.ReportTaskTreeNodeView[], ReportTaskTreeSummary]>;
+  /** 加载完整的任务分发树 */
+  loadFullDistributionTree(
+    rootNode: ReportStatus['treeNode'],
+    dist: IReportDistribution
   ): Promise<[model.ReportTaskTreeNodeView[], ReportTaskTreeSummary]>;
   /** 加载群空间任务分发树，查询更简单 */
   loadDistributionSimpleTree(
@@ -122,6 +128,21 @@ export class ReportTaskTree
       summary[status]++;
     }
     return [[root], summary];
+  }
+
+  loadFullDistributionTree(
+    parentNode: ReportStatus['treeNode'],
+    dist: IReportDistribution
+  ): Promise<[model.ReportTaskTreeNodeView[], ReportTaskTreeSummary]> {
+
+    const p: IReceptionProvider = {
+      findReportReceptions: async (nodeIds) => {
+        const publicMap = await dist.findReportReceptions(nodeIds);
+        const privateMap = await dist.getPrivateProvider().findReportReceptions(nodeIds);
+        return Object.assign({}, publicMap, privateMap);
+      },
+    };
+    return this.loadDistributionTree(parentNode, p);
   }
 
   async loadDistributionSimpleTree(

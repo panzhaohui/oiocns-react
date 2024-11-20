@@ -18,16 +18,19 @@ import { HistoryFlowView } from './history/flow';
 import { formatNumber } from '@/utils';
 import './index.less';
 import { DataGrid, TreeView } from 'devextreme-react';
-import { IForm } from '@/ts/core';
+import { IBelong, IForm } from '@/ts/core';
 import { Form } from '@/ts/core/thing/standard/form';
 import Sider from 'antd/lib/layout/Sider';
 import { TreeViewTypes } from 'devextreme-react/cjs/tree-view';
 import orgCtrl from '@/ts/controller';
-import { TableModel } from '@/ts/base/model';
+import { TableModel, WorkDocumentConfig } from '@/ts/base/model';
 import { createRoot } from 'react-dom/client';
 import PrintTemplate from './printTemplate';
 import ArrayStore from 'devextreme/data/array_store';
 import { userFormatFilter } from '@/utils/tools';
+import WorkFormService from '@/ts/scripting/core/services/WorkFormService';
+import { DocumentTemplate, IDocumentTemplate } from '@/ts/core/thing/standard/document';
+import { DocumentViewerModal } from '../document/DocumentViewerModal';
 
 interface IProps {
   form: schema.XForm;
@@ -103,6 +106,42 @@ const DictFormView: React.FC<IProps> = ({ form, directory, finished }) => {
     }, []);
 
     const [center, setCenter] = useState(<></>);
+
+    const [doc, setDoc] = useState<IDocumentTemplate | null>(null);
+    const [service, setService] = useState<WorkFormService>(null!);
+    async function showDocumentConfig(row: schema.XThing, config: WorkDocumentConfig) {
+      let data = { ...row };
+      for (const field of metaForm.fields) {
+        data[field.id] = data[field.code];
+        delete data[field.code];
+      }
+
+      const svc = WorkFormService.createStandalone(
+        metaForm.directory.target as IBelong,
+        metaForm.metadata,
+        metaForm.fields,
+        false,
+        [
+          {
+            before: [],
+            after: [data],
+            nodeId: '',
+            formName: metaForm.name,
+            createTime: '',
+            creator: '',
+            rules: [],
+          },
+        ],
+      );
+      svc.init();
+      svc.updatePrimaryData(metaForm.id, data);
+      setService(svc);
+
+      const temp = config.templates[0];
+      const [docMeta] = await metaForm.directory.resource.documentColl.find([temp.id]);
+      setDoc(new DocumentTemplate(docMeta, metaForm.directory));
+    }
+
     if (!selectMenu && !treeData) return <></>;
 
     const loadDeatil = () => {
@@ -126,7 +165,7 @@ const DictFormView: React.FC<IProps> = ({ form, directory, finished }) => {
           selection={{
             mode: 'multiple',
             allowSelectAll: true,
-            selectAllMode: 'page',
+            selectAllMode: 'allPages',
             showCheckBoxesMode: 'always',
           }}
           form={metaForm.metadata}
@@ -159,21 +198,7 @@ const DictFormView: React.FC<IProps> = ({ form, directory, finished }) => {
                   loadOptions.options.match = loadOptions.options.match || {};
                   loadOptions.options.match[selectMenu.item.code] = { _exists_: true };
                 }
-                // return await metaForm.loadThing(loadOptions);
-                const res = await metaForm.loadThing(loadOptions);
-                const { data = [] } = res;
-                if (data && data.length > 0 && redRowRule) {
-                  const flags = await new ArrayStore({ data }).load({
-                    filter: redRowRule,
-                  });
-                  flags.forEach((item) => {
-                    const index = data.findIndex((j) => j.id === item.id);
-                    if (index > -1) {
-                      data[index]['redRowFlag'] = true;
-                    }
-                  });
-                }
-                return res;
+                return await metaForm.loadThing(loadOptions);
               },
             })
           }
@@ -337,6 +362,11 @@ const DictFormView: React.FC<IProps> = ({ form, directory, finished }) => {
                 label: '表单打印',
                 icon: <MdOutlinePrint fontSize={22} color={Theme.FocusColor} />,
               },
+              {
+                key: 'formPdf',
+                label: 'PDF打印',
+                icon: <MdOutlinePrint fontSize={22} color={Theme.FocusColor} />,
+              },
             ],
             onMenuClick(_key, _data) {
               let obj: any = {};
@@ -403,6 +433,13 @@ const DictFormView: React.FC<IProps> = ({ form, directory, finished }) => {
                     );
                   };
                   document.body.appendChild(iframe);
+                  break;
+                case 'formPdf':
+                  if (!metaForm.metadata.documentConfig?.templates.length) {
+                    message.error('请先配置表单文档模板');
+                    return;
+                  }
+                  showDocumentConfig(_data, metaForm.metadata.documentConfig);
                   break;
               }
             },
@@ -528,6 +565,13 @@ const DictFormView: React.FC<IProps> = ({ form, directory, finished }) => {
           </Layout>
         )}
         {center}
+        {doc && (
+          <DocumentViewerModal
+            current={doc}
+            service={service}
+            onCancel={() => setDoc(null)}
+          />
+        )}
       </React.Fragment>
     );
   };

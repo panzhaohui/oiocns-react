@@ -74,6 +74,7 @@ const EndNode: React.FC<IProps> = (props) => {
                   hookUrl: '',
                   belongId: props.belong.id,
                   acquires: [],
+                  copyForm: []
                 });
                 setExecutors([...executors]);
                 props.current.executors = executors;

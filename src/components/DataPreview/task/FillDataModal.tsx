@@ -47,7 +47,7 @@ export function FillDataModal(props: Props) {
   async function startSync() {
     try {
       setMsg('加载完整树形及任务接收');
-      const [tree] = await props.distribution.holder.tree!.loadDistributionTree(
+      const [tree] = await props.distribution.holder.tree!.loadFullDistributionTree(
         props.treeNode,
         props.distribution,
       );

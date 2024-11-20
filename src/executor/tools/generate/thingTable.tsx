@@ -123,7 +123,7 @@ const GenerateThingTable = (props: IProps) => {
                 code: 0,
               };
               if (!e.selectedRowsOnly) {
-                options.take = 5;
+                options.take = 500;
                 if (lastId) {
                   options = {
                     ...options,
@@ -131,10 +131,6 @@ const GenerateThingTable = (props: IProps) => {
                     requireTotalCount: false,
                     options: {
                       match: { id: { _gt_: lastId } },
-                      project: {
-                        labels: 0,
-                        archives: 0,
-                      },
                     },
                   };
                 }

@@ -48,6 +48,8 @@ export interface IEntity<T> extends Emitter {
   findMetadata<U>(id: string): U | undefined;
   /** 更新元数据 */
   updateMetadata<U extends schema.XEntity>(data: U): void;
+  /** 设置元数据 */
+  setMetadata(_metadata: T): void;  
   /**
    * 对实体可进行的操作
    * @param mode 模式,默认为配置模式
