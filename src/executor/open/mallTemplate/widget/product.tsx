@@ -43,6 +43,8 @@ export const Product: React.FC<IProps> = ({
   const [staging, setStaging] = useState(
     current.shoppingCar.products.some((a) => !a.isMultiple && a.id == product.id),
   );
+  const productClicksCount = product.clicksCount !== undefined ? product.clicksCount : 0;
+  const [clicksCount, setClicksCount] = useState<number>(productClicksCount);
   const [works, setWorks] = useState<IWork[]>();
   const loadWorks = async () => {
     setWorks(await current.findWork());
@@ -63,7 +65,16 @@ export const Product: React.FC<IProps> = ({
           <div key={product.id} className={cls.listItem} style={{ padding: 0 }}>
             <div
               className={cls.detail}
-              onClick={() =>
+              onClick={async () => {
+                const coll = current.directory.target.resource.genColl('-clicks-count');
+                const newCount = clicksCount + 1;
+                const update = {
+                  _set_: {
+                    count: newCount,
+                  },
+                };
+                coll.update(product.id, update);
+                setClicksCount(newCount);
                 setCenter(
                   <DataDetails
                     data={product}
@@ -73,8 +84,8 @@ export const Product: React.FC<IProps> = ({
                     onPurchase={onPurchase}
                     onCancel={() => setCenter(<></>)}
                   />,
-                )
-              }>
+                );
+              }}>
               <Carousel autoplay={true}>
                 {images(product).map((item, index) => {
                   return (
@@ -111,6 +122,7 @@ export const Product: React.FC<IProps> = ({
                     </Typography.Text>
                   </div>
                   <div>上架时间：{product.updateTime}</div>
+                  <div>点击量: {clicksCount}</div>
                 </Space>
               </div>
             </div>
@@ -146,18 +158,27 @@ export const Product: React.FC<IProps> = ({
           <div key={product.id} className={cls.listItem} style={{ padding: 0 }}>
             <div
               className={cls.detail}
-              onClick={() =>
+              onClick={async () => {
+                const coll = current.directory.target.resource.genColl('-clicks-count');
+                const newCount = clicksCount + 1;
+                const update = {
+                  _set_: {
+                    count: newCount,
+                  },
+                };
+                coll.update(product.id, update);
+                setClicksCount(newCount);
                 setCenter(
                   <DataDetails
-                    current={current}
                     data={product}
                     form={form}
+                    current={current}
                     onAddCar={onAddCar.bind(this, product, staging)}
-                    onCancel={() => setCenter(<></>)}
                     onPurchase={onPurchase}
+                    onCancel={() => setCenter(<></>)}
                   />,
-                )
-              }>
+                );
+              }}>
               <Carousel autoplay={true}>
                 {images(product).map((item, index) => {
                   return (
@@ -178,6 +199,9 @@ export const Product: React.FC<IProps> = ({
                     {product.brand && `[${product.brand}]`}
                     {product.title || '[未设置名称]'}
                   </div>
+                  {product.mode === '空间共享' && (
+                    <div> {product.startHours}-{product.endHours}</div>
+                  )}
                   <div className={cls.belong}>
                     供给方：
                     <EntityIcon entityId={product.belongId} />
@@ -194,6 +218,7 @@ export const Product: React.FC<IProps> = ({
                     </Typography.Text>
                   </div>
                   <div>上架时间：{product.updateTime}</div>
+                  <div>点击量: {clicksCount}</div>
                 </Space>
               </div>
             </div>

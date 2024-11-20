@@ -30,7 +30,8 @@ import WorkStartDo from '../../work';
 import { TemplateType } from '@/ts/core/public/enums';
 import { cloneDeep } from 'lodash';
 import DataDetails from '../components/dataDetails';
-
+import { kernel} from '@/ts/base';
+import { clicksCount, Xbase } from '@/ts/base/schema';
 interface IProps {
   current: IMallTemplate;
 }
@@ -243,6 +244,7 @@ const ContentBody: React.FC<IContentBody> = ({
             {products.map((item) => {
               return (
                 <Col key={item.id} span={6}>
+                  <Col key={item.id} span={6} style={{ maxWidth: 'unset' }}></Col>
                   {current.template === TemplateType.realTemplate ? (
                     <Product
                       current={current}
@@ -280,7 +282,7 @@ const ContentBody: React.FC<IContentBody> = ({
         break;
       case 'map':
         el = (
-          <Map
+          <MapMall
             current={current}
             products={products}
             onAddCar={onAddCar}
@@ -485,6 +487,23 @@ const Provider: React.FC<ProviderProps> = ({ current, form, renderBody }) => {
   const [total, setTotal] = useState(0);
   const filter = useRef<any[]>([]);
   const match = useRef<FilterProps>({ species: { match: {} } });
+  products.map((item) => {
+    if (item.mode === '空间共享'){
+      let fieldId = item.fieldId;
+      const mapProduct = new Map(Object.entries(item));
+      const mapArray =[...JSON.parse(mapProduct.get("T"+fieldId))];
+      const field=mapArray[0];
+      item.field=field
+      item.title=field.title
+      item.images=field.images
+      item.useInfo=field.useInfo
+      item.useInfoImage=field.useInfoImage
+      item.introduceInfo=field.introduceInfo
+      item.introduceImage=field.introduceImage
+      item.remark = item.field.remarks
+      item.latitudeAndLongitude=item.field.latitudeAndLongitude
+    }
+  });
   const loadData = async (page: number, size: number) => {
     setLoading(true);
     const result = await form.loadThing({
@@ -500,6 +519,25 @@ const Provider: React.FC<ProviderProps> = ({ current, form, renderBody }) => {
         },
       },
     });
+    const coll = current.directory.resource.genColl('-clicks-count');
+    const clicksResult: clicksCount[] = await coll.loadSpace({});
+    if (clicksResult) {
+      for (let i = 0; i < result.data.length; i++) {
+        const item = result.data[i];
+        const existingItemIndex = clicksResult.findIndex((click) => click.id == item.id);
+        if (existingItemIndex == -1) {
+          const insertData = {
+            id: item.id,
+            count: 0,
+          } as clicksCount;
+          const coll = current.directory.resource.genColl('-clicks-count');
+          await coll.replace(insertData);
+          result.data[i].clicksCount = 0;
+        } else {
+          result.data[i].clicksCount = clicksResult[existingItemIndex].count;
+        }
+      }
+    }
     setProducts(result.data as schema.XProduct[]);
     setTotal(result.totalCount);
     setLoading(false);
@@ -539,7 +577,7 @@ interface MapProps {
   onPurchase: (selectedRows: schema.XProduct[], work: IWork) => void;
 }
 
-const Map: React.FC<MapProps> = ({ current, products, onAddCar, onPurchase }) => {
+const MapMall: React.FC<MapProps> = ({ current, products, onAddCar, onPurchase }) => {
   let map: any = null;
   const [center, setCenter] = useState(<></>);
   const product = products[0];
@@ -568,7 +606,7 @@ const Map: React.FC<MapProps> = ({ current, products, onAddCar, onPurchase }) =>
       zoom: 15,
     });
     products.forEach((item) => {
-      if (!item.longitude) return;
+      if (!item.latitudeAndLongitude) return;
       const marker = new AMap.Marker({
         position: [
           item.latitudeAndLongitude.split(',')[0],

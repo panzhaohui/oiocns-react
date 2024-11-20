@@ -14,7 +14,7 @@ export const ItemProduct: React.FC<IProps> = ({ product, images }) => {
   return (
     <div key={product.id} className={cls.carItem}>
       <Carousel style={{ width: 80 }} dots={false}>
-        {images(product).map((item, index) => {
+        {images(product.field).map((item, index) => {
           return (
             <Image
               key={index}
@@ -28,7 +28,7 @@ export const ItemProduct: React.FC<IProps> = ({ product, images }) => {
       </Carousel>
       <div className={cls.content}>
         <div className={cls.title}>
-          <div>{product.title ?? '[未设置名称]'}</div>
+          <div>{product.field.title ?? '[未设置名称]'}</div>
           <Tag color="blue" className={cls.tag}>
             {product.typeName ?? '商品'}
           </Tag>

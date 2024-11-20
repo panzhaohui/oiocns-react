@@ -14,11 +14,20 @@ const DataDetails = ({ current, data, onCancel }: IDataDetails) => {
   const [staging, setStaging] = useState(
     current.shoppingCar.products.some((a) => a.id == data.id),
   );
-  const getImage = useCallback((type: string, num?: number) => {
-    let images: model.FileItemShare[] = [];
-    images = JSON.parse(data[type] || '[]');
-    return num ? images.splice(0, num) : images;
+
+  const getImage = useCallback((type: string, num?: number,fieldType:boolean) => {
+    if (fieldType){
+      let images: model.FileItemShare[] = [];
+      images = JSON.parse(data[type] || '[]');
+      return num ? images.splice(0, num) : images;
+    } else {
+      let images: model.FileItemShare[] = [];
+      images = JSON.parse(data.field[type] || '[]');
+      return num ? images.splice(0, num) : images;
+    }
   }, []);
+
+
   useEffect(() => {
     const id = current.shoppingCar.subscribe(() => {
       setStaging(current.shoppingCar.products.some((a) => a.id == data.id));
@@ -91,11 +100,11 @@ const DataDetails = ({ current, data, onCancel }: IDataDetails) => {
       label: '开放时间',
       children: (
         <>
-          <div className={cls.productDescription}>{data.openingHours}</div>
+          <div className={cls.productDescription}>使用时间：{data.startHours}至{data.endHours}</div>
           <div className={cls.footer}>
-            {!!getImage('openingHoursImage', 1).length && (
+            {!!getImage('openingHoursImage', 1,true).length && (
               <Image
-                src={getImage('openingHoursImage', 1)[0]?.shareLink}
+                src={getImage('openingHoursImage', 1,true)[0]?.shareLink}
                 preview={false}
                 placeholder={<Skeleton.Image className={cls.featureImage} />}
                 className={cls.featureImage}
@@ -124,7 +133,7 @@ const DataDetails = ({ current, data, onCancel }: IDataDetails) => {
               );
             })}
           </div>
-          <div className={cls.productDescription}>{data.introduceInfo}</div>
+          <div className={cls.productDescription}>{data.field.introduceInfo}</div>
         </>
       ),
     },
@@ -133,7 +142,7 @@ const DataDetails = ({ current, data, onCancel }: IDataDetails) => {
       label: '功能介绍',
       children: (
         <>
-          <div className={cls.productDescription}>{data.useInfo}</div>
+          <div className={cls.productDescription}>{data.field.useInfo}</div>
           <div className={cls.footer}>
             {!!getImage('useInfoImage', 1).length && (
               <Image
@@ -182,7 +191,7 @@ const DataDetails = ({ current, data, onCancel }: IDataDetails) => {
               current.metadata.template === 'dataTemplate' ? 'row' : 'column',
           }}>
           <div className={cls.info}>
-            <div className={cls.title}>{data.title || '[未设置名称]'}</div>
+            <div className={cls.title}>{data.field.title || '[未设置名称]'}</div>
             {current.metadata.mode !== 'sharing' && (
               <div className={cls.buyerFooter}>
                 <div className={cls.price}>￥{data.price || 0}</div>

@@ -285,6 +285,13 @@ const Provider: React.FC<ProviderProps> = ({ current, form, renderBody, mapVisib
   const [total, setTotal] = useState(0);
   const filter = useRef<any[]>([]);
   const match = useRef<FilterProps>({ species: { userData: [], match: {} } });
+  products.map((item) => {
+    let fieldId = item.fieldId;
+    const mapProduct = new Map(Object.entries(item));
+    const mapArray =[...JSON.parse(mapProduct.get("T"+fieldId))];
+    const field=mapArray[0];
+    item.field=field
+  });
   const loadData = async (page: number, size: number) => {
     setLoading(true);
     const result = await form.loadThing({
@@ -329,7 +336,7 @@ const Provider: React.FC<ProviderProps> = ({ current, form, renderBody, mapVisib
   return (
     <Spin spinning={loading}>
       {mapVisible ?
-      <Map current={current} products={products} />
+      <MapSpeac current={current} products={products} />
       : renderBody(products, { page, setPage, size, setSize, total, loadData })}
     </Spin>
   );
@@ -340,29 +347,28 @@ interface MapProps {
   products: schema.XProduct[];
 }
 
-const Map:React.FC<MapProps> = ({ current, products }) => {
+const MapSpeac:React.FC<MapProps> = ({ current, products }) => {
   let map:any = null;
   const [center, setCenter] = useState(<></>);
   const product = products[0]
   const [staging, setStaging] = useState(
     current.shoppingCar.products.some((a) => !a.isMultiple && a.id == product.id),
   );
-
   useEffect(() => {
-    console.log(products)
+    console.log(product)
     initMap()
   }, []);
 
   const initMap = () => {
     map = new AMap.Map('map', {
-      center: product.latitudeAndLongitude ?  [product.latitudeAndLongitude.split(',')[0], product.latitudeAndLongitude.split(',')[1]] : [120.139327,30.28718],
+      center: product.field.latitudeAndLongitude ?  [product.field.latitudeAndLongitude.split(',')[0], product.field.latitudeAndLongitude.split(',')[1]] : [120.139327,30.28718],
       zoom: 15,
     });
 
     const markers = products.map((item) => {
-      if (!item.latitudeAndLongitude) return;
+      if (!item.field.latitudeAndLongitude) return;
       const marker = new AMap.Marker({
-         position:  [item.latitudeAndLongitude.split(',')[0], item.latitudeAndLongitude.split(',')[1]] ,
+         position:  [item.field.latitudeAndLongitude.split(',')[0], item.field.latitudeAndLongitude.split(',')[1]] ,
       });
       marker.setMap(map);
 

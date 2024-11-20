@@ -23,6 +23,7 @@ import {
   XDocumentTemplate,
   XWorkInstance,
   XWorkDefine,
+  XValidation,
 } from './schema';
 import { NodeType as ReportTreeNodeType } from './enum';
 // 请求类型定义
@@ -769,6 +770,8 @@ export type InstanceDataModel = {
   rules: model.RenderRule[];
   /** 接收任务的信息 */
   reception?: XReception;
+  /** 强审说明 */
+  validation?: XValidation[];
 };
 
 export type FieldModel = {
@@ -951,6 +954,12 @@ export type FormEditData = {
   rules: RenderRule[];
 };
 
+interface WorkNodeForm {
+  name: string
+  id: string
+  metadata: XForm
+}
+
 export interface WorkNodeButton {
   code: string;
   name: string;
@@ -962,6 +971,12 @@ export interface WorkNodeButton {
   ruleId?: string;
   /** 执行器ID */
   executorId?: string;
+  /** 业务场景 */
+  scene?: string;
+  /** 绑定的表单 */
+  form?: WorkNodeForm;
+  /** 执行器的值 */
+  fieldChanges?: FieldChange[]
 }
 
 /* 节点网关 */
@@ -1424,13 +1439,19 @@ export interface ReceptionChangeExecutor extends ExecutorBase<'任务状态变�
   //
 }
 
+export interface CopyFormExecutor extends ExecutorBase<'复制表到子表'> {
+  // 表的数据复制
+  copyForm: CopyForm[][]
+}
+
 // 执行器
 export type Executor =
   | AcquireExecutor
   | WebhookExecutor
   | FieldsChangeExecutor
   | AcquireGroupExecutor
-  | ReceptionChangeExecutor;
+  | ReceptionChangeExecutor
+  | CopyFormExecutor
 
 export type Acquire = {
   // 主键
@@ -1462,6 +1483,13 @@ export type FormChange = {
   // 变动字段集合
   fieldChanges: FieldChange[];
 };
+
+export type CopyForm = {
+  // 表单id
+  id: string;
+  // 表单名称
+  name : string
+}
 
 export type FieldChange = {
   // 变动字段
@@ -2213,7 +2241,7 @@ export interface NoticeContent extends TaskContentBase<TaskContentType.Notice> {
   message: string;
 }
 
-export interface ClosingContent extends TaskContentBase<TaskContentType.Closing> {}
+export interface ClosingContent extends TaskContentBase<TaskContentType.Closing> { }
 
 export type TaskContent = ReportContent | NoticeContent | ClosingContent;
 
@@ -2252,7 +2280,7 @@ export interface ReportStatus extends ReceptionContentBase<TaskContentType.Repor
 }
 
 export interface FinancialContent
-  extends ReceptionContentBase<TaskContentType.Financial> {}
+  extends ReceptionContentBase<TaskContentType.Financial> { }
 
 export type ReceptionContent = ReportStatus | FinancialContent;
 
