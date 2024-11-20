@@ -161,16 +161,7 @@ export class Company extends Belong implements ICompany {
           subId: this.id,
         });
       }
-      if (
-        member.typeName === TargetType.Department ||
-        member.typeName === TargetType.College ||
-        member.typeName === TargetType.Section ||
-        member.typeName === TargetType.Major ||
-        member.typeName === TargetType.Research ||
-        member.typeName === TargetType.Laboratory ||
-        member.typeName === TargetType.Office ||
-        member.typeName === TargetType.Working
-      ) {
+      if (departmentTypes.includes(member.typeName as TargetType)) {
         await kernel.applyJoinTeam({
           id: member.id,
           subId: this.user.id,
