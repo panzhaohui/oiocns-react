@@ -254,9 +254,8 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
       await this.loadInstance();
       var define = await this.findWorkById(
         this.taskdata.defineId,
-        this.taskdata.defineShareId,
+        this.taskdata.defineShareId || this.taskdata.shareId,
       );
-      debugger;
       if (define) {
         var instanceId =
           '起始' == this.taskdata.approveType ? this.taskdata.instanceId : '0';
@@ -269,7 +268,7 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
     const res = await kernel.queryWorkDefine({
       id: wrokId,
       shareId: shareId,
-    }); 
+    });
     if (res.success && res.data && res.data.result && res.data.result.length > 0) {
       var define = res.data.result[0];
       var target = this.user.targets.find((i) => i.id === define.shareId);
