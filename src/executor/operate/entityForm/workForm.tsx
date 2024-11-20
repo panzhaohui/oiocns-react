@@ -69,7 +69,12 @@ const WorkForm = ({ finished, formType, current }: Iprops) => {
   switch (formType) {
     case 'newWork':
       title = '新建办事';
-      initialValue = { shareId: current.directory.target.id };
+      initialValue = {
+        shareId: current.directory.target.id,
+        canUrge: true,
+        isPrivate: true,
+        allowInitiate: true,
+      };
       break;
     case 'updateWork':
       title = '更新办事';
@@ -171,8 +176,8 @@ const WorkForm = ({ finished, formType, current }: Iprops) => {
     {
       title: '是否允许直接发起',
       dataIndex: 'allowInitiate',
+      initialValue: false,
       valueType: 'select',
-      initialValue: true,
       readonly: readonly,
       fieldProps: {
         options: [
@@ -194,7 +199,7 @@ const WorkForm = ({ finished, formType, current }: Iprops) => {
       title: '是否允许跨流程查看',
       dataIndex: 'isPrivate',
       valueType: 'select',
-      initialValue: false,
+      initialValue: true,
       readonly: readonly,
       fieldProps: {
         options: [
@@ -216,7 +221,7 @@ const WorkForm = ({ finished, formType, current }: Iprops) => {
       title: '是否允许进行催办',
       dataIndex: 'canUrge',
       valueType: 'select',
-      initialValue: true,
+      initialValue: false,
       readonly: readonly,
       fieldProps: {
         options: [

@@ -1,7 +1,7 @@
 import { logger } from '@/ts/base/common';
-import { IWork } from '.';
+import { IWork, Work } from '.';
 import { schema, model, kernel } from '../../base';
-import { PageAll, TaskStatus, entityOperates } from '../public';
+import { TaskStatus, entityOperates } from '../public';
 import { IBelong } from '../target/base/belong';
 import { DataProvider } from '../provider';
 import { IWorkApply } from './apply';
@@ -15,6 +15,7 @@ import message from '@/utils/message';
 import { AcquireExecutor } from '@/ts/base/model';
 import { ReceptionChange } from './executor/reception';
 import { getPlatFormName } from '@/utils/tools';
+import { IApplication } from '../thing/standard/application';
 export type TaskTypeName = '待办' | '已办' | '抄送' | '已发起' | '已完结' | '草稿';
 
 export interface IWorkTask extends IFile {
@@ -256,10 +257,8 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
   async createApply(): Promise<IWorkApply | undefined> {
     if (this.metadata.typeName == '子流程') {
       await this.loadInstance();
-      var define = await this.findWorkById(
-        this.taskdata.defineId,
-        this.taskdata.defineShareId || this.taskdata.shareId,
-      );
+      var shareId = this.taskdata.defineShareId ?? this.instance?.shareId;
+      var define = await this.findWorkById(this.taskdata.defineId, shareId);
       if (define) {
         var instanceId =
           '起始' == this.taskdata.approveType ? this.taskdata.instanceId : '0';
@@ -269,23 +268,28 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
   }
 
   async findWorkById(wrokId: string, shareId: string): Promise<IWork | undefined> {
-    const res = await kernel.queryWorkDefine({
-      id: wrokId,
-      shareId: shareId,
-    });
-    if (res.success && res.data && res.data.result && res.data.result.length > 0) {
-      var define = res.data.result[0];
-      var target = this.user.targets.find((i) => i.id === define.shareId);
-      if (target) {
-        for (var app of await target.directory.loadAllApplication()) {
-          const work = await app.findWork(wrokId, define.applicationId);
-          if (work) {
-            return work;
+    var target = this.user.targets.find((i) => i.id === shareId);
+    if (target) {
+      var res = await target.resource.workDefineColl.loadResult({
+        options: { match: { id: wrokId, isDeleted: false } },
+      });
+      if (res.success && res.data && res.data && res.data.length > 0) {
+        var define = res.data[0];
+        if (define.applicationId != '0') {
+          var app = (await target.directory.loadAllApplication()).find(
+            (a) => a.id == define.applicationId,
+          );
+          if (app) {
+            return await app.findWork(wrokId, define.applicationId);
           }
+        } else {
+          return new Work(define, { directory: target.directory } as IApplication);
         }
-      } else {
-        message.warn('未找到办事对应组织!');
+        message.warn('未办事对应的应用!请确认应用是否已被删除!');
       }
+      message.warn('未找到该办事定义!请确认该办事是否已被删除!');
+    } else {
+      message.warn('未找到办事对应组织!');
     }
   }
 
