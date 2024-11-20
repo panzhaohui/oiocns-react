@@ -25,7 +25,7 @@ const FormRender: React.FC<{
   const [dataSource, setDataSource] = useState<(schema.XGroups | schema.XAttribute)[]>(
     [],
   );
-  const [options,setOptions] = useState(['实体商品', '虚拟商品', '报表数据', '办事数据','空间数据']);
+  const [options,setOptions] = useState(['实体商品', '虚拟商品', '报表数据', '办事数据','空间场地数据','空间上架数据']);
   const showDialog = React.useCallback(() => setDialog(true), []);
 
   const updateAttributes = () => {

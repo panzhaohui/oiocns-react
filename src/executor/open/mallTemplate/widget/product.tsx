@@ -190,6 +190,9 @@ export const Product: React.FC<IProps> = ({ current, product, onAddCar, onPurcha
                     {product.brand && `[${product.brand}]`}
                     {product.title || '[未设置名称]'}
                   </div>
+                  {product.mode === '空间共享' && (
+                    <div> {product.startHours}-{product.endHours}</div>
+                  )}
                   <div className={cls.belong}>
                     供给方：
                     <EntityIcon entityId={product.belongId} />
