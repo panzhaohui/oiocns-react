@@ -30,7 +30,8 @@ import WorkStartDo from '../../work';
 import { TemplateType } from '@/ts/core/public/enums';
 import { cloneDeep } from 'lodash';
 import DataDetails from '../components/dataDetails';
-
+import { kernel} from '@/ts/base';
+import { clicksCount, Xbase } from '@/ts/base/schema';
 interface IProps {
   current: IMallTemplate;
 }
@@ -243,6 +244,7 @@ const ContentBody: React.FC<IContentBody> = ({
             {products.map((item) => {
               return (
                 <Col key={item.id} span={6}>
+                  <Col key={item.id} span={6} style={{ maxWidth: 'unset' }}></Col>
                   {current.template === TemplateType.realTemplate ? (
                     <Product
                       current={current}
@@ -499,6 +501,25 @@ const Provider: React.FC<ProviderProps> = ({ current, form, renderBody }) => {
         },
       },
     });
+    const coll = current.directory.resource.genColl('-clicks-count');
+    const clicksResult: clicksCount[] = await coll.loadSpace({});
+    if (clicksResult) {
+      for (let i = 0; i < result.data.length; i++) {
+        const item = result.data[i];
+        const existingItemIndex = clicksResult.findIndex((click) => click.id == item.id);
+        if (existingItemIndex == -1) {
+          const insertData = {
+            id: item.id,
+            count: 0,
+          } as clicksCount;
+          const coll = current.directory.resource.genColl('-clicks-count');
+          await coll.replace(insertData);
+          result.data[i].clicksCount = 0;
+        } else {
+          result.data[i].clicksCount = clicksResult[existingItemIndex].count;
+        }
+      }
+    }
     setProducts(result.data as schema.XProduct[]);
     setTotal(result.totalCount);
     setLoading(false);

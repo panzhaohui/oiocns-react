@@ -36,6 +36,8 @@ export const Product: React.FC<IProps> = ({ current, product, onAddCar, onPurcha
   const [staging, setStaging] = useState(
     current.shoppingCar.products.some((a) => !a.isMultiple && a.id == product.id),
   );
+  const productClicksCount = product.clicksCount !== undefined ? product.clicksCount : 0;
+  const [clicksCount, setClicksCount] = useState<number>(productClicksCount);
   const [works, setWorks] = useState<IWork[]>();
   const loadWorks = async () => {
     setWorks(await current.findWork());
@@ -56,7 +58,16 @@ export const Product: React.FC<IProps> = ({ current, product, onAddCar, onPurcha
           <div key={product.id} className={cls.listItem} style={{ padding: 0 }}>
             <div
               className={cls.detail}
-              onClick={() =>
+              onClick={async () => {
+                const coll = current.directory.target.resource.genColl('-clicks-count');
+                const newCount = clicksCount + 1;
+                const update = {
+                  _set_: {
+                    count: newCount,
+                  },
+                };
+                coll.update(product.id, update);
+                setClicksCount(newCount);
                 setCenter(
                   <DataDetails
                     data={product}
@@ -65,8 +76,8 @@ export const Product: React.FC<IProps> = ({ current, product, onAddCar, onPurcha
                     onPurchase={onPurchase}
                     onCancel={() => setCenter(<></>)}
                   />,
-                )
-              }>
+                );
+              }}>
               <Carousel autoplay={true}>
                 {images(product).map((item, index) => {
                   return (
@@ -103,6 +114,7 @@ export const Product: React.FC<IProps> = ({ current, product, onAddCar, onPurcha
                     </Typography.Text>
                   </div>
                   <div>上架时间：{product.updateTime}</div>
+                  <div>点击量: {clicksCount}</div>
                 </Space>
               </div>
             </div>
@@ -138,17 +150,26 @@ export const Product: React.FC<IProps> = ({ current, product, onAddCar, onPurcha
           <div key={product.id} className={cls.listItem} style={{ padding: 0 }}>
             <div
               className={cls.detail}
-              onClick={() =>
+              onClick={async () => {
+                const coll = current.directory.target.resource.genColl('-clicks-count');
+                const newCount = clicksCount + 1;
+                const update = {
+                  _set_: {
+                    count: newCount,
+                  },
+                };
+                coll.update(product.id, update);
+                setClicksCount(newCount);
                 setCenter(
                   <DataDetails
-                    current={current}
                     data={product}
+                    current={current}
                     onAddCar={onAddCar.bind(this, product, staging)}
-                    onCancel={() => setCenter(<></>)}
                     onPurchase={onPurchase}
+                    onCancel={() => setCenter(<></>)}
                   />,
-                )
-              }>
+                );
+              }}>
               <Carousel autoplay={true}>
                 {images(product).map((item, index) => {
                   return (
@@ -185,6 +206,7 @@ export const Product: React.FC<IProps> = ({ current, product, onAddCar, onPurcha
                     </Typography.Text>
                   </div>
                   <div>上架时间：{product.updateTime}</div>
+                  <div>点击量: {clicksCount}</div>
                 </Space>
               </div>
             </div>
