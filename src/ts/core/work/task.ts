@@ -10,6 +10,7 @@ import { Acquire } from './executor/acquire';
 import { IExecutor } from './executor';
 import { FieldsChange } from './executor/change';
 import { Webhook } from './executor/webhook';
+import { CopyForm } from './executor/copyForm';
 import message from '@/utils/message';
 import { AcquireExecutor } from '@/ts/base/model';
 import { ReceptionChange } from './executor/reception';
@@ -228,6 +229,9 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
               ),
             );
             break;
+          case '复制表到子表':
+            executors.push(new CopyForm(item, this));
+            break;
           default:
             break;
         }
@@ -256,7 +260,6 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
         this.taskdata.defineId,
         this.taskdata.defineShareId,
       );
-      debugger;
       if (define) {
         var instanceId =
           '起始' == this.taskdata.approveType ? this.taskdata.instanceId : '0';

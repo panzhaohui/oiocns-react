@@ -55,7 +55,7 @@ const ExecutorShowComp: React.FC<IProps> = (props) => {
               );
             case '资产领用':
               return (
-                <Common executor={item} deleteFuc={props.deleteFuc}>
+                <Common key={item.id} executor={item} deleteFuc={props.deleteFuc}>
                   多用于（公益仓、公物仓、商城等）通过集群办事领用数据
                 </Common>
               );
@@ -64,6 +64,15 @@ const ExecutorShowComp: React.FC<IProps> = (props) => {
                 <Common key={item.id} executor={item} deleteFuc={props.deleteFuc}>
                   用于任务状态的回写通知
                 </Common>
+              );
+            case '复制表到子表':
+              return (
+                <CopyForm
+                  key={item.id}
+                  work={props.work}
+                  executor={item}
+                  deleteFuc={props.deleteFuc}
+                />
               );
             default:
               return <></>;
@@ -358,6 +367,12 @@ interface ChangeProps {
   deleteFuc: (id: string) => void;
 }
 
+interface CopyProps {
+  work: IWork;
+  executor: model.CopyFormExecutor;
+  deleteFuc: (id: string) => void;
+}
+
 const FieldChange: React.FC<ChangeProps> = (props) => {
   const forms = [...props.work.detailForms, ...props.work.primaryForms];
   const [formId, setFormId] = useState<string>();
@@ -412,6 +427,128 @@ const FieldChange: React.FC<ChangeProps> = (props) => {
           setChanges([...props.executor.changes]);
         }}
       />
+    </Common>
+  );
+};
+
+const CopyForm: React.FC<CopyProps> = (props) => {
+  const forms = [...props.work.detailForms, ...props.work.primaryForms];
+  const [formIds, setFormIds] = useState<string[]>([]);
+  const [changes, setChanges] = useState(props.executor.copyForm);
+  const onDel = (index: number) => {
+    const _changes = changes
+    _changes.splice(index, 1);
+    props.executor.copyForm= _changes
+    setChanges([..._changes]);
+  };
+  return (
+    <Common {...props}>
+      <>
+        <div style={{display: 'flex',alignItems: 'center', justifyContent: 'space-between'}}>
+          <div>
+            <SelectBox
+              key="selectBox"
+              width={120}
+              showClearButton
+              style={{ display: 'inline-block' }}
+              value={formIds[0]}
+              displayExpr={'text'}
+              valueExpr={'value'}
+              dataSource={forms
+                .filter((form) => {
+                  return props.executor.copyForm
+                    .map((change) => change.id)
+                    .every((formId) => formId != form.id);
+                })
+                .filter((item) => item.id !== formIds[1])
+                .map((item) => {
+                  return { text: item.name, value: item.id };
+                })}
+              onValueChange={(e) => {
+                const _formIds = [];
+                _formIds[0] = e;
+                _formIds[1] = formIds[1];
+                setFormIds(_formIds);
+              }}
+            />
+            &nbsp;到&nbsp;
+            <SelectBox
+              key="selectBox1"
+              width={120}
+              showClearButton
+              style={{ display: 'inline-block' }}
+              value={formIds[1]}
+              displayExpr={'text'}
+              valueExpr={'value'}
+              dataSource={forms
+                .filter((form) => {
+                  return props.executor.copyForm
+                    .map((change) => change.id)
+                    .every((formId) => formId != form.id);
+                })
+                .filter((item) => item.id !== formIds[0])
+                .map((item) => {
+                  return { text: item.name, value: item.id };
+                })}
+              onValueChange={(e) => {
+                const _formIds = [];
+                _formIds[0] = formIds[0];
+                _formIds[1] = e;
+                setFormIds(_formIds);
+              }}
+            />
+          </div>
+          <a
+            key={'add'}
+            onClick={() => {
+              if (formIds[0] && formIds[1]) {
+                const _changes = changes;
+                _changes.push([
+                  {
+                    id: formIds[0],
+                    name: forms.find((item) => item.id == formIds[0])?.name || '',
+                  },
+                  {
+                    id: formIds[1],
+                    name: forms.find((item) => item.id == formIds[1])?.name || '',
+                  },
+                ]);
+                props.executor.copyForm = _changes;
+                setFormIds([]);
+                setChanges([..._changes]);
+              } else {
+                message.error('请选择表单');
+              }
+            }}>
+            添加
+          </a>
+        </div>
+        <p></p>
+        {changes.map((item, index) => {
+          return (
+            <div key={index} style={{ display: 'flex' }}>
+              {item.map((child) => {
+                return (
+                  <div
+                    key={child.id}
+                    style={{
+                      width: '100%',
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                    }}>
+                    <div>{child.name}</div>
+                  </div>
+                );
+              })}
+              <AiOutlineCloseCircle
+                className={cls.closeIcon}
+                onClick={() => onDel(index)}
+                style={{fontSize: '28px'}}
+              />
+            </div>
+          );
+        })}
+      </>
     </Common>
   );
 };
@@ -654,7 +791,22 @@ export const ExecutorForm: React.FC<FieldChangeFormProps> = (props) => {
   const [fields, setFields] = useState<model.FieldModel[]>(form?.fields || []);
   const [open, setOpen] = useState(false);
   useEffect(() => {
-    form?.loadContent().then(() => setFields(form.fields));
+    form?.loadContent().then(() =>
+      setFields([
+        {
+          id: 'id',
+          code: 'id',
+          name: '唯一标识',
+          valueType: '描述型',
+          remark: '由系统生成的唯一标记,无实义.',
+          options: {
+            fixed: true,
+            visible: true,
+          },
+        },
+        ...form.fields,
+      ]),
+    );
   }, []);
   if (!form) {
     return (

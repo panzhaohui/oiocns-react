@@ -396,6 +396,7 @@ const ApprovalNode: React.FC<IProps> = (props) => {
                   hookUrl: '',
                   belongId: props.belong.id,
                   acquires: [],
+                  copyForm: []
                 });
                 setExecutors([...executors]);
                 props.current.executors = executors;
