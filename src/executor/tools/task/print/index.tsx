@@ -32,7 +32,7 @@ const Print = ({ current, service }: IPrint) => {
     try {
       const work = (await current.findWorkById(
         current.taskdata.defineId,
-        current.instance?.shareId ?? '0',
+        current.taskdata.shareId ?? '0',
       )) as unknown as IWork;
       if (work.application.prints.length == 0 && current.instanceData) {
         work.application.prints = JSON.parse(current.instanceData!.node.resource).print;
