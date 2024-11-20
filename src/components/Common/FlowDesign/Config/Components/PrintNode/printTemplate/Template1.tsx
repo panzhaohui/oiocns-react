@@ -273,7 +273,7 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
       }
     }, []);
     if (type === '数值型') {
-      return <span>{fieldValue !== undefined ? formatNumber(fieldValue) : ''}</span>;
+      return <span>{fieldValue !== undefined ? formatNumber(fieldValue) : 0}</span>;
     }
     if (~sameRenderType.indexOf(type)) {
       if (
@@ -422,7 +422,7 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
     if (valueType == '日期型') {
       return <span>{value ? formatZhDate(value, 'YYYY年MM月DD日') : ''}</span>;
     } else if (valueType === '数值型') {
-      return <span>{value !== undefined ? formatNumber(value) : ''}</span>;
+      return <span>{value !== undefined ? formatNumber(value) : 0}</span>;
     } else if (valueType === '引用型') {
       const parentObj = JSON.parse(value);
       const newParentObj = parentObj.map((item: any) => {
@@ -1017,7 +1017,7 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
                                                               </div>
                                                             ) : subItem[
                                                                 subdataitem.id
-                                                              ] ? (
+                                                              ] !== undefined ? (
                                                               <SubTab
                                                                 id={`attr${index}_${index2}`}
                                                                 checkKey={subdataitem.id}

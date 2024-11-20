@@ -260,13 +260,13 @@ const Template1: FC<IProps> = ({
       }
     }, []);
     if (type === '数值型') {
-      return <span>{fieldValue !== undefined ? formatNumber(fieldValue) : ''}</span>;
+      return <span>{fieldValue !== undefined ? formatNumber(fieldValue) : 0}</span>;
     }
     if (~sameRenderType.indexOf(type)) {
       return <span>{fieldValue}</span>;
     }
     if (type == '日期型') {
-      return <span>{fieldValue ? formatZhDate(fieldValue, 'YYYY年MM月DD日') : ''}</span>;
+      return <span>{fieldValue ? formatZhDate(fieldValue, 'YYYY年MM月DD日') : 0}</span>;
     } else if (type === '引用型') {
       const parentObj = JSON.parse(fieldValue);
       const newParentObj = parentObj.map((item: any) => {
@@ -971,7 +971,7 @@ const Template1: FC<IProps> = ({
                                                               </div>
                                                             ) : subItem[
                                                                 subdataitem.id
-                                                              ] ? (
+                                                              ] !== undefined ? (
                                                               <SubTab
                                                                 id={`attr${index}_${index2}`}
                                                                 checkKey={subdataitem.id}
