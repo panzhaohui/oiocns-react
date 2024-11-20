@@ -19,7 +19,7 @@ export interface ISpaceTemplate extends IPageTemplate<NullableCtn> {
   findWork(): Promise<IWork | undefined>;
 }
 
-export class MallTemplate extends BaseTemplate<NullableCtn> implements ISpaceTemplate {
+export class SpaceTemplate extends BaseTemplate<NullableCtn> implements ISpaceTemplate {
   constructor(_metadata: schema.XMallTemplate, _directory: IDirectory) {
     super(_metadata, _directory);
     this.shoppingCar = new ShoppingCar(this);

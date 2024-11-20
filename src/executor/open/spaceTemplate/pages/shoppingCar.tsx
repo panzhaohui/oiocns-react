@@ -123,12 +123,12 @@ export const RightCar: React.FC<IProps> = ({ page }) => {
               loading={loading}
               disabled={!work}
               onClick={async () => {
-                const node = await work?.loadNode();
-                if (work && node) {
-                  const instance = await work.applyData(node, selectedRows);
+                const node = await work[0]?.loadNode();
+                if (work[0] && node) {
+                  const instance = await work[0].applyData(node, selectedRows);
                   setCenter(
                     <WorkStartDo
-                      current={work}
+                      current={work[0]}
                       data={instance}
                       finished={() => setCenter(<></>)}
                     />,
