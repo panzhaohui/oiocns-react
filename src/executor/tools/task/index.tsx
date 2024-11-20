@@ -9,6 +9,8 @@ import {
   Popconfirm,
   Modal,
   Tag,
+  Affix,
+  Segmented,
 } from 'antd';
 import React, { ReactNode, useEffect, useRef, useState } from 'react';
 import cls from './index.module.less';
@@ -33,6 +35,7 @@ const { Panel } = Collapse;
 import orgCtrl from '@/ts/controller';
 import { executeCmd } from '@/executor/action';
 import { logger } from '@/ts/base/common';
+import OrgIcons from '@/components/Common/GlobalComps/orgIcons';
 export interface TaskDetailType {
   current: IWorkTask;
   finished: () => void;
@@ -52,6 +55,8 @@ type ArgsType = {
   empty: boolean;
   type: string;
 };
+type segmentedTypes = 'timeline' | 'default';
+
 let isSendInfo = false;
 const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
   const [selectNode, setSelectNode] = useState<WorkNodeDisplayModel>();
@@ -62,6 +67,8 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
   const [selectKey, setSelectKey] = useState('');
   const [item, setItem] = useState<any>();
   const [membersObj, setMembersObj] = useState<IMembersObj>();
+  const [segmented, setSegmented] = useState('default');
+
   useEffect(() => {
     const id = Command.subscribe((type, flag_, args: ArgsType, tag: string) => {
       if (type != 'preview' || flag_ != 'work') return;
@@ -145,7 +152,8 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
     direction?: 'before' | 'after';
     children?: ReactNode;
     taskId?: string;
-  }> = ({ current, instance, direction, children, taskId }) => {
+    sort?: boolean;
+  }> = ({ current, instance, direction, children, taskId, sort }) => {
     if (!instance || !current) return <></>;
 
     const styleDisplay = { display: 'flex', alignItems: 'center' };
@@ -252,21 +260,22 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
           );
         });
     };
+    const approvalStatus = (TaskStatus: number) => {
+      return (
+        <div className={cls.approval}>
+          <div className={cls[loadWorkStatus(TaskStatus).statusClassName]}>
+            <img src={loadWorkStatus(TaskStatus).img} alt="" />
+            {loadWorkStatus(TaskStatus).text}
+          </div>
+        </div>
+      );
+    };
     const renderApproverInfo = (
       node: model.WorkNodeModel | undefined,
       task: schema.XWorkTask,
     ) => {
       const _isSendInfo = isSendInfo && task.status === TaskStatus.InApproval;
-      const approvalStatus = (TaskStatus: number) => {
-        return (
-          <div className={cls.approval}>
-            <div className={cls[loadWorkStatus(TaskStatus).statusClassName]}>
-              <img src={loadWorkStatus(TaskStatus).img} alt="" />
-              {loadWorkStatus(TaskStatus).text}
-            </div>
-          </div>
-        );
-      };
+
       return (
         <div className={cls.approverInfo}>
           <Space size={8} direction="vertical" style={{ width: '100%' }}>
@@ -321,7 +330,9 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
                     if (record && record.createUser && record.createUser.length > 0) {
                       return (
                         <>
-                          <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
+                          <div
+                            style={{ display: 'flex', gap: 16, alignItems: 'center' }}
+                            key={record.id}>
                             <EntityIcon entityId={record!.createUser} showName />
                             <span
                               style={{ cursor: 'pointer' }}
@@ -465,6 +476,63 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
         </div>
       );
     };
+
+    // 按照时间线排序展示
+    const sortRender = () => {
+      const records: any[] = [];
+      let inApproval = {}
+      current.instance?.tasks?.forEach((task) => {
+        const node = getNodeByNodeId(task.nodeId, current.instanceData?.node);
+        if (task.records) {
+          task.records.forEach((item) => {
+            records.push({
+              ...item,
+              destName:
+                item.status >= 200 ? '[驳回重批]-' + node?.destName : node?.destName,
+              approveType: task.approveType,
+            });
+          });
+        }
+        if (task.status === TaskStatus.InApproval) {
+          inApproval = task
+        }
+      });
+      records.push(inApproval)
+      return records
+        ?.sort((a, b) => (a.createTime < b.createTime ? -1 : 1))
+        .map((record) => {
+          return (
+            <Timeline.Item
+              key={record.id}
+              className={cls[loadWorkStatus(record.status)?.className]}
+              dot={<img src={loadWorkStatus(record.status)?.img}></img>}>
+              <div className={cls.approverInfo}>
+                <div className={cls.approverHeader}>
+                  <div className={cls.approverLeft}>
+                    <div className={cls.approveType}>{record.approveType}</div>
+                    <div className={cls.destName}>{record.destName}</div>
+                  </div>
+                </div>
+                <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
+                  <EntityIcon entityId={record!.createUser} showName />
+                  <span
+                    style={{ cursor: 'pointer' }}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      onChat(record!.createUser, record.belongId);
+                    }}>
+                    <img src="/svg/dot/chatActive.svg" style={{ width: '20px' }}></img>
+                    沟通
+                  </span>
+                  {approvalStatus(record.status)}
+                  <div className={cls.approverTime}>{record.updateTime}</div>
+                </div>
+                <div className={cls.comment}>审批意见：</div>
+              </div>
+            </Timeline.Item>
+          );
+        });
+    };
     const mainContent = (
       <>
         <div className={cls.flowTitle}>
@@ -480,9 +548,15 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
               className={cls.examineProcess}
               direction="vertical"
               style={{ width: '100%' }}>
-              {loadBeginInfo()}
-              {loadTaskInfo(children)}
-              {loadTodoTaskInfo()}
+              {sort ? (
+                sortRender()
+              ) : (
+                <>
+                  {loadBeginInfo()}
+                  {loadTaskInfo(children)}
+                  {loadTodoTaskInfo()}
+                </>
+              )}
             </Space>
           </Timeline>
         </div>
@@ -553,8 +627,30 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
         children: (
           <>
             <Card className={cls.flow}>
-              <LoadTimeline current={current} instance={current.instance} />
+              <LoadTimeline
+                current={current}
+                instance={current.instance}
+                sort={segmented === 'timeline'}
+              />
             </Card>
+            <Affix style={{ position: 'absolute', right: 10, bottom: 100 }}>
+              <Segmented
+                value={segmented}
+                onChange={(value) => {
+                  setSegmented(value as segmentedTypes);
+                }}
+                options={[
+                  {
+                    value: 'default',
+                    icon: <OrgIcons type={'icons/list'} size={22} />,
+                  },
+                  {
+                    value: 'timeline',
+                    icon: <OrgIcons type={'icons/icon'} size={22} />,
+                  },
+                ]}
+              />
+            </Affix>
             <ApprovalReview
               task={current}
               membersObj={membersObj}
@@ -612,7 +708,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
         setItem(item?.children);
       }
     }
-  }, [current.instanceData, selectKey]);
+  }, [current.instanceData, selectKey, segmented]);
 
   if (!loaded) {
     return (
