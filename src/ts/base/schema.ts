@@ -10,7 +10,7 @@ import {
   ReportTreeTypes,
   ViewType,
 } from './enum';
-import { ReceptionStatusModel } from './model';
+import { FileItemShare, ReceptionStatusModel, ValidateErrorInfo } from './model';
 
 export type Xbase = {
   // 雪花ID
@@ -1465,3 +1465,15 @@ export type XOrder = {
   // 商品集合
   products: XProduct[];
 } & XEntity;
+
+
+export interface XValidation extends XThing, ValidateErrorInfo {
+  typeName: '校验信息';
+  formId?: string;
+  /** 流程实例ID */
+  instanceId: string;
+  /** 强审理由 */
+  reason: string;
+  /** 附件 */
+  files?: FileItemShare[];
+}

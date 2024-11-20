@@ -4,15 +4,38 @@
   height: 100%;
 }
 
+.handle-wrapper {
+  position: absolute;
+  z-index: 500;
+  top: 60px;
+  left: 0;
+  .open-handle {
+    width: 28px;
+    height: fit-content;
+    white-space: pre-wrap;
+    word-break: break-all;
+    padding: 8px 4px;
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+  }
+}
+
+
 
 .validate-message-wrapper {
   position: absolute;
   background-color: white;
   z-index: 500;
   height: 100%;
-  overflow: hidden;
-  transition: width 0.1s;
-  border: none;
+  transition: width 0.2s;
+  border: 1px solid #ebeef5;
+  &.is-hidden {
+    border: none;
+    width: 1px;
+    .validate-message-header {
+      display: none;
+    }
+  }
   .validate-message-header {
     height: 45px;
     padding: 10px;
@@ -46,4 +69,12 @@
     }
     
   }
+}
+
+.edit-toolbar {
+  height: 40px;
+  display: flex;
+  padding: 0 8px;
+  justify-content: flex-end;
+  align-items: center;
 }

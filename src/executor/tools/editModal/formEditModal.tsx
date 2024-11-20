@@ -78,7 +78,7 @@ const FormEditModal = async ({
         </div>
       ),
       onOk: async () => {
-        let errors = work.validateAll();
+        let errors = await work.validateAll();
         if (errors.length === 0) {
           close();
           s(work.model.data[form.id][0].after.at(-1)!);

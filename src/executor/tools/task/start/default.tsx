@@ -1,5 +1,5 @@
 import { ReceptionContext } from '@/components/DataPreview/task';
-import FormValidateMessage from '@/components/DataStandard/ReportForm/Viewer/components/formValidateMessage';
+import FormValidateMessage from '@/components/Common/Validate/FormValidateMessage';
 import FormItem from '@/components/DataStandard/WorkForm/Viewer/formItem';
 import Confirm from '@/executor/open/reconfirm';
 import WorkForm from '@/executor/tools/workForm';
@@ -548,7 +548,7 @@ const DefaultWayStart: React.FC<IProps> = ({
           {hasReport && (
             <Button
               onClick={async () => {
-                const errors = service.current.validateAll();
+                const errors = await service.current.validateAll();
                 if (errors.some((e) => e.errorLevel == 'error')) {
                   message.error('校验失败');
                 } else if (errors.length > 0) {
@@ -564,10 +564,13 @@ const DefaultWayStart: React.FC<IProps> = ({
           <Button
             type="primary"
             onClick={async () => {
-              let errors = service.current.validateAll();
+              let errors = await service.current.validateAll();
               if (errors.some((e) => e.errorLevel == 'error')) {
                 message.error('校验失败');
               } else {
+                let reasonFlag = service.current.validate.validationInfo.some(e => !e.reason)
+                if(reasonFlag) return message.error('存在说明未填写');
+
                 await filterFormRules();
                 var gateways = DealGatewayFields(apply);
                 if (gateways.length > 0) {

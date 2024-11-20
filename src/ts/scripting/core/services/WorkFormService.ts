@@ -105,8 +105,8 @@ export default class WorkFormService extends mixins(
    * 全部校验
    * @returns 校验结果
    */
-  validateAll() {
-    let errors: ValidateErrorInfo[] = this.validate.validateAll();
+  async validateAll() {
+    let errors: ValidateErrorInfo[] = await this.validate.validateAll();
     this.handlingResult(errors);
     return errors;
   }

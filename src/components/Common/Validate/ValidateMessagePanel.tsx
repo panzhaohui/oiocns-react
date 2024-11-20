@@ -1,6 +1,6 @@
 import { ValidateErrorInfo } from '@/ts/base/model';
 import { CloseOutlined } from '@ant-design/icons/lib';
-import { Alert, Checkbox } from 'antd';
+import { Alert, Button, Checkbox } from 'antd';
 import React, { ReactNode, useMemo, useState } from 'react';
 import cls from './validateMessage.module.less';
 
@@ -12,6 +12,7 @@ interface ValidateMessageProps {
   closable?: boolean;
   width?: string;
   renderPosition?: (error: ValidateErrorInfo) => ReactNode;
+  children?: ReactNode;
 }
 
 export const ValidateMessagePanel: React.FC<ValidateMessageProps> = (props) => {
@@ -22,9 +23,7 @@ export const ValidateMessagePanel: React.FC<ValidateMessageProps> = (props) => {
     [props.validateErrors, filterTypes],
   );
 
-  const wrapperStyle = props.visible
-    ? { width: props.width || '360px', border: '1px solid #ebeef5' }
-    : { width: 0, border: 'none' };
+  const wrapperStyle = { width: props.visible ? props.width || '360px' : 0 };
 
   function renderPosition(error: ValidateErrorInfo) {
     let content: ReactNode = error.position || '';
@@ -36,7 +35,22 @@ export const ValidateMessagePanel: React.FC<ValidateMessageProps> = (props) => {
 
   return (
     <div className={cls['relative-placeholder']}>
-      <div className={cls['validate-message-wrapper']} style={wrapperStyle}>
+      <div className={cls['handle-wrapper']}>
+        {!props.visible && (
+          <Button
+            className={cls['open-handle']}
+            type="primary"
+            onClick={() => props.onVisibleChange?.(true)}>
+            校验信息
+          </Button>
+        )}
+      </div>
+      <div
+        className={[
+          cls['validate-message-wrapper'],
+          !props.visible ? cls['is-hidden'] : '',
+        ].join(' ')}
+        style={wrapperStyle}>
         <div className={cls['validate-message-header']}>
           <span>校验信息</span>
           <Checkbox.Group
@@ -57,6 +71,7 @@ export const ValidateMessagePanel: React.FC<ValidateMessageProps> = (props) => {
           )}
         </div>
         <div className={cls['validate-message-body']}>
+          {props.children}
           {filterValidateErrors.map((error) => (
             <Alert
               key={(error.position || '') + error.message}
