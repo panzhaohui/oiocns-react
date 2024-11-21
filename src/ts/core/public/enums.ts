@@ -58,7 +58,12 @@ export enum TaskStatus {
   ApprovalStart = 100,
   RefuseStart = 200,
   BackStartStatus = 230,
-  undefinedStatus = 250,
+  ResetStartStatus = 240,
+  CancelStartStatus = 250,
+  BrotherDownStatus = 251,
+  NodeMissStatus = 252,
+  DefineMissStatus = 253,
+  InstanceMissStatus = 254,
 }
 
 /** 变更操作 */

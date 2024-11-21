@@ -724,13 +724,6 @@ const loadWorkStatus = (status: TaskStatus) => {
         text: '已通过',
         statusClassName: 'statusSuccess',
       };
-    case TaskStatus.InApproval:
-      return {
-        className: 'timelineReview',
-        img: '/svg/dot/review.svg',
-        text: '审核中',
-        statusClassName: 'statusReview',
-      };
     case TaskStatus.RefuseStart:
       return {
         className: 'timelineRefuse',
@@ -745,12 +738,47 @@ const loadWorkStatus = (status: TaskStatus) => {
         text: '已驳回',
         statusClassName: 'statusRefuse',
       };
-    case TaskStatus.undefinedStatus:
+    case TaskStatus.CancelStartStatus:
       return {
         className: 'timelineRefuse',
         img: '/svg/dot/refuse.svg',
-        text: '未定义',
+        text: '被取消',
         statusClassName: 'statusRefuse',
+      };
+    case TaskStatus.ResetStartStatus:
+      return {
+        className: 'timelineRefuse',
+        img: '/svg/dot/refuse.svg',
+        text: '被重置',
+        statusClassName: 'statusRefuse',
+      };
+    case TaskStatus.NodeMissStatus:
+      return {
+        className: 'timelineRefuse',
+        img: '/svg/dot/refuse.svg',
+        text: '节点丢失',
+        statusClassName: 'statusRefuse',
+      };
+    case TaskStatus.DefineMissStatus:
+      return {
+        className: 'timelineRefuse',
+        img: '/svg/dot/refuse.svg',
+        text: '定义丢失',
+        statusClassName: 'statusRefuse',
+      };
+    case TaskStatus.InstanceMissStatus:
+      return {
+        className: 'timelineRefuse',
+        img: '/svg/dot/refuse.svg',
+        text: '实例丢失',
+        statusClassName: 'statusRefuse',
+      };
+    default:
+      return {
+        className: 'timelineReview',
+        img: '/svg/dot/review.svg',
+        text: '审核中',
+        statusClassName: 'statusReview',
       };
   }
 };
