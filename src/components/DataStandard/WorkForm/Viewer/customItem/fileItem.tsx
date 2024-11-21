@@ -9,7 +9,7 @@ import { Button } from 'devextreme-react';
 import { ITextBoxOptions } from 'devextreme-react/text-box';
 import UploadIcon from '@/components/Common/FileUpload/uploadIcon';
 import OrgIcons from '@/components/Common/GlobalComps/orgIcons';
-import { shareOpenLink } from '@/utils/tools';
+import { getUuid, shareOpenLink } from '@/utils/tools';
 import {
   CloseCircleOutlined,
   CloudDownloadOutlined,
@@ -31,6 +31,11 @@ const SelectFilesItem: React.FC<ITextBoxOptions> = (props) => {
       try {
         var temps = JSON.parse(props.value);
         if (temps && Array.isArray(temps) && temps.length > 0) {
+          temps.forEach((item) => {
+            if (!item.key) {
+              item.key = getUuid();
+            }
+          });
           setFileList(temps);
         }
       } catch (error) {
@@ -127,7 +132,7 @@ const SelectFilesItem: React.FC<ITextBoxOptions> = (props) => {
                           {progress[i.key]}%
                         </span>
                       ) : (
-                        <span style={{cursor: 'pointer'}}>
+                        <span style={{ cursor: 'pointer' }}>
                           <CloudDownloadOutlined />
                           <span
                             onClick={() => {

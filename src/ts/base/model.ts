@@ -1616,8 +1616,9 @@ export type ShareIcon = {
  * 文件系统项分享数据
  */
 export type FileItemShare = {
+  key?:string;
   /** 完整路径 */
-  size: number;
+  size?: number;
   /** 名称 */
   name: string;
   /** 视频封面 */
