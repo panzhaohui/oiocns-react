@@ -73,7 +73,7 @@ const authLayout: React.FC<{ children: ReactNode }> = ({ children }) => {
               target="_blank"
               style={{ color: '#8a8a8a' }}
               rel="noopener noreferrer">
-              备案号:浙ICP备2024055135号
+              备案号:浙ICP备2024055135号 竹纤维
             </a>
           </div>
         </div>
