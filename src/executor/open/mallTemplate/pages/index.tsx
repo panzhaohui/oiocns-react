@@ -30,7 +30,7 @@ import WorkStartDo from '../../work';
 import { TemplateType } from '@/ts/core/public/enums';
 import { cloneDeep } from 'lodash';
 import DataDetails from '../components/dataDetails';
-import { kernel} from '@/ts/base';
+import { kernel } from '@/ts/base';
 import { clicksCount, Xbase } from '@/ts/base/schema';
 interface IProps {
   current: IMallTemplate;
@@ -249,6 +249,7 @@ const ContentBody: React.FC<IContentBody> = ({
                     <Product
                       current={current}
                       product={item}
+                      form={form}
                       onAddCar={onAddCar}
                       onPurchase={onPurchase}
                     />
@@ -386,7 +387,7 @@ const Group: React.FC<IGroup> = ({ current, form, onPurchase, toggleView }) => {
             size={'large'}
             onClose={() => setVisible(false)}
             open={visible}>
-            <RightCar page={current} onPurchase={onPurchase} />
+            <RightCar page={current} form={form} onPurchase={onPurchase} />
           </Drawer>
         </Badge>
         <Input
@@ -487,20 +488,20 @@ const Provider: React.FC<ProviderProps> = ({ current, form, renderBody }) => {
   const filter = useRef<any[]>([]);
   const match = useRef<FilterProps>({ species: { match: {} } });
   products.map((item) => {
-    if (item.mode === '空间共享'){
+    if (item.mode === '空间共享') {
       let fieldId = item.fieldId;
       const mapProduct = new Map(Object.entries(item));
-      const mapArray =[...JSON.parse(mapProduct.get("T"+fieldId))];
-      const field=mapArray[0];
-      item.field=field
-      item.title=field.title
-      item.images=field.images
-      item.useInfo=field.useInfo
-      item.useInfoImage=field.useInfoImage
-      item.introduceInfo=field.introduceInfo
-      item.introduceImage=field.introduceImage
-      item.remark = item.field.remarks
-      item.latitudeAndLongitude=item.field.latitudeAndLongitude
+      const mapArray = [...JSON.parse(mapProduct.get('T' + fieldId))];
+      const field = mapArray[0];
+      item.field = field;
+      item.title = field.title;
+      item.images = field.images;
+      item.useInfo = field.useInfo;
+      item.useInfoImage = field.useInfoImage;
+      item.introduceInfo = field.introduceInfo;
+      item.introduceImage = field.introduceImage;
+      item.remark = item.field.remarks;
+      item.latitudeAndLongitude = item.field.latitudeAndLongitude;
     }
   });
   const loadData = async (page: number, size: number) => {
@@ -596,13 +597,21 @@ const MapMall: React.FC<MapProps> = ({ current, products, onAddCar, onPurchase }
 
   const initMap = () => {
     map = new AMap.Map('map', {
-      center: product.latitudeAndLongitude ?  [product.latitudeAndLongitude.split(',')[0], product.latitudeAndLongitude.split(',')[1]] : [120.139327,30.28718],
+      center: product.latitudeAndLongitude
+        ? [
+            product.latitudeAndLongitude.split(',')[0],
+            product.latitudeAndLongitude.split(',')[1],
+          ]
+        : [120.139327, 30.28718],
       zoom: 15,
     });
     products.forEach((item) => {
       if (!item.latitudeAndLongitude) return;
       const marker = new AMap.Marker({
-        position: [item.latitudeAndLongitude.split(',')[0], item.latitudeAndLongitude.split(',')[1]],
+        position: [
+          item.latitudeAndLongitude.split(',')[0],
+          item.latitudeAndLongitude.split(',')[1],
+        ],
       });
       marker.setMap(map);
 
