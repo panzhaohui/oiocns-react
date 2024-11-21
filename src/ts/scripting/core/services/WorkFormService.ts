@@ -91,22 +91,40 @@ export default class WorkFormService extends mixins(
    * @param rule 代码规则
    * @returns 脚本的返回值
    */
-  async executeCodeRule(rule: NodeCodeRule) {
+  async executeCodeRule(rule: NodeCodeRule, errors: ValidateErrorInfo[] = []) {
     const node = new CodeRuleNode(rule);
-    let [_, changes] = await this.executable.calculateNode(node);
+    let [errs, changes] = await this.executable.calculateNode(node);
+
+    if (Array.isArray(errs) && errors) {
+      errors.push(...errs.filter((item) => item.errorLevel && item.message));
+    }
     this.dispatchEvent('batchUpdate', changes);
     for (const item of changes) {
       this.command.emitter('change', 'result', item);
     }
     return changes;
   }
+  /**
+   * 执行提交前代码规则
+   * @param errors 錯誤信息
+   */
+  async executeSubmitRule(errors: ValidateErrorInfo[]) {
+    const rule: any = this.model.node.formRules.filter(
+      (i) => i.type === 'code' && i.triggerTiming == 'submit',
+    );
 
+    if (rule) {
+      for (const ruleItem of rule) {
+        await this.executeCodeRule(ruleItem, errors);
+      }
+    }
+  }
   /**
    * 全部校验
    * @returns 校验结果
    */
-  async validateAll() {
-    let errors: ValidateErrorInfo[] = await this.validate.validateAll();
+  async validateAll(errors: ValidateErrorInfo[] = []) {
+    errors.push(...await this.validate.validateAll());
     this.handlingResult(errors);
     return errors;
   }
