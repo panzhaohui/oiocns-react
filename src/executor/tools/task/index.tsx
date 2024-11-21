@@ -480,7 +480,6 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
     // 按照时间线排序展示
     const sortRender = () => {
       const records: any[] = [];
-      let inApproval = {}
       current.instance?.tasks?.forEach((task) => {
         const node = getNodeByNodeId(task.nodeId, current.instanceData?.node);
         if (task.records) {
@@ -494,10 +493,9 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
           });
         }
         if (task.status === TaskStatus.InApproval) {
-          inApproval = task
+          records.push(task);
         }
       });
-      records.push(inApproval)
       return records
         ?.sort((a, b) => (a.createTime < b.createTime ? -1 : 1))
         .map((record) => {

@@ -199,7 +199,7 @@ const WorkForm = ({ finished, formType, current }: Iprops) => {
       title: '是否允许跨流程查看',
       dataIndex: 'isPrivate',
       valueType: 'select',
-      initialValue: true,
+      initialValue: false,
       readonly: readonly,
       fieldProps: {
         options: [
