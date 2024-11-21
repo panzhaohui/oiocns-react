@@ -7,18 +7,19 @@ import cls from '../index.module.less';
 import { GenerateColumn } from '@/executor/tools/generate/columns';
 import { FullThingColumns } from '@/config/column';
 import DataDetails from '../components/dataDetails';
-import { IWork } from '@/ts/core';
+import { IForm, IWork } from '@/ts/core';
 import { FieldModel } from '@/ts/base/model';
 
 interface IMallList {
   current: IMallTemplate;
   product: schema.XProduct[];
   fields: FieldModel[];
+  form: IForm
   onBatchAddCar: (products: schema.XProduct[], staging?: boolean) => void;
   onPurchase: (selectedRows: schema.XProduct[], work: IWork) => void;
 }
 
-const MallList = ({ product, current, onBatchAddCar, onPurchase, fields }: IMallList) => {
+const MallList = ({ product, current, onBatchAddCar, onPurchase, fields, form }: IMallList) => {
   const _fields = FullThingColumns(fields);
   const [selectedRows, setSelectedRows] = useState([]);
   const [center, setCenter] = useState(<></>);
@@ -98,6 +99,7 @@ const MallList = ({ product, current, onBatchAddCar, onPurchase, fields }: IMall
             <DataDetails
               data={e.data}
               current={current}
+              form={form}
               onAddCar={onBatchAddCar.bind(this, [e.data], false)}
               onPurchase={onPurchase}
               onCancel={() => setCenter(<></>)}

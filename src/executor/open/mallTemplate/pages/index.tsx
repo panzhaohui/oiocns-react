@@ -274,6 +274,7 @@ const ContentBody: React.FC<IContentBody> = ({
               current={current}
               product={products}
               fields={form.fields}
+              form={form}
               onBatchAddCar={onBatchAddCar}
               onPurchase={onPurchase}
             />
