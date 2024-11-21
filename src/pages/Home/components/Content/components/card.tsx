@@ -30,7 +30,7 @@ const ContentCard: React.FC<IProps> = ({ space }) => {
   useEffect(() => {
     const id = command.subscribeByFlag(orgCtrl.home.commentsFlag(space), async () => {
       setLoaded(false);
-       // 给空间下的数据加载1s后再加载常用，降低常用加载不全情况
+      // 给空间下的数据加载1s后再加载常用，降低常用加载不全情况
       setTimeout(async () => {
         await loadComments();
         setLoaded(true);
@@ -84,7 +84,7 @@ const ContentCard: React.FC<IProps> = ({ space }) => {
     </div>
   );
 };
-const homeTops = ['商城模板','数据模板','页面模板', '应用', '视图'];
+const homeTops = ['商城模板', '数据模板', '页面模板', '应用', '视图', '目录'];
 const LoadGroupCard = (props: { groupName: string; content: IFile[] }) => {
   const [expanded, setExpanded] = useState<boolean>(false);
   const [editMode, setEditMode] = useState<boolean>(false);
@@ -180,8 +180,8 @@ const LoadGroupCard = (props: { groupName: string; content: IFile[] }) => {
     (id: string): boolean => {
       const isCompany = orgCtrl.home.current.typeName === '单位';
       if (isCompany) {
-        if (!orgCtrl.home.current.hasAuthoritys([orgAuth.SuperAuthId])) { 
-          return isShow === id
+        if (!orgCtrl.home.current.hasAuthoritys([orgAuth.SuperAuthId])) {
+          return isShow === id;
         }
       }
       return isShow === id || orgCtrl.home.homeConfig.tops?.includes(id);
