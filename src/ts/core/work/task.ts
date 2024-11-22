@@ -270,6 +270,8 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
         return await this.findWorkByPrimaryId(id, shareId);
       case '起始':
         return await this.findWorkById(id, shareId);
+      case '事项':
+        return await this.findWorkById(id, shareId);
     }
   }
 
