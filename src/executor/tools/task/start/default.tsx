@@ -229,7 +229,7 @@ const DefaultWayStart: React.FC<IProps> = ({
           //传入的是Iwork的情况
           newWork = work as IWork;
         } else {
-          newWork = (await current.findWorkById(
+          newWork = (await current.loadWork(
             apply.metadata.defineId,
             apply.metadata.shareId,
           )) as unknown as IWork;
