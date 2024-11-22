@@ -3,7 +3,7 @@ import FormValidateMessage from '@/components/Common/Validate/FormValidateMessag
 import FormItem from '@/components/DataStandard/WorkForm/Viewer/formItem';
 import Confirm from '@/executor/open/reconfirm';
 import WorkForm from '@/executor/tools/workForm';
-import { command } from '@/ts/base';
+import { command, model } from '@/ts/base';
 import {
   FieldModel,
   NodeCodeRule,
@@ -178,7 +178,7 @@ const DefaultWayStart: React.FC<IProps> = ({
   const renderNodeButtons = () => {
     const buttons = apply.instanceData.node.buttons || [];
     return buttons.map((button) => {
-      if (button.scene === 'pc') {
+      if (button.scene !== 'mobile') {
         return (
           <Button key={button.code} onClick={() => handleClick(button)}>
             {button.name}
@@ -229,7 +229,7 @@ const DefaultWayStart: React.FC<IProps> = ({
           //传入的是Iwork的情况
           newWork = work as IWork;
         } else {
-          newWork = (await current.findWorkById(
+          newWork = (await current.loadWork(
             apply.metadata.defineId,
             apply.metadata.shareId,
           )) as unknown as IWork;
@@ -566,12 +566,16 @@ const DefaultWayStart: React.FC<IProps> = ({
           <Button
             type="primary"
             onClick={async () => {
-              let errors = await service.current.validateAll();
+              let errors: model.ValidateErrorInfo[] = [];
+              await service.current.executeSubmitRule(errors);
+              await service.current.validateAll(errors);
               if (errors.some((e) => e.errorLevel == 'error')) {
                 message.error('校验失败');
               } else {
-                let reasonFlag = service.current.validate.validationInfo.some(e => !e.reason)
-                if(reasonFlag) return message.error('存在说明未填写');
+                let reasonFlag = service.current.validate.validationInfo.some(
+                  (e) => !e.reason,
+                );
+                if (reasonFlag) return message.error('存在说明未填写');
 
                 await filterFormRules();
                 var gateways = DealGatewayFields(apply);

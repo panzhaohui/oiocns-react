@@ -46,7 +46,7 @@ const schema = {
 export class Webhook extends Executor<WebhookExecutor> {
   async execute(data: FormData): Promise<boolean> {
     this.changeProgress(0);
-    const work = await this.task.findWorkById(
+    const work = await this.task.loadWork(
       this.task.taskdata.defineId,
       this.task.taskdata.defineShareId,
     );

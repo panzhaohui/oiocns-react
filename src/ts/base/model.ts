@@ -1151,6 +1151,8 @@ export interface Rule<T extends RuleType = RuleType> {
   remark: string;
   // 是否手动
   isManual?: boolean;
+  // 手动规则触发时机
+  triggerTiming: 'default' | 'submit';
   // 组合办事
   combination?: CombinationType;
   // 组合办事业务类型

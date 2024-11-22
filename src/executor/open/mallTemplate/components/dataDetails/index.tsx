@@ -3,17 +3,26 @@ import { Modal, Image, Tabs, Carousel, Skeleton } from 'antd';
 import type { schema, model } from '@/ts/base';
 import { IMallTemplate } from '@/ts/core/thing/standard/page/mallTemplate';
 import cls from './index.module.less';
-import { IWork } from '@/ts/core';
+import { IForm, IWork } from '@/ts/core';
+import FormItem from '@/components/DataStandard/WorkForm/Viewer/formItem';
 
 interface IDataDetails {
   data: schema.XProduct;
   current: IMallTemplate;
+  form: IForm;
   onCancel: () => void;
   onAddCar: () => void;
   onPurchase: (selectedRows: schema.XProduct[], work: IWork) => void;
 }
 
-const DataDetails = ({ current, data, onCancel, onAddCar, onPurchase }: IDataDetails) => {
+const DataDetails = ({
+  current,
+  data,
+  form,
+  onCancel,
+  onAddCar,
+  onPurchase,
+}: IDataDetails) => {
   const [works, setWorks] = useState<IWork[]>();
   const getImage = useCallback((type: string, num?: number) => {
     let images: model.FileItemShare[] = [];
@@ -92,6 +101,21 @@ const DataDetails = ({ current, data, onCancel, onAddCar, onPurchase }: IDataDet
       label: '商品概括',
       children: (
         <>
+          <div className={cls.productFormData}>
+            {form.fields.map((field) => {
+              return (
+                <FormItem
+                  key={field.id}
+                  data={data}
+                  numStr={'三列'}
+                  rules={[]}
+                  readOnly={true}
+                  field={field}
+                  belong={current.belong}
+                />
+              );
+            })}
+          </div>
           <div className={cls.productImage}>
             {getImage('introduceImage', 2).map((item, index) => {
               return (

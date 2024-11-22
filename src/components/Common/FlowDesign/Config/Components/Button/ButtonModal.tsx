@@ -31,7 +31,7 @@ const ButtonModal: React.FC<IProps> = (props) => {
   const [scene, setScene] = useState(props.current.scene);
 
   const rules = useMemo(() => {
-    return props.rules.filter((r) => r.isManual);
+    return props.rules.filter((r) => r.isManual && r.triggerTiming !== 'submit');
   }, [props.rules]);
 
   const executors = useMemo(() => {

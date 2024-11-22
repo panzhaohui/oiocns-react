@@ -73,7 +73,8 @@ const ReportView: React.FC<ViewContentType> = ({ current, form, directory }) => 
     setClickedCells: React.Dispatch<React.SetStateAction<{ id: string; name: string }[]>>;
     treeData: any[];
     forms: schema.XForm[];
-  }> = ({ clickedCells, setClickedCells, treeData, forms }) => {
+    treenode: schema.XReportTreeNode;
+  }> = ({ clickedCells, setClickedCells, treeData, forms, treenode }) => {
     const [isDrilldownViewVisible, setIsDrilldownViewVisible] = useState(false);
 
     const handleDrillButtonClick = () => {
@@ -97,6 +98,7 @@ const ReportView: React.FC<ViewContentType> = ({ current, form, directory }) => 
           forms={forms}
           form={form}
           directory={directory}
+          treenode={treenode}
           onBack={handleBackToOperationArea}
         />
       );
@@ -254,6 +256,7 @@ const ReportView: React.FC<ViewContentType> = ({ current, form, directory }) => 
               setClickedCells={setClickedCells}
               treeData={filterNodes}
               forms={proOptions}
+              treenode={node}
             />
           </Layout>
         </Layout>

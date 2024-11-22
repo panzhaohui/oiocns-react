@@ -25,6 +25,7 @@ const CodeRuleModal: React.FC<IProps> = (props) => {
   const [mappingData, setMappingData] = useState<model.MappingData[]>([]);
   const [target, setTarget] = useState<model.MappingData | undefined>(null!);
   const [isManual, setIsManual] = useState(false);
+  const [triggerTiming, setTriggerTiming] = useState('default');
   const [triggers, setTriggers] = useState<model.MappingData[]>([]);
   const forms = [...props.primarys, ...props.details];
 
@@ -47,6 +48,7 @@ const CodeRuleModal: React.FC<IProps> = (props) => {
       setFormula(props.current.formula);
       setMappingData(props.current.mappingData || []);
       setIsManual(props.current.isManual ?? false);
+      setTriggerTiming(props.current.triggerTiming ?? 'default');
       setArgsDef(
         createTsDefinition(
           (props.current.mappingData || []).filter((m) => m.typeName != '表单'),
@@ -133,6 +135,7 @@ const CodeRuleModal: React.FC<IProps> = (props) => {
             type: 'code',
             formula: formula!,
             isManual: isManual,
+            triggerTiming: triggerTiming,
             mappingData: mappingData!,
           },
         ]);
@@ -180,6 +183,25 @@ const CodeRuleModal: React.FC<IProps> = (props) => {
               setIsManual(e.selectedItem['value']);
             }}
           />
+          {isManual === true && (
+            <SelectBox
+              width={'40%'}
+              value={triggerTiming}
+              label="触发时机"
+              showClearButton
+              labelMode="floating"
+              displayExpr="label"
+              valueExpr="value"
+              style={{ display: 'inline-block' }}
+              dataSource={[
+                { label: '默认', value: 'default' },
+                { label: '提交时', value: 'submit' },
+              ]}
+              onSelectionChanged={(e) => {
+                setTriggerTiming(e.selectedItem['value']);
+              }}
+            />
+          )}
           <VariableMapping
             label="表单引用（只影响依赖关系）"
             mappingData={mappingData}

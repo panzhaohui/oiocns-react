@@ -249,6 +249,7 @@ const ContentBody: React.FC<IContentBody> = ({
                     <Product
                       current={current}
                       product={item}
+                      form={form}
                       onAddCar={onAddCar}
                       onPurchase={onPurchase}
                     />
@@ -596,13 +597,21 @@ const MapMall: React.FC<MapProps> = ({ current, products, onAddCar, onPurchase }
 
   const initMap = () => {
     map = new AMap.Map('map', {
-      center: product.latitudeAndLongitude ?  [product.latitudeAndLongitude.split(',')[0], product.latitudeAndLongitude.split(',')[1]] : [120.139327,30.28718],
+      center: product.latitudeAndLongitude
+        ? [
+            product.latitudeAndLongitude.split(',')[0],
+            product.latitudeAndLongitude.split(',')[1],
+          ]
+        : [120.139327, 30.28718],
       zoom: 15,
     });
     products.forEach((item) => {
       if (!item.latitudeAndLongitude) return;
       const marker = new AMap.Marker({
-        position: [item.latitudeAndLongitude.split(',')[0], item.latitudeAndLongitude.split(',')[1]],
+        position: [
+          item.latitudeAndLongitude.split(',')[0],
+          item.latitudeAndLongitude.split(',')[1],
+        ],
       });
       marker.setMap(map);
 

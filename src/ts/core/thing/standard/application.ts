@@ -11,7 +11,7 @@ import { DataResource } from '../resource';
 import { Recorder } from '../recorder';
 import { Container, IContainer } from '../container';
 import { ISpecies, Species } from './species';
-import { DocumentTemplate, IDocumentTemplate } from './document'; 
+import { DocumentTemplate, IDocumentTemplate } from './document';
 
 /** 应用/模块接口类 */
 export interface IApplication extends IContainer<schema.XApplication> {
@@ -522,13 +522,14 @@ export class Application extends Container<schema.XApplication> implements IAppl
   }
   async loadWorks(reload?: boolean | undefined): Promise<IWork[]> {
     if (!this._worksLoaded || reload) {
-      const res = await kernel.queryWorkDefine({
-        id: this.id,
-        shareId: this.target.id,
+      var res = await this.resource.workDefineColl.loadResult({
+        options: {
+          match: { applicationId: this.id, isDeleted: false },
+        },
       });
       if (res.success) {
         this._worksLoaded = true;
-        this.works = (res.data.result || []).map((a) => new Work(a, this));
+        this.works = (res.data || []).map((a) => new Work(a, this));
       }
     }
     return this.works;
