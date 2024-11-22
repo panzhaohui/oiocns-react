@@ -16,6 +16,7 @@ interface DrilldownViewProps {
   forms: schema.XForm[];
   form: schema.XView;
   directory: IDirectory;
+  treenode: schema.XReportTreeNode;
   onBack: () => void;
 }
 
@@ -43,6 +44,7 @@ const DrilldownView: React.FC<DrilldownViewProps> = ({
   forms,
   form,
   directory,
+  treenode,
   onBack,
 }) => {
   const [isModalVisible, setIsModalVisible] = useState(true);
@@ -55,30 +57,27 @@ const DrilldownView: React.FC<DrilldownViewProps> = ({
 
   useEffect(() => {
     const getAllChildNodeIds = (
-      nodes: schema.XReportTreeNode[],
+      node: schema.XReportTreeNode,
     ): { id: string; name: string }[] => {
       let ids: { id: string; name: string }[] = [];
 
-      nodes.forEach((node) => {
-        if (node.targetId) {
-          ids.push({ id: node.targetId, name: node.name });
-        }
-        if (
-          (node as any).children &&
-          Array.isArray((node as any).children) &&
-          (node as any).children.length > 0
-        ) {
-          ids = ids.concat(getAllChildNodeIds((node as any).children));
-        }
-      });
+      if (node.targetId) {
+        ids.push({ id: node.targetId, name: node.name });
+      }
 
+      const children = (node as any).children;
+      if (children && Array.isArray(children)) {
+        children.forEach((child) => {
+          ids = ids.concat(getAllChildNodeIds(child));
+        });
+      }
       return ids;
     };
 
     const loadDrilldownData = async () => {
       try {
         // 获取所有下级节点的 belongId
-        const childNodes = getAllChildNodeIds(treeData);
+        const childNodes = getAllChildNodeIds(treenode);
         const childNodeIds = childNodes.map((node) => node.id);
 
         // 分组处理 belongId，每组最多 2000 个

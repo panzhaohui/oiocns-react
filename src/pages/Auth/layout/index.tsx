@@ -64,7 +64,7 @@ const authLayout: React.FC<{ children: ReactNode }> = ({ children }) => {
               target="_blank"
               style={{ color: '#8a8a8a' }}
               rel="noopener noreferrer">
-              Powered by Orginone{' '}
+              Powered by Orginone
             </a>
           </div>
           <div className={cls.copyrightEn}>
@@ -73,7 +73,7 @@ const authLayout: React.FC<{ children: ReactNode }> = ({ children }) => {
               target="_blank"
               style={{ color: '#8a8a8a' }}
               rel="noopener noreferrer">
-              备案号:浙ICP备2024055135号 竹纤维
+              备案号:浙ICP备2024055135号
             </a>
           </div>
         </div>

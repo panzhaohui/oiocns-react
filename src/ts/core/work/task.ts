@@ -58,8 +58,8 @@ export interface IWorkTask extends IFile {
     backId?: string,
     isSkip?: boolean,
   ): Promise<boolean>;
-  /** 获取办事 */
-  findWorkById(wrokId: string, shareId: string): Promise<IWork | undefined>;
+  /** 加载办事 */
+  loadWork(wrokId: string, shareId: string): Promise<IWork | undefined>;
   /** 加载执行器 */
   loadExecutors(): Promise<IExecutor[]>;
   /** 获取该任务下一步节点 */
@@ -101,6 +101,9 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
       this.taskdata.identityId.length > 5
     ) {
       typeName = '子流程';
+    }
+    if (this.taskdata.approveType == '起始') {
+      typeName = '起始';
     }
     if (this.targets.length === 2) {
       typeName = '加' + this.targets[1].typeName;
@@ -255,39 +258,71 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
   }
 
   async createApply(): Promise<IWorkApply | undefined> {
-    if (this.metadata.typeName == '子流程') {
-      await this.loadInstance();
-      var shareId = this.taskdata.defineShareId ?? this.instance?.shareId;
-      var define = await this.findWorkById(this.taskdata.defineId, shareId);
-      if (define) {
-        var instanceId =
-          '起始' == this.taskdata.approveType ? this.taskdata.instanceId : '0';
-        return await define.createApply(this.id, this.instanceData, instanceId);
-      }
+    var work = await this.loadWork(this.taskdata.defineId, this.taskdata.defineShareId);
+    if (work) {
+      return await work.createApply(this.id, this.instanceData, '0');
+    }
+  }
+  async loadWork(id: string, shareId: string): Promise<IWork | undefined> {
+    await this.loadInstance();
+    switch (this.metadata.typeName) {
+      case '子流程':
+        return await this.findWorkByPrimaryId(id, shareId);
+      case '起始':
+        return await this.findWorkById(id, shareId);
     }
   }
 
-  async findWorkById(wrokId: string, shareId: string): Promise<IWork | undefined> {
+  async findWorkByPrimaryId(id: string, shareId: string): Promise<IWork | undefined> {
     var target = this.user.targets.find((i) => i.id === shareId);
     if (target) {
       var res = await target.resource.workDefineColl.loadResult({
-        options: { match: { id: wrokId, isDeleted: false } },
+        options: {
+          match: {
+            primaryId: id,
+            isDeleted: false,
+            applicationId: {
+              _gt_: '0',
+            },
+          },
+        },
       });
-      if (res.success && res.data && res.data && res.data.length > 0) {
-        var define = res.data[0];
-        if (define.applicationId != '0') {
-          var app = (await target.directory.loadAllApplication()).find(
-            (a) => a.id == define.applicationId,
-          );
-          if (app) {
-            return await app.findWork(wrokId, define.applicationId);
+      if (res.success && res.data && res.data.length > 0) {
+        for (var app of await target.directory.loadAllApplication()) {
+          if (app.id == res.data[0].applicationId) {
+            return await app.findWork(res.data[0].id, res.data[0].applicationId);
+          }
+        }
+      }
+      message.warn('未找到该关联办事!');
+    } else {
+      message.warn('未找到办事对应组织!');
+    }
+  }
+  async findWorkById(id: string, shareId: string): Promise<IWork | undefined> {
+    var target = this.user.targets.find((i) => i.id === shareId);
+    if (target) {
+      var res = await target.resource.workDefineColl.loadResult({
+        options: {
+          match: {
+            id: id,
+            isDeleted: false,
+          },
+        },
+      });
+      if (res.success && res.data && res.data.length > 0) {
+        if (res.data[0].applicationId.length > 10) {
+          for (var app of await target.directory.loadAllApplication()) {
+            const work = await app.findWork(res.data[0].id, res.data[0].applicationId);
+            if (work) {
+              return work;
+            }
           }
         } else {
-          return new Work(define, { directory: target.directory } as IApplication);
+          return new Work(res.data[0], { directory: target.directory } as IApplication);
         }
-        message.warn('未办事对应的应用!请确认应用是否已被删除!');
       }
-      message.warn('未找到该办事定义!请确认该办事是否已被删除!');
+      message.warn('未找到该关联办事!');
     } else {
       message.warn('未找到办事对应组织!');
     }

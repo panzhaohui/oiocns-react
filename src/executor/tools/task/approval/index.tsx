@@ -13,6 +13,7 @@ import React, { ReactNode, useCallback, useEffect, useMemo, useState } from 'rea
 import cls from './index.module.less';
 import orgCtrl from '@/ts/controller';
 import lodash from 'lodash';
+import { $confirm } from '@/utils/react/antd';
 import { XValidation } from '@/ts/base/schema';
 import { ValidationModal } from '@/components/Common/Validate/ValidationModal';
 
@@ -276,7 +277,11 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
     orgCtrl.user.cacheObj.notity('commonLanguage', _commonLanguage);
   };
 
-  const onBack = (e: any) => {
+  const onBack = async (e: any) => {
+    await $confirm({
+      title: '确认退回吗？',
+      content: '退回请注意,可填写退回原因,说明情况',
+    });
     const nodeId = e.key;
     const _task = task.instance?.tasks?.find((task) => task.nodeId === nodeId);
     if (_task) {
@@ -411,7 +416,7 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
                   setValidateVisible(true);
                 }}>
                 校验说明
-              </Button>              
+              </Button>
             </Badge>
           )}
 
@@ -487,6 +492,10 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
             style={{ height: '36px' }}
             onClick={lodash.debounce(
               async () => {
+                await $confirm({
+                  title: '确认通过吗？',
+                  content: '确认通过，任务将进行下一步',
+                });
                 const executor = (await task.loadExecutors()).find(
                   (item) =>
                     item.metadata.funcName == '字段变更' ||

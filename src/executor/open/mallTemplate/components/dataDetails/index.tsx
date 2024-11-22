@@ -5,6 +5,7 @@ import { IMallTemplate } from '@/ts/core/thing/standard/page/mallTemplate';
 import cls from './index.module.less';
 import { IForm, IWork } from '@/ts/core';
 import { getDefaultImg } from '@/utils/tools';
+import FormItem from '@/components/DataStandard/WorkForm/Viewer/formItem';
 
 interface IDataDetails {
   data: schema.XProduct;
@@ -102,6 +103,21 @@ const DataDetails = ({ current, data, form, onCancel, onAddCar, onPurchase }: ID
       label: '商品概括',
       children: (
         <>
+          <div className={cls.productFormData}>
+            {form.fields.map((field) => {
+              return (
+                <FormItem
+                  key={field.id}
+                  data={data}
+                  numStr={'三列'}
+                  rules={[]}
+                  readOnly={true}
+                  field={field}
+                  belong={current.belong}
+                />
+              );
+            })}
+          </div>
           <div className={cls.productImage}>
             {getImage('introduceImage', 2).map((item, index) => {
               return (

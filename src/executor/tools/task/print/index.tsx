@@ -30,7 +30,7 @@ const Print = ({ current, service }: IPrint) => {
   };
   const fetchData = async () => {
     try {
-      const work = (await current.findWorkById(
+      const work = (await current.loadWork(
         current.taskdata.defineId,
         current.taskdata.shareId ?? '0',
       )) as unknown as IWork;

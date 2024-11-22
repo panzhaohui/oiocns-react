@@ -167,7 +167,7 @@ export class Acquire extends Executor<AcquireExecutor> {
    */
   async findWork(): Promise<IWork> {
     if (!this.work) {
-      const work = await this.task.findWorkById(
+      const work = await this.task.loadWork(
         this.task.taskdata.defineId,
         this.task.taskdata.defineShareId || this.task.taskdata.shareId,
       );
