@@ -494,14 +494,20 @@ const DetailTable: React.FC<FormProps> = (props) => {
     }
   };
   const handleHeightLight = (things: XThing[]) => {
+    let filterRedRowExp = form.options?.dataRange?.filterRedRowExp;
     if (!things.length) return [];
-    const after = cloneDeep(things);
+    if (!filterRedRowExp) return things;
+    const after = cloneDeep(
+      things.map((v) => {
+        delete v.redRowFlag;
+        return v;
+      }),
+    );
     return new CustomStore({
       key: 'id',
       async load() {
         let redRowRule = '';
         try {
-          let filterRedRowExp = form.options?.dataRange?.filterRedRowExp;
           if (filterRedRowExp) {
             form.attributes.forEach((item) => {
               if (filterRedRowExp!.includes(item.property!.id)) {
