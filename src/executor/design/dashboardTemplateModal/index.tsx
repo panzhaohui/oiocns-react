@@ -5,7 +5,7 @@ import * as dev from 'devextreme-react';
 import { Resizable as DxResizable } from 'devextreme-react';
 import { ItemDragging } from 'devextreme-react/list';
 import _ from 'lodash';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState, useRef } from 'react';
 import CardConfig from './components/cardConfig';
 import Dashboard from './components/dashboard';
 import PageConfig from './components/pageConfig';
@@ -73,6 +73,8 @@ const DashboardTemplateModal: React.FC<IProps> = ({ current, finished }) => {
   const [pageConfig, setPageConfig] = useState<any>({});
   const [chartList, setChartList] = useState<any>([]);
   const [asideWidth, setAsideWidth] = useState<number | string>('20%');
+  // 是否应该重新加载物
+  const shouldReRequest = useRef<boolean>(true);
 
   useEffect(() => {
     handleSetChartList();
@@ -80,6 +82,10 @@ const DashboardTemplateModal: React.FC<IProps> = ({ current, finished }) => {
     if (config) {
       setPageConfig(config);
     }
+
+    return () => {
+      shouldReRequest.current = true;
+    };
   }, [current?.metadata]);
 
   /**
@@ -240,6 +246,7 @@ const DashboardTemplateModal: React.FC<IProps> = ({ current, finished }) => {
             <div className={styles['dashboardTemplateModal-main-content']}>
               {chartList.filter((item) => !item.isHide).length > 0 ? (
                 <Dashboard
+                  reload={shouldReRequest.current}
                   current={current}
                   pageConfig={pageConfig}
                   chartList={chartList}
@@ -280,6 +287,7 @@ const DashboardTemplateModal: React.FC<IProps> = ({ current, finished }) => {
           current={current}
           currentCard={currentCard}
           finished={(values) => {
+            shouldReRequest.current = false;
             values
               ? handleUpdateChartCardConfig(currentCard, values)
               : setVisibleCardConfig(false);
