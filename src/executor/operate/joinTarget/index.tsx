@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { XTarget } from '@/ts/base/schema';
 import { IBelong, TargetType } from '@/ts/core';
 import SearchTarget from '@/components/Common/SearchTarget';
+import JoinDepartment from './JoinDepartment';
 import { Modal } from 'antd';
 import { schema } from '@/ts/base';
 import { logger } from '@/ts/base/common';
@@ -46,6 +47,30 @@ const JoinTarget: React.FC<IProps> = ({ cmd, current, finished }) => {
     default:
       return <></>;
   }
+  const renderContent = () => {
+    if (cmd === 'joinDepartment')
+      return (
+        <JoinDepartment
+          autoSelect
+          searchCallback={(persons: schema.XTarget[]) => {
+            setSelectMembers(persons);
+          }}
+          current={current}
+        />
+      );
+
+    return (
+      <SearchTarget
+        autoSelect
+        searchCallback={(persons: schema.XTarget[]) => {
+          setSelectMembers(persons);
+        }}
+        searchType={selectTargetType}
+        belongId={modalTitle === '申请加入部门' ? current.belongId : undefined}
+        code={modalTitle === '申请加入部门' ? current.metadata.code : undefined}
+      />
+    );
+  };
   return (
     <Modal
       destroyOnClose
@@ -60,15 +85,7 @@ const JoinTarget: React.FC<IProps> = ({ cmd, current, finished }) => {
       onCancel={finished}
       okButtonProps={{ disabled: selectMembers.length < 1 }}
       width={670}>
-      <SearchTarget
-        autoSelect
-        searchCallback={(persons: schema.XTarget[]) => {
-          setSelectMembers(persons);
-        }}
-        searchType={selectTargetType}
-        belongId={modalTitle === '申请加入部门' ? current.belongId : undefined}
-        code={modalTitle === '申请加入部门' ? current.metadata.code : undefined}
-      />
+      {renderContent()}
     </Modal>
   );
 };
