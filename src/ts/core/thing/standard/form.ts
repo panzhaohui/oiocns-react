@@ -13,6 +13,7 @@ import { ICompany } from '../../target/team/company';
 import { TargetType } from '@/ts/core';
 import { deprecitionForm, validForDepreciation } from '@/ts/core/public/consts';
 import ArrayStore from 'devextreme/data/array_store';
+import _ from 'lodash';
 
 /** 表单类接口 */
 export interface IForm extends IStandardFileInfo<schema.XForm> {
@@ -223,11 +224,17 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
     return super.update(data);
   }
   async load(): Promise<schema.XForm> {
-    const data = await this.directory.resource.formColl.find([this.id]);
-    if (data.length > 0) {
-      this._metadata = data[0];
+    try {
+      const data = (await this.directory.resource.formColl.find([this.id])) || [];
+      const firstItem = data[0] || {};
+      const mergedObject = _.merge({}, this.metadata, firstItem);
+      if (Object.keys(firstItem).length > 0) {
+        this._metadata = mergedObject;
+      }
+      return mergedObject;
+    } catch (error) {
+      return this.metadata;
     }
-    return data[0];
   }
   async save(): Promise<boolean> {
     resetFormRule(this.metadata);
