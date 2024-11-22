@@ -1,29 +1,35 @@
-import React, { memo, useEffect, useState } from 'react';
+import React, { memo, useEffect, useRef, useState } from 'react';
 import { IMallTemplate } from '@/ts/core/thing/standard/page/mallTemplate';
 import { schema } from '@/ts/base';
 import { DataGrid } from 'devextreme-react';
 import { Button, Space } from 'antd';
 import cls from '../index.module.less';
-import { GenerateColumn } from '@/executor/tools/generate/columns';
-import { FullThingColumns } from '@/config/column';
 import DataDetails from '../components/dataDetails';
 import { IForm, IWork } from '@/ts/core';
 import { FieldModel } from '@/ts/base/model';
+import { userFormatFilter } from '@/utils/tools';
+import CustomStore from 'devextreme/data/custom_store';
+import GenerateThingTable from '@/executor/tools/generate/thingTable';
 
 interface IMallList {
   current: IMallTemplate;
-  product: schema.XProduct[];
   fields: FieldModel[];
-  form: IForm
+  form: IForm;
   onBatchAddCar: (products: schema.XProduct[], staging?: boolean) => void;
   onPurchase: (selectedRows: schema.XProduct[], work: IWork) => void;
 }
 
-const MallList = ({ product, current, onBatchAddCar, onPurchase, fields, form }: IMallList) => {
-  const _fields = FullThingColumns(fields);
+const MallList = ({
+  current,
+  onBatchAddCar,
+  onPurchase,
+  fields,
+  form,
+}: IMallList) => {
   const [selectedRows, setSelectedRows] = useState([]);
   const [center, setCenter] = useState(<></>);
   const [works, setWorks] = useState<IWork[]>();
+  let ref = useRef<DataGrid<schema.XThing, string>>(null);
 
   const loadWork = async () => {
     setWorks(await current.findWork());
@@ -48,7 +54,10 @@ const MallList = ({ product, current, onBatchAddCar, onPurchase, fields, form }:
             {works ? (
               works.map((work) => {
                 return (
-                  <Button key={work.id} type="primary" onClick={() => onPurchase(selectedRows, work)}>
+                  <Button
+                    key={work.id}
+                    type="primary"
+                    onClick={() => onPurchase(selectedRows, work)}>
                     {work.name}
                   </Button>
                 );
@@ -61,7 +70,7 @@ const MallList = ({ product, current, onBatchAddCar, onPurchase, fields, form }:
       ) : (
         <></>
       )}
-      <DataGrid<schema.XProduct, string>
+      <GenerateThingTable
         keyExpr="id"
         width="100%"
         height="100%"
@@ -70,12 +79,36 @@ const MallList = ({ product, current, onBatchAddCar, onPurchase, fields, form }:
         allowColumnResizing
         columnResizingMode={'widget'}
         showBorders={true}
-        dataSource={product}
+        reference={ref}
+        fields={fields}
+        dataSource={
+          new CustomStore({
+            key: 'id',
+            async load(loadOptions: any) {
+              loadOptions.filter = await userFormatFilter(loadOptions.filter, form);
+              loadOptions.filter = form.parseFilter(loadOptions.filter);
+              const classify = form.parseClassify();
+              if (loadOptions.filter.length == 0 && Object.keys(classify).length == 0) {
+                return { data: [], totalCount: 0 };
+              }
+              loadOptions.userData = [];
+              return await form.loadThing(loadOptions);
+            },
+          })
+        }
+        paging={{ enabled: true }}
+        pager={{
+          visible: true,
+          showInfo: true,
+          showNavigationButtons: true,
+          showPageSizeSelector: true,
+          allowedPageSizes: [20, 50, 100, 200, 500],
+        }}
+        headerFilter={{ visible: true }}
         scrolling={{
           showScrollbar: 'onHover',
           mode: 'standard',
         }}
-        paging={{ enabled: false }}
         selection={{
           mode: 'multiple',
           allowSelectAll: true,
@@ -84,15 +117,8 @@ const MallList = ({ product, current, onBatchAddCar, onPurchase, fields, form }:
         }}
         rowAlternationEnabled
         hoverStateEnabled
+        focusedRowEnabled
         columnFixing={{ enabled: true }}
-        columnChooser={{
-          enabled: true,
-          mode: 'select',
-          height: 500,
-          search: {
-            enabled: true,
-          },
-        }}
         onSelectionChanged={onSelectionChanged}
         onRowDblClick={(e) => {
           setCenter(
@@ -106,10 +132,7 @@ const MallList = ({ product, current, onBatchAddCar, onPurchase, fields, form }:
             />,
           );
         }}>
-        {_fields.map((field) => {
-          return GenerateColumn(field, product, 'property');
-        })}
-      </DataGrid>
+      </GenerateThingTable>
       {center}
     </div>
   );
