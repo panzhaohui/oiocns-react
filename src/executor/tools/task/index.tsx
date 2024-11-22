@@ -496,8 +496,12 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
           records.push(task);
         }
       });
+      // 因为审批中的任务没有record所以需要取task的updateTime进行排序展示
+      const getField = (record: any) => {
+        return record.status === TaskStatus.InApproval ? 'updateTime' : 'createTime';
+      };
       return records
-        ?.sort((a, b) => (a.createTime < b.createTime ? -1 : 1))
+        .sort((a, b) => (a[getField(a)] < b[getField(b)] ? -1 : 1))
         .map((record) => {
           return (
             <Timeline.Item
@@ -523,9 +527,9 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
                     沟通
                   </span>
                   {approvalStatus(record.status)}
-                  <div className={cls.approverTime}>{record.updateTime}</div>
+                  <div className={cls.approverTime}>{record[getField(record)]}</div>
                 </div>
-                <div className={cls.comment}>审批意见：</div>
+                <div className={cls.comment}>审批意见：{record.comment}</div>
               </div>
             </Timeline.Item>
           );

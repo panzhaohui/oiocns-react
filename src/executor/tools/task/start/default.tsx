@@ -178,7 +178,7 @@ const DefaultWayStart: React.FC<IProps> = ({
   const renderNodeButtons = () => {
     const buttons = apply.instanceData.node.buttons || [];
     return buttons.map((button) => {
-      if (button.scene === 'pc') {
+      if (button.scene !== 'mobile') {
         return (
           <Button key={button.code} onClick={() => handleClick(button)}>
             {button.name}
