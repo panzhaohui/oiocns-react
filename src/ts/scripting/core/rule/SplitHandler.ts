@@ -6,6 +6,7 @@ import { XThing } from '@/ts/base/schema';
 import { model } from '@/ts/base';
 import FormServiceBase from '../services/FormServiceBase';
 import message from '@/utils/message';
+import { isUndefined } from 'lodash';
 
 export default class SplitHandler implements IService {
   readonly service: FormServiceBase;
@@ -129,11 +130,11 @@ export default class SplitHandler implements IService {
       return;
     }
 
-    const curData = JSON.parse(
+    const curData = this.removeNonAlphabetKeys(
       this.service.formData.primary[this.splitPrimaryFormId][
         this.splitRule!.combination!.assetSource.id
       ],
-    )[0];
+    );
     for (let i = 0; i < splitNum; i++) {
       let newAsset = deepClone(curData);
       for (const key of this.detailSplitFields) {
@@ -155,7 +156,10 @@ export default class SplitHandler implements IService {
         newAsset['id'] = res.data[i].id;
         newAsset['updateTime'] = res.data[i].updateTime;
         newAsset[this.detailConditions[0].id] = await this.asyncSplitGeneateConditions();
-        this?.detailConditions[1]?.id?newAsset[this?.detailConditions[1]?.id] = await this.asyncSplitKeyGeneateConditions():'';
+        this?.detailConditions[1]?.id
+          ? (newAsset[this?.detailConditions[1]?.id] =
+              await this.asyncSplitKeyGeneateConditions())
+          : '';
       }
       if (i === splitNum - 1) {
         newAsset['id'] = JSON.parse(
@@ -245,5 +249,28 @@ export default class SplitHandler implements IService {
       }
     }
     return ret;
+  }
+
+  /**
+   * 删除对象中不是以字母开头的属性
+   * @param {Object} obj - 输入对象
+   * @returns {Object} - 过滤后的对象
+   */
+  removeNonAlphabetKeys(objStr: string) {
+    const data = JSON.parse(objStr)[0];
+    let newData: any = {};
+    for (let key in data) {
+      // 检查属性名是否以字母开头
+      if (!/^[a-zA-Z]/.test(key)) {
+        delete data[key];
+      }
+    }
+    const allDetailFields = this.service.model.fields[this.splitDetailFormId];
+    allDetailFields.forEach((c) => {
+      if (!isUndefined(data[c.code])) {
+        newData[c.id] = data[c.code];
+      }
+    });
+    return newData;
   }
 }
