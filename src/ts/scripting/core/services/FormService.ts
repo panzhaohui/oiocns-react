@@ -7,6 +7,7 @@ import { Sequence } from '@/ts/core/thing/standard/sequence';
 import { XForm, XThing } from '@/ts/base/schema';
 import { FormChangeEvent } from '../types/rule';
 import { ConditionsType, CardConditionsType } from '@/executor/tools/uploadTemplate';
+import dayjs from 'dayjs';
 
 export async function setDefaultField(
   thing: schema.XThing,
@@ -59,6 +60,14 @@ export async function setDefaultField(
         thing[field.id] = belong?.financial.current;
         onChange(field.id, belong?.financial.current);
         break;
+      case 'currentTime':
+        {
+          const format =
+            field.valueType == '日期型' ? 'YYYY-MM-DD' : 'YYYY-MM-DD HH:mm:ss';
+          thing[field.id] = dayjs(new Date()).format(format);
+          onChange(field.id, thing[field.id]);
+        }
+        break;
       default:
         if (field.options?.defaultValue || field.options?.defaultValue === 0) {
           thing[field.id] = field.options.defaultValue;
@@ -78,7 +87,7 @@ export async function setDefaultField(
       case '文本框':
         switch (conditions) {
           case 'allnew': {
-            if(field.name!=='卡片编号'){
+            if (field.name !== '卡片编号') {
               let result = await genCode(field, belong);
               if (result) {
                 thing[field.id] = result;
@@ -89,7 +98,7 @@ export async function setDefaultField(
           }
           case 'partnew':
             if (!thing[field.id]) {
-              if(field.name!=='卡片编号'){
+              if (field.name !== '卡片编号') {
                 let result = await genCode(field, belong);
                 if (result) {
                   thing[field.id] = result;
@@ -103,7 +112,7 @@ export async function setDefaultField(
         }
         switch (cardconditions) {
           case 'allnew': {
-            switch(field.name){
+            switch (field.name) {
               case '卡片编号':
                 let result = await genCode(field, belong);
                 if (result) {
@@ -115,7 +124,7 @@ export async function setDefaultField(
           }
           case 'partnew':
             if (!thing[field.id]) {
-              switch(field.name){
+              switch (field.name) {
                 case '卡片编号':
                   let result = await genCode(field, belong);
                   if (result) {
