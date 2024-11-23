@@ -22,7 +22,12 @@ export const DashboardTemplateView: React.FC<IProps> = ({ current, finished }) =
       title={current.name + '(数据分析)'}
       onCancel={() => finished && finished()}>
       <div className={styles['dashboardTemplateModal']}>
-        <ChartsItems current={current} pageConfig={config} chartList={chartList} />
+        <ChartsItems
+          reload={true}
+          current={current}
+          pageConfig={config}
+          chartList={chartList}
+        />
       </div>
     </FullScreenModal>
   );
@@ -33,6 +38,7 @@ export const DashboardTemplateHomeView: React.FC<IProps> = ({ current }) => {
   return (
     <div style={{ overflow: 'scroll', height: '100vh' }}>
       <ChartsItems
+        reload={true}
         current={current}
         pageConfig={config}
         chartList={chartList}
