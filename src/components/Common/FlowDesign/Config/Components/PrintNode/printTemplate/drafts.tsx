@@ -2,7 +2,7 @@ import React, { FC, useEffect, useState } from 'react';
 import './index.less';
 import css from './designer.module.less';
 import orgCtrl from '@/ts/controller';
-import { schema } from '@/ts/base';
+import { model, schema } from '@/ts/base';
 import QrCode from 'qrcode.react';
 import { formatZhDate } from '@/utils/tools';
 
@@ -46,14 +46,13 @@ const Template1: FC<IProps> = ({
               changeAttributes = item.attributes;
             }
           });
-
           //比较after和before中的数组的id值，确认是弄的同一个数据
           value[0].before.forEach((item: any) => {
             value[0].after.forEach((item2: any) => {
               if (item.id === item2.id) {
                 let Obj = {};
                 //找到相同的数据
-                for (const key in item) {
+                for (const key in item2) {
                   if (!isNaN(Number(key))) {
                     changeAttributes.forEach((att: any) => {
                       //再添加编号和资产名称
@@ -71,18 +70,41 @@ const Template1: FC<IProps> = ({
                       }
                     });
                     if (item[key] !== item2[key]) {
-                      changeArr.push({
-                        ...Obj,
-                        key,
-                        before: item[key],
-                        after: item2[key],
-                      });
+                      const type = changeAttributes.filter((cur: any) => cur.id == key)[0]
+                        .property.valueType;
+                      if (type === '分类型' || type === '选择型') {
+                        const curData = instanceData.fields[_key].filter(
+                          (cur: any) => cur.id == key,
+                        )[0];
+                        changeArr.push({
+                          ...Obj,
+                          key,
+                          before: curData.lookups
+                            ? curData.lookups.filter(
+                                (cur: any) => cur.value == item[key],
+                              )[0].text
+                            : item[key],
+                          after: curData.lookups
+                            ? curData.lookups.filter(
+                                (cur: any) => cur.value == item2[key],
+                              )[0].text
+                            : item2[key],
+                        });
+                      } else {
+                        changeArr.push({
+                          ...Obj,
+                          key,
+                          before: item[key],
+                          after: item2[key],
+                        });
+                      }
                     }
                   }
                 }
               }
             });
           });
+
           updatedChangeArr = changeArr.map((item: any) => {
             changeAttributes.forEach((item2: any) => {
               if (item.key === item2.id) {
@@ -94,6 +116,7 @@ const Template1: FC<IProps> = ({
             });
             return item;
           });
+
           setCheChangeAttributes(updatedChangeArr);
         }
       });
@@ -568,7 +591,8 @@ const Template1: FC<IProps> = ({
                         <div
                           className="table-cell"
                           style={
-                            changeIndex == cheChangeAttributes.length - 1
+                            changeIndex == cheChangeAttributes.length - 1 &&
+                            item.data.length
                               ? { borderBottom: 'none' }
                               : {}
                           }>
@@ -577,7 +601,8 @@ const Template1: FC<IProps> = ({
                         <div
                           className="table-cell"
                           style={
-                            changeIndex == cheChangeAttributes.length - 1
+                            changeIndex == cheChangeAttributes.length - 1 &&
+                            item.data.length
                               ? { borderBottom: 'none' }
                               : {}
                           }>
@@ -586,7 +611,8 @@ const Template1: FC<IProps> = ({
                         <div
                           className="table-cell"
                           style={
-                            changeIndex == cheChangeAttributes.length - 1
+                            changeIndex == cheChangeAttributes.length - 1 &&
+                            item.data.length
                               ? { borderBottom: 'none' }
                               : {}
                           }>
@@ -595,7 +621,8 @@ const Template1: FC<IProps> = ({
                         <div
                           className="table-cell"
                           style={
-                            changeIndex == cheChangeAttributes.length - 1
+                            changeIndex == cheChangeAttributes.length - 1 &&
+                            item.data.length
                               ? { borderBottom: 'none' }
                               : {}
                           }>
@@ -604,7 +631,8 @@ const Template1: FC<IProps> = ({
                         <div
                           className="table-cell"
                           style={
-                            changeIndex == cheChangeAttributes.length - 1
+                            changeIndex == cheChangeAttributes.length - 1 &&
+                            item.data.length
                               ? { borderBottom: 'none' }
                               : {}
                           }>
@@ -613,7 +641,8 @@ const Template1: FC<IProps> = ({
                         <div
                           className="table-cell"
                           style={
-                            changeIndex == cheChangeAttributes.length - 1
+                            changeIndex == cheChangeAttributes.length - 1 &&
+                            item.data.length
                               ? { borderBottom: 'none' }
                               : {}
                           }>

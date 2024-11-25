@@ -43,7 +43,7 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
               if (item.id === item2.id) {
                 let Obj = {};
                 //找到相同的数据
-                for (const key in item) {
+                for (const key in item2) {
                   if (!isNaN(Number(key))) {
                     changeAttributes.forEach((att: any) => {
                       //再添加编号和资产名称
@@ -61,12 +61,34 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
                       }
                     });
                     if (item[key] !== item2[key]) {
-                      changeArr.push({
-                        ...Obj,
-                        key,
-                        before: item[key],
-                        after: item2[key],
-                      });
+                      const type = changeAttributes.filter((cur: any) => cur.id == key)[0]
+                        .property.valueType;
+                      if (type === '分类型' || type === '选择型') {
+                        const curData = current.instanceData!.fields[_key].filter(
+                          (cur: any) => cur.id == key,
+                        )[0];
+                        changeArr.push({
+                          ...Obj,
+                          key,
+                          before: curData.lookups
+                            ? curData.lookups.filter(
+                                (cur: any) => cur.value == item[key],
+                              )[0].text
+                            : item[key],
+                          after: curData.lookups
+                            ? curData.lookups.filter(
+                                (cur: any) => cur.value == item2[key],
+                              )[0].text
+                            : item2[key],
+                        });
+                      } else {
+                        changeArr.push({
+                          ...Obj,
+                          key,
+                          before: item[key],
+                          after: item2[key],
+                        });
+                      }
                     }
                   }
                 }
@@ -617,7 +639,8 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
                         <div
                           className="table-cell"
                           style={
-                            changeIndex == cheChangeAttributes.length - 1
+                            changeIndex == cheChangeAttributes.length - 1 &&
+                            item.data.length
                               ? { borderBottom: 'none' }
                               : {}
                           }>
@@ -626,7 +649,8 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
                         <div
                           className="table-cell"
                           style={
-                            changeIndex == cheChangeAttributes.length - 1
+                            changeIndex == cheChangeAttributes.length - 1 &&
+                            item.data.length
                               ? { borderBottom: 'none' }
                               : {}
                           }>
@@ -635,7 +659,8 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
                         <div
                           className="table-cell"
                           style={
-                            changeIndex == cheChangeAttributes.length - 1
+                            changeIndex == cheChangeAttributes.length - 1 &&
+                            item.data.length
                               ? { borderBottom: 'none' }
                               : {}
                           }>
@@ -644,7 +669,8 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
                         <div
                           className="table-cell"
                           style={
-                            changeIndex == cheChangeAttributes.length - 1
+                            changeIndex == cheChangeAttributes.length - 1 &&
+                            item.data.length
                               ? { borderBottom: 'none' }
                               : {}
                           }>
@@ -653,7 +679,8 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
                         <div
                           className="table-cell"
                           style={
-                            changeIndex == cheChangeAttributes.length - 1
+                            changeIndex == cheChangeAttributes.length - 1 &&
+                            item.data.length
                               ? { borderBottom: 'none' }
                               : {}
                           }>
@@ -662,7 +689,8 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
                         <div
                           className="table-cell"
                           style={
-                            changeIndex == cheChangeAttributes.length - 1
+                            changeIndex == cheChangeAttributes.length - 1 &&
+                            item.data.length
                               ? { borderBottom: 'none' }
                               : {}
                           }>
