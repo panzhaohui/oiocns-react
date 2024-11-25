@@ -140,7 +140,7 @@ export class DocumentDataset {
   ) {
     const data: SpeciesSummaryData[] = this.data[form.id];
     const speciesSummary: XThing[] = [];
-    
+
 
     const summaryFields = fields.filter((f) => f.options?.isSummary);
 
@@ -148,7 +148,7 @@ export class DocumentDataset {
     const rootMap: Dictionary<string> = form.speciesSummary!.treeRoot
       ? getRootSpeciesMap(tree)
       : {};
-    
+
     const speciesMap =  (classifyField.lookups || []).reduce<Dictionary<FiledLookup>>((a, v) => {
       a[v.value] = v;
       return a;
@@ -247,7 +247,7 @@ export class DocumentDataset {
       attr = this.propertyRefs.find((e) => e.propId == attr)?.attr!;
     }
 
-    if (v == null || v == '') {
+    if (v === null || v === '') {
       return '';
     }
     if (!attr) {
