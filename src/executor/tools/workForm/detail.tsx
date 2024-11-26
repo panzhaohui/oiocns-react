@@ -203,6 +203,8 @@ const DetailTable: React.FC<FormProps> = (props) => {
         const index = formData.current.after.findIndex((a) => a.id == values.id);
         console.assert(index >= 0, '找不到修改前的数据 ' + values.id);
         formData.current.after[index] = values;
+        let changeItems = [...(props.service.model.changeItems || []), values.id];
+        props.service.model.changeItems = changeItems;
       } else {
         formData.current.after.push(values);
       }
