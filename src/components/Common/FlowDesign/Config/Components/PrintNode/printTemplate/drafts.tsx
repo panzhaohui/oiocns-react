@@ -39,7 +39,7 @@ const Template1: FC<IProps> = ({
     let updatedChangeArr: any[] = [];
     instanceData &&
       name.indexOf('变更') > -1 &&
-      Object.entries(instanceData.data).forEach(([_key, value]) => {
+      Object.entries(instanceData.data).forEach(([_key, value]: [string, any]) => {
         if (value[0].before.length > 0) {
           instanceData?.node.detailForms.forEach((item: any) => {
             if (item.id === _key) {
@@ -72,23 +72,60 @@ const Template1: FC<IProps> = ({
                     if (item[key] !== item2[key]) {
                       const type = changeAttributes.filter((cur: any) => cur.id == key)[0]
                         .property.valueType;
-                      if (type === '分类型' || type === '选择型') {
-                        const curData = instanceData.fields[_key].filter(
+                      if (type === '数值型') {
+                        changeArr.push({
+                          ...Obj,
+                          key,
+                          before: item[key] !== undefined ? formatNumber(item[key]) : 0,
+                          after: item2[key] !== undefined ? formatNumber(item2[key]) : 0,
+                        });
+                      } else if (type === '日期型') {
+                        changeArr.push({
+                          ...Obj,
+                          key,
+                          before: item[key]
+                            ? formatZhDate(item[key], 'YYYY年MM月DD日')
+                            : item[key],
+                          after: item2[key]
+                            ? formatZhDate(item2[key], 'YYYY年MM月DD日')
+                            : item2[key],
+                        });
+                      } else if (type === '用户型') {
+                        changeArr.push({
+                          ...Obj,
+                          key,
+                          before:
+                            orgCtrl.user.findMetadata<schema.XEntity>(item[key])?.name ??
+                            item[key],
+                          after:
+                            orgCtrl.user.findMetadata<schema.XEntity>(item2[key])?.name ??
+                            item2[key],
+                        });
+                      } else if (type === '分类型' || type === '选择型') {
+                        const curData = instanceData!.fields[_key].filter(
                           (cur: any) => cur.id == key,
                         )[0];
                         changeArr.push({
                           ...Obj,
                           key,
-                          before: curData.lookups
-                            ? curData.lookups.filter(
-                                (cur: any) => cur.value == item[key],
-                              )[0].text
-                            : item[key],
-                          after: curData.lookups
-                            ? curData.lookups.filter(
-                                (cur: any) => cur.value == item2[key],
-                              )[0].text
-                            : item2[key],
+                          before:
+                            item[key] &&
+                            curData.lookups &&
+                            curData.lookups.filter((cur: any) => cur.value == item[key])
+                              .length > 0
+                              ? curData.lookups.filter(
+                                  (cur: any) => cur.value == item[key],
+                                )[0].text
+                              : item[key],
+                          after:
+                            item2[key] &&
+                            curData.lookups &&
+                            curData.lookups.filter((cur: any) => cur.value == item2[key])
+                              .length > 0
+                              ? curData.lookups.filter(
+                                  (cur: any) => cur.value == item2[key],
+                                )[0].text
+                              : item2[key],
                         });
                       } else {
                         changeArr.push({
