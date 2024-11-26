@@ -127,7 +127,7 @@ const Assignment: React.FC<Iprops> = ({
 
       const attributeDetails = attributes.map((s) => ({
         ...commonFields,
-        id: s.id,
+        id: s.propId || s.id,
         key: `${index}${s.id}`,
         trigger: s.id,
         code: s.code,
