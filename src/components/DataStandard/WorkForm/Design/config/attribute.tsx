@@ -184,7 +184,7 @@ const AttributeConfig: React.FC<IAttributeProps> = ({
   useEffect(() => {
     loadAttributeResource();
     setSelect(JSON.parse(attribute?.rule ?? '{}'));
-    setQueryRule(JSON.parse(attribute?.queryRule ?? '{}'));
+    setQueryRule(JSON.parse(attribute?.queryRule || '{}'));
     setReadOnlyConditions(attribute.options!['readOnlyConditions']);
     setHideFieldConditions(attribute.options!['hideFieldConditions']);
     setIsRequiredConditions(attribute.options!['isRequiredConditions']);
