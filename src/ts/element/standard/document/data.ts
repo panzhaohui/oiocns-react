@@ -16,6 +16,7 @@ import { formatDate, formatNumber } from '@/utils';
 import { round } from '@/ts/scripting/core/functions/primitive';
 import { WithChildren, buildTree } from '@/ts/base/common/tree';
 import { WorkTaskInfo } from './model';
+import { taskFields } from './fields';
 
 interface AttrMapping extends DocumentPropertyMapping {
   attr: FieldModel;
@@ -250,6 +251,18 @@ export class DocumentDataset {
       // 如果已审批，按审批时间排序，否则按任务的默认顺序排到最末尾
       d.createTime ? (new Date(d.createTime).getTime() / 1000) : (2 ** 32 + i),
     );
+
+    for (const field of taskFields) {
+      for (const row of this.taskData) {
+        let value = (row as any)[field.id];
+        const [name, hasName] = this.getFieldName(value, field);
+        if (hasName) {
+          (row as any)[field.id + 'Name'] = name;
+        }
+      }
+    }
+
+    console.table(this.taskData)
   }
 
   private getFieldSummary(data: XThing[], field: FieldModel) {
