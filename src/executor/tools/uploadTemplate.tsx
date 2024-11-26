@@ -560,3 +560,45 @@ export const matching = (
     content: <Progressing />,
   });
 };
+
+// 直接导入
+export const directImport = (
+  data: el.schema.XThing[],
+  formData: model.FormEditData,
+  finished: () => void,
+) => {
+  const Progressing = () => {
+    const counting = useRef(0);
+    const [progress, setProgress] = useState(0);
+    useEffect(() => {
+      importData(data, () => {
+        counting.current += 1;
+        setProgress((counting.current * 100) / data.length);
+      }).then(() => {
+        modal.destroy();
+        finished();
+      });
+    }, []);
+    return (
+      <div style={{ marginTop: 20 }}>
+        <Progress percent={progress} showInfo={false} />
+        <span>正在生成数据中...</span>
+      </div>
+    );
+  };
+  const importData = async (data: el.schema.XThing[], onAdd: () => void) => {
+    if (data.length > 0) {
+      formData.before.push(...data);
+      formData.after.push(...data);
+      onAdd();
+    }
+  };
+  const modal = Modal.info({
+    icon: <></>,
+    okText: '关闭',
+    width: 610,
+    title: '导入数据中',
+    maskClosable: true,
+    content: <Progressing />,
+  });
+};
