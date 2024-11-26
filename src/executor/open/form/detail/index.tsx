@@ -18,6 +18,7 @@ interface IProps {
  * @returns
  */
 const ThingView: React.FC<IProps> = (props) => {
+  console.log(props, 'props=====>');
   const ThingActive = localStorage.getItem('activeView');
   const [activeTabKey, setActiveTabKey] = useState(ThingActive ? ThingActive : 'card');
 

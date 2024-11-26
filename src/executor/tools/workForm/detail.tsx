@@ -32,6 +32,7 @@ interface FormProps {
   allowLabelPrint?: boolean;
   service: WorkFormService;
   node: model.WorkNodeModel;
+  instanceData?: model.InstanceDataModel;
 }
 
 const DetailTable: React.FC<FormProps> = (props) => {
@@ -131,6 +132,25 @@ const DetailTable: React.FC<FormProps> = (props) => {
       props.service?.command.unsubscribe(id!);
     };
   }, []);
+
+  useEffect(() => {
+    if (props.instanceData) {
+      const data =
+        props.instanceData.node.detailForms.length > 0
+          ? props.instanceData.data[props.instanceData.node.detailForms[0].id][0].after
+          : [];
+      generating(
+        props.service.belong,
+        form.name,
+        fields,
+        data,
+        formData.current,
+        () => setData({ ...formData.current }),
+        'allnew',
+        'allnew',
+      );
+    }
+  }, [props.instanceData]);
 
   const loadAutoFillData = async () => {
     const metaForm = new Form(form, props.service.belong.directory);
@@ -976,6 +996,7 @@ interface IProps {
   allowLabelPrint?: boolean;
   splitDetailFormId?: string;
   tabBarExtraContent?: TabBarExtraContent;
+  instanceData?: model.InstanceDataModel;
 }
 
 const DetailForms: React.FC<IProps> = (props) => {
@@ -1010,6 +1031,7 @@ const DetailForms: React.FC<IProps> = (props) => {
             allowLabelPrint={props.allowLabelPrint}
             node={props.node}
             service={props.service}
+            instanceData={props.instanceData}
           />
         ),
       });

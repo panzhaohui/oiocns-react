@@ -578,6 +578,7 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
     res.totalCount = res.totalCount ?? 0;
     res.groupCount = res.groupCount ?? 0;
     res.summary = Array.isArray(res.summary) ? res.summary : [];
+    console.log(res, 'res====>');
     return res;
   }
   //获取集群数据

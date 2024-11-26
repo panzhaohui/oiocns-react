@@ -170,11 +170,12 @@ const ButtonModal: React.FC<IProps> = (props) => {
                 options={[
                   { label: '手动规则', value: 'rule' },
                   { label: '手动执行器', value: 'executor' },
+                  { label: '获取办事数据', value: 'getWorkData' },
                 ]}
                 onSelect={setType}
               />
             </Form.Item>
-            {type == 'rule' ? (
+            {type === 'rule' ? (
               <Form.Item label="规则" name="ruleId" required>
                 <Select
                   options={rules.map((r) => ({
@@ -183,16 +184,16 @@ const ButtonModal: React.FC<IProps> = (props) => {
                   }))}
                 />
               </Form.Item>
-            ) : (
+            ) : type === 'executor' ? (
               <Form.Item label="执行器" name="executorId" required>
                 <Select
-                  options={executors.map((r) => ({
-                    label: r.funcName,
-                    value: r.id,
+                  options={executors.map((e) => ({
+                    label: e.funcName,
+                    value: e.id,
                   }))}
                 />
               </Form.Item>
-            )}
+            ) : null}
           </>
         )}
       </Form>
