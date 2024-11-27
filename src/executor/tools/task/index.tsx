@@ -12,7 +12,7 @@ import {
   Affix,
   Segmented,
 } from 'antd';
-import React, { ReactNode, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import cls from './index.module.less';
 import { IWorkTask, TaskStatus } from '@/ts/core';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
@@ -156,9 +156,6 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
   const LoadTimeline: React.FC<{
     instance?: schema.XWorkInstance;
     current: IWorkTask;
-    direction?: 'before' | 'after';
-    children?: ReactNode;
-    taskId?: string;
     sort?: boolean;
   }> = ({ current, instance, sort }) => {
     if (!instance || !current) return <></>;
