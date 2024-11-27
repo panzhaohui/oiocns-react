@@ -1014,6 +1014,8 @@ export type XWorkTask = {
   instance: XWorkInstance | undefined;
 } & Xbase;
 
+export type IOpenMode = 'horiz' | 'vertical' | 'map';
+
 // 页面模板
 export interface XPageTemplate<T = any> extends XStandard {
   // 数据图表
@@ -1032,6 +1034,8 @@ export interface XPageTemplate<T = any> extends XStandard {
   params: T;
   // 模版模式 共享 | 交易
   mode?: 'sharing' | 'trading';
+  // 打开方式
+  openMode: IOpenMode
 }
 // 数据模板
 export interface XDashboardTemplate extends XPageTemplate<DashboardContent> {}
