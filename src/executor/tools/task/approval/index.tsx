@@ -315,7 +315,7 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
       }
     }
     return nodeList;
-  }, [task]);
+  }, [task, comment]);
 
   const renderRefruse = useCallback(() => {
     if (
@@ -357,7 +357,7 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
       );
     }
     return <></>;
-  }, [task]);
+  }, [task, comment]);
   return (
     <>
       <Modal
