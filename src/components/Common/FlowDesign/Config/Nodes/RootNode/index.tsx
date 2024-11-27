@@ -36,6 +36,7 @@ const RootNode: React.FC<IProps> = (props) => {
   props.current.buttons = props.current.buttons || [];
   props.current.documentConfig = props.current.documentConfig || {
     propMapping: {},
+    nodeMapping: {},
     templates: [],
   };
   const [primaryPrints, setPrimaryPrints] = useState(props.current.print);

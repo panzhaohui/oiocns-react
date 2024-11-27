@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Button, Card, Divider, Table, message } from 'antd';
-import { DocumentPropertyMapping, IDocumentConfigHost, WorkNodeModel } from '@/ts/base/model';
+import { DocumentNodeMapping, DocumentPropertyMapping, IDocumentConfigHost, WorkNodeModel } from '@/ts/base/model';
 import { IForm, IWork } from '@/ts/core';
 import cls from './index.module.less';
 import { Theme } from '@/config/theme';
@@ -18,6 +18,7 @@ interface IProps {
 const DocumentConfig: React.FC<IProps> = (props) => {
   const [docs, setDocs] = useState<XDocumentTemplate[]>([]);
   const [mapping, setMapping] = useState<Dictionary<DocumentPropertyMapping[]>>({});
+  const [nodeMapping, setNodeMapping] = useState<Dictionary<DocumentNodeMapping[]>>({});
   const [visible, setVisible] = useState(false);
   const [openType, setOpenType] = useState('add');
   const [row, setRow] = useState<XDocumentTemplate | null>(null);
@@ -29,6 +30,7 @@ const DocumentConfig: React.FC<IProps> = (props) => {
   useEffect(() => {
     setDocs(props.current.documentConfig?.templates ?? []);
     setMapping(props.current.documentConfig?.propMapping ?? {});
+    setNodeMapping(props.current.documentConfig?.nodeMapping ?? {});
   }, [props.current.documentConfig]);
 
   function updateDocs(docs: XDocumentTemplate[]) {
@@ -39,6 +41,9 @@ const DocumentConfig: React.FC<IProps> = (props) => {
       propMapping: Object.fromEntries(
         Object.entries(mapping).filter(([id]) => docIds.includes(id)),
       ),
+      nodeMapping: Object.fromEntries(
+        Object.entries(nodeMapping).filter(([id]) => docIds.includes(id)),
+      ),
     };
   }
 
@@ -47,6 +52,7 @@ const DocumentConfig: React.FC<IProps> = (props) => {
     props.current.documentConfig = {
       templates: docs,
       propMapping: { ...mapping },
+      nodeMapping,
     };
   }
 

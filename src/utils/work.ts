@@ -339,6 +339,7 @@ const convertNode = (
         buttons: resource.buttons ?? [],
         documentConfig: resource.documentConfig || {
           propMapping: {},
+          nodeMapping: {},
           templates: [],
         },
         primaryPrints: resource.primaryPrints ?? [],

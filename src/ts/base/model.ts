@@ -1100,10 +1100,17 @@ export interface DocumentPropertyMapping {
   propId: string;
   formId: string;
 }
+export interface DocumentNodeMapping {
+  nodeId: string;
+  nodeName: string;
+}
 
 export interface WorkDocumentConfig {
   propMapping: {
     [templateId: string]: DocumentPropertyMapping[];
+  };
+  nodeMapping?: {
+    [templateId: string]: DocumentNodeMapping[];
   };
   templates: XDocumentTemplate[];
 }
