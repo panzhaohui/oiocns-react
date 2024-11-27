@@ -55,7 +55,11 @@ type ArgsType = {
   empty: boolean;
   type: string;
 };
-type segmentedTypes = 'timeline' | 'default';
+type SegmentedTypes = 'timeline' | 'default';
+interface AllTask extends schema.XWorkTask {
+  tasks?: AllTask[];
+  private?: string;
+}
 
 let isSendInfo = false;
 const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
@@ -68,6 +72,9 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
   const [item, setItem] = useState<any>();
   const [membersObj, setMembersObj] = useState<IMembersObj>();
   const [segmented, setSegmented] = useState('default');
+  const [_, work] = useAsyncLoad(() =>
+    current.loadWork(current.taskdata.defineId, current.taskdata.shareId),
+  );
 
   useEffect(() => {
     const id = Command.subscribe((type, flag_, args: ArgsType, tag: string) => {
@@ -148,55 +155,18 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
   /** 加载时间条 */
   const LoadTimeline: React.FC<{
     instance?: schema.XWorkInstance;
-    current?: IWorkTask;
+    current: IWorkTask;
     direction?: 'before' | 'after';
     children?: ReactNode;
     taskId?: string;
     sort?: boolean;
-  }> = ({ current, instance, direction, children, taskId, sort }) => {
+  }> = ({ current, instance, sort }) => {
     if (!instance || !current) return <></>;
 
-    const styleDisplay = { display: 'flex', alignItems: 'center' };
-    const stylePaddding = { paddingRight: '24px' };
-
-    const RenderOtherWorkInstance: React.FC<{
-      task: schema.XWorkTask;
-      current?: IWorkTask;
-      direction?: 'before' | 'after';
-      subNode: ReactNode;
-      taskId?: string;
-    }> = ({ task, current, subNode, direction, taskId }) => {
-      if (!current) return <></>;
-      const [loaded, data] = useAsyncLoad(() => current.loadAllNodes(task.id));
-      return (
-        <Spin spinning={!loaded}>
-          {loaded &&
-            (data && data.instance ? (
-              <LoadTimeline
-                instance={data.instance}
-                current={current}
-                direction={direction}
-                children={subNode}
-                taskId={taskId}
-              />
-            ) : taskId && direction != 'after' ? (
-              <div>
-                <Tag color="red">主流程未开放</Tag>
-                {subNode}
-              </div>
-            ) : (
-              subNode
-            ))}
-        </Spin>
-      );
-    };
-    const loadTaskRecordInfo = (
-      task: schema.XWorkTask,
-      node?: model.WorkNodeModel,
-      subNode?: ReactNode,
-    ) => {
+    const loadTaskRecordInfo = (task: AllTask, node?: model.WorkNodeModel) => {
       if (instance) {
-        var recordData = eval(`(${instance.data})`);
+        const data = task.instance?.data || instance.data;
+        var recordData = eval(`(${data})`);
         if (current && task.approveType == '起始') {
           return (
             <>
@@ -218,18 +188,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
         }
         return (
           <>
-            {task.approveType === '子流程' && direction != 'before' ? (
-              <RenderOtherWorkInstance
-                task={task}
-                current={current}
-                direction={'after'}
-                subNode={<Card>{renderApproverInfo(node, task)}</Card>}
-              />
-            ) : task.id === taskId ? (
-              subNode
-            ) : (
-              <Card>{renderApproverInfo(node, task)}</Card>
-            )}
+            <Card>{renderApproverInfo(node, task)}</Card>
             {current && (
               <Executors
                 nodeId={task.nodeId}
@@ -244,22 +203,6 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
       }
       return <></>;
     };
-    const loadTaskInfo = (subNode: ReactNode) => {
-      var recordData = eval(`(${instance.data})`);
-      return instance.tasks
-        ?.filter((a) => a.status >= 100)
-        .map((a) => {
-          const node = getNodeByNodeId(a.nodeId, recordData.node);
-          return (
-            <Timeline.Item
-              key={a.id}
-              className={cls[loadWorkStatus(a.status)?.className]}
-              dot={<img src={loadWorkStatus(a.status)?.img}></img>}>
-              {loadTaskRecordInfo(a, node, subNode)}
-            </Timeline.Item>
-          );
-        });
-    };
     const approvalStatus = (TaskStatus: number) => {
       return (
         <div className={cls.approval}>
@@ -270,60 +213,39 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
         </div>
       );
     };
-    const renderApproverInfo = (
-      node: model.WorkNodeModel | undefined,
-      task: schema.XWorkTask,
-    ) => {
-      const _isSendInfo = isSendInfo && task.status === TaskStatus.InApproval;
-
+    const renderApproverInfo = (node: model.WorkNodeModel | undefined, task: AllTask) => {
+      const _isSendInfo =
+        isSendInfo && task.status === TaskStatus.InApproval && work?.metadata.canUrge;
       return (
         <div className={cls.approverInfo}>
           <Space size={8} direction="vertical" style={{ width: '100%' }}>
             <div className={cls.approverHeader}>
               <div className={cls.approverLeft}>
                 <div className={cls.approveType}>
-                  {task.approveType === '起始' ? task.title : task.approveType}
+                  {task.approveType === '起始' ? (
+                    task.title
+                  ) : task.approveType !== '子流程' ? (
+                    task.approveType
+                  ) : (
+                    <EntityIcon showName entityId={instance.shareId} />
+                  )}
                 </div>
-                <div className={cls.destName}>{node?.destName}</div>
-                {(task.approveType === '起始' || task.approveType === '子流程') && (
-                  <div
-                    style={{
-                      display: 'flex',
-                      gap: 16,
-                      alignItems: 'center',
-                      marginTop: -2,
-                    }}>
-                    <EntityIcon entityId={task!.createUser} showName />
-                    <span
-                      style={{ cursor: 'pointer' }}
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        onChat(task!.createUser, task.belongId);
-                      }}>
-                      <img src="/svg/dot/chatActive.svg" style={{ width: '20px' }}></img>
-                      沟通
-                    </span>
-                    <div className={cls.destName}>{task.createTime}</div>
-                    {task.approveType === '子流程' && <Tag color="red">子流程未开放</Tag>}
-                  </div>
-                )}
-                {task.status === 1 && direction === 'after' && (
-                  <div
-                    style={{
-                      display: 'flex',
-                      gap: 16,
-                      alignItems: 'center',
-                      marginTop: -2,
-                    }}>
-                    <div>{task.title}</div>
-                    <div className={cls.destName}>{task.createTime}</div>
-                  </div>
-                )}
+                <div className={cls.destName}>{node?.destName || task.title}</div>
+
+                <div
+                  style={{
+                    display: 'flex',
+                    gap: 16,
+                    alignItems: 'center',
+                    marginTop: -2,
+                  }}>
+                  <div className={cls.destName}>{task.createTime}</div>
+                  {task.private && <Tag color="red">{task.private}</Tag>}
+                </div>
               </div>
             </div>
             <div>
-              {task.approveType != '起始' &&
-                task.approveType != '子流程' &&
+              {task.approveType != '子流程' &&
                 task.records
                   ?.sort((a, b) => (a.createTime < b.createTime ? -1 : 1))
                   .map((record) => {
@@ -385,35 +307,37 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
         </div>
       );
     };
-    const loadTodoTaskInfo = () => {
-      return instance!
-        .tasks!.filter((a) => a.status < 100)
-        .sort((a, b) => (a.createTime < b.createTime ? -1 : 1))
+    const loadTodoTaskInfo = (tasks: AllTask[] = []) => {
+      return tasks!
+        .sort((a, b) => {
+          return a.createTime < b.createTime ? -1 : 1;
+        })
         .map((task) => {
           const node = getNodeByNodeId(task.nodeId, current.instanceData?.node);
           const header = (
             <>
               {renderApproverInfo(node, task)}
-              <Executors
-                nodeId={task.nodeId}
-                trigger={'before'}
-                current={current}
-                formData={formData}
-                command={command.current}
-              />
+              {task.status < 100 && (
+                <Executors
+                  nodeId={task.nodeId}
+                  trigger={'before'}
+                  current={current}
+                  formData={formData}
+                  command={command.current}
+                />
+              )}
             </>
           );
-          if (task.records && task.records.length > 0) {
+          const statusClassName = loadWorkStatus(task.status).className;
+          if (task.tasks) {
             return (
               <Timeline.Item
-                className={cls.timelineReview}
-                dot={<img src={loadWorkStatus(task.status).img}></img>}
-                key={task.id}>
+                key={task.id}
+                className={cls[statusClassName]}
+                dot={<img src={loadWorkStatus(task.status).img}></img>}>
                 <Collapse>
-                  <Panel header={header} key={'1'}>
-                    <div style={{ padding: 10 }} key={task.id}>
-                      {loadTaskRecordInfo(task, node)}
-                    </div>
+                  <Panel header={header} key="1">
+                    {loadTodoTaskInfo(task.tasks)}
                   </Panel>
                 </Collapse>
               </Timeline.Item>
@@ -422,80 +346,46 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
           return (
             <Timeline.Item
               key={task.id}
-              className={cls.timelineReview}
+              className={cls[statusClassName]}
               dot={<img src={loadWorkStatus(task.status).img}></img>}>
-              {header}
+              {loadTaskRecordInfo(task, node)}
             </Timeline.Item>
           );
         });
     };
-    const loadBeginInfo = () => {
-      if (instance.tasks?.find((a) => a.approveType == '起始')) {
-        return <></>;
-      }
-      return (
-        <div>
-          <Timeline.Item
-            className={cls[loadWorkStatus(TaskStatus.ApplyStart).className]}
-            dot={<img src={loadWorkStatus(TaskStatus.ApplyStart).img}></img>}>
-            <Card>
-              <Collapse ghost accordion>
-                <Panel
-                  header={
-                    <div style={{ justifyContent: 'space-between', ...styleDisplay }}>
-                      <div style={{ display: 'flex' }}>
-                        <div style={{ ...stylePaddding }}>起始</div>
-                        <div style={{ ...stylePaddding }}>
-                          {instance.createTime.substring(
-                            0,
-                            instance.createTime.length - 4,
-                          )}
-                        </div>
-                        <div style={{ ...stylePaddding }}>
-                          发起人：
-                          <EntityIcon entityId={instance.createUser} showName />
-                        </div>
-                        <div style={{ ...stylePaddding }}>{instance.content}</div>
-                      </div>
-                    </div>
-                  }
-                  key="1">
-                  {current.instanceData && (
-                    <WorkForm
-                      allowEdit={false}
-                      belong={current.belong}
-                      nodeId={current.instanceData.node.id}
-                      data={current.instanceData}
-                      allowLabelPrint={current.metadata.status < 200}
-                    />
-                  )}
-                </Panel>
-              </Collapse>
-            </Card>
-          </Timeline.Item>
-        </div>
-      );
-    };
 
     // 按照时间线排序展示
-    const sortRender = () => {
+    const sortRender = (tasks: AllTask[]) => {
       const records: any[] = [];
-      current.instance?.tasks?.forEach((task) => {
-        const node = getNodeByNodeId(task.nodeId, current.instanceData?.node);
-        if (task.records) {
-          task.records.forEach((item) => {
-            records.push({
-              ...item,
-              destName:
-                item.status >= 200 ? '[驳回重批]-' + node?.destName : node?.destName,
-              approveType: task.approveType,
-            });
-          });
-        }
-        if (task.status === TaskStatus.InApproval) {
-          records.push(task);
-        }
-      });
+      const getAllRecords = (tasks: AllTask[], flag: string = '') => {
+        tasks?.forEach((task) => {
+          if (task.tasks) {
+            getAllRecords(task.tasks, '子流程-');
+          } else {
+            const node = getNodeByNodeId(task.nodeId, current.instanceData?.node);
+            if (task.records) {
+              task.records.forEach((item) => {
+                records.push({
+                  ...item,
+                  destName:
+                    flag +
+                    (item.status >= 200
+                      ? '[驳回重批]-' + node?.destName
+                      : task.title || node?.destName || ''),
+                  approveType: task.approveType,
+                });
+              });
+            }
+            if (task.status === TaskStatus.InApproval) {
+              records.push({
+                ...task,
+                destName: flag + task.title,
+              });
+            }
+          }
+        });
+      };
+      getAllRecords(tasks);
       // 因为审批中的任务没有record所以需要取task的updateTime进行排序展示
       const getField = (record: any) => {
         return record.status === TaskStatus.InApproval ? 'updateTime' : 'createTime';
@@ -535,6 +425,86 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
           );
         });
     };
+
+    // 判断是否有子流程
+    const isExtraNode = (tasks: AllTask[]): boolean => {
+      return !!tasks.find((task) => task.approveType === '子流程');
+    };
+    // 递归存储流程数据
+    const loadTasksData = async (instance?: schema.XWorkInstance): Promise<AllTask[]> => {
+      let _tasks: AllTask[] = instance?.tasks || [];
+      if (!_tasks || !instance) return [];
+      if (instance.taskId && instance.taskId.length > 10) {
+        const startTask = _tasks?.find((i) => i.approveType == '起始');
+        if (startTask) {
+          const res = await current.loadAllNodes(startTask?.id);
+          if (!res) {
+            startTask.private = '主流程未开放';
+            return _tasks;
+          }
+          _tasks =
+            res.instance.tasks?.map((task) => {
+              if (task.id === instance.taskId) {
+                return {
+                  ...task,
+                  tasks: instance.tasks,
+                };
+              }
+              if (task.approveType === '起始') {
+                return {
+                  ...task,
+                  instance: res.instance,
+                };
+              }
+              return task;
+            }) || [];
+        }
+      } else {
+        _tasks = await Promise.all(
+          _tasks.map(async (task) => {
+            if (task.approveType === '子流程') {
+              const res = await current.loadAllNodes(task?.id);
+              if (!res) {
+                return {
+                  ...task,
+                  private: '子流程未开放',
+                };
+              }
+              if (!res.instance) {
+                return {
+                  ...task,
+                  private: '子流程未提交',
+                };
+              }
+              let childrenTasks = res.instance?.tasks?.map((task) => {
+                if (task.approveType === '起始') {
+                  return {
+                    ...task,
+                    instance: res.instance,
+                  };
+                }
+                return task;
+              });
+              if (childrenTasks?.length) {
+                if (isExtraNode(childrenTasks)) {
+                  childrenTasks = await loadTasksData(res.instance);
+                }
+                if (res.instance)
+                  return {
+                    ...task,
+                    tasks: childrenTasks,
+                  };
+              }
+
+              return task;
+            }
+            return task;
+          }),
+        );
+      }
+      return _tasks || [];
+    };
+    const [loaded, tasks] = useAsyncLoad(() => loadTasksData(current.instance));
     const mainContent = (
       <>
         <div className={cls.flowTitle}>
@@ -544,39 +514,22 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
           </span>
         </div>
         <div className={cls.timeline} style={{ padding: '0px 20px' }}>
-          <Timeline>
-            <Space
-              size={12}
-              className={cls.examineProcess}
-              direction="vertical"
-              style={{ width: '100%' }}>
-              {sort ? (
-                sortRender()
-              ) : (
-                <>
-                  {loadBeginInfo()}
-                  {loadTaskInfo(children)}
-                  {loadTodoTaskInfo()}
-                </>
-              )}
-            </Space>
-          </Timeline>
+          <Spin tip="Loading..." spinning={!loaded}>
+            {loaded && tasks && (
+              <Timeline>
+                <Space
+                  size={12}
+                  className={cls.examineProcess}
+                  direction="vertical"
+                  style={{ width: '100%' }}>
+                  {sort ? sortRender(tasks) : <>{loadTodoTaskInfo(tasks)}</>}
+                </Space>
+              </Timeline>
+            )}
+          </Spin>
         </div>
       </>
     );
-    // if (direction != 'after' && instance.taskId && instance.taskId.length > 10) {
-    //   const startTask = instance.tasks?.find((i) => i.approveType == '起始');
-    //   if (startTask) {
-    //     return (
-    //       <RenderOtherWorkInstance
-    //         task={startTask}
-    //         current={current}
-    //         direction={'before'}
-    //         taskId={instance.taskId}
-    //         subNode={mainContent}></RenderOtherWorkInstance>
-    //     );
-    //   }
-    // }
     return mainContent;
   };
   const loadCurrentFormInfo = () => {
@@ -639,7 +592,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
               <Segmented
                 value={segmented}
                 onChange={(value) => {
-                  setSegmented(value as segmentedTypes);
+                  setSegmented(value as SegmentedTypes);
                 }}
                 options={[
                   {
