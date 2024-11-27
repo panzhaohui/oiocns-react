@@ -56,13 +56,13 @@ const MatterView: React.FC<IProps> = (props) => {
 
   useEffect(() => {
     setTimeout(async () => {
-      const detail = await orgCtrl.work.loadInstanceDetail(
+      const detail = instance ? await orgCtrl.work.loadInstanceDetail(
         instance.id,
         instance.shareId,
         instance.belongId,
-      );
+      ) : null;
       if (detail) {
-        setTask(detail.tasks);
+        setTask(detail.tasks?.filter(i => i.instanceId === instance._id));
         setData(JSON.parse(detail.data || '{}'));
       }
     }, 0);
