@@ -229,7 +229,7 @@ export const Product: React.FC<IProps> = ({
               <div className={cls.purchaseInfo}>
                 <div className={cls.price}>￥{product.price ?? 0}</div>
                 <div className={cls.buyersNum}>
-                  {0}人下单{product.isMultiple && ` 数量:${product.count}件`}
+                  {0}人申领{product.isMultiple && ` 数量:${product.count}件`}
                 </div>
               </div>
               <div className={cls.purchaseControls}>

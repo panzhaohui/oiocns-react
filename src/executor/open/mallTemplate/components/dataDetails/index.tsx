@@ -233,7 +233,7 @@ const DataDetails = ({ current, data, form, onCancel, onAddCar, onPurchase }: ID
             {data.mode !== '共享' && (
               <div className={cls.buyerFooter}>
                 <div className={cls.price}>￥{data.price || 0}</div>
-                <div>{0}人下单</div>
+                <div>{0}人申领</div>
               </div>
             )}
           </div>
