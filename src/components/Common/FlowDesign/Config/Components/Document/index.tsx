@@ -24,7 +24,10 @@ const DocumentConfig: React.FC<IProps> = (props) => {
   const [row, setRow] = useState<XDocumentTemplate | null>(null);
 
   const currentMapping = useMemo(() => {
-    return row ? mapping[row.id] || [] : null;
+    return row ? [
+      mapping[row.id] || [],
+      nodeMapping[row.id] || [],
+    ] as [DocumentPropertyMapping[], DocumentNodeMapping[]] : null;
   }, [mapping, row]);
 
   useEffect(() => {
@@ -47,12 +50,13 @@ const DocumentConfig: React.FC<IProps> = (props) => {
     };
   }
 
-  function updateMapping(currentMapping: DocumentPropertyMapping[]) {
-    mapping[row!.id] = currentMapping;
+  function updateMapping(currentMapping: [DocumentPropertyMapping[], DocumentNodeMapping[]]) {
+    mapping[row!.id] = currentMapping[0];
+    nodeMapping[row!.id] = currentMapping[1];
     props.current.documentConfig = {
       templates: docs,
       propMapping: { ...mapping },
-      nodeMapping,
+      nodeMapping: { ...nodeMapping },
     };
   }
 
@@ -158,10 +162,11 @@ const DocumentConfig: React.FC<IProps> = (props) => {
         (openType == 'edit' ? (
           <DocumentModal
             current={row!}
-            mapping={currentMapping!}
+            mapping={currentMapping![0]}
+            nodeMapping={currentMapping![1]}
             formHost={props.formHost}
-            onOk={(mapping) => {
-              updateMapping(mapping);
+            onOk={(mapping, nodeMapping) => {
+              updateMapping([mapping, nodeMapping]);
               setVisible(false);
             }}
             onCancel={() => setVisible(false)}

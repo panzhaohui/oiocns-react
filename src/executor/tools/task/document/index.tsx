@@ -89,7 +89,7 @@ export function DocumentContent({ current, service }: Props) {
         <DocumentViewerModal
           current={currentDocument}
           service={service}
-          instance={current.instance}
+          task={current}
           onCancel={() => setCurrentDocument(null)}
         />
       )}

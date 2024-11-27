@@ -231,6 +231,22 @@ const getNodeByNodeId = (
     }
   }
 };
+export function getAllNodes(node: model.WorkNodeModel): model.WorkNodeModel[] {
+  const nodes: model.WorkNodeModel[] = [];
+  function recursive(parent: model.WorkNodeModel) {
+    nodes.push(parent);
+    if (parent.children) {
+      recursive(parent.children);
+    }
+    for (const subNode of parent.branches || []) {
+      if (subNode.children) {
+        recursive(subNode.children);
+      }
+    }
+  }
+  recursive(node);
+  return nodes;
+}
 const isHasApprovalNode = (node: model.WorkNodeModel | undefined): boolean => {
   if (node) {
     if (

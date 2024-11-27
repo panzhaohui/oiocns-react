@@ -2,6 +2,7 @@ import WorkFormService from '@/ts/scripting/core/services/WorkFormService';
 import { IViewHost } from '../../IViewHost';
 import { SEntity } from '..';
 import {
+  DocumentNodeMapping,
   DocumentPropertyMapping,
   FieldModel,
   FileItemShare,
@@ -17,6 +18,8 @@ import { round } from '@/ts/scripting/core/functions/primitive';
 import { WithChildren, buildTree } from '@/ts/base/common/tree';
 import { WorkTaskInfo } from './model';
 import { taskFields } from './fields';
+import { getAllNodes } from '@/utils/work';
+import { IWorkTask } from '@/ts/core';
 
 interface AttrMapping extends DocumentPropertyMapping {
   attr: FieldModel;
@@ -43,11 +46,14 @@ function getRootSpeciesMap(tree: WithChildren<FiledLookup>[]) {
 
 export class DocumentDataset {
   readonly service: WorkFormService;
-  readonly instance?: XWorkInstance;
+  readonly task?: IWorkTask;
   readonly host: IViewHost<'view'>;
 
   propertyRefs: AttrMapping[] = [];
   formRefs: FormRef[] = [];
+  workPropertyRefs: DocumentNodeMapping[] = [];
+
+  primaryNodeIdMap: Dictionary<string> = {};
 
   data: {
     [key: string]: any;
@@ -57,10 +63,10 @@ export class DocumentDataset {
   taskData: WorkTaskInfo[] = [];
   taskDataMap: Dictionary<WorkTaskInfo> = {};
 
-  constructor(host: IViewHost<'view'>, service: WorkFormService, instance?: XWorkInstance) {
+  constructor(host: IViewHost<'view'>, service: WorkFormService, instance?: IWorkTask) {
     this.host = host;
     this.service = service;
-    this.instance = instance;
+    this.task = instance;
     this.init();
   }
 
@@ -79,6 +85,9 @@ export class DocumentDataset {
     }
 
     this.propertyRefs = propsRefs;
+    this.workPropertyRefs = _.cloneDeep(
+      Object.values(config.nodeMapping || []).flat(1),
+    );
 
     this.formRefs = getAllForms([this.host.page.rootElement]);
   }
@@ -210,14 +219,20 @@ export class DocumentDataset {
   loadTaskData() {
     this.taskData = [];
 
-    if (!this.instance) {
+    if (!this.task) {
       return;
     }
 
-    for (const task of this.instance.tasks || []) {
+    const nodes = getAllNodes(this.task.instanceData!.node);
+    for (const node of nodes) {
+      this.primaryNodeIdMap[node.id] = node.primaryId;
+    }
+    const instance = this.task.instance!;
+
+    for (const task of instance.tasks || []) {
       let taskData: WorkTaskInfo = {
-        belongId: this.instance.belongId,
-        applyId: this.instance.applyId,
+        belongId: instance.belongId,
+        applyId: instance.applyId,
 
         id: task.id,
         title: task.title,
@@ -244,7 +259,17 @@ export class DocumentDataset {
         this.taskData.push(taskData);
       }
 
-      this.taskDataMap[task.nodeId] = taskData;
+      const primaryNodeId = this.primaryNodeIdMap[task.nodeId];
+      if (!primaryNodeId) {
+        console.warn(`找不到任务 ${task.title} 的节点 ${task.nodeId} 对应的主节点ID`);
+      } else {
+        const ref = this.workPropertyRefs.find(p => p.nodeId == primaryNodeId);
+        if (ref) {
+          this.taskDataMap[ref.nodeKey] = taskData;
+        } else {
+          // 模板没引用，跳过
+        }
+      }
     }
 
     this.taskData = _.sortBy(this.taskData, (d, i) =>

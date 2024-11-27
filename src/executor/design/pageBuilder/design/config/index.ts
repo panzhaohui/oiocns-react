@@ -5,6 +5,7 @@ import SlotProp from './SlotProp';
 import { ColorEditor } from './ColorEditor';
 import { TableColumnConfig } from './document/TableColumnConfig';
 import { TableSpeciesSummaryConfig } from './document/TableSpeciesSummaryConfig';
+import { WorkProperty } from './document/WorkProperty';
 
 const editors: Dictionary<IExistTypeEditor<any, any>> = {
   picFile: Picture,
@@ -19,6 +20,7 @@ const editors: Dictionary<IExistTypeEditor<any, any>> = {
 
   TableColumnConfig: TableColumnConfig,
   TableSpeciesSummaryConfig: TableSpeciesSummaryConfig,
+  workProp: WorkProperty,
 };
 
 export default editors;

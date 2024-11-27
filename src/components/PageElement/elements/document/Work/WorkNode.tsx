@@ -15,7 +15,7 @@ export default defineElement({
       if (ctx.view.mode == 'view') {
         const manager = ctx.view as DocumentViewerManager;
         const allData = manager.dataset.taskDataMap;
-        task = allData[props.nodeId] || null;
+        task = allData[props.nodeKey] || null;
       }
       return { task };
     }, [ctx.view.mode]);
@@ -34,9 +34,10 @@ export default defineElement({
     label: '办事审批环节',
     type: 'Document',
     props: {
-      nodeId: {
+      nodeKey: {
         type: 'string',
-        label: '环节',
+        label: '环节名称标识',
+        required: true,
       },
     },
   },

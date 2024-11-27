@@ -61,7 +61,7 @@ export default defineElement({
       prop: {
         type: 'type',
         label: '属性',
-        typeName: 'taskField',
+        typeName: 'workProp',
       } as ExistTypeMeta<SEntity | undefined>,
       accuracy: {
         type: "number",

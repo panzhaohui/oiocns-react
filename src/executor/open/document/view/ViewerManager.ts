@@ -7,6 +7,7 @@ import { DocumentExportModel, PaperElement } from '@/ts/element/standard/documen
 import WorkFormService from '@/ts/scripting/core/services/WorkFormService';
 import css from '@/components/PageElement/elements/document/style';
 import { PageStyleBuilder, createEmptyDocument } from '@/ts/element/standard/document/dom';
+import { IWorkTask } from '@/ts/core';
 
 export default class DocumentViewerManager
   extends HostManagerBase<'view', XDocumentTemplate>
@@ -14,9 +15,9 @@ export default class DocumentViewerManager
 {
   readonly dataset: DocumentDataset;
 
-  constructor(pageFile: IDocumentTemplate, service: WorkFormService, instance?: XWorkInstance) {
+  constructor(pageFile: IDocumentTemplate, service: WorkFormService, task?: IWorkTask) {
     super('view', pageFile);
-    this.dataset = new DocumentDataset(this, service, instance);
+    this.dataset = new DocumentDataset(this, service, task);
   }
 
   loadData() {

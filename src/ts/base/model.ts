@@ -1102,7 +1102,7 @@ export interface DocumentPropertyMapping {
 }
 export interface DocumentNodeMapping {
   nodeId: string;
-  nodeName: string;
+  nodeKey: string;
 }
 
 export interface WorkDocumentConfig {
