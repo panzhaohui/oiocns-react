@@ -366,40 +366,7 @@ const Group: React.FC<IGroup> = ({ current, form, onPurchase, toggleView, openMo
     <div className={cls.header}>
       <div className={cls.title}>{'实体商品'}</div>
       <Space size={20}>
-        <Segmented
-          value={openMode}
-          onChange={(value) => {
-            toggleView(value as schema.IOpenMode);
-          }}
-          options={[
-            {
-              value: 'horiz',
-              icon: <OrgIcons type={'icons/icon'} size={22} />,
-            },
-            {
-              value: 'vertical',
-              icon: <OrgIcons type={'icons/list'} size={22} />,
-            },
-            {
-              value: 'map',
-              icon: <OrgIcons type={'icons/activity'} size={22} />,
-            },
-          ]}
-        />
-        <Badge count={length}>
-          <ShoppingCartOutlined
-            style={{ fontSize: 24 }}
-            onClick={() => setVisible(true)}
-          />
-          <Drawer
-            title="购物车"
-            size={'large'}
-            onClose={() => setVisible(false)}
-            open={visible}>
-            <RightCar page={current} form={form} onPurchase={onPurchase} />
-          </Drawer>
-        </Badge>
-        {openMode !== 'vertical' && (
+      {openMode !== 'vertical' && (
           <Input
             size="large"
             placeholder="搜索"
@@ -424,6 +391,39 @@ const Group: React.FC<IGroup> = ({ current, form, onPurchase, toggleView, openMo
             prefix={<SearchOutlined />}
           />
         )}
+        <Badge count={length}>
+          <ShoppingCartOutlined
+            style={{ fontSize: 24 }}
+            onClick={() => setVisible(true)}
+          />
+          <Drawer
+            title="购物车"
+            size={'large'}
+            onClose={() => setVisible(false)}
+            open={visible}>
+            <RightCar page={current} form={form} onPurchase={onPurchase} />
+          </Drawer>
+        </Badge>
+        <Segmented
+          value={openMode}
+          onChange={(value) => {
+            toggleView(value as schema.IOpenMode);
+          }}
+          options={[
+            {
+              value: 'horiz',
+              icon: <OrgIcons type={'icons/icon'} size={22} />,
+            },
+            {
+              value: 'vertical',
+              icon: <OrgIcons type={'icons/list'} size={22} />,
+            },
+            {
+              value: 'map',
+              icon: <OrgIcons type={'icons/activity'} size={22} />,
+            },
+          ]}
+        />
       </Space>
     </div>
   );
