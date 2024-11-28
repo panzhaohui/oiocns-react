@@ -439,6 +439,10 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
             startTask.private = '主流程未开放';
             return _tasks;
           }
+          if (!res.instance) {
+            startTask.private = '主流程未提交';
+            return _tasks;
+          }
           _tasks =
             res.instance.tasks?.map((task) => {
               if (task.id === instance.taskId) {
