@@ -60,7 +60,12 @@ type segmentedTypes = 'timeline' | 'default';
 let isSendInfo = false;
 const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
   const [selectNode, setSelectNode] = useState<WorkNodeDisplayModel>();
-  const [loaded] = useAsyncLoad(() => current.loadInstance());
+  const [loaded] = useAsyncLoad(async () => {
+    await current.loadInstance();
+    if (current.taskdata.taskType == '事项') {
+      await current.loadWorkNode();
+    }
+  });
   const formData = new Map<string, model.FormEditData>();
   const command = useRef(new Controller('TaskContent'));
   const [actions, setActions] = useState<IActions[]>([]);

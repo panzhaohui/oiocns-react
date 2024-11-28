@@ -524,6 +524,9 @@ export class Application extends Container<schema.XApplication> implements IAppl
     if (!this._worksLoaded || reload) {
       var res = await this.resource.workDefineColl.loadResult({
         options: {
+          project: {
+            resource: 0,
+          },
           match: { applicationId: this.id, isDeleted: false },
         },
       });
