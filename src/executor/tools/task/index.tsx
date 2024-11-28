@@ -440,7 +440,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
             return _tasks;
           }
           if (!res.instance) {
-            startTask.private = '主流程未提交';
+            startTask.private = '主流程查询失败';
             return _tasks;
           }
           _tasks =
