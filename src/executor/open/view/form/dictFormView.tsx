@@ -179,7 +179,9 @@ const DictFormView: React.FC<IProps> = (props) => {
               loadOptions.belongId = directory.target.belongId;
               loadOptions.extraReations = item.targetId;
             } else {
-              loadOptions.options.match['belongId'] = item.targetId;
+              const belongIds = loadOptions.options.match['belongId']?._in_ ?? [];
+              belongIds.push(item.targetId);
+              loadOptions.options.match['belongId'] = { _in_: belongIds };
             }
           } else if (item.code) {
             loadOptions.options.match[item.code] = { _exists_: true };
@@ -493,6 +495,7 @@ const DictFormView: React.FC<IProps> = (props) => {
                     metaForm={metaForm as unknown as IView}
                     directory={directory}
                     searchType={searchType}
+                    isMemberView={props.isMemberView}
                     setSelectSpecies={setSelectSpecies}
                   />
                 </div>

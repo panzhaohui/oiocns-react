@@ -14,7 +14,7 @@ import { NodeType } from '@/ts/base/enum';
 import orgCtrl from '@/ts/controller';
 import { IWork, IWorkApply, IWorkTask } from '@/ts/core';
 import { DealGatewayFields } from '@/utils/work';
-import { Button, Dropdown, Input, Modal, Spin, message } from 'antd';
+import { Button, Dropdown, Input, Modal, Spin, message, InputNumber } from 'antd';
 import 'lodash';
 import React, {
   ReactElement,
@@ -65,6 +65,8 @@ const DefaultWayStart: React.FC<IProps> = ({
   const [gatewayFields, setGatewayFields] = useState<FieldModel[]>([]);
   const info: { content: string } = { content };
   const [isModalOpen, setIsModalOpen] = useState(false); //二次确认框
+  const [opensplit, setOpensplit] = useState(false);
+  const [splitNum, setSplitNum] = useState<number>(0);
   const [loading, setLoading] = useState(false);
   const [printLoaded, setPrintLoaded] = useState<boolean>(false);
   const [printType, setPrintType] = useState<string>('');
@@ -108,15 +110,17 @@ const DefaultWayStart: React.FC<IProps> = ({
   );
 
   const filterFormRules = async () => {
+    let result: boolean = true;
     if (hasAssignment.length > 0) {
-      await service.current.assignment();
+      result = await service.current.assignment();
     }
     if (hasMerge.length > 0) {
-      await service.current.assetMerge();
+      result = await service.current.assetMerge();
     }
     if (hasSplit.length > 0) {
-      await service.current.assetSplit();
+      result = await service.current.assetSplit();
     }
+    return result;
   };
 
   const reception = useContext(ReceptionContext);
@@ -547,6 +551,9 @@ const DefaultWayStart: React.FC<IProps> = ({
               计算
             </Button>
           )}
+          {hasSplit.length > 0 && (
+            <Button onClick={() => setOpensplit(true)}>拆分重新计算</Button>
+          )}
           {hasReport && (
             <Button
               onClick={async () => {
@@ -577,7 +584,8 @@ const DefaultWayStart: React.FC<IProps> = ({
                 );
                 if (reasonFlag) return message.error('存在说明未填写');
 
-                await filterFormRules();
+                if (!(await filterFormRules())) return;
+
                 var gateways = DealGatewayFields(apply);
                 if (gateways.length > 0) {
                   setGatewayFields(gateways);
@@ -627,6 +635,28 @@ const DefaultWayStart: React.FC<IProps> = ({
             }}
           />
         ))}
+      </Modal>
+      <Modal
+        width={400}
+        title="拆分重新计算"
+        open={opensplit}
+        onOk={async () => {
+          await service.current.splitRecount(splitNum);
+          setOpensplit(false);
+          setSplitNum(0);
+        }}
+        onCancel={() => setOpenGatewayModal(false)}>
+        <InputNumber
+          style={{ width: '150px' }}
+          type="number"
+          min={1}
+          precision={0} // 禁止小数输入
+          placeholder="请输入剩余资产的拆分份数"
+          required
+          onChange={(e) => {
+            setSplitNum(e || 1);
+          }}
+        />
       </Modal>
       {isModalOpen && !saveStatus.current && (
         <Confirm

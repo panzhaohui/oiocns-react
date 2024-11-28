@@ -48,17 +48,26 @@ const get3dTooltipConfig = (
 };
 
 // 通用的 legend 配置
-const get3dLegendConfig = (chartData: any) => ({
+const get3dLegendConfig = (chartData: any, config?: any) => ({
   color: {
     maxRows: isArrayWithMinLength(chartData) ? 2 : 1,
+    itemLabelFill: config?.chartTextColor || '#000',
   },
 });
 
 // 通用的 axis 配置
-const get3dAxisConfig = (unit: string) => ({
+const get3dXAxisConfig = (unit: string, config?: any) => ({
   labelFormatter: (datum: any) => {
     return `${datum}${unit}`;
   },
+  titleFill: config?.chartTextColor || '#000',
+  labelFill: config?.chartTextColor || '#000',
+});
+
+const get3dYAxisConfig = (zName: string, config?: any) => ({
+  title: zName,
+  titleFill: config?.chartTextColor || '#000',
+  labelFill: config?.chartTextColor || '#000',
 });
 
 // 饼图&环形图
@@ -66,6 +75,7 @@ export const renderPieOrDonutChart = (
   chartRef: Chart,
   chartType: string,
   aggregateUnitStr: string,
+  config?: any,
 ) => {
   chartRef.coordinate({
     type: 'theta',
@@ -82,12 +92,16 @@ export const renderPieOrDonutChart = (
         position: 'bottom',
         layout: { justifyContent: 'center' },
         maxRows: 1,
+        itemLabelFill: config?.chartTextColor || '#000',
       },
     })
     .label({
       position: 'outside',
       text: (data: any) =>
         `${data.item}: ${data.count.toLocaleString()}${aggregateUnitStr}`,
+      fill: config?.chartTextColor || '#000',
+      // stroke: config?.chartTextColor || '#ddd',
+      connectorStroke: config?.chartTextColor || '#000',
     })
     .tooltip((data: any) => ({
       name: data.item,
@@ -95,7 +109,11 @@ export const renderPieOrDonutChart = (
     }));
 };
 // 玫瑰图
-export const renderRoseChart = (chartRef: Chart, aggregateUnitStr: string) => {
+export const renderRoseChart = (
+  chartRef: Chart,
+  aggregateUnitStr: string,
+  config?: any,
+) => {
   chartRef.coordinate({ type: 'polar', outerRadius: 0.85 });
   chartRef
     .interval()
@@ -109,6 +127,9 @@ export const renderRoseChart = (chartRef: Chart, aggregateUnitStr: string) => {
       position: 'outside',
       text: (data: any) =>
         `${data.item}: ${data.count.toLocaleString()}${aggregateUnitStr}`,
+      fill: config?.chartTextColor || '#000',
+      // stroke: config?.chartTextColor || '#ddd',
+      connectorStroke: config?.chartTextColor || '#000',
     })
     .legend({
       color: {
@@ -116,13 +137,18 @@ export const renderRoseChart = (chartRef: Chart, aggregateUnitStr: string) => {
           justifyContent: 'center',
         },
         maxRows: 1,
+        itemLabelFill: config?.chartTextColor || '#000',
       },
     })
     .animate('enter', { type: 'waveIn' })
     .tooltip(get2dTooltipConfig(aggregateUnitStr));
 };
 // 漏斗图
-export const renderFunnelChart = (chartRef: Chart, aggregateUnitStr: string) => {
+export const renderFunnelChart = (
+  chartRef: Chart,
+  aggregateUnitStr: string,
+  config?: any,
+) => {
   chartRef.coordinate({
     transform: [{ type: 'transpose' }],
   });
@@ -138,11 +164,18 @@ export const renderFunnelChart = (chartRef: Chart, aggregateUnitStr: string) => 
     .label({
       text: (d: any) => `${d.item}\u0020\u0020${d.count}${aggregateUnitStr}`,
       position: 'inside',
-      transform: [{ type: 'contrastReverse' }],
+      render: (text: string) => {
+        return `
+          <div style="left:-50%;top:-15px;position:relative;font-size:14px;color:${
+            config?.chartTextColor || '#000'
+          }">${text}</div>
+        `;
+      },
     })
     .legend({
       color: {
         maxRows: 1,
+        itemLabelFill: config?.chartTextColor || '#000',
       },
     })
     .tooltip(get2dTooltipConfig(aggregateUnitStr))
@@ -158,6 +191,7 @@ export const renderLineChart = (
   aggregateUnitStr: string,
   scatterUnitStr: string,
   flag?: string,
+  config?: any,
 ) => {
   chartRef
     .scale('x', { range: [0, 1] })
@@ -165,12 +199,10 @@ export const renderLineChart = (
     .line()
     .slider('y', isArrayWithMinLength(chartData) && flag === 'inner' ? {} : null)
     .slider('x', isArrayWithMinLength(chartData) && flag === 'inner' ? {} : null)
-    .axis('x', get3dAxisConfig(scatterUnitStr))
-    .axis('y', {
-      title: zName,
-    })
+    .axis('x', get3dXAxisConfig(scatterUnitStr, config))
+    .axis('y', get3dYAxisConfig(zName, config))
     .encode('shape', 'smooth')
-    .legend(get3dLegendConfig(chartData))
+    .legend(get3dLegendConfig(chartData, config))
     .tooltip(get3dTooltipConfig(xName, yName, zName, scatterUnitStr, aggregateUnitStr));
   chartRef.point().encode('shape', 'point').tooltip(false);
 };
@@ -184,6 +216,7 @@ export const renderBarChart = (
   aggregateUnitStr: string,
   scatterUnitStr: string,
   flag?: string,
+  config?: any,
 ) => {
   chartRef
     .interval()
@@ -193,11 +226,9 @@ export const renderBarChart = (
     })
     .slider('y', isArrayWithMinLength(chartData) && flag === 'inner' ? {} : null)
     .slider('x', isArrayWithMinLength(chartData) && flag === 'inner' ? {} : null)
-    .axis('x', get3dAxisConfig(scatterUnitStr))
-    .axis('y', {
-      title: zName,
-    })
-    .legend(get3dLegendConfig(chartData))
+    .axis('x', get3dXAxisConfig(scatterUnitStr, config))
+    .axis('y', get3dYAxisConfig(zName, config))
+    .legend(get3dLegendConfig(chartData, config))
     .tooltip(get3dTooltipConfig(xName, yName, zName, scatterUnitStr, aggregateUnitStr))
     .interaction('elementHighlight', { background: true });
 };
@@ -211,16 +242,15 @@ export const renderScatterPlot = (
   aggregateUnitStr: string,
   scatterUnitStr: string,
   flag?: string,
+  config?: any,
 ) => {
   chartRef
     .point()
     .slider('y', isArrayWithMinLength(chartData) && flag === 'inner' ? {} : null)
     .slider('x', isArrayWithMinLength(chartData) && flag === 'inner' ? {} : null)
-    .axis('x', get3dAxisConfig(scatterUnitStr))
-    .axis('y', {
-      title: zName,
-    })
-    .legend(get3dLegendConfig(chartData))
+    .axis('x', get3dXAxisConfig(scatterUnitStr, config))
+    .axis('y', get3dYAxisConfig(zName, config))
+    .legend(get3dLegendConfig(chartData, config))
     .tooltip(get3dTooltipConfig(xName, yName, zName, scatterUnitStr, aggregateUnitStr));
 };
 // 面积图
@@ -233,21 +263,20 @@ export const renderAreaChart = (
   aggregateUnitStr: string,
   scatterUnitStr: string,
   flag?: string,
+  config?: any,
 ) => {
   chartRef
     .area()
     .style('fillOpacity', 0.3)
     .slider('y', isArrayWithMinLength(chartData) && flag === 'inner' ? {} : null)
     .slider('x', isArrayWithMinLength(chartData) && flag === 'inner' ? {} : null)
-    .axis('x', get3dAxisConfig(scatterUnitStr))
-    .axis('y', {
-      title: zName,
-    })
+    .axis('x', get3dXAxisConfig(scatterUnitStr, config))
+    .axis('y', get3dYAxisConfig(zName, config))
     .tooltip(get3dTooltipConfig(xName, yName, zName, scatterUnitStr, aggregateUnitStr));
   chartRef
     .line()
     .style('strokeWidth', 2)
-    .legend(get3dLegendConfig(chartData))
+    .legend(get3dLegendConfig(chartData, config))
     .tooltip(false);
 };
 

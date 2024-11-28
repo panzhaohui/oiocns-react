@@ -117,3 +117,19 @@ declare function isInSpeciesTree(
   parentValues: string,
   currentValue: string,
 ): boolean;
+/**
+ * 弹出渲染指令
+ * @param type 渲染类型（'change' | 'valid',
+ * @param cmd 渲染指令（'result' | 'visible' | 'readOnly' | 'isRequired'
+ * @args 渲染参数 （{formId: string; destId: string; typeName?: any; value: any;}）
+ */
+declare function emit(
+  type: 'change' | 'valid',
+  cmd: 'result' | 'visible' | 'readOnly' | 'isRequired',
+  args: {
+    formId: string;
+    destId: string;
+    typeName?: any;
+    value: any;
+  },
+): void;

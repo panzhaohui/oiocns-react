@@ -6,6 +6,8 @@ import { XThing } from '@/ts/base/schema';
 import { model } from '@/ts/base';
 import FormServiceBase from '../services/FormServiceBase';
 import message from '@/utils/message';
+import { isUndefined } from 'lodash';
+import _ from 'lodash';
 
 export default class SplitHandler implements IService {
   readonly service: FormServiceBase;
@@ -26,6 +28,12 @@ export default class SplitHandler implements IService {
   splitRule: model.Rule<model.RuleType> | undefined;
   // 当前操作是否为拆分类型
   isSplitType: boolean = false;
+  // 当前被拆分的资产
+  curSplitAsset: XThing | undefined;
+  // 被修改过的数据
+  changeData: XThing[] = [];
+  // 最终整理的数据
+  finalData: XThing[] = [];
   // 初始化
   init() {
     return false;
@@ -83,6 +91,11 @@ export default class SplitHandler implements IService {
       return;
     }
 
+    this.removeNonAlphabetKeys(
+      this.service.formData.primary[this.splitPrimaryFormId][
+        this.splitRule!.combination!.assetSource.id
+      ],
+    );
     const fieldData = this.service.model.fields[primaryFormId].find(
       (item) => item.id === splitRule.combination?.splitType?.id,
     );
@@ -91,16 +104,12 @@ export default class SplitHandler implements IService {
       switch (attr.info) {
         /** 一卡一物 */
         case '1':
-          this.calculateAll(
-            data,
-            data[this.splitRule.combination!.splitTarget!.id],
-            attr.info,
-          );
+          this.calculateAll(data, data[this.splitRule.combination!.splitTarget!.id]);
           break;
         case '2':
         case '3':
           if (splitNum) {
-            this.calculateAll(data, splitNum, attr.info);
+            this.calculateAll(data, splitNum);
           } else {
             message.warn(attr.info === '2' ? '请输入自由拆分的数值' : '请输入均分的数值');
           }
@@ -112,9 +121,9 @@ export default class SplitHandler implements IService {
   }
 
   /** 计算 */
-  async calculateAll(data: XThing, splitNum: number, type: string) {
+  async calculateAll(data: XThing, splitNum: number) {
     const splitTarget = this.splitRule!.combination!.splitTarget!.id;
-    if (type !== '1' && splitNum > data[splitTarget]) {
+    if (splitNum > data[splitTarget]) {
       message.error('拆分数值不能大于原资产数值');
       return;
     }
@@ -122,20 +131,18 @@ export default class SplitHandler implements IService {
       message.error('数量为1的资产不可拆分');
       return;
     }
+    if (!this.curSplitAsset) return message.error('未找到需要拆分的资产');
     const newThing: XThing[] = [];
-    const res = await kernel.createThing(this.service.belong.id, [], '', splitNum - 1);
+    const res = await kernel.createThing(this.service.belong.id, [], '', splitNum);
     if (!res.success) {
       message.error('唯一标识生成失败，请稍后重试！');
-      return;
+      return false;
     }
 
-    const curData = JSON.parse(
-      this.service.formData.primary[this.splitPrimaryFormId][
-        this.splitRule!.combination!.assetSource.id
-      ],
-    )[0];
+    const id = this.changeData.find((i) => i.id === this.curSplitAsset!.id);
+
     for (let i = 0; i < splitNum; i++) {
-      let newAsset = deepClone(curData);
+      let newAsset = deepClone(this.curSplitAsset);
       for (const key of this.detailSplitFields) {
         if (data[key.id] && ['数值型', '货币型'].includes(key.valueType)) {
           const splitRatio = Math.floor(data[splitTarget] / splitNum);
@@ -150,25 +157,32 @@ export default class SplitHandler implements IService {
           }
         }
       }
-      /** 保留原数据的部分内容不被更改 */
-      if (i !== splitNum - 1) {
+
+      if (!id ? i !== splitNum - 1 : true) {
         newAsset['id'] = res.data[i].id;
         newAsset['updateTime'] = res.data[i].updateTime;
         newAsset[this.detailConditions[0].id] = await this.asyncSplitGeneateConditions();
-        this?.detailConditions[1]?.id?newAsset[this?.detailConditions[1]?.id] = await this.asyncSplitKeyGeneateConditions():'';
+        this?.detailConditions[1]?.id
+          ? (newAsset[this?.detailConditions[1]?.id] =
+              await this.asyncSplitKeyGeneateConditions())
+          : '';
       }
-      if (i === splitNum - 1) {
-        newAsset['id'] = JSON.parse(
-          data[this.splitRule!.combination!.assetSource!.id],
-        )[0].id;
+
+      /** 保留原数据的部分内容不被更改 */
+      if (i === splitNum - 1 && !id) {
+        newAsset['id'] = this.curSplitAsset.id;
       }
       newThing.push({ ...newAsset });
     }
-    /** 通知子表变更 */
+    this.commandDetailForm([...this.changeData, ...newThing]);
+  }
+
+  /** 通知子表变更 */
+  commandDetailForm(data: XThing[]) {
     this.service.command.emitter('change', 'assignment', {
       formId: this.splitDetailFormId,
       value: this.curFieldId,
-      data: newThing,
+      data: data,
     });
   }
 
@@ -245,5 +259,52 @@ export default class SplitHandler implements IService {
       }
     }
     return ret;
+  }
+
+  async splitRecount(splitNum: number) {
+    if (this.curSplitAsset) {
+      if (splitNum > this.curSplitAsset[this.splitRule!.combination!.splitTarget!.id]) {
+        return message.error('拆分数值不能大于原资产数值');
+      }
+      const detailAllDatas = this.service.model.data[this.splitDetailFormId];
+      const [matchedItems, _unmatchedItems] = _.partition(
+        detailAllDatas[0].after,
+        (obj) => _.includes(this.service.model.changeItems, obj.id),
+      );
+      this.changeData = matchedItems;
+      this.detailSplitFields.forEach((f) => {
+        matchedItems.forEach((c) => {
+          const curValue = Number(this.curSplitAsset![f.id]) || 0;
+          const subValue = Number(c[f.id]) || 0;
+          this.curSplitAsset![f.id] = curValue - subValue;
+        });
+      });
+      this.calculateAll(this.curSplitAsset, splitNum);
+    }
+  }
+
+  /** 删除对象中不是以字母开头的属性  */
+  removeNonAlphabetKeys(objStr: string) {
+    const data = JSON.parse(objStr)[0];
+    let newData: any = {};
+    let filteredData: any = {};
+    let otherData: any = {};
+    for (let key in data) {
+      if (/^[T]/.test(key)) {
+        filteredData[key] = data[key];
+      }
+      if (/^[a-z]/.test(key)) {
+        otherData[key] = data[key];
+      }
+    }
+    const allDetailFields = this.service.model.fields[this.splitDetailFormId];
+    allDetailFields.forEach((c) => {
+      if (!isUndefined(filteredData[c.code])) {
+        newData[c.id] = filteredData[c.code];
+      }
+    });
+    if (Object.keys(newData).length > 0) {
+      this.curSplitAsset = { ...newData, ...otherData };
+    }
   }
 }

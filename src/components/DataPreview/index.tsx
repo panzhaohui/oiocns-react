@@ -100,7 +100,7 @@ const DataPreview: React.FC<{
     if ('taskdata' in entity) {
       switch (entity.taskdata.taskType) {
         case '事项':
-          if (entity.metadata.typeName == '子流程') {
+          if (['子流程', '起始'].includes(entity.metadata.typeName)) {
             return renderEntityBody(
               entity,
               <TaskStart key={entity.key} current={entity} finished={finished} />,
