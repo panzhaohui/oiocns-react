@@ -291,8 +291,9 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
       });
       if (res.success && res.data && res.data.length > 0) {
         for (var app of await target.directory.loadAllApplication()) {
-          if (app.id == res.data[0].applicationId) {
-            return await app.findWork(res.data[0].id, res.data[0].applicationId);
+          const work = await app.findWork(res.data[0].id, res.data[0].applicationId);
+          if (work) {
+            return work;
           }
         }
       }
