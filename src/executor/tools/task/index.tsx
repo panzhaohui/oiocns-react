@@ -616,7 +616,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
             <div className={cls['content']}>
               {/** 时间轴 */}
               <div className={cls.examineContent}>{loadCurrentFormInfo()}</div>
-              {!existForm && current.typeName !== '子流程' && (
+              {!existForm && !['子流程', '起始'].includes(current.typeName) && (
                 <TaskApproval task={current} fromData={formData} finished={finished} />
               )}
             </div>
@@ -684,7 +684,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
                 tabBarExtraContent={<Print current={current} service={service.current} />}
               />
             </div>
-            {current.typeName !== '子流程' && (
+            {!['子流程', '起始'].includes(current.typeName) && (
               <TaskApproval task={current} fromData={formData} finished={finished} />
             )}
           </>
