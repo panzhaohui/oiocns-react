@@ -1,11 +1,12 @@
 import React, { FC, useEffect, useState } from 'react';
 import './index.less';
 import css from './designer.module.less';
-import { IWorkTask } from '@/ts/core';
+import { IWorkTask, TaskStatus, TaskStatusZhMap } from '@/ts/core';
 import orgCtrl from '@/ts/controller';
 import { schema } from '@/ts/base';
 import QrCode from 'qrcode.react';
-import { formatZhDate } from '@/utils/tools';
+import { formatZhDate, findNodeByKey } from '@/utils/tools';
+import { isSnowflakeId } from '@/ts/base/common';
 interface IProps {
   printData: any;
   current: IWorkTask;
@@ -355,6 +356,72 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
       return <span>{flText}</span>;
     } else if (type === '用户型') {
       return <span>{userDetail[fieldValue]}</span>;
+    } else if (type === '输出型') {
+      try {
+        if (attrsObj.value) {
+          return <span>{attrsObj.value}</span>;
+        }
+
+        if (attrsObj.shouldReassignValue) {
+          if (attrsObj.field === 'company') {
+            return <span>{current.belong.metadata.name}</span>;
+          }
+
+          if (attrsObj.field === 'workflowDuration') {
+            return (
+              <span>{formatZhDate(current.updateTime, 'YYYY年MM月DD日 HH:mm:ss')}</span>
+            );
+          }
+
+          if (
+            (current as IWorkTask).instance &&
+            (current as IWorkTask).instance!.tasks &&
+            (current as IWorkTask).instance!.tasks!.length > 0
+          ) {
+            const item = findNodeByKey(
+              current!.instanceData!.node,
+              attrsObj.extra.id,
+              'primaryId',
+            );
+            if (item) {
+              const taskData: any = (current as IWorkTask).instance!.tasks!.find(
+                (v) => v.nodeId === item.id && v.records && v.records.length > 0,
+              );
+              if (taskData) {
+                if (attrsObj.field) {
+                  const taskItemData = (taskData.records as any)![
+                    taskData.records?.length - 1
+                  ];
+                  const itemValue = taskItemData[attrsObj.field];
+                  if (taskItemData?.status == TaskStatus.ApprovalStart) {
+                    switch (attrsObj.field) {
+                      case 'createUser':
+                        if (itemValue && isSnowflakeId(itemValue)) {
+                          const userProfile =
+                            orgCtrl.user.findMetadata<schema.XEntity>(itemValue);
+                          return <span>{userProfile?.name}</span>;
+                        }
+                        return <span></span>;
+                      case 'updateTime':
+                        return (
+                          <span>
+                            {formatZhDate(itemValue, 'YYYY年MM月DD日 HH:mm:ss')}
+                          </span>
+                        );
+                      case 'status':
+                        return <span>{TaskStatusZhMap[itemValue] ?? '审批中'}</span>;
+                      case 'comment':
+                        return <span>{itemValue ? itemValue : '同意。'}</span>;
+                      default:
+                        return <span>{taskItemData}</span>;
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      } catch (error) {}
     }
   };
   const buildTree = (items: any[], parentId: any, level: number): any[] => {

@@ -261,6 +261,8 @@ const Template1: FC<IProps> = ({ fields, forms, printType, print, resource }) =>
               ))}
           </div>
         );
+      case '输出型':
+        return obj.name;
       default:
         return <></>;
     }
