@@ -34,10 +34,15 @@ const Print = ({ current, service }: IPrint) => {
         current.taskdata.defineId,
         current.taskdata.shareId ?? '0',
       )) as unknown as IWork;
-      if (work.application.prints.length == 0 && current.instanceData) {
-        work.application.prints = JSON.parse(current.instanceData!.node.resource).print;
+      let printsData;
+      if (work.application.prints) {
+        if (work.application.prints.length == 0 && current.instanceData) {
+          work.application.prints = JSON.parse(current.instanceData!.node.resource).print;
+        }
+        printsData = await work.application.loadAllPrint();
+      } else if (work.application.directory) {
+        printsData = await work.application.directory.loadAllPrints();
       }
-      const printsData = await work.application.loadAllPrint();
       if (printsData && !printLoaded) {
         printsData.forEach((item: any) => {
           if (current.instanceData && current.instanceData.node.print) {
