@@ -268,4 +268,8 @@ export default abstract class FormServiceBase
     });
     return res.data;
   }
+  async getFinancial(): Promise<string> {
+    await this.formProxy.model.belong.space.financial.loadContent();
+    return this.formProxy.model.belong.space.financial.current || '';
+  }
 }
