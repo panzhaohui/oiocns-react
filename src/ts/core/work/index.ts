@@ -104,6 +104,7 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
     return [...tags, ...super.groupTags];
   }
   get isAuth(): boolean {
+    if (this._metadata.applyAuth === '0') return true;
     return this._metadata.applyAuth
       ? this.target.hasAuthoritys([this._metadata.applyAuth])
       : true;
