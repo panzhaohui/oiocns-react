@@ -332,6 +332,38 @@ export default class WorkFormService extends mixins(
   }
 
   /**
+   * 直属下级汇总
+   * @param svc 报表实例
+   * @returns 变更对象
+   */
+  async summaryDirectChildren(report: IReportReception) {
+    const sum = await report.summaryDirectChildren();
+    const changes: FormChangeEvent[] = [];
+    for (const [formId, data] of Object.entries(sum)) {
+      const form = this.formInfo[formId]?.form;
+      if (!form) {
+        console.warn(`找不到表单 ${formId}，汇总数据将被忽略`);
+        continue;
+      }
+      const attrs = form.attributes.map((a) => a.id);
+      for (const [attrId, value] of Object.entries(data)) {
+        if (value == null) {
+          continue;
+        }
+        if (!attrs.includes(attrId)) {
+          continue;
+        }
+        changes.push({
+          formId,
+          destId: attrId,
+          value,
+        });
+      }
+    }
+    return changes;
+  }
+
+  /**
    * 全部汇总
    * @param svc 报表实例
    * @returns 变更对象

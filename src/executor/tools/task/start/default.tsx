@@ -179,6 +179,25 @@ const DefaultWayStart: React.FC<IProps> = ({
     }
   }
 
+  async function summaryDirectChildren() {
+    try {
+      setLoading(true);
+      const changes = await service.current.summaryDirectChildren(
+        reception as IReportReception,
+      );
+      if (changes.length > 0) {
+        message.success('汇总成功');
+      } else {
+        message.success('没有可汇总的数据');
+      }
+    } catch (error) {
+      console.error(error);
+      message.error('汇总失败');
+    } finally {
+      setLoading(false);
+    }
+  }
+
   const renderNodeButtons = () => {
     const buttons = apply.instanceData.node.buttons || [];
     return buttons.map((button) => {
@@ -523,6 +542,13 @@ const DefaultWayStart: React.FC<IProps> = ({
                     label: '逐级汇总（模式2）',
                     onClick: () => {
                       summaryAll(true, 2);
+                    },
+                  },
+                  {
+                    key: 'summaryDirectChildren',
+                    label: '直属下级汇总',
+                    onClick: () => {
+                      summaryDirectChildren();
                     },
                   },
                 ],
