@@ -66,6 +66,18 @@ export enum TaskStatus {
   InstanceMissStatus = 254,
 }
 
+export const TaskStatusZhMap: Record<string, string> = {
+  '0': '已发起',
+  '100': '已通过',
+  '200': '已拒绝',
+  '230': '已驳回',
+  '250': '被取消',
+  '240': '被重置',
+  '252': '节点丢失',
+  '253': '定义丢失',
+  '254': '实例丢失',
+};
+
 /** 变更操作 */
 export enum OperateType {
   'Add' = '新增',

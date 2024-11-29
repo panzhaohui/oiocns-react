@@ -289,6 +289,25 @@ const findMenuItemByKey = (item: MenuItemType, key: string): MenuItemType | unde
   return undefined;
 };
 
+const findNodeByKey = (obj: any, value: string, key: string = 'id'): any | null => {
+  if (Array.isArray(obj)) {
+    for (const item of obj) {
+      const found = findNodeByKey(item, value, key);
+      if (found) return found;
+    }
+    return null;
+  }
+  if (typeof obj === 'object' && obj !== null) {
+    if (obj[key] === value) {
+      return obj;
+    }
+    if (obj.children) {
+      return findNodeByKey(obj.children, value, key);
+    }
+  }
+  return null;
+};
+
 const cleanMenus = (items?: OperateMenuType[]): OperateMenuType[] | undefined => {
   const newItems = items?.map((i) => {
     return {
@@ -530,8 +549,8 @@ const userFormatFilter = async (filter: any, form: IForm) => {
       )) as model.PageResult<schema.XTarget>;
       return res.result?.length
         ? res.result.map((i) => {
-          return { name: val, id: i.id };
-        })
+            return { name: val, id: i.id };
+          })
         : [];
     }),
   );
@@ -601,91 +620,93 @@ const getPlatFormName = (): string => {
 
 /**  商城模板获取默认图 */
 const getDefaultImg = (product: schema.XProduct, species: model.FieldModel[]) => {
-  let img = ''
+  let img = '';
   species.forEach((specie) => {
     if (product[specie.code]) {
-      const lookup = specie.lookups?.find(lookup => lookup.value === product[specie.code])
+      const lookup = specie.lookups?.find(
+        (lookup) => lookup.value === product[specie.code],
+      );
       if (lookup) {
         switch (lookup.text) {
           case '房屋和构筑物':
-            img = 'img/mallTemplate/horse.png'
+            img = 'img/mallTemplate/horse.png';
             break;
           case '家具和用具':
-            img = 'img/mallTemplate/furniture.png'
+            img = 'img/mallTemplate/furniture.png';
             break;
           case '流动资产':
-            img = 'img/mallTemplate/assets.png'
+            img = 'img/mallTemplate/assets.png';
             break;
           case '设备':
           case '打印':
-            img = 'img/mallTemplate/equipment.png'
+            img = 'img/mallTemplate/equipment.png';
             break;
           case '特种动植物':
-            img = 'img/mallTemplate/flora.png'
+            img = 'img/mallTemplate/flora.png';
             break;
           case '图书和档案':
-            img = 'img/mallTemplate/books.png'
+            img = 'img/mallTemplate/books.png';
             break;
           case '文物和陈列品':
-            img = 'img/mallTemplate/cultural.png'
+            img = 'img/mallTemplate/cultural.png';
             break;
           case '无形资产':
-            img = 'img/mallTemplate/intangibleAssets.png'
+            img = 'img/mallTemplate/intangibleAssets.png';
             break;
           case '物资':
-            img = 'img/mallTemplate/materials.png'
+            img = 'img/mallTemplate/materials.png';
             break;
           case '长期股权投资':
-            img = 'img/mallTemplate/investment.png'
+            img = 'img/mallTemplate/investment.png';
             break;
           case '笔记本':
-            img = 'img/mallTemplate/notebook.png'
+            img = 'img/mallTemplate/notebook.png';
             break;
           case '耳机':
-            img = 'img/mallTemplate/earphone.png'
+            img = 'img/mallTemplate/earphone.png';
             break;
           case '键盘':
-            img = 'img/mallTemplate/keyboard.png'
+            img = 'img/mallTemplate/keyboard.png';
             break;
           case '空调':
-            img = 'img/mallTemplate/airConditioner.png'
+            img = 'img/mallTemplate/airConditioner.png';
             break;
           case '立体空调':
-            img = 'img/mallTemplate/stereoAirConditioner.png'
+            img = 'img/mallTemplate/stereoAirConditioner.png';
             break;
           case '平板':
-            img = 'img/mallTemplate/slab.png'
+            img = 'img/mallTemplate/slab.png';
             break;
           case '手表':
-            img = 'img/mallTemplate/watches.png'
+            img = 'img/mallTemplate/watches.png';
             break;
           case '手机':
-            img = 'img/mallTemplate/phone.png'
+            img = 'img/mallTemplate/phone.png';
             break;
           case '鼠标':
-            img = 'img/mallTemplate/mouse.png'
+            img = 'img/mallTemplate/mouse.png';
             break;
           case '台式机':
-            img = 'img/mallTemplate/desktop.png'
+            img = 'img/mallTemplate/desktop.png';
             break;
           case '相机':
-            img = 'img/mallTemplate/camera.png'
+            img = 'img/mallTemplate/camera.png';
             break;
           case '椅子':
-            img = 'img/mallTemplate/chair.png'
+            img = 'img/mallTemplate/chair.png';
             break;
           case '桌子':
-            img = 'img/mallTemplate/desk.png'
+            img = 'img/mallTemplate/desk.png';
             break;
         }
       }
     }
-  })
+  });
   if (img) {
-    return img
+    return img;
   }
-  return '/img/mallTemplate/default.png'
-}
+  return '/img/mallTemplate/default.png';
+};
 
 export {
   cleanMenus,
@@ -696,6 +717,7 @@ export {
   fieldConvert,
   findAimObj,
   findMenuItemByKey,
+  findNodeByKey,
   formatZhDate,
   generateCodeByInitials,
   getNewKeyWithString,

@@ -21,6 +21,7 @@ import DocumentConfig from '../../Components/Document';
 interface IProps {
   work: IWork;
   belong: IBelong;
+  type?: string;
   current: WorkNodeDisplayModel;
   refresh: () => void;
 }
@@ -255,6 +256,7 @@ const RootNode: React.FC<IProps> = (props) => {
             printType={props.current.printData.type}
             primaryForms={props.current.primaryForms}
             detailForms={props.current.detailForms}
+            type={props.type}
           />
         )}
         {printModalCreate && printLoaded && (
