@@ -3,24 +3,24 @@ import { LoadBanner } from '@/pages/Home/components/Common/bannerDefaultConfig';
 import { schema } from '@/ts/base';
 import { IForm, IWork } from '@/ts/core';
 import { IMallTemplate } from '@/ts/core/thing/standard/page/mallTemplate';
-import { SearchOutlined, ShoppingCartOutlined, GlobalOutlined } from '@ant-design/icons';
+import { SearchOutlined, ShoppingCartOutlined } from '@ant-design/icons';
 import {
   Badge,
   Col,
   Drawer,
-  Dropdown,
   Empty,
   Input,
   Layout,
   message,
   Pagination,
   Row,
+  Segmented,
   Space,
   Spin,
 } from 'antd';
 import { Content, Header } from 'antd/lib/layout/layout';
 import { ScrollView, TreeView } from 'devextreme-react';
-import React, { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import React, { ReactNode, useEffect, useRef, useState } from 'react';
 import { Product } from '../widget/product';
 import { Virtually } from '../widget/virtually';
 import List from '../widget/list';
@@ -30,8 +30,8 @@ import WorkStartDo from '../../work';
 import { TemplateType } from '@/ts/core/public/enums';
 import { cloneDeep } from 'lodash';
 import DataDetails from '../components/dataDetails';
-import { kernel } from '@/ts/base';
 import { clicksCount, Xbase } from '@/ts/base/schema';
+import OrgIcons from '@/components/Common/GlobalComps/orgIcons';
 interface IProps {
   current: IMallTemplate;
 }
@@ -208,8 +208,6 @@ interface IContentBody extends IProps {
   onBatchAddCar: (products: schema.XProduct[]) => void;
 }
 
-type IOpenMode = 'horiz' | 'vertical' | 'map';
-
 const ContentBody: React.FC<IContentBody> = ({
   current,
   onPurchase,
@@ -218,10 +216,10 @@ const ContentBody: React.FC<IContentBody> = ({
 }) => {
   const [loading, setLoading] = useState(true);
   const [form, setForm] = useState<IForm>();
-  const [openMode, setOpenMode] = useState<IOpenMode>(
+  const [openMode, setOpenMode] = useState<schema.IOpenMode>(
     current.metadata.openMode || 'horiz',
   );
-  const toggleView = (mapV: 'horiz' | 'vertical' | 'map') => {
+  const toggleView = (mapV: schema.IOpenMode) => {
     setOpenMode(mapV);
   };
   const loadContent = async () => {
@@ -363,43 +361,12 @@ const Group: React.FC<IGroup> = ({ current, form, onPurchase, toggleView, openMo
     });
     return () => current.shoppingCar.unsubscribe(id);
   }, []);
-  const menus = useMemo(() => {
-    return [
-      {
-        key: 'horiz',
-        label: <div>横排</div>,
-      },
-      {
-        key: 'vertical',
-        label: <div>竖排</div>,
-      },
-      {
-        key: 'map',
-        label: <div>地图</div>,
-      },
-    ];
-  }, []);
+
   return (
     <div className={cls.header}>
       <div className={cls.title}>{'实体商品'}</div>
       <Space size={20}>
-        <Dropdown menu={{ items: menus, onClick: (e) => toggleView(e.key) }}>
-          <GlobalOutlined style={{ fontSize: 24, marginRight: 24, cursor: 'pointer' }} />
-        </Dropdown>
-        <Badge count={length}>
-          <ShoppingCartOutlined
-            style={{ fontSize: 24 }}
-            onClick={() => setVisible(true)}
-          />
-          <Drawer
-            title="购物车"
-            size={'large'}
-            onClose={() => setVisible(false)}
-            open={visible}>
-            <RightCar page={current} form={form} onPurchase={onPurchase} />
-          </Drawer>
-        </Badge>
-        {openMode !== 'vertical' && (
+      {openMode !== 'vertical' && (
           <Input
             size="large"
             placeholder="搜索"
@@ -424,6 +391,39 @@ const Group: React.FC<IGroup> = ({ current, form, onPurchase, toggleView, openMo
             prefix={<SearchOutlined />}
           />
         )}
+        <Badge count={length}>
+          <ShoppingCartOutlined
+            style={{ fontSize: 24 }}
+            onClick={() => setVisible(true)}
+          />
+          <Drawer
+            title="购物车"
+            size={'large'}
+            onClose={() => setVisible(false)}
+            open={visible}>
+            <RightCar page={current} form={form} onPurchase={onPurchase} />
+          </Drawer>
+        </Badge>
+        <Segmented
+          value={openMode}
+          onChange={(value) => {
+            toggleView(value as schema.IOpenMode);
+          }}
+          options={[
+            {
+              value: 'horiz',
+              icon: <OrgIcons type={'icons/icon'} size={22} />,
+            },
+            {
+              value: 'vertical',
+              icon: <OrgIcons type={'icons/list'} size={22} />,
+            },
+            {
+              value: 'map',
+              icon: <OrgIcons type={'icons/activity'} size={22} />,
+            },
+          ]}
+        />
       </Space>
     </div>
   );
