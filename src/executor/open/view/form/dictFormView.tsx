@@ -199,6 +199,9 @@ const DictFormView: React.FC<IProps> = (props) => {
           defaultMatch,
           treeMatchs,
         );
+        if (props.isMemberView && treeMatchs?.belongId) {
+          loadOptions.extraReations = treeMatchs.belongId._in_[0];
+        }
       };
       return (
         <GenerateThingTable
@@ -240,9 +243,7 @@ const DictFormView: React.FC<IProps> = (props) => {
                 name: 'title',
                 location: 'before',
                 html: selectSpecies.length
-                  ? `<span style="font-size: 14px;"> 已选分类条件(${selectSpecies.map(
-                      (v) => v.text,
-                    )}) </span> `
+                  ? `<span style="font-size: 14px;"> 已选分类条件(${selectSpecies.length}) </span> `
                   : '',
               },
               {
