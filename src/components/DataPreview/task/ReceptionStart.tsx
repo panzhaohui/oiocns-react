@@ -1,6 +1,6 @@
 import DefaultWayStart from '@/executor/tools/task/start/default';
 import useAsyncLoad from '@/hooks/useAsyncLoad';
-import { FormEditData, InstanceDataModel } from '@/ts/base/model';
+import { FormEditData, InstanceDataModel, ReportTaskTreeNodeView } from '@/ts/base/model';
 import { IReception } from '@/ts/core/work/assign/reception';
 import { AddNodeType } from '@/utils/work';
 import { Empty, Result, Spin, Tag } from 'antd';
@@ -14,9 +14,10 @@ export interface IProps {
   reception: IReception;
   children?: ReactNode[];
   finished?: () => void;
+  curTreeNode?: ReportTaskTreeNodeView;
 }
 
-export function ReceptionStart({ reception, children, finished }: IProps) {
+export function ReceptionStart({ reception, children, finished, curTreeNode }: IProps) {
   const metadata = reception.metadata;
   const [key, setKey] = useState(generateUuid());
   const [loaded, combine] = useAsyncLoad(async () => {
@@ -91,6 +92,7 @@ export function ReceptionStart({ reception, children, finished }: IProps) {
     <ReceptionContext.Provider value={reception}>
       <DefaultWayStart
         key={key}
+        curTreeNode={curTreeNode}
         apply={combine.apply}
         work={combine.work}
         onStagging={async (instanceId) => {

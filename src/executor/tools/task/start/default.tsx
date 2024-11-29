@@ -8,6 +8,7 @@ import {
   FieldModel,
   NodeCodeRule,
   NodeValidateRule,
+  ReportTaskTreeNodeView,
   WorkNodeButton,
 } from '@/ts/base/model';
 import { NodeType } from '@/ts/base/enum';
@@ -47,6 +48,7 @@ interface IProps {
   content?: string;
   children?: ReactElement;
   splitDetailFormId?: string;
+  curTreeNode?: ReportTaskTreeNodeView;
 }
 
 /** 办事发起-默认类型 */
@@ -59,6 +61,7 @@ const DefaultWayStart: React.FC<IProps> = ({
   content = '',
   children,
   splitDetailFormId,
+  curTreeNode,
 }) => {
   const gatewayData = useRef(new Map<string, string[]>());
   const [openGatewayModal, setOpenGatewayModal] = useState<boolean>();
@@ -615,7 +618,37 @@ const DefaultWayStart: React.FC<IProps> = ({
                 var gateways = DealGatewayFields(apply);
                 if (gateways.length > 0) {
                   setGatewayFields(gateways);
-                  setOpenGatewayModal(true);
+                  // 如果当前提交的节点是自由节点且为权限控制,设为报表树的上级节点
+                  const fieldModel = gateways[0];
+                  if (fieldModel.name === '自由节点-角色' && curTreeNode) {
+                    try {
+                      const taskTree = await (
+                        reception as IReportReception
+                      ).holder.loadTree();
+                      if (!curTreeNode?.parentId) {
+                        await taskTree
+                          ?.loadNodeById([curTreeNode.id])
+                          .then((curTreeNodeInfo) => {
+                            let xReportTreeNode = curTreeNodeInfo[0];
+                            curTreeNode.parentId = xReportTreeNode.parentId;
+                          });
+                      }
+                      await taskTree
+                        ?.loadNodeById([curTreeNode?.parentId as string])
+                        .then((treeNode) => {
+                          if (treeNode.length === 1) {
+                            gatewayData.current.set(fieldModel.id, [
+                              treeNode[0].targetId,
+                            ]);
+                          }
+                        });
+                    } catch (error) {
+                      console.error('加载树数据失败', error);
+                    }
+                    setIsModalOpen(true);
+                  } else {
+                    setOpenGatewayModal(true);
+                  }
                 } else {
                   setIsModalOpen(true);
                 }

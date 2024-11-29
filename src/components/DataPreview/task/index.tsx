@@ -193,6 +193,7 @@ const ReceptionTask: React.FC<IProps> = (props) => {
             ) : (
               <ReceptionStart
                 reception={current}
+                curTreeNode={treeNode as ReportTaskTreeNodeView}
                 finished={() => {
                   handleNodeSelect(treeNode!);
                 }}>
