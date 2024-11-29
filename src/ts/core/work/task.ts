@@ -210,13 +210,15 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
 
   async loadWorkNode(reload: boolean = false): Promise<model.WorkNodeModel | undefined> {
     if (reload || this.node == undefined) {
-      var result = await kernel.queryWorkNodes({
-        id: this.taskdata.defineId,
-        shareId: this.taskdata.defineShareId,
-      });
-      if (result.success) {
-        this.node = result.data;
-      }
+      if ((await this.loadInstance()) && this.instance) {
+        var result = await kernel.queryWorkNodes({
+          id: this.instance.defineId,
+          shareId: this.instance.defineShareId,
+        });
+        if (result.success) {
+          this.node = result.data;
+        }
+      } 
     }
     return this.node;
   }

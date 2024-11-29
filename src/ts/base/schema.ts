@@ -908,6 +908,8 @@ export type XWorkInstance = {
   remark: string;
   // 网关信息
   gateways: string;
+  // 办事定义的共享用户ID
+  defineShareId: string;
   // 办事任务
   tasks: XWorkTask[] | undefined;
   // 办事的定义
