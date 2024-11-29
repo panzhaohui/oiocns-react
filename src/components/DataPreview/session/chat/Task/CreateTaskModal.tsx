@@ -1,11 +1,17 @@
 import { ReportContentForm } from '@/executor/operate/entityForm/taskContent/ReportContentForm';
-import { XDistribution } from '@/ts/base/schema';
-import { DistributionContent, TaskContentType } from '@/ts/base/model';
+import {XDistribution, XReportTreeNode} from '@/ts/base/schema';
+import {
+  DistributionContent,
+  ReportTaskTreeNodeView,
+  TaskContentType,
+} from '@/ts/base/model';
 import { IDistributionTask } from '@/ts/core/thing/standard/distributiontask';
 import { Modal, message } from 'antd';
 import _ from 'lodash';
-import React, { useEffect, useState } from 'react';
+import React, { useContext, useEffect, useState } from 'react';
 import { ReportTree } from '@/ts/core/thing/standard/reporttree/ReportTree';
+import { ReportDistribution } from '@/ts/core/work/assign/distribution/report';
+import { SessionContext } from '@/components/DataPreview/session/chat';
 
 interface Props {
   task: IDistributionTask;
@@ -19,7 +25,7 @@ export function CreateTaskModal(props: Props) {
   const [loading, setLoading] = useState(false);
   const [hasStart, setHasStart] = useState(false);
   const [msg, setMsg] = useState('');
-
+  const session = useContext(SessionContext);
   async function setDataAsync() {
     const dist: XDistribution = _.omit(_.cloneDeep(props.task.metadata), [
       'id',
@@ -85,6 +91,33 @@ export function CreateTaskModal(props: Props) {
 
           d.content.treeId = newTree.id;
           await props.task.directory.resource.distributionColl.replace(d);
+          let reportDistribution = new ReportDistribution(props.task, d);
+
+          await reportDistribution.holder.loadTree();
+          if (!reportDistribution.holder.tree) {
+            setMsg('加载树形失败');
+            return;
+          }
+          const res: ReportTaskTreeNodeView[] = [];
+          while (true) {
+            const nodes = (await reportDistribution.holder.tree.nodeColl.loadSpace({
+              options: {
+                match: {
+                  treeId: reportDistribution.treeId,
+                },
+                sort: {
+                  code: 1,
+                },
+              },
+              skip: res.length,
+              take: 5000,
+            })) as ReportTaskTreeNodeView[];
+            if (nodes.length == 0) {
+              break;
+            }
+            res.push(...nodes);
+          }
+          await reportDistribution.receive(session, res, true);
         }
 
         message.success('创建成功');

@@ -1,6 +1,6 @@
 import { Distribution, IDistribution } from '.';
 import { ITreeHolder, TreeHolder } from '../reporttree/TreeHolder';
-import { model, schema } from '../../../../base';
+import { kernel, model, schema } from '../../../../base';
 import { IDistributionTask } from '../../../thing/standard/distributiontask';
 import {
   IReceptionProvider,
@@ -13,6 +13,8 @@ import { ISession } from '@/ts/core';
 import { getStatus, statusMap } from '../reception/status';
 import { NodeType } from '@/ts/base/enum';
 import { nextTick } from '@/ts/base/common/timer';
+import { PageAll } from '@/ts/core/public';
+import { Person } from '@/ts/core/target/person';
 
 export interface IReportDistribution
   extends IDistribution<model.ReportDistributionContent>,
@@ -24,6 +26,7 @@ export interface IReportDistribution
   receive(
     session: ISession,
     nodes: schema.XReportTreeNode[],
+    isAuto: Boolean,
   ): Promise<[schema.XReception[], model.ValidateErrorInfo[]]>;
   /**
    * 获取根节点
@@ -49,11 +52,30 @@ export class ReportDistribution
     return this.metadata.content as model.ReportDistributionContent;
   }
 
-  async receive(session: ISession, nodes: schema.XReportTreeNode[]) {
+  async receive(session: ISession, nodes: schema.XReportTreeNode[], isAuto: Boolean) {
     const work = await this.findWork(session);
     const receptions: schema.XReception[] = [];
     const errors: Error[] = [];
+    let autoUserId: string = '';
     for (const node of nodes) {
+      if (isAuto) {
+        // 节点所属单位
+        const result = await kernel.queryTargetById({
+          ids: [node.belongId],
+          page: PageAll,
+        });
+        if (result.success && Array.isArray(result.data?.result)) {
+          let person = new Person(result.data.result[0]);
+          await person?.loadSuperAuth().then(async (superAuth) => {
+            // 根据超级管理员权限找到用户
+            superAuth?.loadMembers().then((adminAuth) => {
+              autoUserId = adminAuth[0].id;
+            });
+          });
+        } else {
+          break;
+        }
+      }
       let match = {
         taskId: this.task.id,
         period: this.period,
@@ -81,16 +103,16 @@ export class ReportDistribution
         distId: this.id,
         typeName: '接收任务',
         name: `[${node.name}] - ${this.metadata.name}`,
-        receiveUserId: this.target.userId,
+        receiveUserId: autoUserId === '' ? this.target.userId : autoUserId,
         content: {
           type: model.TaskContentType.Report,
           directoryId: application.directoryId,
-          workId: work.metadata.sourceId ?? work.metadata.id,
+          workId: work.metadata.primaryId ?? work.metadata.id,
           treeNode: {
             id: node.id,
             treeId: node.treeId,
             nodeType: node.nodeType,
-            targetId: node.targetId,
+            targetId: this.target.id,
           },
         },
       });
