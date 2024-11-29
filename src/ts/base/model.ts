@@ -1417,6 +1417,8 @@ export interface ExecutorBase<T extends string> {
   trigger: string;
   /** 执行器方法名称 */
   funcName: T;
+  /** 是否展示执行内容 */
+  visible?: boolean;
 }
 
 export interface AcquireExecutor extends ExecutorBase<'数据申领'> {

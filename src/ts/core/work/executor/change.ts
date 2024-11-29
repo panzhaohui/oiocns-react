@@ -59,6 +59,8 @@ export class FieldsChange extends Executor<FieldsChangeExecutor> {
                           item[targetId] = formatAuditTime;
                           console.log(item[targetId], fieldChange.id);
                         }
+                      } else if (fieldChange.options?.defaultType === 'currentPeriod') {
+                        item[fieldChange.id] = this.task.belong.financial.current;
                       } else {
                         item[fieldChange.id] = fieldChange.after ?? '';
                       }

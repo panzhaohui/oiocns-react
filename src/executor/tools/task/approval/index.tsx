@@ -515,8 +515,18 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
                     item.metadata.funcName === '复制表到子表',
                 );
                 if (executor) {
-                  setConfirm(<Confirm task={task} executor={executor} />);
-                  return;
+                  if (executor.metadata.visible) {
+                    setConfirm(<Confirm task={task} executor={executor} />);
+                    return;
+                  } else {
+                    try {
+                      await executor.execute(fromData ?? new Map());
+                    } catch (error) {
+                      message.error((error as Error).message);
+                      console.error('执行器异常，请检查:', (error as Error).message);
+                      return;
+                    }
+                  }
                 }
                 approving();
               },
