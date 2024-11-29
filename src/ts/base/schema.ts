@@ -970,6 +970,8 @@ export type XWorkRecord = {
   comment: string;
   // 内容
   data: string;
+  // 是否过去
+  isPast: boolean;
   // 办事的定义
   task: XWorkTask | undefined;
 } & Xbase;

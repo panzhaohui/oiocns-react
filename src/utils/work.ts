@@ -10,7 +10,7 @@ export const executorNames: Executor['funcName'][] = [
   '字段变更',
   'Webhook',
   '任务状态变更',
-  '复制表到子表'
+  '复制表到子表',
 ];
 // 类型 枚举
 enum dataType {
@@ -783,24 +783,32 @@ const loadWorkStatus = (status: TaskStatus) => {
   }
 };
 
-const loadParentApprovalNode = (code: string, parentNode: WorkNodeDisplayModel) => {
+const loadParentApprovalNode = (nodeId: string, parentNode: WorkNodeDisplayModel) => {
   var nodes: WorkNodeDisplayModel[] = [];
-  if (parentNode.code == code) {
+  if (parentNode.id == nodeId) {
     nodes.push(parentNode);
     return nodes;
   }
   for (const children of [parentNode.children, ...(parentNode.branches ?? [])]) {
     if (children) {
-      nodes = loadParentApprovalNode(code, children);
-      if (nodes.length > 0) {
-        if (
-          [AddNodeType.ROOT, AddNodeType.APPROVAL, AddNodeType.CUSTOM].includes(
-            parentNode.type,
-          )
-        ) {
-          nodes.push(parentNode);
-        }
+      var childNodes = loadParentApprovalNode(nodeId, children);
+      if (childNodes.length > 0) {
+        nodes.push(...childNodes);
+        break;
       }
+    }
+  }
+  if (nodes.length > 0) {
+    if (
+      [
+        AddNodeType.Confluence,
+        AddNodeType.GATEWAY,
+        AddNodeType.APPROVAL,
+        AddNodeType.CUSTOM,
+        AddNodeType.ROOT,
+      ].includes(parentNode.type)
+    ) {
+      nodes.unshift(parentNode);
     }
   }
   return nodes;

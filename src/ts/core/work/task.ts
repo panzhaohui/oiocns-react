@@ -12,13 +12,15 @@ import { FieldsChange } from './executor/change';
 import { Webhook } from './executor/webhook';
 import { CopyForm } from './executor/copyForm';
 import message from '@/utils/message';
-import { AcquireExecutor } from '@/ts/base/model';
+import { AcquireExecutor, WorkNodeModel } from '@/ts/base/model';
 import { ReceptionChange } from './executor/reception';
 import { getPlatFormName } from '@/utils/tools';
 import { IApplication } from '../thing/standard/application';
 export type TaskTypeName = '待办' | '已办' | '抄送' | '已发起' | '已完结' | '草稿';
 
 export interface IWorkTask extends IFile {
+  /** 审批意见 */
+  approvalRemark: string;
   /** 内容 */
   comment: string;
   /** 当前用户 */
@@ -27,6 +29,8 @@ export interface IWorkTask extends IFile {
   belong: IBelong;
   /** 任务元数据 */
   taskdata: schema.XWorkTask;
+  /** 该任务对应办事的节点信息 */
+  node: WorkNodeModel | undefined;
   /** 流程实例 */
   instance: schema.XWorkInstance | undefined;
   /** 实例携带的数据 */
@@ -43,8 +47,8 @@ export interface IWorkTask extends IFile {
   updated(_metadata: schema.XWorkTask): Promise<boolean>;
   /** 加载流程实例数据 */
   loadInstance(reload?: boolean): Promise<boolean>;
-  /** 加载流程当前节点 */
-  loadWorkNode(): Promise<model.WorkNodeModel | undefined>;
+  /** 加载流程节点 */
+  loadWorkNode(reload?: boolean): Promise<model.WorkNodeModel | undefined>;
   /** 撤回任务 */
   recallApply(): Promise<boolean>;
   /** 创建申请(子流程) */
@@ -84,6 +88,8 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
   }
   user: DataProvider;
   cacheFlag: string = 'worktask';
+  approvalRemark: string = '';
+  node: model.WorkNodeModel | undefined;
   taskdata: schema.XWorkTask;
   instance: schema.XWorkInstance | undefined;
   instanceData: model.InstanceDataModel | undefined;
@@ -202,42 +208,51 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
     return false;
   }
 
-  async loadWorkNode(): Promise<model.WorkNodeModel | undefined> {
-    if (await this.loadInstance()) {
-      return this.searchNodeById(this.taskdata.nodeId, this.instanceData?.node);
+  async loadWorkNode(reload: boolean = false): Promise<model.WorkNodeModel | undefined> {
+    if (reload || this.node == undefined) {
+      var result = await kernel.queryWorkNodes({
+        id: this.taskdata.defineId,
+        shareId: this.taskdata.defineShareId,
+      });
+      if (result.success) {
+        this.node = result.data;
+      }
     }
+    return this.node;
   }
 
   async loadExecutors(): Promise<IExecutor<model.Executor>[]> {
-    const node = await this.loadWorkNode();
     let executors: IExecutor[] = [];
-    if (node && node.executors) {
-      for (const item of node.executors) {
-        switch (item.funcName) {
-          case '资产领用':
-          case '数据申领':
-            executors.push(new Acquire(item as AcquireExecutor, this));
-            break;
-          case '字段变更':
-            executors.push(new FieldsChange(item, this));
-            break;
-          case 'Webhook':
-            executors.push(new Webhook(item, this));
-            break;
-          case '任务状态变更':
-            executors.push(
-              new ReceptionChange(
-                item,
-                this,
-                this.instance!.belongId == this.instance!.applyId,
-              ),
-            );
-            break;
-          case '复制表到子表':
-            executors.push(new CopyForm(item, this));
-            break;
-          default:
-            break;
+    if (await this.loadInstance()) {
+      const node = this.searchNodeById(this.taskdata.nodeId, this.instanceData?.node);
+      if (node && node.executors) {
+        for (const item of node.executors) {
+          switch (item.funcName) {
+            case '资产领用':
+            case '数据申领':
+              executors.push(new Acquire(item as AcquireExecutor, this));
+              break;
+            case '字段变更':
+              executors.push(new FieldsChange(item, this));
+              break;
+            case 'Webhook':
+              executors.push(new Webhook(item, this));
+              break;
+            case '任务状态变更':
+              executors.push(
+                new ReceptionChange(
+                  item,
+                  this,
+                  this.instance!.belongId == this.instance!.applyId,
+                ),
+              );
+              break;
+            case '复制表到子表':
+              executors.push(new CopyForm(item, this));
+              break;
+            default:
+              break;
+          }
         }
       }
     }
@@ -280,6 +295,9 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
     if (target) {
       var res = await target.resource.workDefineColl.loadResult({
         options: {
+          project: {
+            resource: 0,
+          },
           match: {
             primaryId: id,
             isDeleted: false,
@@ -306,6 +324,9 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
     if (target) {
       var res = await target.resource.workDefineColl.loadResult({
         options: {
+          project: {
+            resource: 0,
+          },
           match: {
             id: id,
             isDeleted: false,
@@ -338,12 +359,15 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
     backId?: string,
     isSkip?: boolean,
   ): Promise<boolean> {
+    if (comment) {
+      this.approvalRemark = comment;
+    }
     if (this.taskdata.status < TaskStatus.ApprovalStart) {
       if (status === -1) {
         return await this.recallApply();
       }
       if (this.taskdata.taskType === '加用户') {
-        return this.approvalJoinTask(status, comment);
+        return this.approvalJoinTask(status, this.approvalRemark);
       } else {
         fromData?.forEach((data, k) => {
           if (this.instanceData) {
@@ -368,7 +392,7 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
           isSkip,
           id: this.taskdata.id,
           status: status,
-          comment: comment,
+          comment: this.approvalRemark,
           data: JSON.stringify(this.instanceData),
           gateways: JSON.stringify(gatewayInfos),
         });
