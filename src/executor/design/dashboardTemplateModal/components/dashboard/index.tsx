@@ -60,7 +60,6 @@ const Dashboard: React.FC<IProps> = ({
     formatDate(Date.now(), 'yyyy-MM-dd HH:mm:ss.S'),
   );
   const [pageStyles, setPageStyles] = useState<any>({});
-  const [dataSource, setDataSource] = useState<any>({});
   const [newChartList, setNewChartList] = useState<any>([]);
   const currentCompanys = orgCtrl.user.companys.find(
     (cItem) => cItem.belongId === current.spaceId,
@@ -86,24 +85,25 @@ const Dashboard: React.FC<IProps> = ({
           const tempChartList = chartList.map((item, index) => ({
             ...item,
             key: newChartList[index]['key'] || null,
+            dataSource: newChartList[index]['dataSource'] || [],
           }));
           setNewChartList(tempChartList);
           return;
         }
-        const chartData: any = await loadChartCache();
+        const cacheChartData: any = await loadChartCache();
         if (
-          !chartData ||
-          chartData == null ||
-          (typeof chartData === 'object' && Object.keys(chartData).length === 0)
+          !cacheChartData ||
+          (typeof cacheChartData === 'object' &&
+            Object.keys(cacheChartData).length === 0) ||
+          cacheChartData?.chartList?.length === 0
         ) {
           // 缓存没有数据
           if (reload) {
             fetchData(chartList);
           }
         } else {
-          setCacheUpdateTime(chartData?.updateTime);
-          setDataSource(chartData?.data || []);
-          setNewChartList(chartData?.chartList || []);
+          setCacheUpdateTime(cacheChartData?.updateTime);
+          setNewChartList(cacheChartData?.chartList || []);
           setLoaded(true);
           setLoading(false);
         }
@@ -119,14 +119,15 @@ const Dashboard: React.FC<IProps> = ({
     return result;
   };
 
-  const updateChartCache = (chartList: any, data: any) => {
-    const updateTime = formatDate(Date.now(), 'yyyy-MM-dd HH:mm:ss.S');
-    currentCompanys?.cacheObj.set(cachePath, {
-      chartList,
-      data,
-      updateTime,
-    });
-    setCacheUpdateTime(updateTime);
+  const updateChartCache = (chartList: any) => {
+    if (Array.isArray(chartList) && chartList.length > 0) {
+      const updateTime = formatDate(Date.now(), 'yyyy-MM-dd HH:mm:ss.S');
+      currentCompanys?.cacheObj.set(cachePath, {
+        chartList: chartList,
+        updateTime: updateTime,
+      });
+      setCacheUpdateTime(updateTime);
+    }
   };
 
   // 加载数据源
@@ -183,11 +184,8 @@ const Dashboard: React.FC<IProps> = ({
             },
           };
           const { data } = await chartForm.loadThing(loadOptions);
-          if (item.conditions) {
-            tempDataSource[item.key || item.formId] = data;
-          } else {
-            tempDataSource[item.formId || item.key] = data;
-          }
+          tempDataSource[item.key] = data;
+          tempDataSource[item.formId] = data;
         }
       });
       await Promise.all(threads);
@@ -197,9 +195,19 @@ const Dashboard: React.FC<IProps> = ({
             tempDataSource.hasOwnProperty(item.key) ? item.key : item.formId
           ],
         );
-        const { scatterDimensionRaw, aggregateDimensionRaw } = item;
+        const {
+          scatterDimension,
+          aggregateDimension,
+          scatterDimensionIndex,
+          scatterDimensionRaw,
+          flattenDimensionRaw,
+          aggregateDimensionRaw,
+          mode,
+          flattenDimension,
+          aggregateDimensionIndex,
+        } = item;
         chartDataSource[item.key || item.id] = itemData;
-        const dataLength = itemData.length;
+        const dataLength = itemData?.length || 0;
         const counts: any = {
           sum: 0,
           avg: 0,
@@ -236,21 +244,41 @@ const Dashboard: React.FC<IProps> = ({
           }
         }
         item.counts = counts;
+
+        let chartData;
+
+        const xName = scatterDimensionRaw?.caption;
+        const yName = flattenDimensionRaw?.caption;
+        const zName = aggregateDimensionRaw?.caption;
+        const fieldType = scatterDimensionRaw?.fieldType;
+        const groupedData = await groupAndSummarizeData({
+          data: itemData,
+          hashDimension: scatterDimension,
+          tileDimension: mode == '3d' ? flattenDimension : undefined,
+          summaryDimension: aggregateDimension,
+          fieldType,
+          timeUnit: scatterDimensionIndex,
+          stepSize: scatterDimensionIndex,
+          hashDimensionRaw: scatterDimensionRaw,
+          tileDimensionRaw: flattenDimensionRaw,
+        });
+        chartData = transformDataForDisplay({
+          data: groupedData,
+          field: aggregateDimension,
+          index: aggregateDimensionIndex,
+          mode,
+          xName,
+          yName,
+          zName,
+        });
+        chartData = _.orderBy(chartData, [xName ?? 'letter', 'count'], ['asc', 'desc']);
+        item.dataSource = chartData;
       }
-      setDataSource(chartDataSource);
       setNewChartList(list);
-      updateChartCache(list, chartDataSource);
+      updateChartCache(list);
     }
     setLoaded(true);
     setLoading(false);
-  };
-
-  /**
-   * 是否有数据源
-   * @returns
-   */
-  const hasValidDataSource = () => {
-    return typeof dataSource === 'object' && Object.keys(dataSource).length > 0;
   };
 
   /**
@@ -259,33 +287,26 @@ const Dashboard: React.FC<IProps> = ({
    * @returns
    */
   const renderChart = async (obj: any) => {
-    if (!hasValidDataSource() || !Array.isArray(dataSource[obj.key || obj.id])) {
+    if (!obj.dataSource) {
       return null;
     }
-    const { cardConfig } = obj;
-    const objData = dataSource[obj.key || obj.id];
     const {
       id,
       key,
       chartType,
-      scatterDimension,
       aggregateDimension,
-      scatterDimensionIndex,
       scatterDimensionRaw,
       flattenDimensionRaw,
       aggregateDimensionRaw,
       mode,
-      flattenDimension,
-      aggregateDimensionIndex,
+      cardConfig,
     } = obj;
-    const chart = new Chart({
-      container: key ?? id,
-      autoFit: true,
-    });
+
     const xName = scatterDimensionRaw?.caption;
     const yName = flattenDimensionRaw?.caption;
     const zName = aggregateDimensionRaw?.caption;
     try {
+      const chartData = obj.dataSource;
       const fieldType = scatterDimensionRaw?.fieldType;
       let scatterUnitStr = '',
         aggregateUnitStr = '';
@@ -308,28 +329,10 @@ const Dashboard: React.FC<IProps> = ({
       obj.unit1 = aggregateUnitStr;
       obj.unit2 = scatterUnitStr;
 
-      let chartData;
-      const groupedData = await groupAndSummarizeData({
-        data: objData,
-        hashDimension: scatterDimension,
-        tileDimension: mode == '3d' ? flattenDimension : undefined,
-        summaryDimension: aggregateDimension,
-        fieldType,
-        timeUnit: scatterDimensionIndex,
-        stepSize: scatterDimensionIndex,
-        hashDimensionRaw: scatterDimensionRaw,
-        tileDimensionRaw: flattenDimensionRaw,
+      const chart = new Chart({
+        container: key ?? id,
+        autoFit: true,
       });
-      chartData = transformDataForDisplay({
-        data: groupedData,
-        field: aggregateDimension,
-        index: aggregateDimensionIndex,
-        mode,
-        xName,
-        yName,
-        zName,
-      });
-      chartData = _.orderBy(chartData, [xName ?? 'letter', 'count'], ['asc', 'desc']);
       chart.data(chartData);
       if (mode === '3d') {
         chart
