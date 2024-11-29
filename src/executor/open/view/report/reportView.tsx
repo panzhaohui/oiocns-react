@@ -12,6 +12,7 @@ import ReportTree from '@/executor/design/reportTreeModal/ReportTree';
 import { Form } from '@/ts/core/thing/standard/form';
 import DataGrid, { Column } from 'devextreme-react/cjs/data-grid';
 import DrilldownView from './drilldownView';
+
 interface ViewContentType {
   current: IReportView;
   form: schema.XView;
@@ -31,17 +32,26 @@ const ReportView: React.FC<ViewContentType> = ({ current, form, directory }) => 
           treeInfo.id,
           treeInfo.key,
         );
-        const tree = await (treeCurrent as IReportTree).loadNodes();
-        let rootNode = tree.find((item) => {
-          return item.id == treeCurrent?.metadata?.rootNodeId;
-        });
-        if (rootNode) {
-          let subTree = await (treeCurrent as IReportTree).loadSubTree(rootNode);
-          setTreeData(subTree);
-        }
+        const tree = await (treeCurrent as IReportTree).loadNodeById([
+          treeCurrent?.metadata?.rootNodeId,
+        ]);
+        setTreeData(tree);
       } catch (error) {
         console.error('Failed to fetch tree:', error);
       }
+    }
+  };
+
+  const loadChildren = async (parentId: string) => {
+    const treeInfo = form.options?.treeInfo ?? ({} as schema.XTreeInfo);
+    if (treeInfo.directoryId) {
+      const treeCurrent: any = await directory.searchFile(
+        treeInfo.directoryId,
+        treeInfo.applicationId,
+        treeInfo.id,
+        treeInfo.key,
+      );
+      return await (treeCurrent as IReportTree).loadChildren(parentId);
     }
   };
 
@@ -187,6 +197,7 @@ const ReportView: React.FC<ViewContentType> = ({ current, form, directory }) => 
           <div>
             <ReportTree
               nodes={filterNodes}
+              loadChildren={loadChildren}
               selectedKeys={node ? [node.id] : []}
               onSelect={(_, n) => {
                 setNode(n.node);
