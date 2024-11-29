@@ -32,7 +32,7 @@ export class CopyForm extends Executor<CopyFormExecutor> {
               _copyData[field.id] = data[field.id]
             }
           })
-          targetData[0].after.push(_copyData)
+          targetData[0].after = [_copyData]
         } else {
           const _copyData: any = lodash.cloneDeep(data);
           fields.forEach((field) => {
