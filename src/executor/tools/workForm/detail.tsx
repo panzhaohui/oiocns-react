@@ -4,7 +4,13 @@ import React from 'react';
 import { InputNumber, Modal, Tabs, message } from 'antd';
 import { EditModal } from '../editModal';
 import GenerateThingTable from '../generate/thingTable';
-import { Uploader, generating, showErrors, matching } from '../uploadTemplate';
+import {
+  Uploader,
+  generating,
+  showErrors,
+  matching,
+  directImport,
+} from '../uploadTemplate';
 import * as el from '@/utils/excel';
 import { XThing } from '@/ts/base/schema';
 import { AiFillCopy, AiFillEdit, AiFillRest } from 'react-icons/ai';
@@ -197,6 +203,8 @@ const DetailTable: React.FC<FormProps> = (props) => {
         const index = formData.current.after.findIndex((a) => a.id == values.id);
         console.assert(index >= 0, '找不到修改前的数据 ' + values.id);
         formData.current.after[index] = values;
+        let changeItems = [...(props.service.model.changeItems || []), values.id];
+        props.service.model.changeItems = changeItems;
       } else {
         formData.current.after.push(values);
       }
@@ -395,6 +403,59 @@ const DetailTable: React.FC<FormProps> = (props) => {
             },
             visible: props.allowEdit,
           });
+          if (item?.code === 'code') {
+            arr.push({
+              name: 'add',
+              location: 'after',
+              widget: 'dxButton',
+              options: {
+                text: '分类存量导入',
+                icon: 'add',
+                onClick: async () => {
+                  const values = deepClone(fields);
+                  values.unshift({
+                    id: 'id',
+                    name: '唯一标识',
+                    code: 'id',
+                    valueType: '描述型',
+                    remark: '唯一标识',
+                  } as model.FieldModel);
+                  const excel = new el.Excel(
+                    props.service.belong,
+                    el.getAnythingSheets(form, values, 'id'),
+                  );
+                  const modal = Modal.info({
+                    icon: <></>,
+                    okText: '关闭',
+                    width: 610,
+                    title: form.name + '导入',
+                    className: 'uploader-model',
+                    maskClosable: true,
+                    content: (
+                      <Uploader
+                        templateName={form.name}
+                        excel={excel}
+                        fields={fields}
+                        finished={(_, errors) => {
+                          modal.destroy();
+                          if (errors.length > 0) {
+                            showErrors(errors);
+                            return;
+                          }
+                          directImport(
+                            excel.handlers[0].sheet.data,
+                            formData.current,
+                            () => setData({ ...formData.current }),
+                          );
+                        }}
+                      />
+                    ),
+                  });
+                },
+              },
+              visible: props.allowEdit,
+            });
+          }
         }
       });
     }

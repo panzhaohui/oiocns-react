@@ -50,9 +50,7 @@ const Directory: React.FC<IProps> = ({ root }) => {
     setLoaded(false);
     file.loadContent(reload).then(async () => {
       const data = directory.content().filter((item) => {
-        if (
-          AuthApps.includes(item.typeName)
-        ) {
+        if (AuthApps.includes(item.typeName)) {
           return (item as IDirectory | IApplication).isAuth ?? true;
         }
         return true;

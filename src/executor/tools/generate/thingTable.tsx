@@ -281,7 +281,7 @@ const GenerateThingTable = (props: IProps) => {
               }
             }
           });
-          if (props.metadata && props.metadata?.combination.applyType === '拆分') {
+          if (props.metadata && props.metadata.combination?.applyType === '拆分') {
             return { ...oldData, ...newData };
           } else {
             return newData;
