@@ -255,11 +255,18 @@ export class DataResource {
       case '集群模板':
         res =
           (
-            await kernel.queryWorkDefine({
-              id,
-              shareId: shareId ?? '0',
+            await this.workDefineColl.loadResult({
+              options: {
+                match: {
+                  primaryId: id,
+                  isDeleted: false,
+                  applicationId: {
+                    _gt_: '0',
+                  },
+                },
+              },
             })
-          ).data?.result ?? [];
+          ).data ?? [];
         break;
     }
     return res[0] as T;

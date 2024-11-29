@@ -1,9 +1,11 @@
-import { ISession, ITarget, IWork } from '../../..';
+import {IApplication, ISession, ITarget, IWork} from '../../..';
 import { kernel, model, schema } from '@/ts/base';
 import { PeriodType } from '@/ts/base/enum';
 import { IDistributionTask } from '../../../thing/standard/distributiontask';
 import { PageAll } from '@/ts/core/public';
 import { formatDate } from '@/utils';
+import {Work} from "@/ts/core/work";
+import message from '@/utils/message';
 
 type Base = model.TaskContentBase<model.TaskContentType>;
 
@@ -70,24 +72,34 @@ export abstract class Distribution<C extends Base> implements IDistribution<C> {
   }
 
   protected async findWork(session: ISession): Promise<IWork> {
-    const res = await kernel.queryWorkDefine({
-      id: this.workId,
-      shareId: session.target.metadata.id,
+    const res = await this.target.resource.workDefineColl.loadResult({
+      options: {
+        match: {
+          primaryId: this.workId,
+          shareId: session.target.metadata.id,
+          isDeleted: false,
+          applicationId: {
+            _gt_: '0',
+          },
+        },
+      },
     });
-    if (res.success && res.data && res.data.result && res.data.result.length > 0) {
-      var define = res.data.result[0];
-
-      var target = session.target.space.targets.find((i) => i.id === define.shareId);
+    if (res.success && res.data && res.data.length > 0) {
+      var define = res.data[0];
+      const target = session.target.space.targets.find((i) => i.id === define.shareId);
       if (target) {
         for (var app of await target.directory.loadAllApplication()) {
-          const work = await app.findWork(this.workId, define.applicationId);
-          if (work) {
-            console.log(work)
-            return work as IWork;
+          if (app.id == res.data[0].applicationId) {
+            const work = await app.findWork(res.data[0].id, res.data[0].applicationId);
+            if (work) {
+              console.log(work);
+              return work as IWork;
+            }
           }
         }
+        return new Work(res.data[0], { directory: target.directory } as IApplication);
       } else {
-        throw new Error('找不到接收任务群聊的会话，无法加载办事');
+        message.warn('未找到该关联办事!');
       }
     }
     throw new Error('未获取到相关办事信息!');
