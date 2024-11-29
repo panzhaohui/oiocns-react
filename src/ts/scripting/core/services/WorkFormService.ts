@@ -216,9 +216,10 @@ export default class WorkFormService extends mixins(
     let result: boolean = true;
     for (let i = 0; i < detailFields.length; i++) {
       const field = detailFields[i];
-      const curFieldDatas = detailsData.map((detail) => detail[field.id]);
+      const curFieldDatas = detailsData.map((detail) => Number(detail[field.id]));
+
       if (
-        Number(_.sum(curFieldDatas).toFixed(2)) !== Number(this.model.primary[field.id])
+        _.sum(curFieldDatas).toFixed(2) != Number(this.model.primary[field.id]).toFixed(2)
       ) {
         message.show(`${field.name}总计错误,拆分后账单不平`, 'error', 5000);
         result = false;
