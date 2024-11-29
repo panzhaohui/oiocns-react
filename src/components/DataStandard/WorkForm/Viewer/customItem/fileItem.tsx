@@ -152,6 +152,11 @@ const SelectFilesItem: React.FC<ITextBoxOptions> = (props) => {
                       onClick={(e) => {
                         e?.stopPropagation();
                         setFileList(fileList.filter((_, i) => i !== x));
+                        props.onValueChanged?.({
+                          value: JSON.stringify([
+                          ...fileList.filter((_, i) => i !== x),
+                          ]),
+                        } as any);
                       }}
                     />
                   )}
