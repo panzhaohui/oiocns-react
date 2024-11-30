@@ -718,8 +718,6 @@ export type XTarget = {
 export type XDeveloper = {
   // 研发
   dev: number;
-  // 实施
-  conduct: number;
   // 开发者目录
   devId: string;
 } & XTarget &

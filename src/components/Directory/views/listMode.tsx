@@ -160,17 +160,11 @@ const ListMode = ({
                                       ) : (
                                         <></>
                                       )}
-                                      {'dev' in item &&
-                                        'score' in item &&
-                                        'conduct' in item &&
-                                        item.score != 0 && (
-                                          <Tooltip
-                                            title={`开发：${item.dev} 实施：${item.conduct}`}>
-                                            <span className={css.score}>
-                                              {item.score as number}
-                                            </span>
-                                          </Tooltip>
-                                        )}
+                                      {'score' in item && (
+                                        <span className={css.score}>
+                                          {item.score as number}
+                                        </span>
+                                      )}
                                     </>
                                   }
                                   avatar={
