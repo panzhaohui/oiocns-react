@@ -164,6 +164,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
     sort?: boolean;
   }> = ({ current, instance, sort }) => {
     if (!instance || !current) return <></>;
+    const [tasks, setTasks] = useState<AllTask[]>([]);
 
     const loadTaskRecordInfo = (task: AllTask, node?: model.WorkNodeModel) => {
       if (instance) {
@@ -228,8 +229,10 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
                     task.title
                   ) : task.approveType !== '子流程' ? (
                     task.approveType
+                  ) : task.instance ? (
+                    <EntityIcon showName entityId={task.instance.shareId} />
                   ) : (
-                    <EntityIcon showName entityId={instance.shareId} />
+                    task.approveType
                   )}
                 </div>
                 <div className={cls.destName}>{node?.destName || task.title}</div>
@@ -432,31 +435,38 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
     const isExtraNode = (tasks: AllTask[]): boolean => {
       return !!tasks.find((task) => task.approveType === '子流程');
     };
-    // 递归存储流程数据
-    const loadTasksData = async (instance?: schema.XWorkInstance): Promise<AllTask[]> => {
-      let _tasks: AllTask[] = instance?.tasks || [];
-      if (!_tasks || !instance) return [];
-      if (instance.taskId && instance.taskId.length > 10) {
-        const startTask = _tasks?.find((i) => i.approveType == '起始');
-        if (startTask) {
-          const res = await current.loadAllNodes(startTask?.id);
-          if (!res) {
-            startTask.private = '主流程未开放';
-            return _tasks;
-          }
-          if (!res.instance) {
-            startTask.private = '主流程查询失败';
-            return _tasks;
-          }
-          _tasks =
-            res.instance.tasks?.map((task) => {
+
+    // 向上查找主流程
+    const findMainProcess = async (
+      _tasks: AllTask[],
+      instance?: schema.XWorkInstance,
+    ): Promise<AllTask[]> => {
+      if (!instance) return _tasks;
+      const startTask = _tasks?.find((i) => i.approveType == '起始');
+      if (startTask) {
+        const res = await current.loadAllNodes(startTask?.id, instance.shareId);
+        if (!res) {
+          startTask.private = '主流程未开放';
+          return _tasks;
+        }
+        if (!res.instance) {
+          startTask.private = '主流程查询失败';
+          return _tasks;
+        }
+        _tasks =
+          res.instance.tasks
+            ?.filter((task) =>
+              task.approveType === '子流程' ? task.id === instance.taskId : true,
+            )
+            .map((task) => {
               if (task.id === instance.taskId) {
                 return {
                   ...task,
-                  tasks: instance.tasks,
+                  tasks: _tasks,
+                  instance: instance,
                 };
-              }
-              if (task.approveType === '起始') {
+              } else if (task.approveType === '起始') {
+                // 起始要插入展示提交的表单数据
                 return {
                   ...task,
                   instance: res.instance,
@@ -464,25 +474,35 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
               }
               return task;
             }) || [];
+        if (res.instance.taskId && res.instance.taskId.length > 10) {
+          _tasks = await findMainProcess(_tasks, res.instance);
         }
-      } else {
-        _tasks = await Promise.all(
-          _tasks.map(async (task) => {
-            if (task.approveType === '子流程') {
-              const res = await current.loadAllNodes(task?.id);
-              if (!res) {
-                return {
-                  ...task,
-                  private: '子流程未开放',
-                };
-              }
-              if (!res.instance) {
-                return {
-                  ...task,
-                  private: '子流程未提交',
-                };
-              }
+      }
+      return _tasks;
+    };
+
+    // 向下查找子流程
+    const findSubProcess = async (
+      _tasks: AllTask[],
+      instance?: schema.XWorkInstance,
+    ): Promise<AllTask[]> => {
+      _tasks = await Promise.all(
+        _tasks.map(async (task) => {
+          if (task.approveType === '子流程') {
+            const res = await current.loadAllNodes(task?.id, instance?.shareId);
+            if (!res) {
+              return {
+                ...task,
+                private: '子流程未开放',
+              };
+            } else if (!res.instance) {
+              return {
+                ...task,
+                private: '子流程未提交',
+              };
+            } else {
               let childrenTasks = res.instance?.tasks?.map((task) => {
+                // 起始节点插入展示提交的表单数据
                 if (task.approveType === '起始') {
                   return {
                     ...task,
@@ -493,24 +513,40 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
               });
               if (childrenTasks?.length) {
                 if (isExtraNode(childrenTasks)) {
-                  childrenTasks = await loadTasksData(res.instance);
+                  childrenTasks = await findSubProcess(childrenTasks, res.instance);
                 }
-                if (res.instance)
-                  return {
-                    ...task,
-                    tasks: childrenTasks,
-                  };
+                return {
+                  ...task,
+                  tasks: childrenTasks,
+                  instance: res.instance,
+                };
               }
-
               return task;
             }
-            return task;
-          }),
-        );
+          }
+          return task;
+        }),
+      );
+      return _tasks;
+    };
+
+    // 递归存储流程数据
+    const loadTasksData = async (instance?: schema.XWorkInstance): Promise<AllTask[]> => {
+      let _tasks: AllTask[] = instance?.tasks || [];
+      if (!_tasks || !instance) return [];
+      _tasks = await findSubProcess(_tasks, current.instance);
+      if (instance.taskId && instance.taskId.length > 10) {
+        _tasks = await findMainProcess(_tasks, current.instance);
       }
       return _tasks || [];
     };
-    const [loaded, tasks] = useAsyncLoad(() => loadTasksData(current.instance));
+
+    useEffect(() => {
+      loadTasksData(current.instance).then((tasks) => {
+        setTasks(tasks);
+      });
+    }, []);
+
     const mainContent = (
       <>
         <div className={cls.flowTitle}>
@@ -520,19 +556,17 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
           </span>
         </div>
         <div className={cls.timeline} style={{ padding: '0px 20px' }}>
-          <Spin tip="Loading..." spinning={!loaded}>
-            {loaded && tasks && (
-              <Timeline>
-                <Space
-                  size={12}
-                  className={cls.examineProcess}
-                  direction="vertical"
-                  style={{ width: '100%' }}>
-                  {sort ? sortRender(tasks) : <>{loadTodoTaskInfo(tasks)}</>}
-                </Space>
-              </Timeline>
-            )}
-          </Spin>
+          {tasks && (
+            <Timeline>
+              <Space
+                size={12}
+                className={cls.examineProcess}
+                direction="vertical"
+                style={{ width: '100%' }}>
+                {sort ? sortRender(tasks) : <>{loadTodoTaskInfo(tasks)}</>}
+              </Space>
+            </Timeline>
+          )}
         </div>
       </>
     );
