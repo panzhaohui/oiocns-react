@@ -620,7 +620,11 @@ const DefaultWayStart: React.FC<IProps> = ({
                   setGatewayFields(gateways);
                   // 如果当前提交的节点是自由节点且为权限控制,设为报表树的上级节点
                   const fieldModel = gateways[0];
-                  if (fieldModel.name === '自由节点-角色' && curTreeNode) {
+                  if (
+                    fieldModel.nodeType === '自由节点' &&
+                    fieldModel.widget === '内部机构选择框' &&
+                    curTreeNode
+                  ) {
                     try {
                       const taskTree = await (
                         reception as IReportReception
