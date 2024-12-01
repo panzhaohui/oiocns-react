@@ -1147,6 +1147,10 @@ export interface XReportTreeNode extends XEntity {
   parentId?: string;
   //归属组织
   belongId: string;
+  // 下级节点
+  children?: XReportTreeNode[];
+  // 是否叶子节点
+  isLeaf?: boolean;
 }
 
 /** 报表任务树节点 */

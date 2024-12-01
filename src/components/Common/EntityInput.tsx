@@ -5,6 +5,7 @@ import OpenFileDialog from '@/components/OpenFileDialog';
 import { IFile } from '@/ts/core';
 import { IDirectory } from '@/ts/core/thing/directory';
 import { Button } from 'antd';
+import {Work} from "@/ts/core/work";
 
 interface EntityInputProps {
   value?: string;
@@ -54,7 +55,12 @@ export function EntityInput(props: EntityInputProps) {
           onOk={async (files) => {
             let validateFlag = props.validate ? await props.validate(files) : true;
             if (validateFlag) {
-              updateValue(files[0]?.id);
+              if (files[0]?.metadata.typeName == '办事') {
+                let iFile = files[0] as Work;
+                updateValue(iFile.metadata.primaryId);
+              } else {
+                updateValue(files[0]?.id);
+              }
               props.onValueChange?.(files[0]);
             }
             setVisible(false);

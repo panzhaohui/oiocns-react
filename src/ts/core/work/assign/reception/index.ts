@@ -1,9 +1,10 @@
 import { XWorkInstance } from '@/ts/base/schema';
-import { IGroup, ITarget, IWork, XCollection } from '../../..';
+import { IApplication, IGroup, ITarget, IWork, XCollection } from '../../..';
 import { kernel, model, schema } from '../../../../base';
 import { entityOperates } from '../../../public';
 import { FileInfo, IFileInfo } from '../../../thing/fileinfo';
 import { ReceptionStatus, getStatus } from './status';
+import { Work } from '@/ts/core/work';
 
 type Base = model.ReceptionContentBase<model.TaskContentType>;
 
@@ -131,8 +132,22 @@ export class Reception<C extends Base = Base>
         console.warn('找不到接收任务群聊的会话，无法加载办事');
         return;
       }
-      for (const application of await this.group.directory.loadAllApplication()) {
-        const work = await application.searchFile(application.id, this.workId, 'or');
+      var res = await this.group.resource.workDefineColl.loadResult({
+        options: {
+          match: {
+            primaryId: this.workId,
+            shareId: this.metadata.sessionId,
+            applicationId: {
+              _gt_: '0',
+            },
+            isDeleted: false,
+          },
+        },
+      });
+      if (res.success && res.data.length == 1) {
+        const work = new Work(res.data[0], {
+          directory: this.group.directory,
+        } as IApplication);
         if (work) {
           this.work = work as IWork;
           return this.work;

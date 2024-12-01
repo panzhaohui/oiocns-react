@@ -35,6 +35,8 @@ export interface IReportReception
   /** 全部汇总 */
   summaryAll(recursive?: boolean): Promise<Dictionary<Partial<schema.XEntity>>>;
   summaryAllV2(recursive?: boolean): Promise<Dictionary<Partial<schema.XEntity>>>;
+  /** 直属下级汇总 */
+  summaryDirectChildren(): Promise<Dictionary<Partial<schema.XEntity>>>;
   /** 返回一个查群公共集合的`IReceptionProvider` */
   getPublicProvider(): IReceptionProvider;
   /** 返回一个查群缓存（私有）集合的`IReceptionProvider` */
@@ -169,6 +171,47 @@ export class ReportReception
         );
       },
     };
+  }
+
+  async summaryDirectChildren(): Promise<Dictionary<Partial<schema.XEntity>>> {
+    if (this.data.treeNode.nodeType != NodeType.Summary) {
+      throw new Error('当前节点不可汇总');
+    }
+    const result: Dictionary<Partial<schema.XEntity>> = {};
+    await this.holder.loadTree();
+    if (this.work && this.holder.tree) {
+      // 获取直属子树
+      const [subTrees] = await this.holder.tree.loadDistributionTree(
+        this.data.treeNode,
+        this.getPublicProvider(),
+        false,
+      );
+      if (subTrees.length == 0) {
+        return result;
+      }
+      const children = subTrees[0].children;
+      const forms = [...this.work.primaryForms, ...this.work.detailForms];
+      for (const form of forms) {
+        const ids = children.flatMap((item) => {
+          let id = item.reception?.thingId?.[form.id] || [];
+          // 跳过未完结的任务
+          if (item.taskStatus == 'finished') {
+            id = [];
+          }
+          return id;
+        });
+        const summary = await form.loadSummary({ ids });
+        if (!summary) {
+          throw new Error(`汇总 ${form.name} 失败`);
+        }
+        const item: any = {};
+        for (const field of form.summaryFields) {
+          item[field.id] = summary[field.code];
+        }
+        result[form.id] = item;
+      }
+    }
+    return result;
   }
 
   async summaryAll(
