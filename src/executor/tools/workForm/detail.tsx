@@ -554,6 +554,19 @@ const DetailTable: React.FC<FormProps> = (props) => {
       };
     }
   };
+  const findTextWithParent = (value: string, data: any[]) => {
+    let currentItem = data.find((item) => item.value === value);
+    let texts = [];
+
+    // 开始从当前项开始收集 text
+    while (currentItem) {
+      texts.unshift(currentItem.text); // 将当前文本添加到开头
+      // 找到父项
+      currentItem = data.find((item) => item.id === currentItem.parentId);
+    }
+
+    return texts.join('/'); // 用 '/' 分隔返回的文本
+  };
   const handleHeightLight = (things: XThing[]) => {
     let filterRedRowExp = form.options?.dataRange?.filterRedRowExp;
     if (!things.length) return [];
@@ -634,15 +647,30 @@ const DetailTable: React.FC<FormProps> = (props) => {
               let data: schema.XThing[] = Array.isArray(result)
                 ? (deepClone(result) as schema.XThing[])
                 : (deepClone(result.data) as schema.XThing[]);
+              const categoricalList = props.form.attributes.filter(
+                (i) => i.valueType === '分类型',
+              );
               if (e.selectedRowsOnly) {
                 const selectedRowKeys: string[] = e.component.getSelectedRowKeys();
                 data = data.filter((item) => selectedRowKeys.includes(item.id));
               }
               data.forEach((item) => {
                 for (const column of columns) {
+                  const a = categoricalList.find((i) => i.id === column.dataField);
                   const valueMap = (column.lookup as any)?.valueMap;
-                  if (valueMap && column.dataField) {
-                    item[column.dataField] = valueMap[item[column.dataField]];
+                  const items = (column.lookup as any)?.items;
+                  if (a) {
+                    //分类型需要返回xxx/xxx/xxx的格式
+                    if (valueMap && column.dataField) {
+                      item[column.dataField] = findTextWithParent(
+                        item[column.dataField],
+                        items,
+                      );
+                    }
+                  } else {
+                    if (valueMap && column.dataField) {
+                      item[column.dataField] = valueMap[item[column.dataField]];
+                    }
                   }
                 }
                 worksheet.addRow(item);
