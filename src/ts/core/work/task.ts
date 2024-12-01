@@ -69,7 +69,7 @@ export interface IWorkTask extends IFile {
   /** 获取该任务下一步节点 */
   loadNextNodes(): Promise<model.ResultType<model.PageResult<schema.XWorkNode>>>;
   /** 根据审批查询关联的流程实例 */
-  loadAllNodes(id: string): Promise<model.RelationInstanceModel>;
+  loadAllNodes(id: string, shareId?: string): Promise<model.RelationInstanceModel>;
   /** 发送任务审批催办 */
   sendTaskInfo(): Promise<model.ResultType<model.RelationInstanceModel>>;
 }
@@ -218,7 +218,7 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
         if (result.success) {
           this.node = result.data;
         }
-      } 
+      }
     }
     return this.node;
   }
@@ -449,10 +449,10 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
     }
   }
   //根据审批查询关联的流程实例（子流程任务查看子流程或根据起始节点查询主流程）
-  async loadAllNodes(id: string): Promise<model.RelationInstanceModel> {
+  async loadAllNodes(id: string, shareId: string = this.taskdata.shareId): Promise<model.RelationInstanceModel> {
     const res = await kernel.queryRelationInstance({
       id,
-      shareId: this.taskdata.shareId,
+      shareId,
     });
     return res.data;
   }

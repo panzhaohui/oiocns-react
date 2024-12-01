@@ -126,7 +126,7 @@ export default class ExecutableHandler implements IService {
     return {
       api: kernel,
       loadThing: this.service.loadThing.bind(this.service),
-
+      getFinancial: this.service.getFinancial.bind(this.service),
       message,
       confirm: $confirm,
     };

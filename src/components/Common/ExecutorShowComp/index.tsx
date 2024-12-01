@@ -858,6 +858,13 @@ export const ExecutorForm: React.FC<FieldChangeFormProps> = (props) => {
                   content: i,
                 };
               }),
+              showSearch: true,
+              notFoundContent: <div style={{
+                textAlign: 'center',
+                lineHeight: '50px',
+              }}>
+                未找到该字段名称
+              </div>,
               onSelect: (_: string, value: any) => {
                 formRef.current?.setFieldValue('id', value.value);
                 formRef.current?.setFieldValue('name', value.label);

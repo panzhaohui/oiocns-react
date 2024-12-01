@@ -404,6 +404,7 @@ const loadResource = (resource: any, parentCode: string = ''): any => {
       forms: resource.forms || [],
       destId: resource.destId,
       destType: resource.destType,
+      destShareId: resource.destShareId,
       destName: resource.destName,
       type: resource.type as AddNodeType,
       primaryForms: nodeResource.primaryForms ?? resource.primaryForms ?? [],

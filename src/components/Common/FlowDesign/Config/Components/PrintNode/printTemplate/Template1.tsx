@@ -1015,7 +1015,7 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
                                                             borderTop: '1px solid black',
                                                             borderLeft: '1px solid black',
                                                           }}>
-                                                          {cur[cur2.id]}
+                                                          {formatNumber(cur[cur2.id])}
                                                         </td>
                                                       ),
                                                     )}

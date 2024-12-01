@@ -13,3 +13,7 @@ declare const api: Record<string, (...args: any[]) => Promise<ResultType<any>>>;
  * @param match 筛选条件，会叠加在表单过滤条件之上
  */
 declare function loadThing(formCode: string, match: Record<string, any>): Promise<any[]>;
+/**
+ * 获取当前账期
+ */
+declare function getFinancial(): Promise<string>;
