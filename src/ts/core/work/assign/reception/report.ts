@@ -184,7 +184,7 @@ export class ReportReception
       const [subTrees] = await this.holder.tree.loadDistributionTree(
         this.data.treeNode,
         this.getPublicProvider(),
-        false,
+        true,
       );
       if (subTrees.length == 0) {
         return result;
@@ -195,11 +195,14 @@ export class ReportReception
         const ids = children.flatMap((item) => {
           let id = item.reception?.thingId?.[form.id] || [];
           // 跳过未完结的任务
-          if (item.taskStatus == 'finished') {
+          if (item.taskStatus != 'finished') {
             id = [];
           }
           return id;
         });
+        if (ids.length <= 0) {
+          return result;
+        }
         const summary = await form.loadSummary({ ids });
         if (!summary) {
           throw new Error(`汇总 ${form.name} 失败`);

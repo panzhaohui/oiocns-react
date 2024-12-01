@@ -1,7 +1,7 @@
 import { schema } from '@/ts/base';
 import { Tree } from 'antd';
 import type { TreeProps } from 'antd/es/tree';
-import React, { ReactNode, useState, useCallback } from 'react';
+import React, {ReactNode, useState, useCallback, useEffect} from 'react';
 import { AiOutlineAppstore, AiOutlineBorder } from 'react-icons/ai';
 import cls from './ReportTree.module.less';
 import { NodeType } from '@/ts/base/enum';
@@ -27,7 +27,9 @@ const ReportTree = <T extends schema.XReportTreeNode = schema.XReportTreeNode>(
   const [selectedKeys, setSelectedKeys] = useState<React.Key[]>(props.selectedKeys ?? []);
   const [expandedKeys, setExpandedKeys] = useState<React.Key[]>(props.expandedKeys ?? []);
   const [treeData, setTreeData] = useState<T[]>(props.nodes);
-
+  useEffect(() => {
+    setTreeData(props.nodes);
+  }, [props.nodes]);
   // 渲染节点的标题
   const treeTitleRender = (node: T) => {
     const treeIconRender = () => {
