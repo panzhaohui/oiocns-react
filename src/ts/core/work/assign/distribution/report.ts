@@ -9,12 +9,14 @@ import {
 } from '../reception/IReceptionProvider';
 import { Workbook } from 'exceljs';
 import _ from 'lodash';
-import { ISession } from '@/ts/core';
+import {ISession, XCollection} from '@/ts/core';
 import { getStatus, statusMap } from '../reception/status';
 import { NodeType } from '@/ts/base/enum';
 import { nextTick } from '@/ts/base/common/timer';
 import { PageAll } from '@/ts/core/public';
 import { Person } from '@/ts/core/target/person';
+import pLimit from 'p-limit';
+import {XReception} from "@/ts/base/schema";
 
 export interface IReportDistribution
   extends IDistribution<model.ReportDistributionContent>,
@@ -50,6 +52,90 @@ export class ReportDistribution
   holder: ITreeHolder;
   get data() {
     return this.metadata.content as model.ReportDistributionContent;
+  }
+
+  async autoReceive(session: ISession, nodes: schema.XReportTreeNode[]) {
+    const work = await this.findWorkAuto(session);
+    const limit = pLimit(20);
+    const receptionColl = this.target.space.resource.receptionColl;
+    const publicColl = this.target.resource.genTargetColl<schema.XReception>(
+      '-' + this.target.resource.receptionColl.collName,
+    );
+    // 批量查询 belongId
+    const belongIds = nodes.map((node) => node.belongId);
+    const uniqueBelongIds = Array.from(new Set(belongIds)); // 去重
+    // 批量查询所属单位信息
+    const result = await kernel.queryTargetById({
+      ids: uniqueBelongIds,
+      page: PageAll,
+    });
+    const personMap: Map<string, Person> = new Map();
+    if (result.success && Array.isArray(result.data?.result)) {
+      result.data.result.forEach((item) => {
+        const person = new Person(item);
+        personMap.set(item.id, person);
+      });
+    }
+    // 使用 map 来处理多个请求，并且控制并发数量
+    const promises = nodes.map((node) =>
+      limit(async () => {
+        let autoUserId: string = '';
+        try {
+          const person = personMap.get(node.belongId); // 从缓存中获取对应的 Person 实例
+
+          if (person) {
+            const superAuth = await person.loadSuperAuth();
+            if (superAuth) {
+              let find = superAuth?.children.find((auth) => auth.code === 'YBSB');
+              if (find) {
+                const res = await kernel.queryAuthorityTargets({
+                  id: find.id,
+                  subId: node.belongId,
+                });
+                if (res.success && res.data.result) {
+                  autoUserId = res.data.result[0].id;
+                }
+              }
+            }
+          }
+          if (autoUserId === '') return;
+          // 准备任务匹配信息
+          const match = {
+            taskId: this.task.id,
+            period: this.period,
+          } as schema.XReception;
+          let reception = await receptionColl.insert({
+            ...match,
+            sessionId: work.metadata.shareId,
+            belongId: this.task.spaceId,
+            periodType: this.periodType,
+            distId: this.id,
+            typeName: '接收任务',
+            name: `[${node.name}] - ${this.metadata.name}`,
+            receiveUserId: autoUserId === '' ? this.target.userId : autoUserId,
+            content: {
+              type: model.TaskContentType.Report,
+              directoryId: work.application.directory.directoryId,
+              workId: work.metadata.primaryId ?? work.metadata.id,
+              treeNode: {
+                id: node.id,
+                treeId: node.treeId,
+                nodeType: node.nodeType,
+                targetId: this.target.id,
+              },
+            },
+          });
+          if (reception) {
+            await publicColl.replace(reception);
+          }
+        } catch (error) {
+          console.error('Error during async operation for node', node.id, error);
+        }
+      }),
+    );
+
+    // 等待所有操作完成
+    await Promise.all(promises);
   }
 
   async receive(session: ISession, nodes: schema.XReportTreeNode[], isAuto: Boolean) {
@@ -255,31 +341,33 @@ export class ReportDistribution
 
     let res: ReportReceptionInfo[] = [];
     const chunks = _.chunk(nodeIds, 2000);
-    const result = await Promise.all(chunks.map(async chunk => {
-      const data = await coll.loadSpace<ReportReceptionInfo>({
-        options: {
-          match: {
-            'content.treeNode.id': {
-              _in_: chunk,
+    const result = await Promise.all(
+      chunks.map(async (chunk) => {
+        const data = await coll.loadSpace<ReportReceptionInfo>({
+          options: {
+            match: {
+              'content.treeNode.id': {
+                _in_: chunk,
+              },
+              period: this.metadata.period,
+              taskId: this.metadata.taskId,
             },
-            period: this.metadata.period,
-            taskId: this.metadata.taskId,
-          },
-          project: {
-            receiveUserId: 1,
-            instanceId: 1,
-            previousInstanceId: 1,
-            isReject: 1,
-            thingId: 1,
-            isAutoFill: 1,
+            project: {
+              receiveUserId: 1,
+              instanceId: 1,
+              previousInstanceId: 1,
+              isReject: 1,
+              thingId: 1,
+              isAutoFill: 1,
 
-            // 简化返回内容，丢掉不需要的信息
-            nodeId: '$content.treeNode.id',
+              // 简化返回内容，丢掉不需要的信息
+              nodeId: '$content.treeNode.id',
+            },
           },
-        },
-      });
-      return data;
-    }))
+        });
+        return data;
+      }),
+    );
     res = result.flat(1);
 
     let ids = [...nodeIds];

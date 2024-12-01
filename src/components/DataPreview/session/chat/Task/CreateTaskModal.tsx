@@ -1,5 +1,5 @@
 import { ReportContentForm } from '@/executor/operate/entityForm/taskContent/ReportContentForm';
-import {XDistribution, XReportTreeNode} from '@/ts/base/schema';
+import { XDistribution } from '@/ts/base/schema';
 import {
   DistributionContent,
   ReportTaskTreeNodeView,
@@ -91,14 +91,16 @@ export function CreateTaskModal(props: Props) {
 
           d.content.treeId = newTree.id;
           await props.task.directory.resource.distributionColl.replace(d);
-          let reportDistribution = new ReportDistribution(props.task, d);
+          message.success('创建任务树形成功');
 
+          setMsg('正在自动分发任务');
+          let reportDistribution = new ReportDistribution(props.task, d);
           await reportDistribution.holder.loadTree();
           if (!reportDistribution.holder.tree) {
             setMsg('加载树形失败');
             return;
           }
-          const res: ReportTaskTreeNodeView[] = [];
+          let processedCount = 0;
           while (true) {
             const nodes = (await reportDistribution.holder.tree.nodeColl.loadSpace({
               options: {
@@ -109,18 +111,18 @@ export function CreateTaskModal(props: Props) {
                   code: 1,
                 },
               },
-              skip: res.length,
-              take: 5000,
+              skip: processedCount,
+              take: 500,
             })) as ReportTaskTreeNodeView[];
-            if (nodes.length == 0) {
+            await reportDistribution.autoReceive(session, nodes);
+            if (nodes.length === 0) {
               break;
             }
-            res.push(...nodes);
+            processedCount += nodes.length;
           }
-          await reportDistribution.receive(session, res, true);
+          setMsg('自动分发任务完成');
+          message.success('自动分发任务完成');
         }
-
-        message.success('创建成功');
         props.onFinished?.(d);
         return;
       }

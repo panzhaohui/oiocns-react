@@ -4,7 +4,7 @@ import { PeriodType } from '@/ts/base/enum';
 import { IDistributionTask } from '../../../thing/standard/distributiontask';
 import { PageAll } from '@/ts/core/public';
 import { formatDate } from '@/utils';
-import {Work} from "@/ts/core/work";
+import { Work } from '@/ts/core/work';
 import message from '@/utils/message';
 
 type Base = model.TaskContentBase<model.TaskContentType>;
@@ -69,6 +69,30 @@ export abstract class Distribution<C extends Base> implements IDistribution<C> {
   }
   get nodeColl() {
     return this.task.directory.resource.reportTreeNodeColl;
+  }
+
+  protected async findWorkAuto(session: ISession): Promise<IWork> {
+    const res = await this.target.resource.workDefineColl.loadResult({
+      options: {
+        match: {
+          primaryId: this.workId,
+          shareId: session.target.metadata.id,
+          isDeleted: false,
+          applicationId: {
+            _gt_: '0',
+          },
+        },
+      },
+    });
+    if (res.success && res.data && res.data.length > 0) {
+      const target = session.target;
+      if (target) {
+        return new Work(res.data[0], { directory: target.directory } as IApplication);
+      } else {
+        message.warn('未找到该关联办事!');
+      }
+    }
+    throw new Error('未获取到相关办事信息!');
   }
 
   protected async findWork(session: ISession): Promise<IWork> {
