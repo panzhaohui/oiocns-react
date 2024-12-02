@@ -286,7 +286,9 @@ const Dashboard: React.FC<IProps> = ({
         chartData = _.orderBy(chartData, [xName ?? 'letter', 'count'], ['asc', 'desc']);
         if (
           scatterDimensionRaw?.fieldType === '时间型' ||
-          scatterDimensionRaw?.dataType === 'datetime'
+          scatterDimensionRaw?.dataType === 'datetime' ||
+          scatterDimensionRaw?.fieldType === '日期型' ||
+          scatterDimensionRaw?.dataType === 'date'
         ) {
           chartData = _.sortBy(chartData, (item) =>
             moment(item[scatterDimensionRaw.caption], 'YYYY-MM-DD HH:mm:ss'),

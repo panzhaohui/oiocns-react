@@ -140,7 +140,9 @@ const Charts: React.FC<IProps> = ({
           );
           if (
             scatterDimensionRaw?.fieldType === '时间型' ||
-            scatterDimensionRaw?.dataType === 'datetime'
+            scatterDimensionRaw?.dataType === 'datetime' ||
+            scatterDimensionRaw?.fieldType === '日期型' ||
+            scatterDimensionRaw?.dataType === 'date'
           ) {
             processedAggregateData = _.sortBy(processedAggregateData, (item) =>
               moment(item[scatterDimensionRaw.caption], 'YYYY-MM-DD HH:mm:ss'),
