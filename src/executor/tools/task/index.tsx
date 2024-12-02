@@ -340,7 +340,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
                       task.approveType
                     )}
                   </div>
-                  <div className={cls.destName}>{node?.destName || task.instance?.title}</div>
+                  <div className={cls.destName}>{node?.destName || task.title}</div>
 
                   <div
                     style={{
