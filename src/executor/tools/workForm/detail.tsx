@@ -586,19 +586,22 @@ const DetailTable: React.FC<FormProps> = (props) => {
               let data: schema.XThing[] = Array.isArray(result)
                 ? (deepClone(result) as schema.XThing[])
                 : (deepClone(result.data) as schema.XThing[]);
-              const categoricalList = props.form.attributes.filter(
-                (i) => i.valueType === '分类型',
+              const categoricalList = props.form.attributes.filter((i) =>
+                i.property ? i.property.valueType === '分类型' : i.valueType === '分类型',
               );
+
               if (e.selectedRowsOnly) {
                 const selectedRowKeys: string[] = e.component.getSelectedRowKeys();
                 data = data.filter((item) => selectedRowKeys.includes(item.id));
               }
               data.forEach((item) => {
                 for (const column of columns) {
-                  const a = categoricalList.find((i) => i.id === column.dataField);
+                  const categorical = categoricalList.find(
+                    (i) => i.id === column.dataField,
+                  );
                   const valueMap = (column.lookup as any)?.valueMap;
                   const items = (column.lookup as any)?.items;
-                  if (a) {
+                  if (categorical) {
                     //分类型需要返回xxx/xxx/xxx的格式
                     if (valueMap && column.dataField) {
                       item[column.dataField] = findTextWithParent(
