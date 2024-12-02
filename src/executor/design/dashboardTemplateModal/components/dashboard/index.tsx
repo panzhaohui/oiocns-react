@@ -168,7 +168,7 @@ const Dashboard: React.FC<IProps> = ({
             const filterExp =
               typeof filterExpStr === 'string' ? JSON.parse(filterExpStr) : filterExpStr;
 
-              conditionsValues = conditionsValues
+            conditionsValues = conditionsValues
               ? mergeConditions(filterExp, conditionsValues)
               : filterExp;
           }
@@ -694,14 +694,17 @@ const Dashboard: React.FC<IProps> = ({
 
 const ChartItem = ({ renderChart, item }) => {
   useEffect(() => {
-    let chartObj: any;
-    const renderChartItem = async () => {
-      // 使用 renderChart 创建图表实例
-      chartObj = await renderChart(item);
-      // 渲染图表
-      chartObj && chartObj.render();
-    };
-    renderChartItem();
+    let chartObj: any, timer: any;
+
+    timer = setTimeout(() => {
+      const renderChartItem = async () => {
+        // 使用 renderChart 创建图表实例
+        chartObj = await renderChart(item);
+        // 渲染图表
+        chartObj && chartObj.render();
+      };
+      renderChartItem();
+    }, 100);
 
     // 处理窗口大小变化
     const handleResize = () => {
@@ -713,6 +716,7 @@ const ChartItem = ({ renderChart, item }) => {
     return () => {
       window.removeEventListener('resize', handleResize);
       chartObj && chartObj.destroy(); // 销毁图表实例
+      clearTimeout(timer);
     };
   }, [renderChart, item.key, item.id]);
 
