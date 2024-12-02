@@ -72,7 +72,7 @@ const WorkForm = ({ finished, formType, current }: Iprops) => {
       initialValue = {
         shareId: current.directory.target.id,
         canUrge: true,
-        isPrivate: true,
+        isPrivate: false,
         allowInitiate: true,
       };
       break;
@@ -274,6 +274,8 @@ const WorkForm = ({ finished, formType, current }: Iprops) => {
       }}
       onFinish={async (values: any) => {
         values.applyAuth = values.applyAuths.at(-1);
+        console.log(values, 'values');
+        
         switch (formType) {
           case 'updateWork':
             await(current as IWork).update({ ...values, node: undefined });
