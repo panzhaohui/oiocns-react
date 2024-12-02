@@ -33,6 +33,7 @@ import { formatDate } from '@/utils';
 import styles from './index.module.less';
 import orgCtrl from '@/ts/controller';
 import { orgAuth } from '@/ts/core/public';
+import moment from 'moment';
 interface IProps {
   current: IDashboardTemplate;
   pageConfig: any;
@@ -158,6 +159,7 @@ const Dashboard: React.FC<IProps> = ({
           // 实例化图表表单
           const chartForm = new Form(metaData, dirItem[0]);
           const filterExpStr = metaData?.options?.dataRange?.filterExp;
+          const authExpStr = metaData?.options?.dataRange?.authExp;
           let conditionsValues: any = [];
           if (item?.conditions) {
             conditionsValues = await transformConditions(item.conditions, metaForm);
@@ -166,9 +168,19 @@ const Dashboard: React.FC<IProps> = ({
             const filterExp =
               typeof filterExpStr === 'string' ? JSON.parse(filterExpStr) : filterExpStr;
 
-            conditionsValues = conditionsValues
+              conditionsValues = conditionsValues
               ? mergeConditions(filterExp, conditionsValues)
               : filterExp;
+          }
+          if (authExpStr) {
+            const authExpResult = chartForm.parseAuthExp(authExpStr);
+            const authExp =
+              typeof authExpResult === 'string'
+                ? JSON.parse(authExpResult)
+                : authExpResult;
+            conditionsValues = conditionsValues
+              ? mergeConditions(authExp, conditionsValues)
+              : authExp;
           }
           const loadOptions = {
             belongId: current.belongId,
@@ -272,6 +284,16 @@ const Dashboard: React.FC<IProps> = ({
           zName,
         });
         chartData = _.orderBy(chartData, [xName ?? 'letter', 'count'], ['asc', 'desc']);
+        if (
+          scatterDimensionRaw?.fieldType === '时间型' ||
+          scatterDimensionRaw?.dataType === 'datetime' ||
+          scatterDimensionRaw?.fieldType === '日期型' ||
+          scatterDimensionRaw?.dataType === 'date'
+        ) {
+          chartData = _.sortBy(chartData, (item) =>
+            moment(item[scatterDimensionRaw.caption], 'YYYY-MM-DD HH:mm:ss'),
+          );
+        }
         item.dataSource = chartData;
       }
       setNewChartList(list);
@@ -492,8 +514,9 @@ const Dashboard: React.FC<IProps> = ({
                 ]) && (
                   <span className={styles.charts_header_refresh}>
                     <Button
+                      className={styles.charts_header_refresh_btn}
                       type="text"
-                      icon={<SyncOutlined />}
+                      icon={<SyncOutlined size={12} />}
                       loading={loading}
                       onClick={() => {
                         fetchData(chartList);
