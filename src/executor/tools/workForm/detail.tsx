@@ -30,6 +30,7 @@ import { FormChangeEvent } from '@/ts/scripting/core/types/rule';
 import type { TabBarExtraContent } from 'rc-tabs/lib/interface';
 import CustomStore from 'devextreme/data/custom_store';
 import ArrayStore from 'devextreme/data/array_store';
+import { ITarget } from '@/ts/core';
 const pattern = /^T\d+$/;
 interface FormProps {
   allowEdit: boolean;
@@ -958,10 +959,14 @@ const DetailTable: React.FC<FormProps> = (props) => {
                 text: '选择',
                 icon: 'bulletlist',
                 onClick: () => {
+                  let space: ITarget = props.service.belong;
+                  if (props.info.selectBelong) {
+                    space = props.service.target;
+                  }
                   EditModal.showFormSelect({
                     form: form,
                     fields: fields,
-                    belong: props.service.belong,
+                    belong: space,
                     onSave: async (values) => {
                       await props.service.beforeSelectedData(values, fields);
                       if (props.info.allowGenerate) {

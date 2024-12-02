@@ -2,7 +2,7 @@ import { model } from '@/ts/base';
 import { IWork } from '@/ts/core';
 import { Button, InputNumber, Modal, Space } from 'antd';
 import { CheckBox } from 'devextreme-react';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import ButtonConfig from './button';
 import VariableMapping from '../Rule/modal/VariableMapping';
 
@@ -119,6 +119,12 @@ export const FormOption = (props: {
   work: IWork;
 }) => {
   const [center, setCenter] = useState(<></>);
+  const isGroupDetailFrom = useMemo(() => {
+    return (
+      props.work.directory.target.typeName === '组织群' &&
+      props.operateRule.typeName === '子表'
+    );
+  }, [props.work.directory.target.typeName, props.operateRule.typeName]);
 
   return (
     <Space>
@@ -136,7 +142,11 @@ export const FormOption = (props: {
       {loadOperateRule('选择', props.operateRule, 'allowSelect')}
       {loadOperateRule('生成', props.operateRule, 'allowGenerate')}
       {loadOperateRule('选择文件', props.operateRule, 'allowSelectFile')}
-      {loadOperateRule('单位空间', props.operateRule, 'selectBelong')}
+      {loadOperateRule(
+        isGroupDetailFrom ? '集群空间' : '单位空间',
+        props.operateRule,
+        'selectBelong',
+      )}
       {loadOperateRule('关闭锁', props.operateRule, 'closeLock')}
       {props.operateRule.typeName === '子表' &&
         loadOperateRule(
