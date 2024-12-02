@@ -19,6 +19,7 @@ import {
   renderScatterPlot,
   renderAreaChart,
 } from '../../utils/chart';
+import moment from 'moment';
 
 interface IProps {
   current: IForm;
@@ -137,6 +138,14 @@ const Charts: React.FC<IProps> = ({
             [xName ?? 'letter', 'count'],
             ['asc', 'desc'],
           );
+          if (
+            scatterDimensionRaw?.fieldType === '时间型' ||
+            scatterDimensionRaw?.dataType === 'datetime'
+          ) {
+            processedAggregateData = _.sortBy(processedAggregateData, (item) =>
+              moment(item[scatterDimensionRaw.caption], 'YYYY-MM-DD HH:mm:ss'),
+            );
+          }
           setChartData(processedAggregateData);
         } catch (error) {
           console.error('Error fetching data:', error);
