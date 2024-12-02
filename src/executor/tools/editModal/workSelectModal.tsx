@@ -55,8 +55,9 @@ const WorkSelectModal = ({ form, belong, onSave }: IProps) => {
             const instance = Object.values(e.data?.archives).at(
               -1,
             ) as unknown as schema.XWorkInstance;
+            e.component.beginCustomLoading('数据准备中...');
             const detail = await orgCtrl.work.loadInstanceDetail(
-              instance.id,
+              instance._id ?? instance.id,
               instance.shareId,
               instance.belongId,
             );
@@ -66,6 +67,7 @@ const WorkSelectModal = ({ form, belong, onSave }: IProps) => {
             } else {
               message.warning('未查询到办事信息！');
             }
+            e.component.endCustomLoading();
           }}
           dataSource={
             new CustomStore({

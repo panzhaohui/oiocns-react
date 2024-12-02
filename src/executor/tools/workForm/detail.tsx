@@ -4,7 +4,13 @@ import React from 'react';
 import { InputNumber, Modal, Tabs, message } from 'antd';
 import { EditModal } from '../editModal';
 import GenerateThingTable from '../generate/thingTable';
-import { Uploader, generating, showErrors, matching } from '../uploadTemplate';
+import {
+  Uploader,
+  generating,
+  showErrors,
+  matching,
+  insertData,
+} from '../uploadTemplate';
 import * as el from '@/utils/excel';
 import { XThing } from '@/ts/base/schema';
 import { AiFillCopy, AiFillEdit, AiFillRest } from 'react-icons/ai';
@@ -139,15 +145,8 @@ const DetailTable: React.FC<FormProps> = (props) => {
         props.instanceData.node.detailForms.length > 0
           ? props.instanceData.data[props.instanceData.node.detailForms[0].id][0].after
           : [];
-      generating(
-        props.service.belong,
-        form.name,
-        fields,
-        data,
-        formData.current,
-        () => setData({ ...formData.current }),
-        'allnew',
-        'allnew',
+      insertData(props.service.belong, fields, data, formData.current, () =>
+        setData({ ...formData.current }),
       );
     }
   }, [props.instanceData]);
@@ -916,6 +915,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
                           }
                         });
                       }
+                      console.log(values, 'values====>');
                       setData({ ...formData.current });
                     },
                   });
