@@ -20,27 +20,20 @@ interface PrimaryFormType {
 export const PrimaryForm: React.FC<PrimaryFormType> = (props) => {
   const service = useRefInit(() => new FormService(props.form, props.service));
 
-  function findDifferentValues(
-    obj1: schema.XThing | undefined,
-    obj2: schema.XThing | undefined,
-  ) {
-    function isNumericKey(key: string) {
-      return typeof key === 'string' && /^\d+$/.test(key);
-    }
-    const result = [];
+  function findDifferentValues(obj1: schema.XThing, obj2: schema.XThing) {
+    const result: any[] = [];
+    const numericKeysObj1 = Object.keys(obj1).filter((key) => !isNaN(parseInt(key, 10)));
+    const numericKeysObj2 = Object.keys(obj2).filter((key) => !isNaN(parseInt(key, 10)));
+    const allNumericKeys = new Set([...numericKeysObj1, ...numericKeysObj2]);
 
-    for (const key in obj1) {
-      if (isNumericKey(key) && key !== '527635450022731776') {
-        if (obj2?.hasOwnProperty(key)) {
-          if (obj1[key] !== obj2[key]) {
-            result.push({
-              id: key,
-              value: obj2[key],
-            });
-          }
-        }
+    allNumericKeys.forEach((key) => {
+      if (obj1[key] !== obj2[key]) {
+        result.push({
+          id: key,
+          value: obj2[key],
+        });
       }
-    }
+    });
 
     return result;
   }
@@ -48,10 +41,10 @@ export const PrimaryForm: React.FC<PrimaryFormType> = (props) => {
     let d: schema.XThing | undefined;
     if (props.instanceData) {
       const res = findDifferentValues(
-        service.current.formData.after.at(-1),
+        service.current.formData.after.at(-1)!,
         props.instanceData.data[props.instanceData.node.primaryForms[0].id][0].after.at(
           -1,
-        ),
+        )!,
       );
       res.forEach((item) => {
         service.current.onValueChange(
