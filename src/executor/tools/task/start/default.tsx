@@ -593,7 +593,6 @@ const DefaultWayStart: React.FC<IProps> = ({
           <Button
             type="primary"
             onClick={async () => {
-              console.log(apply, 'lalaa===>');
               let errors = await service.current.validateAll();
               if (errors.some((e) => e.errorLevel == 'error')) {
                 message.error('校验失败');

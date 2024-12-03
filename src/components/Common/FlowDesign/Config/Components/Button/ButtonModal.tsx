@@ -170,7 +170,7 @@ const ButtonModal: React.FC<IProps> = (props) => {
                 options={[
                   { label: '手动规则', value: 'rule' },
                   { label: '手动执行器', value: 'executor' },
-                  { label: '获取办事数据', value: 'getWorkData' },
+                  { label: '获取业务数据', value: 'getWorkData' },
                 ]}
                 onSelect={setType}
               />

@@ -915,7 +915,6 @@ const DetailTable: React.FC<FormProps> = (props) => {
                           }
                         });
                       }
-                      console.log(values, 'values====>');
                       setData({ ...formData.current });
                     },
                   });

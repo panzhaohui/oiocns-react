@@ -57,7 +57,6 @@ const Directory: React.FC<IProps> = ({ root }) => {
         }
         return true;
       });
-      console.log(data, 'data===>');
       if (file.key === directory.key) {
         setLoaded(true);
         setContent(data);
