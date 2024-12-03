@@ -614,7 +614,7 @@ const DefaultWayStart: React.FC<IProps> = ({
                 if (reasonFlag) return message.error('存在说明未填写');
 
                 if (!(await filterFormRules())) return;
-
+                debugger
                 var gateways = DealGatewayFields(apply);
                 if (gateways.length > 0) {
                   setGatewayFields(gateways);
@@ -661,6 +661,8 @@ const DefaultWayStart: React.FC<IProps> = ({
                       gatewayData.current.set(fieldModel.id, parse[0].targetIds);
                     }
                     setIsModalOpen(true);
+                  } else {
+                    setOpenGatewayModal(true);
                   }
                 } else {
                   setIsModalOpen(true);
