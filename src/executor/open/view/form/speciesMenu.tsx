@@ -10,6 +10,7 @@ interface SpeciesMenuType {
   metaForm: IView;
   directory: IDirectory;
   searchType: string;
+  isMemberView: boolean; //是否成员视图
   setSelectSpecies: React.Dispatch<React.SetStateAction<any[]>>;
 }
 const SpeciesMenu: React.FC<SpeciesMenuType> = ({
@@ -17,6 +18,7 @@ const SpeciesMenu: React.FC<SpeciesMenuType> = ({
   metaForm,
   directory,
   searchType,
+  isMemberView,
   setSelectSpecies,
 }) => {
   const [treeData, setTreeData] = useState<any>([]);
@@ -215,7 +217,8 @@ const SpeciesMenu: React.FC<SpeciesMenuType> = ({
         keyExpr="id"
         parentIdExpr="parentId"
         selectionMode="multiple"
-        selectNodesRecursive={false}
+        selectNodesRecursive={isMemberView ? false : true}
+        showCheckBoxesMode={isMemberView ? 'none' : 'normal'}
         displayExpr="label"
         selectByClick={true}
         searchEnabled
@@ -228,7 +231,9 @@ const SpeciesMenu: React.FC<SpeciesMenuType> = ({
                 v.itemData?.rootCode === currentItem?.itemData?.rootCode &&
                 v.itemData?.key !== currentItem?.itemData?.key,
             );
-            oldSelectKey &&
+            !isMemberView &&
+              currentItem.itemData?.typeName !== '组织树' &&
+              oldSelectKey &&
               treeViewRef.current?.instance.unselectItem(oldSelectKey.itemData);
           }
           setSelectSpecies(allSelecteds.filter((v) => v.selected));

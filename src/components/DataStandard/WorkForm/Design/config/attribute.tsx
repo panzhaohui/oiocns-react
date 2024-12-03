@@ -184,7 +184,7 @@ const AttributeConfig: React.FC<IAttributeProps> = ({
   useEffect(() => {
     loadAttributeResource();
     setSelect(JSON.parse(attribute?.rule ?? '{}'));
-    setQueryRule(JSON.parse(attribute?.queryRule ?? '{}'));
+    setQueryRule(JSON.parse(attribute?.queryRule || '{}'));
     setReadOnlyConditions(attribute.options!['readOnlyConditions']);
     setHideFieldConditions(attribute.options!['hideFieldConditions']);
     setIsRequiredConditions(attribute.options!['isRequiredConditions']);
@@ -544,7 +544,10 @@ const AttributeConfig: React.FC<IAttributeProps> = ({
               editorOptions={{
                 displayExpr: 'name',
                 valueExpr: 'id',
-                dataSource: [{ id: 'currentPeriod', name: '当前账期' }],
+                dataSource: [
+                  { id: 'currentPeriod', name: '当前账期' },
+                  { id: 'currentTime', name: '当前时间' },
+                ],
               }}
             />,
             <SimpleItem
@@ -603,6 +606,16 @@ const AttributeConfig: React.FC<IAttributeProps> = ({
               dataField="options.displayFormat"
               editorOptions={{ value: timeFormat }}
               label={{ text: '格式' }}
+            />,
+            <SimpleItem
+              dataField="options.defaultType"
+              editorType="dxSelectBox"
+              label={{ text: '默认值类型' }}
+              editorOptions={{
+                displayExpr: 'name',
+                valueExpr: 'id',
+                dataSource: [{ id: 'currentTime', name: '当前时间' }],
+              }}
             />,
             <SimpleItem
               dataField="options.defaultValue"

@@ -23,14 +23,13 @@ export class DevCompany extends Container<schema.XDeveloper> implements IDevComp
   constructor(_metadata: schema.XDeveloper, _user: IPerson) {
     super(_metadata, _user.directory, _user.directory.resource.genColl('developer'));
     this.dev = _metadata.dev;
-    this.conduct = _metadata.conduct;
-    this.score = _metadata.conduct + _metadata.dev;
   }
   dev: number;
-  score: number;
-  conduct: number;
   files: ISysFileInfo[] = [];
   members: IDevPerson[] = [];
+  get score(): number {
+    return this.dev;
+  }
   get cacheFlag(): string {
     return 'devCompany';
   }
@@ -93,7 +92,6 @@ export const loadDevCompanys = async (_user: IPerson) => {
         {
           ...item,
           dev: data.dev,
-          conduct: data.conduct,
           devId: data.devId,
           sorts: [],
           directoryId: data.devId,
@@ -109,50 +107,67 @@ export const loadDevCompanys = async (_user: IPerson) => {
 const testData = [
   {
     id: '445967867377225728',
-    dev: 5000,
-    conduct: 2000,
+    dev: 1180,
     devId: '550442186420920321',
   },
   {
     id: '499615987113529344',
-    dev: 400,
-    conduct: 250,
+    dev: 152,
     devId: '550421607072538625',
   },
   {
     id: '446719087343702016',
-    dev: 385,
-    conduct: 227,
+    dev: 178,
     devId: '550423955702423553',
   },
   {
-    id: '445720097923928064',
-    dev: 122,
-    conduct: 74,
-    devId: '550424927589769217',
+    id: '464370475766779904',
+    dev: 52,
+    devId: '550449108243062785',
   },
   {
     id: '446268505713676288',
-    dev: 142,
-    conduct: 159,
+    dev: 35,
     devId: '550427315566419969',
   },
   {
-    id: '464370475766779904',
-    dev: 105,
-    conduct: 5,
-    devId: '550449108243062785',
+    id: '570972458463666176',
+    dev: 28,
+    devId: '550442995346972673',
+  },
+  {
+    id: '445720097923928064',
+    dev: 9,
+    devId: '550424927589769217',
+  },
+  {
+    id: '607246718731431936',
+    dev: 6,
+    devId: '607246718731431936',
+  },
+  {
+    id: '528568707522371584',
+    dev: 2,
+    devId: '528568707522371584',
+  },
+  {
+    id: '646400003006455808',
+    dev: 0,
+    devId: '646400003006455808',
+  },
+  {
+    id: '586146006769487872',
+    dev: 0,
+    devId: '586146006769487872',
+  },
+  {
+    id: '577798780762591232',
+    dev: 0,
+    devId: '577798780762591232',
   },
   {
     id: '445877108401639424',
     dev: 0,
-    conduct: 0,
     devId: '550442805416304641',
-  },
-  {
-    id: '570972458463666176',
-    dev: 10,
-    conduct: 20,
-    devId: '550442995346972673',
   },
 ];

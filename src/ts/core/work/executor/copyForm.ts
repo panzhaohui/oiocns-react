@@ -2,6 +2,7 @@ import { Executor } from '.';
 import { FormData } from './index';
 import { CopyFormExecutor } from '@/ts/base/model';
 import lodash from 'lodash';
+import { kernel } from '@/ts/base';
 
 /**
  * 复制数据到子表
@@ -23,13 +24,24 @@ export class CopyForm extends Executor<CopyFormExecutor> {
         });
       });
       originData[0].after.forEach(async (data) => {
-        const _copyData: any = lodash.cloneDeep(data);
-        fields.forEach((field) => {
-          if (data[field.id]) {
-            delete _copyData[field.id];
-          }
-        });
-        targetData[0].after.push(_copyData);
+        if (executor[0].id === executor[1].id) {
+          const res = await kernel.createThing(this.task.metadata.belongId, [], targetData[0].formName);
+          const _copyData: any = res.data[0]
+          targetFields.forEach((field) => {
+            if (data[field.id]) {
+              _copyData[field.id] = data[field.id]
+            }
+          })
+          targetData[0].after = [_copyData]
+        } else {
+          const _copyData: any = lodash.cloneDeep(data);
+          fields.forEach((field) => {
+            if (data[field.id]) {
+              delete _copyData[field.id];
+            }
+          });
+          targetData[0].after.push(_copyData);
+        }
       });
     });
     return true;

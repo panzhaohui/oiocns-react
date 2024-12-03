@@ -8,10 +8,12 @@ import React, { useEffect, useMemo, useState } from 'react';
 import InfiniteScroll from 'react-infinite-scroll-component';
 import { ItemProduct } from '../widget/item';
 import cls from './../index.module.less';
-import { IWork } from '@/ts/core';
+import { IForm, IWork } from '@/ts/core';
 import WorkStartDo from '../../work';
+import { getDefaultImg } from '@/utils/tools';
 interface IProps {
   page: IMallTemplate;
+  form: IForm;
   onPurchase: (selectedRows: schema.XProduct[], work: IWork) => void;
 }
 
@@ -24,7 +26,7 @@ type IChecked = {
   [key: string]: boolean | null;
 };
 
-export const RightCar: React.FC<IProps> = ({ page, onPurchase }) => {
+export const RightCar: React.FC<IProps> = ({ page, form, onPurchase }) => {
   const [products, setProducts] = useState<schema.XProduct[]>([]);
   const [selectedRows, setSelectedRows] = useState<schema.XProduct[]>([]);
   const [works, setWorks] = useState<IWork[]>();
@@ -137,7 +139,12 @@ export const RightCar: React.FC<IProps> = ({ page, onPurchase }) => {
                       const getImages = (key: string) => {
                         const images = JSON.parse(product[key] || '[]');
                         if (images.length == 0) {
-                          images.push({} as model.FileItemShare);
+                          const species = form.fields.flatMap((item) =>
+                            item.options?.species ? item ?? [] : [],
+                          );
+                          images.push({
+                            shareLink: getDefaultImg(product, species),
+                          } as model.FileItemShare);
                         }
                         return images;
                       };

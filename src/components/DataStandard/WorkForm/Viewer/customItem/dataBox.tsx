@@ -20,6 +20,7 @@ interface DataBoxProps extends ISelectBoxOptions {
   nameAttribute: string;
   target?: ITarget;
   setFieldsValue?: (data: any) => void;
+  metadata?: schema.XForm;
 }
 const DataBox: React.FC<DataBoxProps> = (props) => {
   const {
@@ -34,6 +35,7 @@ const DataBox: React.FC<DataBoxProps> = (props) => {
     multiple,
     nameAttribute,
     target,
+    metadata,
   } = props;
   const attrs = useRef<{ [code: string]: schema.XAttribute }>({});
   const fields = useRef<{ [id: string]: string }>({});
@@ -57,6 +59,7 @@ const DataBox: React.FC<DataBoxProps> = (props) => {
       form: form!,
       fields: formInst?.fields!,
       belong: (target as IBelong)!,
+      metadata,
       multiple,
       isShowClass: true,
       onSave: (values) => {

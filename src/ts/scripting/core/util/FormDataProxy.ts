@@ -98,17 +98,20 @@ export class FormDataProxy extends EventEmitter<{
       }, {});
       const formData = () => $self.model.formData.primary[formId] || {};
       const proxy = Object.defineProperties(
-        _.pick(formData(), [
-          'id',
-          'status',
-          'version',
-          'createUser',
-          'createTime',
-          'updateUser',
-          'updateTime',
-          'belongId',
-          'shareId',
-        ]) as Dictionary<any> & Xbase,
+        {
+          ..._.pick(formData(), [
+            'id',
+            'status',
+            'version',
+            'createUser',
+            'createTime',
+            'updateUser',
+            'updateTime',
+            'belongId',
+            'shareId',
+          ]),
+          mainId: formId,
+        } as unknown as Dictionary<any> & Xbase,
         Object.fromEntries(
           Object.entries(attrMap).map(([code, id]) => {
             return [

@@ -4,7 +4,12 @@ import FormItem from '@/components/DataStandard/WorkForm/Viewer/formItem';
 import { command, model, schema } from '@/ts/base';
 import { IWorkTask, TaskStatus } from '@/ts/core';
 import { IExecutor } from '@/ts/core/work/executor';
-import { AddNodeType, convertToFields } from '@/utils/work';
+import {
+  AddNodeType,
+  convertToFields,
+  loadParentApprovalNode,
+  WorkNodeDisplayModel,
+} from '@/utils/work';
 import { CheckOutlined, CloseOutlined } from '@ant-design/icons';
 import ProTable from '@ant-design/pro-table';
 import { Button, Card, Input, Modal, Space, message, Dropdown, Badge } from 'antd';
@@ -13,6 +18,7 @@ import React, { ReactNode, useCallback, useEffect, useMemo, useState } from 'rea
 import cls from './index.module.less';
 import orgCtrl from '@/ts/controller';
 import lodash from 'lodash';
+import { $confirm } from '@/utils/react/antd';
 import { XValidation } from '@/ts/base/schema';
 import { ValidationModal } from '@/components/Common/Validate/ValidationModal';
 
@@ -33,13 +39,12 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
     return <></>;
   }
   const [open, setOpen] = React.useState<boolean>(false);
-  const [comment, setComment] = useState<string>('');
+  const [comment, setComment] = useState<string>(task.approvalRemark);
   const [confirm, setConfirm] = useState(<></>);
   const gatewayData = new Map<string, string[]>();
   const [nextNodes, setNextNodes] = useState<schema.XWorkNode[]>([]);
   const [commonLanguage, setCommonLanguage] = useState<string[]>([]);
   const [currentCommon, setCurrentCommon] = useState<number | null>(null);
-
   const [validates, setValidates] = useState<XValidation[]>([]);
   const [validateVisible, setValidateVisible] = useState(false);
 
@@ -60,7 +65,7 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
   }, []);
   // 审批
   const approvalTask = async (status: number, backId?: string, isSkip?: boolean) => {
-    await task.approvalTask(status, comment, fromData, gatewayData, backId, isSkip);
+    await task.approvalTask(status, undefined, fromData, gatewayData, backId, isSkip);
     if (status == TaskStatus.RefuseStart) {
       // if (task.instanceData?.reception) {
       //   const executor = new ReceptionChange(
@@ -75,7 +80,6 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
       // }
     }
     command.emitter('preview', 'work');
-    setComment('');
     finished();
   };
 
@@ -276,41 +280,53 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
     orgCtrl.user.cacheObj.notity('commonLanguage', _commonLanguage);
   };
 
-  const onBack = (e: any) => {
-    const nodeId = e.key;
-    const _task = task.instance?.tasks?.find((task) => task.nodeId === nodeId);
-    if (_task) {
-      if (_task.approveType === '起始') {
-        approvalTask(TaskStatus.BackStartStatus, '1', false);
-        return;
-      }
-      approvalTask(TaskStatus.BackStartStatus, _task.id, false);
+  const onBack = async (e: any) => {
+    await $confirm({
+      title: '确认退回吗？',
+      content: '退回请注意,可填写退回原因,说明情况',
+    });
+    const backId = e.key;
+    if (['1', '2', '3'].includes(backId)) {
+      await approvalTask(TaskStatus.BackStartStatus, backId, false);
     } else {
-      message.error('办事退回失败');
+      const _task = task.instance?.tasks?.find((task) => task.nodeId === backId);
+      if (_task) {
+        await approvalTask(TaskStatus.BackStartStatus, _task.id, false);
+      } else {
+        message.error('办事退回失败');
+      }
     }
   };
 
   const memus = useMemo(() => {
-    let nodeList: ItemType[] = [];
-    let node = task.instanceData?.node;
-    if (!node) return nodeList;
-    while (true) {
-      if (node.id === task.taskdata.nodeId) break;
-      if (node?.type === '起始' || node?.type === '审批') {
-        nodeList.push({
-          key: node?.id,
-          label: node?.type === '审批' ? node?.destName : '[起始：发起人]',
-        });
-      }
-      if (node.children) {
-        node = node?.children;
-      } else {
-        nodeList = nodeList.slice(0, 1);
-        break;
-      }
+    let itemTypes: ItemType[] = [];
+    if (task.instance && task.instance.taskId && task.instance.taskId.length > 0) {
+      itemTypes.push({
+        key: '1',
+        label: '主流程发起人',
+      });
     }
-    return nodeList;
-  }, [task]);
+    itemTypes.push({
+      key: '2',
+      label: '上一审批人',
+    });
+    if (task.node) {
+      itemTypes.push(
+        ...loadParentApprovalNode(
+          task.taskdata.nodeId,
+          task.node as unknown as WorkNodeDisplayModel,
+        )
+          .filter((a) => a.id != task.taskdata.nodeId)
+          ?.map((a) => {
+            return {
+              key: a.id,
+              label: `[${a.type}] ${a.name}:${a.destName ?? '发起人'}`,
+            };
+          }),
+      );
+    }
+    return itemTypes;
+  }, [task, comment]);
 
   const renderRefruse = useCallback(() => {
     if (
@@ -352,7 +368,7 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
       );
     }
     return <></>;
-  }, [task]);
+  }, [task, comment]);
   return (
     <>
       <Modal
@@ -382,10 +398,7 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
           ))}
       </Modal>
       {validateVisible && (
-        <ValidationModal
-          data={validates}
-          onCancel={() => setValidateVisible(false)}
-        />
+        <ValidationModal data={validates} onCancel={() => setValidateVisible(false)} />
       )}
       <div className={cls.examine}>
         <div className={cls.examineContent}>
@@ -397,6 +410,7 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
               value={comment}
               style={{ height: '30px', resize: 'none' }}
               onChange={(e) => {
+                task.approvalRemark = e.target.value;
                 setComment(e.target.value);
               }}
             />
@@ -411,7 +425,7 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
                   setValidateVisible(true);
                 }}>
                 校验说明
-              </Button>              
+              </Button>
             </Badge>
           )}
 
@@ -435,7 +449,10 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
                           onMouseOver={() => {
                             setCurrentCommon(i);
                           }}
-                          onClick={() => setComment(v)}>
+                          onClick={() => {
+                            task.approvalRemark = v;
+                            setComment(v);
+                          }}>
                           <div className={cls.text}>{v}</div>
                           <div>
                             <img
@@ -487,6 +504,10 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
             style={{ height: '36px' }}
             onClick={lodash.debounce(
               async () => {
+                await $confirm({
+                  title: '确认通过吗？',
+                  content: '确认通过，任务将进行下一步',
+                });
                 const executor = (await task.loadExecutors()).find(
                   (item) =>
                     item.metadata.funcName == '字段变更' ||
@@ -494,8 +515,18 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
                     item.metadata.funcName === '复制表到子表',
                 );
                 if (executor) {
-                  setConfirm(<Confirm task={task} executor={executor} />);
-                  return;
+                  if (executor.metadata.visible) {
+                    setConfirm(<Confirm task={task} executor={executor} />);
+                    return;
+                  } else {
+                    try {
+                      await executor.execute(fromData ?? new Map());
+                    } catch (error) {
+                      message.error((error as Error).message);
+                      console.error('执行器异常，请检查:', (error as Error).message);
+                      return;
+                    }
+                  }
                 }
                 approving();
               },

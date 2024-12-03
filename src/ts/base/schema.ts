@@ -718,8 +718,6 @@ export type XTarget = {
 export type XDeveloper = {
   // 研发
   dev: number;
-  // 实施
-  conduct: number;
   // 开发者目录
   devId: string;
 } & XTarget &
@@ -908,6 +906,8 @@ export type XWorkInstance = {
   remark: string;
   // 网关信息
   gateways: string;
+  // 办事定义的共享用户ID
+  defineShareId: string;
   // 办事任务
   tasks: XWorkTask[] | undefined;
   // 办事的定义
@@ -970,6 +970,8 @@ export type XWorkRecord = {
   comment: string;
   // 内容
   data: string;
+  // 是否过去
+  isPast: boolean;
   // 办事的定义
   task: XWorkTask | undefined;
 } & Xbase;
@@ -1014,6 +1016,8 @@ export type XWorkTask = {
   instance: XWorkInstance | undefined;
 } & Xbase;
 
+export type IOpenMode = 'horiz' | 'vertical' | 'map';
+
 // 页面模板
 export interface XPageTemplate<T = any> extends XStandard {
   // 数据图表
@@ -1032,6 +1036,8 @@ export interface XPageTemplate<T = any> extends XStandard {
   params: T;
   // 模版模式 共享 | 交易
   mode?: 'sharing' | 'trading';
+  // 打开方式
+  openMode: IOpenMode
 }
 // 数据模板
 export interface XDashboardTemplate extends XPageTemplate<DashboardContent> {}
@@ -1139,6 +1145,10 @@ export interface XReportTreeNode extends XEntity {
   parentId?: string;
   //归属组织
   belongId: string;
+  // 下级节点
+  children?: XReportTreeNode[];
+  // 是否叶子节点
+  isLeaf?: boolean;
 }
 
 /** 报表任务树节点 */

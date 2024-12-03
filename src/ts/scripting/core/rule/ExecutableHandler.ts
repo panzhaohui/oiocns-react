@@ -75,7 +75,7 @@ export default class ExecutableHandler implements IService {
         value = this.service.evalExpression(node.rule.formula, ctx);
         if (accuracy) {
           const factor: number = Math.pow(10, accuracy);
-          value = Math.round(value * factor) / factor
+          value = Math.round(value * factor) / factor;
         }
         targetNode.value = value;
 
@@ -126,7 +126,7 @@ export default class ExecutableHandler implements IService {
     return {
       api: kernel,
       loadThing: this.service.loadThing.bind(this.service),
-
+      getFinancial: this.service.getFinancial.bind(this.service),
       message,
       confirm: $confirm,
     };

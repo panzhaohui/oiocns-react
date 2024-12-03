@@ -10,6 +10,7 @@ import {
   showErrors,
   matching,
   insertData,
+  directImport,
 } from '../uploadTemplate';
 import * as el from '@/utils/excel';
 import { XThing } from '@/ts/base/schema';
@@ -30,6 +31,7 @@ import { FormChangeEvent } from '@/ts/scripting/core/types/rule';
 import type { TabBarExtraContent } from 'rc-tabs/lib/interface';
 import CustomStore from 'devextreme/data/custom_store';
 import ArrayStore from 'devextreme/data/array_store';
+import { ITarget } from '@/ts/core';
 const pattern = /^T\d+$/;
 interface FormProps {
   allowEdit: boolean;
@@ -216,6 +218,8 @@ const DetailTable: React.FC<FormProps> = (props) => {
         const index = formData.current.after.findIndex((a) => a.id == values.id);
         console.assert(index >= 0, '找不到修改前的数据 ' + values.id);
         formData.current.after[index] = values;
+        let changeItems = [...(props.service.model.changeItems || []), values.id];
+        props.service.model.changeItems = changeItems;
       } else {
         formData.current.after.push(values);
       }
@@ -414,6 +418,59 @@ const DetailTable: React.FC<FormProps> = (props) => {
             },
             visible: props.allowEdit,
           });
+          if (item?.code === 'code') {
+            arr.push({
+              name: 'add',
+              location: 'after',
+              widget: 'dxButton',
+              options: {
+                text: '分类存量导入',
+                icon: 'add',
+                onClick: async () => {
+                  const values = deepClone(fields);
+                  values.unshift({
+                    id: 'id',
+                    name: '唯一标识',
+                    code: 'id',
+                    valueType: '描述型',
+                    remark: '唯一标识',
+                  } as model.FieldModel);
+                  const excel = new el.Excel(
+                    props.service.belong,
+                    el.getAnythingSheets(form, values, 'id'),
+                  );
+                  const modal = Modal.info({
+                    icon: <></>,
+                    okText: '关闭',
+                    width: 610,
+                    title: form.name + '导入',
+                    className: 'uploader-model',
+                    maskClosable: true,
+                    content: (
+                      <Uploader
+                        templateName={form.name}
+                        excel={excel}
+                        fields={fields}
+                        finished={(_, errors) => {
+                          modal.destroy();
+                          if (errors.length > 0) {
+                            showErrors(errors);
+                            return;
+                          }
+                          directImport(
+                            excel.handlers[0].sheet.data,
+                            formData.current,
+                            () => setData({ ...formData.current }),
+                          );
+                        }}
+                      />
+                    ),
+                  });
+                },
+              },
+              visible: props.allowEdit,
+            });
+          }
         }
       });
     }
@@ -512,15 +569,34 @@ const DetailTable: React.FC<FormProps> = (props) => {
       };
     }
   };
+  const findTextWithParent = (value: string, data: any[]) => {
+    let currentItem = data.find((item) => item.value === value);
+    let texts = [];
+
+    // 开始从当前项开始收集 text
+    while (currentItem) {
+      texts.unshift(currentItem.text); // 将当前文本添加到开头
+      // 找到父项
+      currentItem = data.find((item) => item.id === currentItem.parentId);
+    }
+
+    return texts.join('/'); // 用 '/' 分隔返回的文本
+  };
   const handleHeightLight = (things: XThing[]) => {
+    let filterRedRowExp = form.options?.dataRange?.filterRedRowExp;
     if (!things.length) return [];
-    const after = cloneDeep(things);
+    if (!filterRedRowExp) return things;
+    const after = cloneDeep(
+      things.map((v) => {
+        delete v.redRowFlag;
+        return v;
+      }),
+    );
     return new CustomStore({
       key: 'id',
       async load() {
         let redRowRule = '';
         try {
-          let filterRedRowExp = form.options?.dataRange?.filterRedRowExp;
           if (filterRedRowExp) {
             form.attributes.forEach((item) => {
               if (filterRedRowExp!.includes(item.property!.id)) {
@@ -586,15 +662,33 @@ const DetailTable: React.FC<FormProps> = (props) => {
               let data: schema.XThing[] = Array.isArray(result)
                 ? (deepClone(result) as schema.XThing[])
                 : (deepClone(result.data) as schema.XThing[]);
+              const categoricalList = props.form.attributes.filter((i) =>
+                i.property ? i.property.valueType === '分类型' : i.valueType === '分类型',
+              );
+
               if (e.selectedRowsOnly) {
                 const selectedRowKeys: string[] = e.component.getSelectedRowKeys();
                 data = data.filter((item) => selectedRowKeys.includes(item.id));
               }
               data.forEach((item) => {
                 for (const column of columns) {
+                  const categorical = categoricalList.find(
+                    (i) => i.id === column.dataField,
+                  );
                   const valueMap = (column.lookup as any)?.valueMap;
-                  if (valueMap && column.dataField) {
-                    item[column.dataField] = valueMap[item[column.dataField]];
+                  const items = (column.lookup as any)?.items;
+                  if (categorical) {
+                    //分类型需要返回xxx/xxx/xxx的格式
+                    if (valueMap && column.dataField) {
+                      item[column.dataField] = findTextWithParent(
+                        item[column.dataField],
+                        items,
+                      );
+                    }
+                  } else {
+                    if (valueMap && column.dataField) {
+                      item[column.dataField] = valueMap[item[column.dataField]];
+                    }
                   }
                 }
                 worksheet.addRow(item);
@@ -882,10 +976,14 @@ const DetailTable: React.FC<FormProps> = (props) => {
                 text: '选择',
                 icon: 'bulletlist',
                 onClick: () => {
+                  let space: ITarget = props.service.belong;
+                  if (props.info.selectBelong) {
+                    space = props.service.target;
+                  }
                   EditModal.showFormSelect({
                     form: form,
                     fields: fields,
-                    belong: props.service.belong,
+                    belong: space,
                     onSave: async (values) => {
                       await props.service.beforeSelectedData(values, fields);
                       if (props.info.allowGenerate) {

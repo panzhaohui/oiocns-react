@@ -739,7 +739,7 @@ export type WorkInstanceModel = {
   // 集群模板 起始集群
   groupId: string;
   // 网关节点信息
-  gateways: string; 
+  gateways: string;
 };
 
 export type WorkGatewayInfoModel = {
@@ -772,6 +772,8 @@ export type InstanceDataModel = {
   reception?: XReception;
   /** 强审说明 */
   validation?: XValidation[];
+  // 记录被更改数据
+  changeItems?: string[];
 };
 
 export type FieldModel = {
@@ -955,9 +957,9 @@ export type FormEditData = {
 };
 
 interface WorkNodeForm {
-  name: string
-  id: string
-  metadata: XForm
+  name: string;
+  id: string;
+  metadata: XForm;
 }
 
 export interface WorkNodeButton {
@@ -976,7 +978,7 @@ export interface WorkNodeButton {
   /** 绑定的表单 */
   form?: WorkNodeForm;
   /** 执行器的值 */
-  fieldChanges?: FieldChange[]
+  fieldChanges?: FieldChange[];
 }
 
 /* 节点网关 */
@@ -1063,11 +1065,11 @@ export type WorkNodeModel = {
   containCompany: boolean;
   /** 自定义按钮 */
   buttons?: WorkNodeButton[];
-} & IDocumentConfigHost; 
+} & IDocumentConfigHost;
 
 export interface IDocumentConfigHost {
   documentConfig: WorkDocumentConfig;
-};
+}
 
 export type RelationInstanceModel = {
   // 流程实例
@@ -1151,6 +1153,8 @@ export interface Rule<T extends RuleType = RuleType> {
   remark: string;
   // 是否手动
   isManual?: boolean;
+  // 手动规则触发时机
+  triggerTiming: 'default' | 'submit';
   // 组合办事
   combination?: CombinationType;
   // 组合办事业务类型
@@ -1413,6 +1417,8 @@ export interface ExecutorBase<T extends string> {
   trigger: string;
   /** 执行器方法名称 */
   funcName: T;
+  /** 是否展示执行内容 */
+  visible?: boolean;
 }
 
 export interface AcquireExecutor extends ExecutorBase<'数据申领'> {
@@ -1441,7 +1447,7 @@ export interface ReceptionChangeExecutor extends ExecutorBase<'任务状态变�
 
 export interface CopyFormExecutor extends ExecutorBase<'复制表到子表'> {
   // 表的数据复制
-  copyForm: CopyForm[][]
+  copyForm: CopyForm[][];
 }
 
 // 执行器
@@ -1451,7 +1457,7 @@ export type Executor =
   | FieldsChangeExecutor
   | AcquireGroupExecutor
   | ReceptionChangeExecutor
-  | CopyFormExecutor
+  | CopyFormExecutor;
 
 export type Acquire = {
   // 主键
@@ -1488,8 +1494,8 @@ export type CopyForm = {
   // 表单id
   id: string;
   // 表单名称
-  name : string
-}
+  name: string;
+};
 
 export type FieldChange = {
   // 变动字段
@@ -1616,6 +1622,7 @@ export type ShareIcon = {
  * 文件系统项分享数据
  */
 export type FileItemShare = {
+  key?:string;
   /** 完整路径 */
   size: number;
   /** 名称 */
@@ -2241,7 +2248,7 @@ export interface NoticeContent extends TaskContentBase<TaskContentType.Notice> {
   message: string;
 }
 
-export interface ClosingContent extends TaskContentBase<TaskContentType.Closing> { }
+export interface ClosingContent extends TaskContentBase<TaskContentType.Closing> {}
 
 export type TaskContent = ReportContent | NoticeContent | ClosingContent;
 
@@ -2280,7 +2287,7 @@ export interface ReportStatus extends ReceptionContentBase<TaskContentType.Repor
 }
 
 export interface FinancialContent
-  extends ReceptionContentBase<TaskContentType.Financial> { }
+  extends ReceptionContentBase<TaskContentType.Financial> {}
 
 export type ReceptionContent = ReportStatus | FinancialContent;
 

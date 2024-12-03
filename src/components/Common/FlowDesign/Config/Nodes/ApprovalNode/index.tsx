@@ -392,11 +392,12 @@ const ApprovalNode: React.FC<IProps> = (props) => {
                   id: getUuid(),
                   trigger: param.trigger,
                   funcName: param.funcName as any,
+                  visible: param.visible,
                   changes: [],
                   hookUrl: '',
                   belongId: props.belong.id,
                   acquires: [],
-                  copyForm: []
+                  copyForm: [],
                 });
                 setExecutors([...executors]);
                 props.current.executors = executors;

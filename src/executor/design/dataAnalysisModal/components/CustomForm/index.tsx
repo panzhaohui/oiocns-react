@@ -715,6 +715,7 @@ const CustomForm: React.FC<IProps> = ({
                         chartType: 'PieChart',
                         conditions: null,
                         scatterDimension: null,
+                        flattenDimension:null,
                         scatterDimensionIndex: null,
                         scatterDimensionRaw: 'null',
                         thumbnail: '/img/dashboardTemplate/pie_chart_img.png',

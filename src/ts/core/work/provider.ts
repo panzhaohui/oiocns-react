@@ -120,7 +120,12 @@ export class WorkProvider implements IWorkProvider {
   updateTask(task: schema.XWorkTask): void {
     const index = this.todos.findIndex((i) => i.metadata.id === task.id);
     if (index > -1) {
-      if (task.status < TaskStatus.ApprovalStart) {
+      if (
+        task.status < TaskStatus.ApprovalStart &&
+        (task.approveType != '子流程' ||
+          task.records == undefined ||
+          task.records?.findIndex((a) => !a.isPast || a.isPast == undefined) < 0)
+      ) {
         this.todos[index].updated(task);
       } else {
         this.todos.splice(index, 1);

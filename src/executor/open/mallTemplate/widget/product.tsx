@@ -7,31 +7,25 @@ import React, { useEffect, useState } from 'react';
 import cls from './../index.module.less';
 import down from '/public/img/mallTemplate/down.svg';
 import DataDetails from '../components/dataDetails';
-import { IWork } from '@/ts/core';
+import { IForm, IWork } from '@/ts/core';
 import orgCtrl from '@/ts/controller';
+import { getDefaultImg } from '@/utils/tools';
 
 interface IProps {
   current: IMallTemplate;
   product: schema.XProduct;
+  form: IForm;
   onAddCar: (product: schema.XProduct, staging: boolean) => void;
   onPurchase: (selectedRows: schema.XProduct[], work: IWork) => void;
 }
 
-const images = (product: schema.XProduct): model.FileItemShare[] => {
-  let key = 'images';
-  switch (product.mode) {
-    case '共享':
-      key = 'icons';
-      break;
-  }
-  const images = JSON.parse(product[key] || '[]');
-  if (images.length == 0) {
-    images.push({} as model.FileItemShare);
-  }
-  return images;
-};
-
-export const Product: React.FC<IProps> = ({ current, product, onAddCar, onPurchase }) => {
+export const Product: React.FC<IProps> = ({
+  current,
+  product,
+  onAddCar,
+  onPurchase,
+  form,
+}) => {
   const [center, setCenter] = useState(<></>);
   const [staging, setStaging] = useState(
     current.shoppingCar.products.some((a) => !a.isMultiple && a.id == product.id),
@@ -39,6 +33,22 @@ export const Product: React.FC<IProps> = ({ current, product, onAddCar, onPurcha
   const productClicksCount = product.clicksCount !== undefined ? product.clicksCount : 0;
   const [clicksCount, setClicksCount] = useState<number>(productClicksCount);
   const [works, setWorks] = useState<IWork[]>();
+  const images = (product: schema.XProduct): model.FileItemShare[] => {
+    let key = 'images';
+    switch (product.mode) {
+      case '共享':
+        key = 'icons';
+        break;
+    }
+    const images = JSON.parse(product[key] || '[]');
+    if (images.length == 0) {
+      const species = form.fields.flatMap((item) =>
+        item.options?.species ? item ?? [] : [],
+      );
+      images.push({ shareLink: getDefaultImg(product, species) } as model.FileItemShare);
+    }
+    return images;
+  };
   const loadWorks = async () => {
     setWorks(await current.findWork());
   };
@@ -71,6 +81,7 @@ export const Product: React.FC<IProps> = ({ current, product, onAddCar, onPurcha
                 setCenter(
                   <DataDetails
                     data={product}
+                    form= {form}
                     current={current}
                     onAddCar={onAddCar.bind(this, product, staging)}
                     onPurchase={onPurchase}
@@ -163,6 +174,7 @@ export const Product: React.FC<IProps> = ({ current, product, onAddCar, onPurcha
                 setCenter(
                   <DataDetails
                     data={product}
+                    form={form}
                     current={current}
                     onAddCar={onAddCar.bind(this, product, staging)}
                     onPurchase={onPurchase}
@@ -217,7 +229,7 @@ export const Product: React.FC<IProps> = ({ current, product, onAddCar, onPurcha
               <div className={cls.purchaseInfo}>
                 <div className={cls.price}>￥{product.price ?? 0}</div>
                 <div className={cls.buyersNum}>
-                  {0}人下单{product.isMultiple && ` 数量:${product.count}件`}
+                  {0}人申领{product.isMultiple && ` 数量:${product.count}件`}
                 </div>
               </div>
               <div className={cls.purchaseControls}>

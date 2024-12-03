@@ -4,11 +4,10 @@ import {
   XDistribution,
   XReportTaskTree,
   XReportTree,
-  XReportTreeNode
+  XReportTreeNode,
 } from '@/ts/base/schema';
 import { ReportTaskTree } from '../../../work/assign/reporttree/ReportTaskTree';
 import { ReportTreeBase } from '.';
-
 
 export class ReportTree extends ReportTreeBase<XReportTree, XReportTreeNode> {
   constructor(_metadata: XReportTree, _directory: IDirectory) {
@@ -19,7 +18,10 @@ export class ReportTree extends ReportTreeBase<XReportTree, XReportTreeNode> {
     return this.directory.resource.reportTreeNodeColl;
   }
 
-  async createTaskTree(dist: XDistribution, destination?: IDirectory): Promise<XReportTaskTree | undefined> {
+  async createTaskTree(
+    dist: XDistribution,
+    destination?: IDirectory,
+  ): Promise<XReportTaskTree | undefined> {
     destination ||= this.directory;
     const newMetaData: XReportTaskTree = {
       ...(_.omit(this.metadata, [
@@ -40,7 +42,7 @@ export class ReportTree extends ReportTreeBase<XReportTree, XReportTreeNode> {
     newMetaData.id = 'snowId()';
 
     const treeColl = destination.resource.genTargetColl<XReportTaskTree>(
-      ReportTaskTree.getCollName('报表树')
+      ReportTaskTree.getCollName('报表树'),
     );
 
     const data = await treeColl.replace(newMetaData);
@@ -59,7 +61,7 @@ export class ReportTree extends ReportTreeBase<XReportTree, XReportTreeNode> {
     const tree = await this.loadSubTree(root);
 
     const newTree = new ReportTaskTree(data, destination);
-    await newTree.cloneNodes(tree, this.nodes.length, () => { });
+    await newTree.cloneNodes(tree, this.nodes.length, () => {});
 
     // 设置根节点
     const [newRoot] = await newTree.nodeColl.loadSpace({
@@ -79,7 +81,7 @@ export class ReportTree extends ReportTreeBase<XReportTree, XReportTreeNode> {
 
   async createTaskTreeDirect(
     dist: XDistribution,
-    destination?: IDirectory
+    destination?: IDirectory,
   ): Promise<boolean> {
     destination ||= this.directory;
     const newMetaData: XReportTaskTree = {
@@ -92,7 +94,7 @@ export class ReportTree extends ReportTreeBase<XReportTree, XReportTreeNode> {
     };
 
     const treeColl = destination.resource.genTargetColl<XReportTaskTree>(
-      ReportTaskTree.getCollName('报表树')
+      ReportTaskTree.getCollName('报表树'),
     );
 
     const data = await treeColl.replace(newMetaData);

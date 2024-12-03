@@ -2,7 +2,8 @@ import { Form } from '@/ts/core/thing/standard/form';
 import { IDashboardTemplate } from '@/ts/core/thing/standard/page/dashboardTemplate';
 import { getUuid, shareOpenLink } from '@/utils/tools';
 import { Chart } from '@antv/g2';
-import { Spin, Empty } from 'antd';
+import { Spin, Empty, Button } from 'antd';
+import { SyncOutlined } from '@ant-design/icons';
 import _ from 'lodash';
 import React, { useEffect, useState } from 'react';
 import {
@@ -27,12 +28,17 @@ import {
   renderSmallLineChart,
   renderSmallPieChart,
 } from '../../../dataAnalysisModal/utils/chart';
+import { mergeData } from './utils';
+import { formatDate } from '@/utils';
 import styles from './index.module.less';
 import orgCtrl from '@/ts/controller';
+import { orgAuth } from '@/ts/core/public';
+import moment from 'moment';
 interface IProps {
   current: IDashboardTemplate;
   pageConfig: any;
   chartList: any;
+  reload: boolean;
   flag?: string;
 }
 
@@ -42,46 +48,100 @@ interface IProps {
  * @returns
  */
 const Dashboard: React.FC<IProps> = ({
+  reload,
   current,
   chartList,
   pageConfig,
   flag = 'inner',
 }) => {
+  const cachePath = `chart.${current.id}`;
   const [loaded, setLoaded] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [cacheUpdateTime, setCacheUpdateTime] = useState(
+    formatDate(Date.now(), 'yyyy-MM-dd HH:mm:ss.S'),
+  );
   const [pageStyles, setPageStyles] = useState<any>({});
-  const [dataSource, setDataSource] = useState<any>({});
   const [newChartList, setNewChartList] = useState<any>([]);
+  const currentCompanys = orgCtrl.user.companys.find(
+    (cItem) => cItem.belongId === current.spaceId,
+  );
   let metaForm = new Form((current as any).metadata, current?.directory);
   useEffect(() => {
-    if (pageConfig) {
-      let newBgImg = null;
-      if (pageConfig?.bgImg) {
-        newBgImg = JSON.parse(pageConfig?.bgImg);
+    (async () => {
+      if (pageConfig) {
+        let newBgImg = null;
+        if (pageConfig?.bgImg) {
+          newBgImg = JSON.parse(pageConfig?.bgImg);
+        }
+        setPageStyles(() => {
+          const pageStyles = {
+            ...pageConfig,
+            bgImg: newBgImg,
+          };
+          return pageStyles;
+        });
       }
-      setPageStyles(() => {
-        const pageStyles = {
-          ...pageConfig,
-          bgImg: newBgImg,
-        };
-        return pageStyles;
-      });
-    }
+      if (Array.isArray(chartList) && chartList.length > 0) {
+        if (!reload) {
+          const tempChartList = chartList.map((item, index) => ({
+            ...item,
+            key: newChartList[index]['key'] || null,
+            dataSource: newChartList[index]['dataSource'] || [],
+          }));
+          setNewChartList(tempChartList);
+          return;
+        }
+        const cacheChartData: any = await loadChartCache();
+        if (
+          !cacheChartData ||
+          (typeof cacheChartData === 'object' &&
+            Object.keys(cacheChartData).length === 0) ||
+          cacheChartData?.chartList?.length === 0
+        ) {
+          // 缓存没有数据
+          if (reload) {
+            fetchData(chartList);
+          }
+        } else {
+          setCacheUpdateTime(cacheChartData?.updateTime);
+          setNewChartList(cacheChartData?.chartList || []);
+          setLoaded(true);
+          setLoading(false);
+        }
+      } else {
+        setLoaded(true);
+      }
+    })();
+  }, [chartList, pageConfig, reload]);
+
+  const loadChartCache = async () => {
+    setLoading(true);
+    const result = await currentCompanys?.cacheObj.get(cachePath);
+    return result;
+  };
+
+  const updateChartCache = (chartList: any) => {
     if (Array.isArray(chartList) && chartList.length > 0) {
-      chartList.forEach((item) => {
-        item.key = getUuid();
+      const updateTime = formatDate(Date.now(), 'yyyy-MM-dd HH:mm:ss.S');
+      currentCompanys?.cacheObj.set(cachePath, {
+        chartList: chartList,
+        updateTime: updateTime,
       });
-      fetchData(chartList);
-      setNewChartList(chartList);
-    } else {
-      setLoaded(true);
+      setCacheUpdateTime(updateTime);
     }
-  }, [chartList, pageConfig]);
+  };
 
   // 加载数据源
   const fetchData = async (list: any) => {
-    let tempDataSource: any = {};
+    setLoading(true);
     if (Array.isArray(list) && list.length > 0) {
-      for (const item of list) {
+      list.forEach((item) => {
+        item.key = getUuid();
+      });
+      const requestData = mergeData(list);
+      let tempDataSource: any = {};
+      let chartDataSource: any = {};
+      const threads = requestData.map(async (item) => {
         // 找到表单所在目录
         const currentCompanys = orgCtrl.user.companys.find(
           (cItem) => cItem.belongId === item.spaceId,
@@ -92,7 +152,6 @@ const Dashboard: React.FC<IProps> = ({
           );
           metaForm = new Form((current as any).metadata, subCompanys!.directory);
         }
-        const { aggregateDimensionRaw } = item;
         const metaData = await metaForm.loadReferenceForm(item.formId);
         const dirs = await metaForm.directory.loadAllDirectory();
         const dirItem = dirs.filter((item) => item.id === metaData.directoryId);
@@ -100,6 +159,7 @@ const Dashboard: React.FC<IProps> = ({
           // 实例化图表表单
           const chartForm = new Form(metaData, dirItem[0]);
           const filterExpStr = metaData?.options?.dataRange?.filterExp;
+          const authExpStr = metaData?.options?.dataRange?.authExp;
           let conditionsValues: any = [];
           if (item?.conditions) {
             conditionsValues = await transformConditions(item.conditions, metaForm);
@@ -112,7 +172,16 @@ const Dashboard: React.FC<IProps> = ({
               ? mergeConditions(filterExp, conditionsValues)
               : filterExp;
           }
-
+          if (authExpStr) {
+            const authExpResult = chartForm.parseAuthExp(authExpStr);
+            const authExp =
+              typeof authExpResult === 'string'
+                ? JSON.parse(authExpResult)
+                : authExpResult;
+            conditionsValues = conditionsValues
+              ? mergeConditions(authExp, conditionsValues)
+              : authExp;
+          }
           const loadOptions = {
             belongId: current.belongId,
             filter: conditionsValues,
@@ -127,52 +196,111 @@ const Dashboard: React.FC<IProps> = ({
             },
           };
           const { data } = await chartForm.loadThing(loadOptions);
-          tempDataSource[item.key || item.id] = data;
-          const dataLength = data.length;
-          const counts: any = {
-            sum: 0,
-            avg: 0,
-            max: -Infinity,
-            min: Infinity,
-            count: dataLength,
-          };
-          if (typeof data === 'object' && Object.keys(data).length > 0) {
-            Object.values(data).map((item: any) => {
-              const itemValue = aggregateDimensionRaw
+          tempDataSource[item.key] = data;
+          tempDataSource[item.formId] = data;
+        }
+      });
+      await Promise.all(threads);
+      for (const item of list) {
+        const itemData = _.cloneDeep(
+          tempDataSource[
+            tempDataSource.hasOwnProperty(item.key) ? item.key : item.formId
+          ],
+        );
+        const {
+          scatterDimension,
+          aggregateDimension,
+          scatterDimensionIndex,
+          scatterDimensionRaw,
+          flattenDimensionRaw,
+          aggregateDimensionRaw,
+          mode,
+          flattenDimension,
+          aggregateDimensionIndex,
+        } = item;
+        chartDataSource[item.key || item.id] = itemData;
+        const dataLength = itemData?.length || 0;
+        const counts: any = {
+          sum: 0,
+          avg: 0,
+          max: -Infinity,
+          min: Infinity,
+          count: dataLength,
+        };
+        if (typeof itemData === 'object' && Object.keys(itemData).length > 0) {
+          Object.values(itemData).map((item: any) => {
+            const hashField = scatterDimensionRaw
+              ? item[`${scatterDimensionRaw?.dataField}`]
+              : undefined;
+            let summaryField = 0;
+            if (hashField) {
+              summaryField = aggregateDimensionRaw
                 ? item[`${aggregateDimensionRaw?.dataField}`]
                 : 0;
-              counts.max = Math.max(counts.max, itemValue);
-              counts.min = Math.min(counts.min, itemValue);
-              counts.sum += itemValue;
-              counts.avg = counts.sum / counts.count;
-            });
-          }
-
-          for (let key in counts) {
-            if (key !== 'count') {
-              const values = simplifyNum(counts[key]);
-              if (typeof values === 'object') {
-                counts[key] = values.num;
-                counts[`${key}_unit`] = values.unit;
-              } else {
-                counts[key] = values;
-              }
+            }
+            counts.max = Math.max(counts.max, summaryField);
+            counts.min = Math.min(counts.min, summaryField);
+            counts.sum += Number(summaryField);
+            counts.avg = counts.sum / counts.count;
+          });
+        }
+        for (let key in counts) {
+          if (key !== 'count') {
+            const values = simplifyNum(counts[key]);
+            if (typeof values === 'object') {
+              counts[key] = values.num;
+              counts[`${key}_unit`] = values.unit;
+            } else {
+              counts[key] = values;
             }
           }
-          item.counts = counts;
         }
+        item.counts = counts;
+
+        let chartData;
+
+        const xName = scatterDimensionRaw?.caption;
+        const yName = flattenDimensionRaw?.caption;
+        const zName = aggregateDimensionRaw?.caption;
+        const fieldType = scatterDimensionRaw?.fieldType;
+        const groupedData = await groupAndSummarizeData({
+          data: itemData,
+          hashDimension: scatterDimension,
+          tileDimension: mode == '3d' ? flattenDimension : undefined,
+          summaryDimension: aggregateDimension,
+          fieldType,
+          timeUnit: scatterDimensionIndex,
+          stepSize: scatterDimensionIndex,
+          hashDimensionRaw: scatterDimensionRaw,
+          tileDimensionRaw: flattenDimensionRaw,
+        });
+        chartData = transformDataForDisplay({
+          data: groupedData,
+          field: aggregateDimension,
+          index: aggregateDimensionIndex,
+          mode,
+          xName,
+          yName,
+          zName,
+        });
+        chartData = _.orderBy(chartData, [xName ?? 'letter', 'count'], ['asc', 'desc']);
+        if (
+          scatterDimensionRaw?.fieldType === '时间型' ||
+          scatterDimensionRaw?.dataType === 'datetime' ||
+          scatterDimensionRaw?.fieldType === '日期型' ||
+          scatterDimensionRaw?.dataType === 'date'
+        ) {
+          chartData = _.sortBy(chartData, (item) =>
+            moment(item[scatterDimensionRaw.caption], 'YYYY-MM-DD HH:mm:ss'),
+          );
+        }
+        item.dataSource = chartData;
       }
+      setNewChartList(list);
+      updateChartCache(list);
     }
     setLoaded(true);
-    setDataSource(tempDataSource);
-  };
-
-  /**
-   * 是否有数据源
-   * @returns
-   */
-  const hasValidDataSource = () => {
-    return typeof dataSource === 'object' && Object.keys(dataSource).length > 0;
+    setLoading(false);
   };
 
   /**
@@ -181,34 +309,26 @@ const Dashboard: React.FC<IProps> = ({
    * @returns
    */
   const renderChart = async (obj: any) => {
-    if (!hasValidDataSource() || !Array.isArray(dataSource[obj.key || obj.id])) {
+    if (!obj.dataSource) {
       return null;
     }
-    const { cardConfig } = obj;
-    const objData = dataSource[obj.key || obj.id];
     const {
       id,
       key,
       chartType,
-      scatterDimension,
       aggregateDimension,
-      scatterDimensionIndex,
       scatterDimensionRaw,
       flattenDimensionRaw,
       aggregateDimensionRaw,
       mode,
-      flattenDimension,
-      aggregateDimensionIndex,
+      cardConfig,
     } = obj;
 
-    const chart = new Chart({
-      container: key ?? id,
-      autoFit: true,
-    });
     const xName = scatterDimensionRaw?.caption;
     const yName = flattenDimensionRaw?.caption;
     const zName = aggregateDimensionRaw?.caption;
     try {
+      const chartData = obj.dataSource;
       const fieldType = scatterDimensionRaw?.fieldType;
       let scatterUnitStr = '',
         aggregateUnitStr = '';
@@ -231,28 +351,10 @@ const Dashboard: React.FC<IProps> = ({
       obj.unit1 = aggregateUnitStr;
       obj.unit2 = scatterUnitStr;
 
-      let chartData;
-      const groupedData = await groupAndSummarizeData({
-        data: objData,
-        hashDimension: scatterDimension,
-        tileDimension: mode == '3d' ? flattenDimension : undefined,
-        summaryDimension: aggregateDimension,
-        fieldType,
-        timeUnit: scatterDimensionIndex,
-        stepSize: scatterDimensionIndex,
-        hashDimensionRaw: scatterDimensionRaw,
-        tileDimensionRaw: flattenDimensionRaw,
+      const chart = new Chart({
+        container: key ?? id,
+        autoFit: true,
       });
-      chartData = transformDataForDisplay({
-        data: groupedData,
-        field: aggregateDimension,
-        index: aggregateDimensionIndex,
-        mode,
-        xName,
-        yName,
-        zName,
-      });
-      chartData = _.orderBy(chartData, [xName ?? 'letter', 'count'], ['asc', 'desc']);
       chart.data(chartData);
       if (mode === '3d') {
         chart
@@ -305,13 +407,13 @@ const Dashboard: React.FC<IProps> = ({
         switch (chartType) {
           case 'PieChart': // 饼状图
           case 'DonutChart': // 环形图
-            renderPieOrDonutChart(chart, chartType, aggregateUnitStr);
+            renderPieOrDonutChart(chart, chartType, aggregateUnitStr, cardConfig);
             break;
           case 'RoseChart': // 玫瑰图
-            renderRoseChart(chart, aggregateUnitStr);
+            renderRoseChart(chart, aggregateUnitStr, cardConfig);
             break;
           case 'FunnelChart': // 漏斗图
-            renderFunnelChart(chart, aggregateUnitStr);
+            renderFunnelChart(chart, aggregateUnitStr, cardConfig);
             break;
           case 'LineChart': // 折线图
             renderLineChart(
@@ -323,6 +425,7 @@ const Dashboard: React.FC<IProps> = ({
               aggregateUnitStr,
               scatterUnitStr,
               flag,
+              cardConfig,
             );
             break;
           case 'BarChart': // 柱状图
@@ -335,6 +438,7 @@ const Dashboard: React.FC<IProps> = ({
               aggregateUnitStr,
               scatterUnitStr,
               flag,
+              cardConfig,
             );
             break;
 
@@ -348,6 +452,7 @@ const Dashboard: React.FC<IProps> = ({
               aggregateUnitStr,
               scatterUnitStr,
               flag,
+              cardConfig,
             );
             break;
           case 'AreaChart': // 面积图
@@ -360,6 +465,7 @@ const Dashboard: React.FC<IProps> = ({
               aggregateUnitStr,
               scatterUnitStr,
               flag,
+              cardConfig,
             );
             break;
           default:
@@ -396,10 +502,35 @@ const Dashboard: React.FC<IProps> = ({
                 overflowY: 'scroll',
                 paddingBottom: `${flag === 'home' ? '100px' : '0px'}`,
               }}>
+              <div className={styles.charts_header}>
+                <span className={styles.charts_header_time}>
+                  上次更新时间：{cacheUpdateTime}
+                </span>
+
+                {currentCompanys?.hasAuthoritys([
+                  orgAuth.SuperAuthId,
+                  orgAuth.RelationAuthId,
+                  orgAuth.DataAuthId,
+                ]) && (
+                  <span className={styles.charts_header_refresh}>
+                    <Button
+                      className={styles.charts_header_refresh_btn}
+                      type="text"
+                      icon={<SyncOutlined size={12} />}
+                      loading={loading}
+                      onClick={() => {
+                        fetchData(chartList);
+                      }}>
+                      更新
+                    </Button>
+                  </span>
+                )}
+              </div>
+
               {Array.isArray(newChartList) &&
                 newChartList
                   .filter((item) => !item.isHide)
-                  .map((item) => {
+                  .map((item, index) => {
                     const {
                       cardConfig,
                       name,
@@ -409,6 +540,12 @@ const Dashboard: React.FC<IProps> = ({
                       unit1,
                     } = item;
                     const cardStyles = {
+                      background: cardConfig?.bg
+                        ? `url(${shareOpenLink(
+                            JSON.parse(cardConfig.bg)?.shareLink,
+                          )}) no-repeat center / 100% 100%`
+                        : cardConfig?.cardBgColor || '#ffffff',
+                      boxShadow: cardConfig?.bg ? 'none' : '0px 1px 2px 0px #0000001a',
                       width: `${
                         cardConfig?.style == 'custom'
                           ? cardConfig?.widthValue + cardConfig?.widthUnit
@@ -453,27 +590,44 @@ const Dashboard: React.FC<IProps> = ({
                                 textAlign:
                                   cardConfig?.size === 'medium' ? 'center' : 'left',
                               }}>
-                              <div className={styles.item_box_left_index}>
-                                {aggregateDimensionRaw?.caption ||
-                                  cardConfig?.indexName ||
+                              <div
+                                className={styles.item_box_left_index}
+                                style={{
+                                  color:
+                                    cardConfig?.indexNameColor || 'rgba(0, 0, 0, 0.6)',
+                                }}>
+                                {cardConfig?.indexName ||
+                                  aggregateDimensionRaw?.caption ||
                                   '数量'}
                               </div>
                               <div className={styles.item_box_left_number}>
                                 {/* 数值 */}
-                                {aggregateDimensionRaw
-                                  ? aggregateDimensionIndex === 'totalValue'
-                                    ? counts.sum
-                                    : aggregateDimensionIndex === 'averageValue'
-                                    ? counts.avg
-                                    : aggregateDimensionIndex === 'maxValue'
-                                    ? counts.max
-                                    : aggregateDimensionIndex === 'minValue'
-                                    ? counts.min
-                                    : 0
-                                  : counts?.count}
+                                <span
+                                  style={{
+                                    color:
+                                      cardConfig?.indexValueColor || 'rgba(0, 0, 0, 0.9)',
+                                  }}>
+                                  {aggregateDimensionRaw
+                                    ? aggregateDimensionIndex === 'totalValue'
+                                      ? counts.sum
+                                      : aggregateDimensionIndex === 'averageValue'
+                                      ? counts.avg
+                                      : aggregateDimensionIndex === 'maxValue'
+                                      ? counts.max
+                                      : aggregateDimensionIndex === 'minValue'
+                                      ? counts.min
+                                      : 0
+                                    : counts?.count}
+                                </span>
 
                                 {/* 单位 */}
-                                <span className={styles.item_box_left_number_unit}>
+                                <span
+                                  className={styles.item_box_left_number_unit}
+                                  style={{
+                                    color:
+                                      cardConfig?.indexValueUnitColor ||
+                                      'rgba(0, 0, 0, 0.9)',
+                                  }}>
                                   {aggregateDimensionRaw
                                     ? aggregateDimensionIndex === 'totalValue'
                                       ? counts.sum_unit
@@ -504,7 +658,11 @@ const Dashboard: React.FC<IProps> = ({
                                   )}
                                 />
                               )}
-                              <span className={styles.item_head_title}>
+                              <span
+                                className={styles.item_head_title}
+                                style={{
+                                  color: cardConfig?.nameColor || '#000',
+                                }}>
                                 {cardConfig?.name ?? name}
                               </span>
                             </div>
@@ -536,14 +694,17 @@ const Dashboard: React.FC<IProps> = ({
 
 const ChartItem = ({ renderChart, item }) => {
   useEffect(() => {
-    let chartObj: any;
-    const renderChartItem = async () => {
-      // 使用 renderChart 创建图表实例
-      chartObj = await renderChart(item);
-      // 渲染图表
-      chartObj && chartObj.render();
-    };
-    renderChartItem();
+    let chartObj: any, timer: any;
+
+    timer = setTimeout(() => {
+      const renderChartItem = async () => {
+        // 使用 renderChart 创建图表实例
+        chartObj = await renderChart(item);
+        // 渲染图表
+        chartObj && chartObj.render();
+      };
+      renderChartItem();
+    }, 100);
 
     // 处理窗口大小变化
     const handleResize = () => {
@@ -555,6 +716,7 @@ const ChartItem = ({ renderChart, item }) => {
     return () => {
       window.removeEventListener('resize', handleResize);
       chartObj && chartObj.destroy(); // 销毁图表实例
+      clearTimeout(timer);
     };
   }, [renderChart, item.key, item.id]);
 

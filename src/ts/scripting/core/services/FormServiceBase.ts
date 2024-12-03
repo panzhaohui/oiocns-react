@@ -16,7 +16,10 @@ import RenderHandler from '../rule/RenderHandler';
 import SplitHandler from '../rule/SplitHandler';
 import { Form } from '@/ts/core/thing/standard/form';
 
-export default abstract class FormServiceBase extends ScriptEnv implements IFormDataHost, IService {
+export default abstract class FormServiceBase
+  extends ScriptEnv
+  implements IFormDataHost, IService
+{
   readonly belong: IBelong;
   readonly target: ITarget;
   readonly model: model.InstanceDataModel;
@@ -205,6 +208,8 @@ export default abstract class FormServiceBase extends ScriptEnv implements IForm
       isInSpeciesTree: proxy.isInSpeciesTree.bind(proxy),
       belong: this.belong.metadata,
       reception: this.reception,
+      emit: (type: string, cmd: string, args: model.RenderRule) =>
+        this.command.emitter(type, cmd, args),
     };
   }
 
@@ -262,5 +267,9 @@ export default abstract class FormServiceBase extends ScriptEnv implements IForm
       },
     });
     return res.data;
+  }
+  async getFinancial(): Promise<string> {
+    await this.formProxy.model.belong.space.financial.loadContent();
+    return this.formProxy.model.belong.space.financial.current || '';
   }
 }

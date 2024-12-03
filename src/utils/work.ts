@@ -10,7 +10,7 @@ export const executorNames: Executor['funcName'][] = [
   '字段变更',
   'Webhook',
   '任务状态变更',
-  '复制表到子表'
+  '复制表到子表',
 ];
 // 类型 枚举
 enum dataType {
@@ -404,6 +404,7 @@ const loadResource = (resource: any, parentCode: string = ''): any => {
       forms: resource.forms || [],
       destId: resource.destId,
       destType: resource.destType,
+      destShareId: resource.destShareId,
       destName: resource.destName,
       type: resource.type as AddNodeType,
       primaryForms: nodeResource.primaryForms ?? resource.primaryForms ?? [],
@@ -724,13 +725,6 @@ const loadWorkStatus = (status: TaskStatus) => {
         text: '已通过',
         statusClassName: 'statusSuccess',
       };
-    case TaskStatus.InApproval:
-      return {
-        className: 'timelineReview',
-        img: '/svg/dot/review.svg',
-        text: '审核中',
-        statusClassName: 'statusReview',
-      };
     case TaskStatus.RefuseStart:
       return {
         className: 'timelineRefuse',
@@ -745,34 +739,77 @@ const loadWorkStatus = (status: TaskStatus) => {
         text: '已驳回',
         statusClassName: 'statusRefuse',
       };
-    case TaskStatus.undefinedStatus:
+    case TaskStatus.CancelStartStatus:
       return {
         className: 'timelineRefuse',
         img: '/svg/dot/refuse.svg',
-        text: '未定义',
+        text: '被取消',
         statusClassName: 'statusRefuse',
+      };
+    case TaskStatus.ResetStartStatus:
+      return {
+        className: 'timelineRefuse',
+        img: '/svg/dot/refuse.svg',
+        text: '被重置',
+        statusClassName: 'statusRefuse',
+      };
+    case TaskStatus.NodeMissStatus:
+      return {
+        className: 'timelineRefuse',
+        img: '/svg/dot/refuse.svg',
+        text: '节点丢失',
+        statusClassName: 'statusRefuse',
+      };
+    case TaskStatus.DefineMissStatus:
+      return {
+        className: 'timelineRefuse',
+        img: '/svg/dot/refuse.svg',
+        text: '定义丢失',
+        statusClassName: 'statusRefuse',
+      };
+    case TaskStatus.InstanceMissStatus:
+      return {
+        className: 'timelineRefuse',
+        img: '/svg/dot/refuse.svg',
+        text: '实例丢失',
+        statusClassName: 'statusRefuse',
+      };
+    default:
+      return {
+        className: 'timelineReview',
+        img: '/svg/dot/review.svg',
+        text: '审核中',
+        statusClassName: 'statusReview',
       };
   }
 };
 
-const loadParentApprovalNode = (code: string, parentNode: WorkNodeDisplayModel) => {
+const loadParentApprovalNode = (nodeId: string, parentNode: WorkNodeDisplayModel) => {
   var nodes: WorkNodeDisplayModel[] = [];
-  if (parentNode.code == code) {
+  if (parentNode.id == nodeId) {
     nodes.push(parentNode);
     return nodes;
   }
   for (const children of [parentNode.children, ...(parentNode.branches ?? [])]) {
     if (children) {
-      nodes = loadParentApprovalNode(code, children);
-      if (nodes.length > 0) {
-        if (
-          [AddNodeType.ROOT, AddNodeType.APPROVAL, AddNodeType.CUSTOM].includes(
-            parentNode.type,
-          )
-        ) {
-          nodes.push(parentNode);
-        }
+      var childNodes = loadParentApprovalNode(nodeId, children);
+      if (childNodes.length > 0) {
+        nodes.push(...childNodes);
+        break;
       }
+    }
+  }
+  if (nodes.length > 0) {
+    if (
+      [
+        AddNodeType.Confluence,
+        AddNodeType.GATEWAY,
+        AddNodeType.APPROVAL,
+        AddNodeType.CUSTOM,
+        AddNodeType.ROOT,
+      ].includes(parentNode.type)
+    ) {
+      nodes.unshift(parentNode);
     }
   }
   return nodes;

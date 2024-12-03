@@ -179,7 +179,9 @@ const DictFormView: React.FC<IProps> = (props) => {
               loadOptions.belongId = directory.target.belongId;
               loadOptions.extraReations = item.targetId;
             } else {
-              loadOptions.options.match['belongId'] = item.targetId;
+              const belongIds = loadOptions.options.match['belongId']?._in_ ?? [];
+              belongIds.push(item.targetId);
+              loadOptions.options.match['belongId'] = { _in_: belongIds };
             }
           } else if (item.code) {
             loadOptions.options.match[item.code] = { _exists_: true };
@@ -197,6 +199,9 @@ const DictFormView: React.FC<IProps> = (props) => {
           defaultMatch,
           treeMatchs,
         );
+        if (props.isMemberView && treeMatchs?.belongId) {
+          loadOptions.extraReations = treeMatchs.belongId._in_[0];
+        }
       };
       return (
         <GenerateThingTable
@@ -238,9 +243,7 @@ const DictFormView: React.FC<IProps> = (props) => {
                 name: 'title',
                 location: 'before',
                 html: selectSpecies.length
-                  ? `<span style="font-size: 14px;"> 已选分类条件(${selectSpecies.map(
-                      (v) => v.text,
-                    )}) </span> `
+                  ? `<span style="font-size: 14px;"> 已选分类条件(${selectSpecies.length}) </span> `
                   : '',
               },
               {
@@ -493,6 +496,7 @@ const DictFormView: React.FC<IProps> = (props) => {
                     metaForm={metaForm as unknown as IView}
                     directory={directory}
                     searchType={searchType}
+                    isMemberView={props.isMemberView}
                     setSelectSpecies={setSelectSpecies}
                   />
                 </div>

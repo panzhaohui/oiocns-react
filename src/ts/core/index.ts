@@ -13,6 +13,7 @@ export {
   TargetType,
   TaskStatus,
   ValueType,
+  TaskStatusZhMap
 } from './public/enums';
 export type { XObject } from './public/object';
 export type { IAuthority } from './target/authority/authority';

@@ -14,6 +14,7 @@ import { model } from '@/ts/base';
 import { TotalView } from '@/ts/core/thing/standard/view/totalView';
 import LedgerForm from '@/executor/open/view/ledger/LedgerForm';
 import { IView } from '@/ts/core';
+import Directory from '@/components/Directory';
 
 const resource = getResouces();
 
@@ -93,8 +94,17 @@ const HomeNavTemplate: React.FC = () => {
             />
           );
         } else {
-          data = <DictFormView form={entity.metadata} directory={entity.directory} isMemberView={false} />;
+          data = (
+            <DictFormView
+              form={entity.metadata}
+              directory={entity.directory}
+              isMemberView={false}
+            />
+          );
         }
+        break;
+      case '目录':
+        data = <Directory root={entity} />;
         break;
     }
     return data;

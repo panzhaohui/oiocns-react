@@ -1,11 +1,12 @@
 import React, { FC, useEffect, useState } from 'react';
 import './index.less';
 import css from './designer.module.less';
-import { IWorkTask } from '@/ts/core';
+import { IWorkTask, TaskStatus, TaskStatusZhMap } from '@/ts/core';
 import orgCtrl from '@/ts/controller';
 import { schema } from '@/ts/base';
 import QrCode from 'qrcode.react';
-import { formatZhDate } from '@/utils/tools';
+import { formatZhDate, findNodeByKey } from '@/utils/tools';
+import { isSnowflakeId } from '@/ts/base/common';
 interface IProps {
   printData: any;
   current: IWorkTask;
@@ -43,7 +44,7 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
               if (item.id === item2.id) {
                 let Obj = {};
                 //找到相同的数据
-                for (const key in item) {
+                for (const key in item2) {
                   if (!isNaN(Number(key))) {
                     changeAttributes.forEach((att: any) => {
                       //再添加编号和资产名称
@@ -61,12 +62,71 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
                       }
                     });
                     if (item[key] !== item2[key]) {
-                      changeArr.push({
-                        ...Obj,
-                        key,
-                        before: item[key],
-                        after: item2[key],
-                      });
+                      const type = changeAttributes.filter((cur: any) => cur.id == key)[0]
+                        .property.valueType;
+                      if (type === '数值型') {
+                        changeArr.push({
+                          ...Obj,
+                          key,
+                          before: item[key] !== undefined ? formatNumber(item[key]) : 0,
+                          after: item2[key] !== undefined ? formatNumber(item2[key]) : 0,
+                        });
+                      } else if (type === '日期型') {
+                        changeArr.push({
+                          ...Obj,
+                          key,
+                          before: item[key]
+                            ? formatZhDate(item[key], 'YYYY年MM月DD日')
+                            : item[key],
+                          after: item2[key]
+                            ? formatZhDate(item2[key], 'YYYY年MM月DD日')
+                            : item2[key],
+                        });
+                      } else if (type === '用户型') {
+                        changeArr.push({
+                          ...Obj,
+                          key,
+                          before:
+                            orgCtrl.user.findMetadata<schema.XEntity>(item[key])?.name ??
+                            item[key],
+                          after:
+                            orgCtrl.user.findMetadata<schema.XEntity>(item2[key])?.name ??
+                            item2[key],
+                        });
+                      } else if (type === '分类型' || type === '选择型') {
+                        const curData = current.instanceData!.fields[_key].filter(
+                          (cur: any) => cur.id == key,
+                        )[0];
+                        changeArr.push({
+                          ...Obj,
+                          key,
+                          before:
+                            item[key] &&
+                            curData.lookups &&
+                            curData.lookups.filter((cur: any) => cur.value == item[key])
+                              .length > 0
+                              ? curData.lookups.filter(
+                                  (cur: any) => cur.value == item[key],
+                                )[0].text
+                              : item[key],
+                          after:
+                            item2[key] &&
+                            curData.lookups &&
+                            curData.lookups.filter((cur: any) => cur.value == item2[key])
+                              .length > 0
+                              ? curData.lookups.filter(
+                                  (cur: any) => cur.value == item2[key],
+                                )[0].text
+                              : item2[key],
+                        });
+                      } else {
+                        changeArr.push({
+                          ...Obj,
+                          key,
+                          before: item[key],
+                          after: item2[key],
+                        });
+                      }
                     }
                   }
                 }
@@ -355,6 +415,72 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
       return <span>{flText}</span>;
     } else if (type === '用户型') {
       return <span>{userDetail[fieldValue]}</span>;
+    } else if (type === '输出型') {
+      try {
+        if (attrsObj.value) {
+          return <span>{attrsObj.value}</span>;
+        }
+
+        if (attrsObj.shouldReassignValue) {
+          if (attrsObj.field === 'company') {
+            return <span>{current.belong.metadata.name}</span>;
+          }
+
+          if (attrsObj.field === 'workflowDuration') {
+            return (
+              <span>{formatZhDate(current.updateTime, 'YYYY年MM月DD日 HH:mm:ss')}</span>
+            );
+          }
+
+          if (
+            (current as IWorkTask).instance &&
+            (current as IWorkTask).instance!.tasks &&
+            (current as IWorkTask).instance!.tasks!.length > 0
+          ) {
+            const item = findNodeByKey(
+              current!.instanceData!.node,
+              attrsObj.extra.id,
+              'primaryId',
+            );
+            if (item) {
+              const taskData: any = (current as IWorkTask).instance!.tasks!.find(
+                (v) => v.nodeId === item.id && v.records && v.records.length > 0,
+              );
+              if (taskData) {
+                if (attrsObj.field) {
+                  const taskItemData = (taskData.records as any)![
+                    taskData.records?.length - 1
+                  ];
+                  const itemValue = taskItemData[attrsObj.field];
+                  if (taskItemData?.status == TaskStatus.ApprovalStart) {
+                    switch (attrsObj.field) {
+                      case 'createUser':
+                        if (itemValue && isSnowflakeId(itemValue)) {
+                          const userProfile =
+                            orgCtrl.user.findMetadata<schema.XEntity>(itemValue);
+                          return <span>{userProfile?.name}</span>;
+                        }
+                        return <span></span>;
+                      case 'updateTime':
+                        return (
+                          <span>
+                            {formatZhDate(itemValue, 'YYYY年MM月DD日 HH:mm:ss')}
+                          </span>
+                        );
+                      case 'status':
+                        return <span>{TaskStatusZhMap[itemValue] ?? '审批中'}</span>;
+                      case 'comment':
+                        return <span>{itemValue ? itemValue : '同意。'}</span>;
+                      default:
+                        return <span>{taskItemData}</span>;
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      } catch (error) {}
     }
   };
   const buildTree = (items: any[], parentId: any, level: number): any[] => {
@@ -617,7 +743,8 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
                         <div
                           className="table-cell"
                           style={
-                            changeIndex == cheChangeAttributes.length - 1
+                            changeIndex == cheChangeAttributes.length - 1 &&
+                            item.data.length
                               ? { borderBottom: 'none' }
                               : {}
                           }>
@@ -626,7 +753,8 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
                         <div
                           className="table-cell"
                           style={
-                            changeIndex == cheChangeAttributes.length - 1
+                            changeIndex == cheChangeAttributes.length - 1 &&
+                            item.data.length
                               ? { borderBottom: 'none' }
                               : {}
                           }>
@@ -635,7 +763,8 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
                         <div
                           className="table-cell"
                           style={
-                            changeIndex == cheChangeAttributes.length - 1
+                            changeIndex == cheChangeAttributes.length - 1 &&
+                            item.data.length
                               ? { borderBottom: 'none' }
                               : {}
                           }>
@@ -644,7 +773,8 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
                         <div
                           className="table-cell"
                           style={
-                            changeIndex == cheChangeAttributes.length - 1
+                            changeIndex == cheChangeAttributes.length - 1 &&
+                            item.data.length
                               ? { borderBottom: 'none' }
                               : {}
                           }>
@@ -653,7 +783,8 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
                         <div
                           className="table-cell"
                           style={
-                            changeIndex == cheChangeAttributes.length - 1
+                            changeIndex == cheChangeAttributes.length - 1 &&
+                            item.data.length
                               ? { borderBottom: 'none' }
                               : {}
                           }>
@@ -662,7 +793,8 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
                         <div
                           className="table-cell"
                           style={
-                            changeIndex == cheChangeAttributes.length - 1
+                            changeIndex == cheChangeAttributes.length - 1 &&
+                            item.data.length
                               ? { borderBottom: 'none' }
                               : {}
                           }>
@@ -883,7 +1015,7 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
                                                             borderTop: '1px solid black',
                                                             borderLeft: '1px solid black',
                                                           }}>
-                                                          {cur[cur2.id]}
+                                                          {formatNumber(cur[cur2.id])}
                                                         </td>
                                                       ),
                                                     )}

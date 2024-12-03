@@ -1,6 +1,7 @@
 import { XForm, XReception } from '@/ts/base/schema';
 import { FormContextData } from './rule';
 import { FiledLookup } from '@/ts/base/model';
+import { IBelong } from '@/ts/core';
 
 export interface FormInfo {
   id: string;
@@ -16,6 +17,7 @@ export interface IFormDataHost {
   readonly formInfo: Dictionary<FormInfo>;
   readonly speciesMap: Dictionary<FiledLookup[]>;
   readonly reception?: XReception;
+  belong:IBelong;
 }
 
 export type FormType = '主表' | '子表';

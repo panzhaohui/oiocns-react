@@ -62,7 +62,10 @@ const DataAnalysisModal: React.FC<IProps> = ({ current, chart, finished }: IProp
         }
       }
     } else {
-      resultFields = FullEntityColumns(await current.loadFields());
+      current.loadContent();
+      await current.load();
+      const metaForm: IForm = new Form(current.metadata, current.directory);
+      resultFields = FullEntityColumns(await metaForm.loadFields());
     }
     setFields(fieldConvert(resultFields as FieldModel[]));
   }, [current]);

@@ -12,13 +12,15 @@ import { FieldsChange } from './executor/change';
 import { Webhook } from './executor/webhook';
 import { CopyForm } from './executor/copyForm';
 import message from '@/utils/message';
-import { AcquireExecutor } from '@/ts/base/model';
+import { AcquireExecutor, WorkNodeModel } from '@/ts/base/model';
 import { ReceptionChange } from './executor/reception';
 import { getPlatFormName } from '@/utils/tools';
 import { IApplication } from '../thing/standard/application';
 export type TaskTypeName = '待办' | '已办' | '抄送' | '已发起' | '已完结' | '草稿';
 
 export interface IWorkTask extends IFile {
+  /** 审批意见 */
+  approvalRemark: string;
   /** 内容 */
   comment: string;
   /** 当前用户 */
@@ -27,6 +29,8 @@ export interface IWorkTask extends IFile {
   belong: IBelong;
   /** 任务元数据 */
   taskdata: schema.XWorkTask;
+  /** 该任务对应办事的节点信息 */
+  node: WorkNodeModel | undefined;
   /** 流程实例 */
   instance: schema.XWorkInstance | undefined;
   /** 实例携带的数据 */
@@ -43,8 +47,8 @@ export interface IWorkTask extends IFile {
   updated(_metadata: schema.XWorkTask): Promise<boolean>;
   /** 加载流程实例数据 */
   loadInstance(reload?: boolean): Promise<boolean>;
-  /** 加载流程当前节点 */
-  loadWorkNode(): Promise<model.WorkNodeModel | undefined>;
+  /** 加载流程节点 */
+  loadWorkNode(reload?: boolean): Promise<model.WorkNodeModel | undefined>;
   /** 撤回任务 */
   recallApply(): Promise<boolean>;
   /** 创建申请(子流程) */
@@ -58,14 +62,14 @@ export interface IWorkTask extends IFile {
     backId?: string,
     isSkip?: boolean,
   ): Promise<boolean>;
-  /** 获取办事 */
-  findWorkById(wrokId: string, shareId: string): Promise<IWork | undefined>;
+  /** 加载办事 */
+  loadWork(wrokId: string, shareId: string): Promise<IWork | undefined>;
   /** 加载执行器 */
   loadExecutors(): Promise<IExecutor[]>;
   /** 获取该任务下一步节点 */
   loadNextNodes(): Promise<model.ResultType<model.PageResult<schema.XWorkNode>>>;
   /** 根据审批查询关联的流程实例 */
-  loadAllNodes(id: string): Promise<model.RelationInstanceModel>;
+  loadAllNodes(id: string, shareId?: string): Promise<model.RelationInstanceModel>;
   /** 发送任务审批催办 */
   sendTaskInfo(): Promise<model.ResultType<model.RelationInstanceModel>>;
 }
@@ -84,6 +88,8 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
   }
   user: DataProvider;
   cacheFlag: string = 'worktask';
+  approvalRemark: string = '';
+  node: model.WorkNodeModel | undefined;
   taskdata: schema.XWorkTask;
   instance: schema.XWorkInstance | undefined;
   instanceData: model.InstanceDataModel | undefined;
@@ -101,6 +107,9 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
       this.taskdata.identityId.length > 5
     ) {
       typeName = '子流程';
+    }
+    if (this.taskdata.approveType == '起始') {
+      typeName = '起始';
     }
     if (this.targets.length === 2) {
       typeName = '加' + this.targets[1].typeName;
@@ -199,42 +208,53 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
     return false;
   }
 
-  async loadWorkNode(): Promise<model.WorkNodeModel | undefined> {
-    if (await this.loadInstance()) {
-      return this.searchNodeById(this.taskdata.nodeId, this.instanceData?.node);
+  async loadWorkNode(reload: boolean = false): Promise<model.WorkNodeModel | undefined> {
+    if (reload || this.node == undefined) {
+      if ((await this.loadInstance()) && this.instance) {
+        var result = await kernel.queryWorkNodes({
+          id: this.instance.defineId,
+          shareId: this.instance.defineShareId,
+        });
+        if (result.success) {
+          this.node = result.data;
+        }
+      }
     }
+    return this.node;
   }
 
   async loadExecutors(): Promise<IExecutor<model.Executor>[]> {
-    const node = await this.loadWorkNode();
     let executors: IExecutor[] = [];
-    if (node && node.executors) {
-      for (const item of node.executors) {
-        switch (item.funcName) {
-          case '资产领用':
-          case '数据申领':
-            executors.push(new Acquire(item as AcquireExecutor, this));
-            break;
-          case '字段变更':
-            executors.push(new FieldsChange(item, this));
-            break;
-          case 'Webhook':
-            executors.push(new Webhook(item, this));
-            break;
-          case '任务状态变更':
-            executors.push(
-              new ReceptionChange(
-                item,
-                this,
-                this.instance!.belongId == this.instance!.applyId,
-              ),
-            );
-            break;
-          case '复制表到子表':
-            executors.push(new CopyForm(item, this));
-            break;
-          default:
-            break;
+    if (await this.loadInstance()) {
+      const node = this.searchNodeById(this.taskdata.nodeId, this.instanceData?.node);
+      if (node && node.executors) {
+        for (const item of node.executors) {
+          switch (item.funcName) {
+            case '资产领用':
+            case '数据申领':
+              executors.push(new Acquire(item as AcquireExecutor, this));
+              break;
+            case '字段变更':
+              executors.push(new FieldsChange(item, this));
+              break;
+            case 'Webhook':
+              executors.push(new Webhook(item, this));
+              break;
+            case '任务状态变更':
+              executors.push(
+                new ReceptionChange(
+                  item,
+                  this,
+                  this.instance!.belongId == this.instance!.applyId,
+                ),
+              );
+              break;
+            case '复制表到子表':
+              executors.push(new CopyForm(item, this));
+              break;
+            default:
+              break;
+          }
         }
       }
     }
@@ -255,39 +275,80 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
   }
 
   async createApply(): Promise<IWorkApply | undefined> {
-    if (this.metadata.typeName == '子流程') {
-      await this.loadInstance();
-      var shareId = this.taskdata.defineShareId ?? this.instance?.shareId;
-      var define = await this.findWorkById(this.taskdata.defineId, shareId);
-      if (define) {
-        var instanceId =
-          '起始' == this.taskdata.approveType ? this.taskdata.instanceId : '0';
-        return await define.createApply(this.id, this.instanceData, instanceId);
-      }
+    var work = await this.loadWork(this.taskdata.defineId, this.taskdata.defineShareId);
+    if (work) {
+      return await work.createApply(this.id, this.instanceData, '0');
+    }
+  }
+  async loadWork(id: string, shareId: string): Promise<IWork | undefined> {
+    await this.loadInstance();
+    switch (this.metadata.typeName) {
+      case '子流程':
+        return await this.findWorkByPrimaryId(id, shareId);
+      case '起始':
+        return await this.findWorkById(id, shareId);
+      case '事项':
+        return await this.findWorkById(id, shareId);
     }
   }
 
-  async findWorkById(wrokId: string, shareId: string): Promise<IWork | undefined> {
+  async findWorkByPrimaryId(id: string, shareId: string): Promise<IWork | undefined> {
     var target = this.user.targets.find((i) => i.id === shareId);
     if (target) {
       var res = await target.resource.workDefineColl.loadResult({
-        options: { match: { id: wrokId, isDeleted: false } },
+        options: {
+          project: {
+            resource: 0,
+          },
+          match: {
+            primaryId: id,
+            isDeleted: false,
+            applicationId: {
+              _gt_: '0',
+            },
+          },
+        },
       });
-      if (res.success && res.data && res.data && res.data.length > 0) {
-        var define = res.data[0];
-        if (define.applicationId != '0') {
-          var app = (await target.directory.loadAllApplication()).find(
-            (a) => a.id == define.applicationId,
-          );
-          if (app) {
-            return await app.findWork(wrokId, define.applicationId);
+      if (res.success && res.data && res.data.length > 0) {
+        for (var app of await target.directory.loadAllApplication()) {
+          const work = await app.findWork(res.data[0].id, res.data[0].applicationId);
+          if (work) {
+            return work;
+          }
+        }
+      }
+      message.warn('未找到该关联办事!');
+    } else {
+      message.warn('未找到办事对应组织!');
+    }
+  }
+  async findWorkById(id: string, shareId: string): Promise<IWork | undefined> {
+    var target = this.user.targets.find((i) => i.id === shareId);
+    if (target) {
+      var res = await target.resource.workDefineColl.loadResult({
+        options: {
+          project: {
+            resource: 0,
+          },
+          match: {
+            id: id,
+            isDeleted: false,
+          },
+        },
+      });
+      if (res.success && res.data && res.data.length > 0) {
+        if (res.data[0].applicationId.length > 10) {
+          for (var app of await target.directory.loadAllApplication()) {
+            const work = await app.findWork(res.data[0].id, res.data[0].applicationId);
+            if (work) {
+              return work;
+            }
           }
         } else {
-          return new Work(define, { directory: target.directory } as IApplication);
+          return new Work(res.data[0], { directory: target.directory } as IApplication);
         }
-        message.warn('未办事对应的应用!请确认应用是否已被删除!');
       }
-      message.warn('未找到该办事定义!请确认该办事是否已被删除!');
+      message.warn('未找到该关联办事!');
     } else {
       message.warn('未找到办事对应组织!');
     }
@@ -301,12 +362,15 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
     backId?: string,
     isSkip?: boolean,
   ): Promise<boolean> {
+    if (comment) {
+      this.approvalRemark = comment;
+    }
     if (this.taskdata.status < TaskStatus.ApprovalStart) {
       if (status === -1) {
         return await this.recallApply();
       }
       if (this.taskdata.taskType === '加用户') {
-        return this.approvalJoinTask(status, comment);
+        return this.approvalJoinTask(status, this.approvalRemark);
       } else {
         fromData?.forEach((data, k) => {
           if (this.instanceData) {
@@ -331,7 +395,7 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
           isSkip,
           id: this.taskdata.id,
           status: status,
-          comment: comment,
+          comment: this.approvalRemark,
           data: JSON.stringify(this.instanceData),
           gateways: JSON.stringify(gatewayInfos),
         });
@@ -385,10 +449,10 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
     }
   }
   //根据审批查询关联的流程实例（子流程任务查看子流程或根据起始节点查询主流程）
-  async loadAllNodes(id: string): Promise<model.RelationInstanceModel> {
+  async loadAllNodes(id: string, shareId: string = this.taskdata.shareId): Promise<model.RelationInstanceModel> {
     const res = await kernel.queryRelationInstance({
       id,
-      shareId: this.taskdata.shareId,
+      shareId,
     });
     return res.data;
   }

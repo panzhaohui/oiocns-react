@@ -72,7 +72,7 @@ const WorkForm = ({ finished, formType, current }: Iprops) => {
       initialValue = {
         shareId: current.directory.target.id,
         canUrge: true,
-        isPrivate: true,
+        isPrivate: false,
         allowInitiate: true,
       };
       break;
@@ -199,7 +199,7 @@ const WorkForm = ({ finished, formType, current }: Iprops) => {
       title: '是否允许跨流程查看',
       dataIndex: 'isPrivate',
       valueType: 'select',
-      initialValue: true,
+      initialValue: false,
       readonly: readonly,
       fieldProps: {
         options: [

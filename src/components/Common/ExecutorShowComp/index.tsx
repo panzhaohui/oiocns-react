@@ -436,15 +436,20 @@ const CopyForm: React.FC<CopyProps> = (props) => {
   const [formIds, setFormIds] = useState<string[]>([]);
   const [changes, setChanges] = useState(props.executor.copyForm);
   const onDel = (index: number) => {
-    const _changes = changes
+    const _changes = changes;
     _changes.splice(index, 1);
-    props.executor.copyForm= _changes
+    props.executor.copyForm = _changes;
     setChanges([..._changes]);
   };
   return (
     <Common {...props}>
       <>
-        <div style={{display: 'flex',alignItems: 'center', justifyContent: 'space-between'}}>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+          }}>
           <div>
             <SelectBox
               key="selectBox"
@@ -454,16 +459,9 @@ const CopyForm: React.FC<CopyProps> = (props) => {
               value={formIds[0]}
               displayExpr={'text'}
               valueExpr={'value'}
-              dataSource={forms
-                .filter((form) => {
-                  return props.executor.copyForm
-                    .map((change) => change.id)
-                    .every((formId) => formId != form.id);
-                })
-                .filter((item) => item.id !== formIds[1])
-                .map((item) => {
-                  return { text: item.name, value: item.id };
-                })}
+              dataSource={forms.map((item) => {
+                return { text: item.name, value: item.id };
+              })}
               onValueChange={(e) => {
                 const _formIds = [];
                 _formIds[0] = e;
@@ -480,16 +478,9 @@ const CopyForm: React.FC<CopyProps> = (props) => {
               value={formIds[1]}
               displayExpr={'text'}
               valueExpr={'value'}
-              dataSource={forms
-                .filter((form) => {
-                  return props.executor.copyForm
-                    .map((change) => change.id)
-                    .every((formId) => formId != form.id);
-                })
-                .filter((item) => item.id !== formIds[0])
-                .map((item) => {
-                  return { text: item.name, value: item.id };
-                })}
+              dataSource={forms.map((item) => {
+                return { text: item.name, value: item.id };
+              })}
               onValueChange={(e) => {
                 const _formIds = [];
                 _formIds[0] = formIds[0];
@@ -543,7 +534,7 @@ const CopyForm: React.FC<CopyProps> = (props) => {
               <AiOutlineCloseCircle
                 className={cls.closeIcon}
                 onClick={() => onDel(index)}
-                style={{fontSize: '28px'}}
+                style={{ fontSize: '28px' }}
               />
             </div>
           );
@@ -791,22 +782,7 @@ export const ExecutorForm: React.FC<FieldChangeFormProps> = (props) => {
   const [fields, setFields] = useState<model.FieldModel[]>(form?.fields || []);
   const [open, setOpen] = useState(false);
   useEffect(() => {
-    form?.loadContent().then(() =>
-      setFields([
-        {
-          id: 'id',
-          code: 'id',
-          name: '唯一标识',
-          valueType: '描述型',
-          remark: '由系统生成的唯一标记,无实义.',
-          options: {
-            fixed: true,
-            visible: true,
-          },
-        },
-        ...form.fields,
-      ]),
-    );
+    form?.loadContent().then(() => setFields(form.fields));
   }, []);
   if (!form) {
     return (
@@ -882,6 +858,13 @@ export const ExecutorForm: React.FC<FieldChangeFormProps> = (props) => {
                   content: i,
                 };
               }),
+              showSearch: true,
+              notFoundContent: <div style={{
+                textAlign: 'center',
+                lineHeight: '50px',
+              }}>
+                未找到该字段名称
+              </div>,
               onSelect: (_: string, value: any) => {
                 formRef.current?.setFieldValue('id', value.value);
                 formRef.current?.setFieldValue('name', value.label);

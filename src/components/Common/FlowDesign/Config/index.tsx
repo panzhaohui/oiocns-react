@@ -65,6 +65,7 @@ const Config: React.FC<IProps> = (props) => {
             current={props.node}
             belong={belong}
             refresh={props.refresh}
+            type="design"
           />
         );
       case AddNodeType.APPROVAL:

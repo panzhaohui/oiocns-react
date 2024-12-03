@@ -64,7 +64,7 @@ const authLayout: React.FC<{ children: ReactNode }> = ({ children }) => {
               target="_blank"
               style={{ color: '#8a8a8a' }}
               rel="noopener noreferrer">
-              Powered by Orginone{' '}
+              Powered by Orginone
             </a>
           </div>
           <div className={cls.copyrightEn}>
