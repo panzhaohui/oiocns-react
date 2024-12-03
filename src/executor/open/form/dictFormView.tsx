@@ -175,8 +175,8 @@ const DictFormView: React.FC<IProps> = ({ form, directory, finished }) => {
             selectAllMode: 'page',
             showCheckBoxesMode: 'always',
           }}
-          form={form.metadata}
-          fields={fields}
+          form={metaForm.metadata}
+          fields={metaForm.fields}
           onSelectionChanged={(e) => {
             editData.rows = e.selectedRowsData;
           }}
@@ -190,8 +190,8 @@ const DictFormView: React.FC<IProps> = ({ form, directory, finished }) => {
                   setHasRedRowRule(true);
                 }
                 loadOptions.filter = await userFormatFilter(loadOptions.filter, metaForm);
-                const filter = showHighLight ? redRowRule : loadOptions.filter;
-                loadOptions.filter = metaForm.parseFilter(filter);
+                const filtter = showHighLight ? redRowRule : loadOptions.filter;
+                loadOptions.filter = metaForm.parseFilter(filtter);
                 const classify = metaForm.parseClassify();
                 if (loadOptions.filter.length == 0 && Object.keys(classify).length == 0) {
                   return { data: [], totalCount: 0 };
