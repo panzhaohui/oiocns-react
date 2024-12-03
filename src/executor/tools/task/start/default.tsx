@@ -3,7 +3,7 @@ import FormValidateMessage from '@/components/Common/Validate/FormValidateMessag
 import FormItem from '@/components/DataStandard/WorkForm/Viewer/formItem';
 import Confirm from '@/executor/open/reconfirm';
 import WorkForm from '@/executor/tools/workForm';
-import { command, model } from '@/ts/base';
+import { command, model, schema } from '@/ts/base';
 import {
   FieldModel,
   NodeCodeRule,
@@ -37,6 +37,7 @@ import { CloseOutlined, DownOutlined } from '@ant-design/icons';
 import PrintConfigModal from '@/components/Common/FlowDesign/Config/Components/PrintNode/PrintModal';
 import { createRoot } from 'react-dom/client';
 import PrintTemplate from '@/components/Common/FlowDesign/Config/Components/PrintNode/printTemplate';
+import { EditModal } from '../../editModal';
 
 // 卡片渲染
 interface IProps {
@@ -78,6 +79,7 @@ const DefaultWayStart: React.FC<IProps> = ({
   const [resource, setResource] = useState<any>();
   const [ser, setSer] = useState<any>();
   const [printModal, setPrintModal] = useState(false);
+  const [instanceData, setInstanceData] = useState<model.InstanceDataModel>();
   const service = useRef(
     new WorkFormService(apply.target, apply.instanceData, true, apply.reception),
   );
@@ -134,6 +136,15 @@ const DefaultWayStart: React.FC<IProps> = ({
     return reception.metadata.content;
   }, [reception]);
 
+  function updateData(obj1: schema.XThing, obj2: schema.XThing) {
+    for (let key in obj2) {
+      if (obj1.hasOwnProperty(key)) {
+        obj1[key] = obj2[key];
+      }
+    }
+    return obj1;
+  }
+
   async function handleClick(current: WorkNodeButton) {
     const node = apply.instanceData.node;
     try {
@@ -153,6 +164,21 @@ const DefaultWayStart: React.FC<IProps> = ({
           console.warn('不支持规则 ' + rule.type);
           return;
         }
+      } else if (current.type == 'getWorkData') {
+        EditModal.workSelectModal({
+          form: current.form?.metadata!,
+          belong: apply.target.space,
+          onSave: (values: model.InstanceDataModel | undefined) => {
+            if (values) {
+              const res = updateData(
+                apply.instanceData.data[apply.primaryForms[0].id][0].after.at(-1)!,
+                values.data[values.node.primaryForms[0].id][0].after.at(-1)!,
+              );
+              apply.instanceData.data[apply.primaryForms[0].id][0].after[0] = res;
+              setInstanceData(values);
+            }
+          },
+        });
       } else {
         message.warn('暂不支持执行器');
       }
@@ -339,6 +365,7 @@ const DefaultWayStart: React.FC<IProps> = ({
             nodeId={apply.instanceData.node.id}
             service={service.current}
             splitDetailFormId={splitDetailFormId}
+            instanceData={instanceData}
           />
         </div>
       </div>

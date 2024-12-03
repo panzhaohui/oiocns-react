@@ -965,7 +965,7 @@ interface WorkNodeForm {
 export interface WorkNodeButton {
   code: string;
   name: string;
-  type: 'rule' | 'executor';
+  type: 'rule' | 'executor' | 'getWorkData';
   icon?: string;
   /** 按钮排序 */
   order?: number;
