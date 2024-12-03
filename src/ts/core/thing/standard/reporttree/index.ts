@@ -22,6 +22,7 @@ export interface IReportTree extends IStandardFileInfo<XReportTree> {
 
   /** 加载特定节点 */
   loadNodeById(nodeIds: string[]): Promise<XReportTreeNode[]>;
+  loadNodeByBelongId(belongId: string): Promise<XReportTreeNode[]>;
 
   /** 新增节点 */
   createNode(data: XReportTreeNode): Promise<XReportTreeNode | undefined>;
@@ -103,6 +104,27 @@ export abstract class ReportTreeBase<T extends XReportTree, N extends XReportTre
   async loadNodeById(nodeIds: string[]): Promise<N[]> {
     try {
       const data = await this.nodeColl.find(nodeIds);
+      this.nodes = Array.isArray(data) ? data : [];
+      return this.nodes;
+    } catch (error) {
+      this.nodes = [];
+      return this.nodes;
+    }
+  }
+
+  async loadNodeByBelongId(belongId: string): Promise<N[]> {
+    try {
+      const data = await this.nodeColl.loadSpace({
+        options: {
+          match: {
+            treeId: this.id,
+            belongId: belongId,
+          },
+          sort: {
+            code: 1,
+          },
+        },
+      });
       this.nodes = Array.isArray(data) ? data : [];
       return this.nodes;
     } catch (error) {
