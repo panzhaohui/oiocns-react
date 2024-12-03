@@ -620,6 +620,7 @@ const DefaultWayStart: React.FC<IProps> = ({
                   setGatewayFields(gateways);
                   // 如果当前提交的节点是自由节点且为权限控制,设为报表树的上级节点
                   const fieldModel = gateways[0];
+                  let backWork = work as IWorkTask;
                   if (
                     fieldModel.nodeType === '自由节点' &&
                     fieldModel.widget === '内部机构选择框' &&
@@ -650,8 +651,16 @@ const DefaultWayStart: React.FC<IProps> = ({
                       console.error('加载树数据失败', error);
                     }
                     setIsModalOpen(true);
-                  } else {
-                    setOpenGatewayModal(true);
+                  } else if (
+                    fieldModel.nodeType === '自由节点' &&
+                    fieldModel.widget === '内部机构选择框' &&
+                    backWork.instance?.gateways
+                  ) {
+                    let parse = JSON.parse(backWork.instance.gateways);
+                    if (parse[0].targetIds) {
+                      gatewayData.current.set(fieldModel.id, parse[0].targetIds);
+                    }
+                    setIsModalOpen(true);
                   }
                 } else {
                   setIsModalOpen(true);
