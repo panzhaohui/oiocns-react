@@ -30,6 +30,7 @@ import { FormChangeEvent } from '@/ts/scripting/core/types/rule';
 import type { TabBarExtraContent } from 'rc-tabs/lib/interface';
 import CustomStore from 'devextreme/data/custom_store';
 import ArrayStore from 'devextreme/data/array_store';
+import { ITarget } from '@/ts/core';
 const pattern = /^T\d+$/;
 interface FormProps {
   allowEdit: boolean;
@@ -647,19 +648,22 @@ const DetailTable: React.FC<FormProps> = (props) => {
               let data: schema.XThing[] = Array.isArray(result)
                 ? (deepClone(result) as schema.XThing[])
                 : (deepClone(result.data) as schema.XThing[]);
-              const categoricalList = props.form.attributes.filter(
-                (i) => i.valueType === '分类型',
+              const categoricalList = props.form.attributes.filter((i) =>
+                i.property ? i.property.valueType === '分类型' : i.valueType === '分类型',
               );
+
               if (e.selectedRowsOnly) {
                 const selectedRowKeys: string[] = e.component.getSelectedRowKeys();
                 data = data.filter((item) => selectedRowKeys.includes(item.id));
               }
               data.forEach((item) => {
                 for (const column of columns) {
-                  const a = categoricalList.find((i) => i.id === column.dataField);
+                  const categorical = categoricalList.find(
+                    (i) => i.id === column.dataField,
+                  );
                   const valueMap = (column.lookup as any)?.valueMap;
                   const items = (column.lookup as any)?.items;
-                  if (a) {
+                  if (categorical) {
                     //分类型需要返回xxx/xxx/xxx的格式
                     if (valueMap && column.dataField) {
                       item[column.dataField] = findTextWithParent(
@@ -958,10 +962,14 @@ const DetailTable: React.FC<FormProps> = (props) => {
                 text: '选择',
                 icon: 'bulletlist',
                 onClick: () => {
+                  let space: ITarget = props.service.belong;
+                  if (props.info.selectBelong) {
+                    space = props.service.target;
+                  }
                   EditModal.showFormSelect({
                     form: form,
                     fields: fields,
-                    belong: props.service.belong,
+                    belong: space,
                     onSave: async (values) => {
                       await props.service.beforeSelectedData(values, fields);
                       if (props.info.allowGenerate) {

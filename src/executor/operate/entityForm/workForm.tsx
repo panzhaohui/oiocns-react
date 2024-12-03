@@ -72,7 +72,7 @@ const WorkForm = ({ finished, formType, current }: Iprops) => {
       initialValue = {
         shareId: current.directory.target.id,
         canUrge: true,
-        isPrivate: true,
+        isPrivate: false,
         allowInitiate: true,
       };
       break;

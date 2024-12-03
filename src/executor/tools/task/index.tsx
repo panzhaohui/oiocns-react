@@ -157,7 +157,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
             return {
               ...task,
               tasks: task.id === instance.taskId ? _tasks : [],
-              instance: res.instance,
+              instance,
             };
           }) || [];
         if (res.instance.taskId && res.instance.taskId.length > 10) {
@@ -361,10 +361,9 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
                     .map((record) => {
                       if (record && record.createUser && record.createUser.length > 0) {
                         return (
-                          <>
+                          <div key={record.id}>
                             <div
-                              style={{ display: 'flex', gap: 16, alignItems: 'center' }}
-                              key={record.id}>
+                              style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
                               <EntityIcon entityId={record!.createUser} showName />
                               <span
                                 style={{ cursor: 'pointer' }}
@@ -387,7 +386,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
                                   (record.status >= 200 ? '驳回' : '同意')}
                               </div>
                             )}
-                          </>
+                          </div>
                         );
                       }
                     })}
@@ -536,25 +535,29 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
       };
       return (
         <>
-          <div className={cls.flowTitle}>
-            <EntityIcon showName entityId={instance.shareId} />
-            <span style={{ color: '#888', fontSize: 14, marginLeft: 20 }}>
-              {instance.title}
-            </span>
-          </div>
-          <div className={cls.timeline} style={{ padding: '0px 20px' }}>
-            {tasks && (
-              <Timeline>
-                <Space
-                  size={12}
-                  className={cls.examineProcess}
-                  direction="vertical"
-                  style={{ width: '100%' }}>
-                  {segmented === 'timeline' ? sortRender(tasks) : loadTodoTaskInfo(tasks)}
-                </Space>
-              </Timeline>
-            )}
-          </div>
+          {tasks && (
+            <>
+              <div className={cls.flowTitle}>
+                <EntityIcon showName entityId={tasks[0].shareId} />
+                <span style={{ color: '#888', fontSize: 14, marginLeft: 20 }}>
+                  {tasks[0].instance?.title}
+                </span>
+              </div>
+              <div className={cls.timeline} style={{ padding: '0px 20px' }}>
+                <Timeline>
+                  <Space
+                    size={12}
+                    className={cls.examineProcess}
+                    direction="vertical"
+                    style={{ width: '100%' }}>
+                    {segmented === 'timeline'
+                      ? sortRender(tasks)
+                      : loadTodoTaskInfo(tasks)}
+                  </Space>
+                </Timeline>
+              </div>
+            </>
+          )}
         </>
       );
     };
