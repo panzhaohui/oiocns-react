@@ -25,6 +25,7 @@ const CurrentTargetItem: React.FC<CurrentTargetItemProps> = (props) => {
   }, [props]);
   return (
     <SelectBox
+      key={selectTarget?.id}
       {...props}
       readOnly
       items={selectTarget ? [selectTarget] : []}

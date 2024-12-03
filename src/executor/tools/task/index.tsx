@@ -420,49 +420,52 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
         );
       };
       const loadTodoTaskInfo = (tasks: AllTask[] = []) => {
-        return tasks.map((task) => {
-          const node = getNodeByNodeId(task.nodeId, current.instanceData?.node);
-          const header = (
-            <>
-              {renderApproverInfo(node, task)}
-              {task.status < 100 && (
-                <Executors
-                  nodeId={task.nodeId}
-                  trigger={'before'}
-                  current={current}
-                  formData={formData}
-                  command={commandCtrl.current}
-                />
-              )}
-            </>
-          );
-          const statusClassName = loadWorkStatus(task.status).className;
-          if (task.tasks) {
+        return tasks
+          .sort((a, b) => (a.createTime < b.createTime ? -1 : 1))
+          .map((task) => {
+            const node = getNodeByNodeId(task.nodeId, current.instanceData?.node);
+            const header = (
+              <>
+                {renderApproverInfo(node, task)}
+                {task.status < 100 && (
+                  <Executors
+                    nodeId={task.nodeId}
+                    trigger={'before'}
+                    current={current}
+                    formData={formData}
+                    command={commandCtrl.current}
+                  />
+                )}
+              </>
+            );
+            const statusClassName = loadWorkStatus(task.status).className;
+            if (task.tasks) {
+              return (
+                <Timeline.Item
+                  key={task.id}
+                  className={cls[statusClassName]}
+                  dot={<img src={loadWorkStatus(task.status).img}></img>}>
+                  <Collapse>
+                    <Panel header={header} key="1">
+                      {loadTodoTaskInfo(task.tasks)}
+                    </Panel>
+                  </Collapse>
+                </Timeline.Item>
+              );
+            }
             return (
               <Timeline.Item
                 key={task.id}
                 className={cls[statusClassName]}
                 dot={<img src={loadWorkStatus(task.status).img}></img>}>
-                <Collapse>
-                  <Panel header={header} key="1">
-                    {loadTodoTaskInfo(task.tasks)}
-                  </Panel>
-                </Collapse>
+                {loadTaskRecordInfo(task, node)}
               </Timeline.Item>
             );
-          }
-          return (
-            <Timeline.Item
-              key={task.id}
-              className={cls[statusClassName]}
-              dot={<img src={loadWorkStatus(task.status).img}></img>}>
-              {loadTaskRecordInfo(task, node)}
-            </Timeline.Item>
-          );
-        });
+          });
       };
       // 按照时间线排序展示
       const sortRender = (tasks: AllTask[]) => {
+        const inApprovalRecord: any[] = [];
         const getAllRecords = (tasks: AllTask[], flag: string = '') => {
           const records: any[] = [];
           tasks?.forEach((task) => {
@@ -484,7 +487,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
                 });
               }
               if (task.status === TaskStatus.InApproval) {
-                records.push({
+                inApprovalRecord.push({
                   ...task,
                   destName: flag + task.title,
                 });
@@ -493,45 +496,60 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
           });
           return records;
         };
-        const records = getAllRecords(tasks);
-        // 因为审批中的任务没有record所以需要取task的updateTime进行排序展示
-        const getField = (record: any) => {
-          return record.status === TaskStatus.InApproval ? 'updateTime' : 'createTime';
-        };
-        return records
-          .sort((a, b) => (a[getField(a)] < b[getField(b)] ? -1 : 1))
-          .map((record) => {
-            return (
-              <Timeline.Item
-                key={record.id}
-                className={cls[loadWorkStatus(record.status)?.className]}
-                dot={<img src={loadWorkStatus(record.status)?.img}></img>}>
-                <div className={cls.approverInfo}>
-                  <div className={cls.approverHeader}>
-                    <div className={cls.approverLeft}>
-                      <div className={cls.approveType}>{record.approveType}</div>
-                      <div className={cls.destName}>{record.destName}</div>
-                    </div>
+        const records = getAllRecords(tasks).sort((a, b) =>
+          a.createTime < b.createTime ? -1 : 1,
+        );
+        records.push(...inApprovalRecord);
+        return records.map((record) => {
+          let extraStyle = {};
+          switch (record.status) {
+            case TaskStatus.InApproval:
+              extraStyle = {
+                backgroundColor: 'rgb(217, 225, 255)',
+                borderRadius: '3px',
+              };
+              break;
+            case TaskStatus.RefuseStart:
+            case TaskStatus.BackStartStatus:
+              extraStyle = {
+                backgroundColor: '#fff1e9',
+                borderRadius: '3px',
+              };
+              break;
+          }
+          return (
+            <Timeline.Item
+              key={record.id}
+              className={cls[loadWorkStatus(record.status)?.className]}
+              dot={<img src={loadWorkStatus(record.status)?.img}></img>}>
+              <div className={cls.approverInfo} style={{ ...extraStyle }}>
+                <div className={cls.approverHeader}>
+                  <div className={cls.approverLeft}>
+                    <div className={cls.approveType}>{record.approveType}</div>
+                    <div className={cls.destName}>{record.destName}</div>
                   </div>
-                  <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
-                    <EntityIcon entityId={record!.createUser} showName />
-                    <span
-                      style={{ cursor: 'pointer' }}
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        onChat(record!.createUser, record.belongId);
-                      }}>
-                      <img src="/svg/dot/chatActive.svg" style={{ width: '20px' }}></img>
-                      沟通
-                    </span>
-                    {approvalStatus(record.status)}
-                    <div className={cls.approverTime}>{record[getField(record)]}</div>
-                  </div>
-                  <div className={cls.comment}>审批意见：{record.comment}</div>
                 </div>
-              </Timeline.Item>
-            );
-          });
+                <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
+                  <EntityIcon entityId={record!.createUser} showName />
+                  <span
+                    style={{ cursor: 'pointer' }}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      onChat(record!.createUser, record.belongId);
+                    }}>
+                    <img src="/svg/dot/chatActive.svg" style={{ width: '20px' }}></img>
+                    沟通
+                  </span>
+                  {approvalStatus(record.status)}
+                  <div className={cls.approverTime}>{record.createTime}</div>
+                </div>
+                {record.status !== TaskStatus.InApproval && (
+                  <div className={cls.comment} style={{...extraStyle}}>审批意见：{record.comment}</div>
+                )}
+              </div>
+            </Timeline.Item>
+          );
+        });
       };
       return (
         <>
