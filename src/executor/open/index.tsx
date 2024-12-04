@@ -59,18 +59,22 @@ const ExecutorOpen: React.FC<IOpenProps> = (props: IOpenProps) => {
 
   useEffect(() => {
     const getDictLength = async () => {
-      await (props.entity as any)?.load();
-      const fields = await (props.entity as any)?.loadFields();
-      const species = fields.filter((i: any) => i.options?.species);
-      let sumOfLengths = species.reduce((total: number, obj: any) => {
-        return total + obj.lookups.length;
-      }, 0);
-      setDictLength(sumOfLengths);
-      setIsLoaded(true);
+      try {
+        await (props.entity as any)?.load();
+        const fields = await (props.entity as any)?.loadFields();
+        const species = fields.filter((i: any) => i.options?.species);
+        let sumOfLengths = species.reduce((total: number, obj: any) => {
+          return total + obj.lookups.length;
+        }, 0);
+        setDictLength(sumOfLengths);
+        setIsLoaded(true);
+      } catch (error) {
+        setIsLoaded(true);
+      }
     };
     if (['表单', '报表', '视图'].includes((props.entity as schema.XEntity)?.typeName)) {
       getDictLength();
-    }else{
+    } else {
       setIsLoaded(true);
     }
   }, [props.entity, isLoaded]);
