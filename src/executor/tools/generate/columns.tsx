@@ -136,7 +136,7 @@ export const GenerateColumn = (
           const formattedValue = Number(data.value);
           return formatNumber(formattedValue, field.options.accuracy);
         }
-        return data.value;
+        return formatNumber(data.value, 2);
       };
       break;
     case '货币型':
