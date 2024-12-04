@@ -35,10 +35,10 @@ const ApprovalReview = ({ membersObj, onChat, task }: IApprovalReview) => {
     <>
       <div className={cls.ApprovalReview}>
         <div className={cls.ApprovalReviewContent}>
-          <div>审批评论：</div>
+          <div>审核评论：</div>
           <div className={cls.ApprovalReviewInput}>
             <Input.TextArea
-              placeholder="请输入审批评论"
+              placeholder="请输入审核评论"
               bordered={false}
               value={content}
               style={{ height: '30px', resize: 'none' }}
@@ -58,7 +58,7 @@ const ApprovalReview = ({ membersObj, onChat, task }: IApprovalReview) => {
             }}>
             <div>
               <img src="/svg/dot/chat.svg" />
-              &nbsp; 发起审批沟通
+              &nbsp; 发起审核沟通
             </div>
           </Dropdown>
           &nbsp;&nbsp;

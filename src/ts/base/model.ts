@@ -1023,11 +1023,11 @@ export type WorkNodeModel = {
   children: WorkNodeModel | undefined;
   // 节点分支
   branches: Branche[] | undefined;
-  // 节点审批数量
+  // 节点审核数量
   num: number;
-  // 节点审批目标类型
+  // 节点审核目标类型
   destType: string;
-  // 节点审批目标Id
+  // 节点审核目标Id
   destId: string;
   // 节点目标名称
   destName: string;
@@ -1059,7 +1059,7 @@ export type WorkNodeModel = {
   print: XPrint[];
   //打印的数据源数据
   printData: { attributes: any[]; type: string };
-  //审批的权限
+  //审核的权限
   authoritys: (XAuthority & { count: number })[];
   // 汇流网关是否包含单位级
   containCompany: boolean;
@@ -1532,7 +1532,7 @@ export type Condition = {
 export type QueryTaskReq = {
   // 流程定义Id
   defineId: string;
-  // 任务类型 审批、抄送
+  // 任务类型 审核、抄送
   typeName: string;
 };
 
@@ -1549,7 +1549,7 @@ export type ApprovalTaskReq = {
   gateways: string;
   // 退回任务Id
   backId?: string;
-  // 退回修改后是否跳回至该审批节点
+  // 退回修改后是否跳回至该审核节点
   isSkip?: boolean;
 };
 

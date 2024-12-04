@@ -468,7 +468,7 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
                           </span>
                         );
                       case 'status':
-                        return <span>{TaskStatusZhMap[itemValue] ?? '审批中'}</span>;
+                        return <span>{TaskStatusZhMap[itemValue] ?? '审核中'}</span>;
                       case 'comment':
                         return <span>{itemValue ? itemValue : '同意。'}</span>;
                       default:

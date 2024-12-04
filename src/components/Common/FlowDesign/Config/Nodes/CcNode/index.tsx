@@ -58,7 +58,7 @@ const CcNode: React.FC<IProps> = (props) => {
           <>
             {currentData && (
               <ShareShowComp
-                key={'审批对象'}
+                key={'审核对象'}
                 departData={[currentData]}
                 deleteFuc={(_) => {
                   props.current.destId = '';
@@ -97,7 +97,7 @@ const CcNode: React.FC<IProps> = (props) => {
           <>
             {currentData && (
               <ShareShowComp
-                key={'审批对象'}
+                key={'审核对象'}
                 departData={[currentData]}
                 deleteFuc={(_) => {
                   props.current.destId = '';

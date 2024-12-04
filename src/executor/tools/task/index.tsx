@@ -251,7 +251,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
           cancelText: '取消',
           onOk: async () => {
             if (await orgCtrl.user.applyJoin([member as schema.XTarget])) {
-              logger.info('申请成功！请等待审批...');
+              logger.info('申请成功！请等待审核...');
               finished();
             }
           },
@@ -381,7 +381,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
                             </div>
                             {task.approveType !== '起始' && (
                               <div className={cls.comment}>
-                                审批意见：
+                                审核意见：
                                 {record!.comment ??
                                   (record.status >= 200 ? '驳回' : '同意')}
                               </div>
@@ -402,7 +402,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
                   <div onClick={(e) => e.stopPropagation()}>
                     &nbsp;|
                     <Popconfirm
-                      title="是否要对当前审批角色进行短信催办"
+                      title="是否要对当前审核角色进行短信催办"
                       onConfirm={async () => {
                         const res = await current.sendTaskInfo();
                         if (res.success) {
@@ -544,7 +544,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
                   <div className={cls.approverTime}>{record.createTime}</div>
                 </div>
                 {record.status !== TaskStatus.InApproval && (
-                  <div className={cls.comment} style={{...extraStyle}}>审批意见：{record.comment}</div>
+                  <div className={cls.comment} style={{...extraStyle}}>审核意见：{record.comment}</div>
                 )}
               </div>
             </Timeline.Item>

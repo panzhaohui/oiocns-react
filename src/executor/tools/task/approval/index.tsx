@@ -63,7 +63,7 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
 
     setValidates(task.instanceData?.validation ?? []);
   }, []);
-  // 审批
+  // 审核
   const approvalTask = async (status: number, backId?: string, isSkip?: boolean) => {
     await task.approvalTask(status, undefined, fromData, gatewayData, backId, isSkip);
     if (status == TaskStatus.RefuseStart) {
@@ -308,7 +308,7 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
     }
     itemTypes.push({
       key: '2',
-      label: '上一审批人',
+      label: '上一审核人',
     });
     if (task.node) {
       itemTypes.push(
@@ -373,10 +373,10 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
     <>
       <Modal
         width={400}
-        title="请选择审批人"
+        title="请选择审核人"
         open={open}
         onOk={async () => {
-          if (gatewayData.size === 0) return message.error('请选择审批人');
+          if (gatewayData.size === 0) return message.error('请选择审核人');
           setOpen(false);
           await approvalTask(TaskStatus.ApprovalStart);
         }}
@@ -402,10 +402,10 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
       )}
       <div className={cls.examine}>
         <div className={cls.examineContent}>
-          <div>审批意见：</div>
+          <div>填写意见：</div>
           <div className={cls.examineInput}>
             <Input.TextArea
-              placeholder="请输入审批意见"
+              placeholder="请输入您的意见"
               bordered={false}
               value={comment}
               style={{ height: '30px', resize: 'none' }}

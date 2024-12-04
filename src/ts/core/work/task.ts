@@ -19,7 +19,7 @@ import { IApplication } from '../thing/standard/application';
 export type TaskTypeName = '待办' | '已办' | '抄送' | '已发起' | '已完结' | '草稿';
 
 export interface IWorkTask extends IFile {
-  /** 审批意见 */
+  /** 审核意见 */
   approvalRemark: string;
   /** 内容 */
   comment: string;
@@ -53,7 +53,7 @@ export interface IWorkTask extends IFile {
   recallApply(): Promise<boolean>;
   /** 创建申请(子流程) */
   createApply(): Promise<IWorkApply | undefined>;
-  /** 任务审批 */
+  /** 任务审核 */
   approvalTask(
     status: number,
     comment?: string,
@@ -68,9 +68,9 @@ export interface IWorkTask extends IFile {
   loadExecutors(): Promise<IExecutor[]>;
   /** 获取该任务下一步节点 */
   loadNextNodes(): Promise<model.ResultType<model.PageResult<schema.XWorkNode>>>;
-  /** 根据审批查询关联的流程实例 */
+  /** 根据审核查询关联的流程实例 */
   loadAllNodes(id: string, shareId?: string): Promise<model.RelationInstanceModel>;
-  /** 发送任务审批催办 */
+  /** 发送任务审核催办 */
   sendTaskInfo(): Promise<model.ResultType<model.RelationInstanceModel>>;
 }
 
@@ -97,7 +97,8 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
     return this.history;
   }
   get groupTags(): string[] {
-    return [this.belong.name, this.taskdata.taskType, this.taskdata.approveType];
+    const approveType = this.taskdata.approveType !== '审批' ? this.taskdata.approveType : ''
+    return [this.belong.name, this.taskdata.taskType, approveType];
   }
   get metadata(): schema.XEntity {
     let typeName = this.taskdata.taskType;
@@ -409,7 +410,7 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
     return await kernel.queryNextNodes({ id: this._metadata.id });
   }
 
-  // 申请加用户审批
+  // 申请加用户审核
   private async approvalJoinTask(status: number, comment: string): Promise<boolean> {
     if (this.targets && this.targets.length === 2) {
       if (status < TaskStatus.RefuseStart) {
@@ -417,7 +418,7 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
         if (target) {
           target.pullMembers([this.targets[0]]);
         } else {
-          message.warn('组织加载中，请等待加载完成后再进行该任务审批');
+          message.warn('组织加载中，请等待加载完成后再进行该任务审核');
           return false;
         }
       }
@@ -448,7 +449,7 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
       }
     }
   }
-  //根据审批查询关联的流程实例（子流程任务查看子流程或根据起始节点查询主流程）
+  //根据审核查询关联的流程实例（子流程任务查看子流程或根据起始节点查询主流程）
   async loadAllNodes(id: string, shareId: string = this.taskdata.shareId): Promise<model.RelationInstanceModel> {
     const res = await kernel.queryRelationInstance({
       id,

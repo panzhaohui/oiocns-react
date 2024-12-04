@@ -314,7 +314,7 @@ export function FillDataModal(props: Props) {
               checked={skipSubmitted} 
               onChange={setSkipSubmitted}
             />
-            <span> 跳过审批中单位，直接取上期数</span>
+            <span> 跳过审核中单位，直接取上期数</span>
           </div>
         </div>
         {isStart ? (

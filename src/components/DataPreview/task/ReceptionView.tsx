@@ -30,7 +30,7 @@ const columns = [
   },
   {
     key: 'createUser',
-    title: '审批人',
+    title: '审核人',
     dataIndex: 'createUser',
     render: (text: string) => <EntityIcon entityId={text} showName />,
   },
@@ -41,7 +41,7 @@ const columns = [
   },
   {
     key: 'createTime',
-    title: '审批时间',
+    title: '审核时间',
     dataIndex: 'createTime',
   },
   {
@@ -54,7 +54,7 @@ const columns = [
       } else if (record.status >= 100) {
         return <Tag color="success">已通过</Tag>;
       }
-      return <Tag>待审批</Tag>;
+      return <Tag>待审核</Tag>;
     },
   },
   {
@@ -111,7 +111,7 @@ export function ReceptionView({ reception, children }: IProps) {
       workTask.instance = combine.instance;
       return workTask;
     }
-    throw new Error('查找流程审批节点失败');
+    throw new Error('查找流程审核节点失败');
   };
 
   /** 渲染表单 */
