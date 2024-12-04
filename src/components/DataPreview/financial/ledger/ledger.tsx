@@ -890,7 +890,7 @@ const Ledger: React.FC<LedgerProps> = ({ financial, period }) => {
                               const fill = (n: number) => new Array(n).fill('');
                               worksheet.addRow([
                                 ...fill(1),
-                                '领导审批：',
+                                '领导审核：',
                                 ...fill(3),
                                 '经办人：',
                                 ...fill(3),

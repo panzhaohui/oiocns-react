@@ -43,7 +43,7 @@ export interface IWorkProvider {
   loadTasks(options: any): Promise<model.LoadResult<schema.XWorkTask[]>>;
   /** 加载办事草稿 */
   loadDraft(reload?: boolean): Promise<IWorkDarft[]>;
-  /** 自动审批变更 */
+  /** 自动审核变更 */
   tiggleAutoApproval(
     auto: boolean,
     tasks: IWorkTask[],
@@ -108,7 +108,7 @@ export class WorkProvider implements IWorkProvider {
               await executor.execute(formData);
             }
             await item.approvalTask(TaskStatus.ApprovalStart, '自动通过');
-            this.message?.apply(this, [item.name + '自动审批成功']);
+            this.message?.apply(this, [item.name + '自动审核成功']);
           }
         });
         await Promise.all(threads);

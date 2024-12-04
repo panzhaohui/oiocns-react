@@ -33,23 +33,23 @@ export const HistoryFlowView: React.FC<IProps> = (props) => {
         dataSource={data}
         columns={[
           {
-            title: '审批人',
+            title: '审核人',
             dataIndex: 'approveUser',
           },
           {
-            title: '审批状态',
+            title: '审核状态',
             dataIndex: 'approveStatus',
           },
           {
-            title: '审批状态',
+            title: '审核状态',
             dataIndex: 'approveNode',
           },
           {
-            title: '审批时间',
+            title: '审核时间',
             dataIndex: 'approveTime',
           },
           {
-            title: '审批时间',
+            title: '审核时间',
             dataIndex: 'approveTime',
           },
           {

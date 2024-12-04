@@ -19,7 +19,7 @@ export class ReceptionChange extends Executor<ReceptionChangeExecutor> {
       return belongs.find(t => t.id == this.task.taskdata.applyId);
     }
 
-    // 审批人，查找群的单位
+    // 审核人，查找群的单位
     const group = this.task.user.targets.find(t => t.id == reception.sessionId) as IGroup;
     if (!group) {
       return;

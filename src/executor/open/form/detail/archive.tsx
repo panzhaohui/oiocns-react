@@ -96,7 +96,7 @@ const ArchiveItem: React.FC<{ instance: schema.XWorkInstance }> = ({ instance })
                         <div style={{ paddingRight: '24px' }}>{item.updateTime}</div>
                         <div style={{ paddingRight: '24px' }}>
                           <div style={{ paddingRight: '24px' }}>{item.title}</div>
-                          审批人：
+                          审核人：
                           <EntityIcon entityId={record.createUser} showName />
                         </div>
                         <div
@@ -104,10 +104,10 @@ const ArchiveItem: React.FC<{ instance: schema.XWorkInstance }> = ({ instance })
                             paddingRight: '24px',
                             color: `${record.status < 200 ? '' : 'red'}`,
                           }}>
-                          审批结果：{loadWorkStatus(record.status).text}
+                          审核结果：{loadWorkStatus(record.status).text}
                         </div>
                         <div>
-                          {record.comment && <div>审批意见：{record.comment}</div>}
+                          {record.comment && <div>审核意见：{record.comment}</div>}
                         </div>
                       </div>
                       <Collapse ghost>

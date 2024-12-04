@@ -58,8 +58,8 @@ const ConfigModal: FC<IProps> = (props) => {
               border: '1px solid #DCDCDC',
             }}
             options={[
-              { label: '审批前', value: 'before' },
-              { label: '审批后', value: 'after' },
+              { label: '审核前', value: 'before' },
+              { label: '审核后', value: 'after' },
             ]}
           />
         </Form.Item>

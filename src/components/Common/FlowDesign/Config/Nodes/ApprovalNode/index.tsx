@@ -30,7 +30,7 @@ interface IProps {
 }
 
 /**
- * @description: 审批对象
+ * @description: 审核对象
  * @return {*}
  */
 
@@ -149,7 +149,7 @@ const ApprovalNode: React.FC<IProps> = (props) => {
           <>
             {currentData && (
               <ShareShowComp
-                key={'审批对象'}
+                key={'审核对象'}
                 departData={[currentData]}
                 deleteFuc={(_) => {
                   props.current.destId = '';
@@ -176,7 +176,7 @@ const ApprovalNode: React.FC<IProps> = (props) => {
                 <Radio value={1} style={{ width: '100%' }}>
                   全部: 需征得该角色下所有人员同意
                 </Radio>
-                <Radio value={2}>部分会签: 指定审批该节点的人员的数量</Radio>
+                <Radio value={2}>部分会签: 指定审核该节点的人员的数量</Radio>
               </Radio.Group>
               {radioValue === 2 && (
                 <Form.Item label="会签人数">
@@ -222,7 +222,7 @@ const ApprovalNode: React.FC<IProps> = (props) => {
           <>
             {currentData && (
               <ShareShowComp
-                key={'审批对象'}
+                key={'审核对象'}
                 departData={[currentData]}
                 deleteFuc={(_) => {
                   props.current.destId = '';
@@ -419,7 +419,7 @@ const ApprovalNode: React.FC<IProps> = (props) => {
           title={
             <div>
               <Divider type="vertical" className={cls['divider']} />
-              <span>审批对象</span>
+              <span>审核对象</span>
             </div>
           }
           className={cls[`card-info`]}

@@ -151,46 +151,46 @@ const Templates: FC<IProps> = ({
               a.records![0].createUser,
             );
             fields.push({
-              name: a.title + '---------------' + '审批人',
+              name: a.title + '---------------' + '审核人',
               value: createUser && createUser.name,
               valueType: '输出型',
               xfield: {
                 name: '111-111',
-                caption: a.title + '---------------' + '审批人',
+                caption: a.title + '---------------' + '审核人',
                 dataField: '111-111',
                 dataType: 'string',
               },
             });
           }
           fields.push({
-            name: a.title + '---------------' + '审批结果',
-            value: TaskStatusZhMap[a.records![0].status] ?? '审批中',
+            name: a.title + '---------------' + '审核结果',
+            value: TaskStatusZhMap[a.records![0].status] ?? '审核中',
             valueType: '输出型',
             xfield: {
               name: '222-222',
-              caption: a.title + '---------------' + '审批结果',
+              caption: a.title + '---------------' + '审核结果',
               dataField: '222-222',
               dataType: 'string',
             },
           });
           fields.push({
-            name: a.title + '---------------' + '审批意见',
+            name: a.title + '---------------' + '审核意见',
             value: a.records![0].comment,
             valueType: '输出型',
             xfield: {
               name: '333-333',
-              caption: a.title + '---------------' + '审批意见',
+              caption: a.title + '---------------' + '审核意见',
               dataField: '333-333',
               dataType: 'string',
             },
           });
           fields.push({
-            name: a.title + '---------------' + '审批时间',
+            name: a.title + '---------------' + '审核时间',
             value: formatZhDate(a.records![0].updateTime, 'YYYY年MM月DD日 HH:mm:ss'),
             valueType: '输出型',
             xfield: {
               name: '444-444',
-              caption: a.title + '---------------' + '审批时间',
+              caption: a.title + '---------------' + '审核时间',
               dataField: '444-444',
               dataType: 'string',
             },
@@ -200,7 +200,7 @@ const Templates: FC<IProps> = ({
     } else if (type === 'design') {
       const workNode: any[] = [];
       const convertProcessNode = (data: any) => {
-        if (data.id && data.type === '审批') {
+        if (data.id && data.type === '审核') {
           workNode.push({
             id: data.primaryId,
             name: data.name,
@@ -218,13 +218,13 @@ const Templates: FC<IProps> = ({
       workNode.forEach((item) => {
         const prefix_text = `[${item.type}：${item.destType} - ${item.destName}]`;
         fields.push({
-          name: prefix_text + '---------------' + '审批人',
+          name: prefix_text + '---------------' + '审核人',
           valueType: '输出型',
           shouldReassignValue: true,
           field: 'createUser',
           xfield: {
             name: '111-111',
-            caption: prefix_text + '---------------' + '审批人',
+            caption: prefix_text + '---------------' + '审核人',
             dataField: '111-111',
             dataType: 'string',
           },
@@ -234,13 +234,13 @@ const Templates: FC<IProps> = ({
         });
 
         fields.push({
-          name: prefix_text + '---------------' + '审批结果',
+          name: prefix_text + '---------------' + '审核结果',
           valueType: '输出型',
           shouldReassignValue: true,
           field: 'status',
           xfield: {
             name: '222-222',
-            caption: prefix_text + '---------------' + '审批结果',
+            caption: prefix_text + '---------------' + '审核结果',
             dataField: '222-222',
             dataType: 'string',
           },
@@ -249,13 +249,13 @@ const Templates: FC<IProps> = ({
           },
         });
         fields.push({
-          name: prefix_text + '---------------' + '审批意见',
+          name: prefix_text + '---------------' + '审核意见',
           valueType: '输出型',
           shouldReassignValue: true,
           field: 'comment',
           xfield: {
             name: '333-333',
-            caption: prefix_text + '---------------' + '审批意见',
+            caption: prefix_text + '---------------' + '审核意见',
             dataField: '333-333',
             dataType: 'string',
           },
@@ -264,13 +264,13 @@ const Templates: FC<IProps> = ({
           },
         });
         fields.push({
-          name: prefix_text + '---------------' + '审批时间',
+          name: prefix_text + '---------------' + '审核时间',
           valueType: '输出型',
           shouldReassignValue: true,
           field: 'updateTime',
           xfield: {
             name: '444-444',
-            caption: prefix_text + '---------------' + '审批时间',
+            caption: prefix_text + '---------------' + '审核时间',
             dataField: '444-444',
             dataType: 'string',
           },

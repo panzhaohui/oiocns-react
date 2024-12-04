@@ -278,7 +278,7 @@ const convertNode = (
       case AddNodeType.CC:
       case AddNodeType.APPROVAL:
         if (!resource.destId || resource.destId == '') {
-          message.warn(`${resource.name}节点缺少审批对象`);
+          message.warn(`${resource.name}节点缺少审核对象`);
           validation.isPass = false;
         }
         break;

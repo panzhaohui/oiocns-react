@@ -1929,9 +1929,9 @@ POST
                         "parentId": "361356410623234048",
                         "shareId": "550271312996741120",
                         "belongId": "550271312996741120",
-                        "name": "捐赠物资审批权",
+                        "name": "捐赠物资审核权",
                         "code": "JZWZSPQ",
-                        "remark": "捐赠物资审批权",
+                        "remark": "捐赠物资审核权",
                         "status": 1,
                         "createUser": "445899863230648320",
                         "updateUser": "445899863230648320",
@@ -2767,8 +2767,8 @@ POST
         "children": {
             "id": "603195262667763713",
             "code": "node_d792176b-ca41-4c5f-b2b4-836c6c532bd6",
-            "type": "审批",
-            "name": "审批对象",
+            "type": "审核",
+            "name": "审核对象",
             "children": {
                 "id": "603195262667763714",
                 "code": "node_f109d8cf-a66c-4a9c-b894-f44aedd11962",
@@ -2793,7 +2793,7 @@ POST
 }
 ```
 
-### 9、查询待审批任务、抄送queryApproveTask
+### 9、查询待审核任务、抄送queryApproveTask
 
 **接口类型**
 
@@ -2833,8 +2833,8 @@ POST
         "result": [
             {
                 "id": "603245990606163968",
-                "title": "公益物资接收[[单位]公益组织1--捐赠物资接收审批管理员]",
-                "approveType": "审批",
+                "title": "公益物资接收[[单位]公益组织1--捐赠物资接收审核管理员]",
+                "approveType": "审核",
                 "taskType": "事项",
                 "count": 1,
                 "identityId": "574614495490617344",
@@ -2901,13 +2901,13 @@ POST
                 "id": "606431855180439554",
                 "rule": "[{\"nextId\":\"606431855180439555\"}]",
                 "code": "node_430db10f-f047-4c1e-8c9b-0eda7cebe02c",
-                "name": "审批对象",
+                "name": "审核对象",
                 "count": 1,
                 "defineId": "606425222110965760",
                 "destId": "603178893821755392",
                 "destName": "[单位]测试单位2--管理员测试",
                 "destType": "身份",
-                "nodeType": "审批",
+                "nodeType": "审核",
                 "resource": "{\"forms\":[],\"executors\":[],\"formRules\":[],\"printData\":{},\"print\":[],\"buttons\":[],\"primaryPrints\":[]}",
                 "status": 1,
                 "createUser": "445899863230648320",
@@ -2923,7 +2923,7 @@ POST
 }
 ```
 
-### 11、办事节点审批approvalTask
+### 11、办事节点审核approvalTask
 
 **接口类型**
 
