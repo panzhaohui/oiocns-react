@@ -580,7 +580,21 @@ export const SpeacProperties = () => {
       code: 'useInfoImage',
       valueType: '附件型',
       remark: '功能介绍图',
-    }
+    },
+    {
+      id: 'paymentMethod',
+      name: '付款方式',
+      code: 'paymentMethod',
+      valueType: '描述型',
+      remark: '付款方式',
+    },
+    {
+      id: 'paymentInformation',
+      name: '付款信息',
+      code: 'paymentInformation',
+      valueType: '附件型',
+      remark: '付款信息',
+    },
   ] as schema.XProperty[];
 };
 export const SpeacTimeProperties = () => {
