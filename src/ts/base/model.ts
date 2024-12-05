@@ -715,6 +715,17 @@ export type WorkDefineModel = {
   node: WorkNodeModel | undefined;
 };
 
+export type SwitchWorkDefineModel = {
+  // 目标版本Id
+  id: string;
+  // 共享组织Id
+  shareId: string;
+  // 应用Id
+  applicationId: string;
+  // 主Id
+  primaryId: string;
+};
+
 export type WorkInstanceModel = {
   // 流程实例Id
   id: string;
@@ -1622,7 +1633,7 @@ export type ShareIcon = {
  * 文件系统项分享数据
  */
 export type FileItemShare = {
-  key?:string;
+  key?: string;
   /** 完整路径 */
   size: number;
   /** 名称 */
