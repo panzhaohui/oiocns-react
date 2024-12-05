@@ -129,7 +129,19 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
     throw new Error('Method not implemented.');
   }
   operates(): model.OperateModel[] {
-    return [entityOperates.Open, entityOperates.Remark, entityOperates.QrCode];
+    if (
+      this.taskdata.status < TaskStatus.ApprovalStart &&
+      this.taskdata.createUser == this.userId
+    ) {
+      return [
+        entityOperates.Open,
+        entityOperates.Remark,
+        entityOperates.QrCode,
+        entityOperates.WithDrawWorkTask,
+      ];
+    } else {
+      return [entityOperates.Open, entityOperates.Remark, entityOperates.QrCode];
+    }
   }
   get comment(): string {
     if (this.targets.length === 2) {
@@ -267,7 +279,8 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
       if (this.instance.createUser === this.belong.userId) {
         var recallId =
           '起始' == this.taskdata.approveType ? this.taskdata.id : this.instance.id;
-        if (await kernel.recallWorkInstance({ id: recallId })) {
+        let res = await kernel.recallWorkInstance({ id: recallId });
+        if (res.success) {
           return true;
         }
       }

@@ -361,6 +361,7 @@ export default class WorkFormService extends mixins(
         });
       }
     }
+    this.dispatchEvent('batchUpdate', changes);
     return changes;
   }
 
