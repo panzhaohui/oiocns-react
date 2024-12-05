@@ -4,7 +4,7 @@ import { IForm, Form } from '../thing/standard/form';
 import { FileInfo, IFile, IFileInfo } from '../thing/fileinfo';
 import { IDirectory } from '../thing/directory';
 import { IWorkApply, WorkApply } from './apply';
-import { entityOperates, fileOperates } from '../public';
+import { entityOperates, fileOperates, TargetType } from '../public';
 import { getUuid } from '@/utils/tools';
 import { getEndNode, isHasApprovalNode } from '@/utils/work';
 import { deepClone, formatDate } from '@/ts/base/common';
@@ -71,6 +71,9 @@ export interface IWork extends IFileInfo<schema.XWorkDefine> {
 
 export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
   constructor(_metadata: schema.XWorkDefine, _application: IApplication) {
+    _metadata.allowInitiate =
+      _metadata.allowInitiate ??
+      TargetType.Group != _application.directory.target.typeName;
     super(_metadata, _application.directory);
     this.application = _application;
   }
