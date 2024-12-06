@@ -12,7 +12,7 @@ import {
 import { getAllForms } from './util';
 import { FormRef, SpeciesSummaryData } from './model';
 import _ from 'lodash';
-import { XAttributeProps, XThing, XWorkInstance } from '@/ts/base/schema';
+import { XAttributeProps, XThing, XWorkInstance, XWorkTask } from '@/ts/base/schema';
 import { ShareIdSet } from '@/ts/core/public/entity';
 import { formatDate, formatNumber } from '@/utils';
 import { round } from '@/ts/scripting/core/functions/primitive';
@@ -43,6 +43,14 @@ function getRootSpeciesMap(tree: WithChildren<FiledLookup>[]) {
   }
 
   return map;
+}
+
+function getPlainTasks(tasks: AllTask[]): XWorkTask[] {
+  const ret: XWorkTask[] = tasks.map(t => _.omit(t, ['tasks']));
+  for (const t of tasks) {
+    ret.push(...getPlainTasks(t.tasks || []));
+  }
+  return ret;
 }
 
 export class DocumentDataset {
@@ -231,7 +239,7 @@ export class DocumentDataset {
     const allTask = await this.task.loadTasksData();
     const records = this.task.getSortedRecords(allTask);
 
-    const instanceMap = _.groupBy(allTask, t => t.instanceId);
+    const instanceMap = _.groupBy(getPlainTasks(allTask), t => t.instanceId);
 
     
     for (const [instanceId, tasks] of Object.entries(instanceMap)) {
@@ -288,7 +296,7 @@ export class DocumentDataset {
         }
       }
     }
-
+    console.warn(this)
   }
 
   private getFieldSummary(data: XThing[], field: FieldModel) {
