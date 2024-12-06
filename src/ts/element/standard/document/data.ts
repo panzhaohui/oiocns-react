@@ -92,10 +92,10 @@ export class DocumentDataset {
     this.formRefs = getAllForms([this.host.page.rootElement]);
   }
 
-  loadData() {
+  async loadData() {
     this.loadPrimaryData();
     this.loadDetailData();
-    this.loadTaskData();
+    await this.loadTaskData();
     console.warn(this)
   }
 
@@ -216,7 +216,7 @@ export class DocumentDataset {
     this.data[`${form.id}ClassifySummary`] = summary;
   }
 
-  loadTaskData() {
+  async loadTaskData() {
     this.taskData = [];
 
     if (!this.task) {

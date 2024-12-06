@@ -20,9 +20,9 @@ export default class DocumentViewerManager
     this.dataset = new DocumentDataset(this, service, task);
   }
 
-  loadData() {
+  async loadData() {
     try {
-      this.dataset.loadData();
+      await this.dataset.loadData();
       return this.dataset.data;
     } catch (error) {
       this.error(error instanceof Error ? error.message : String(error));
