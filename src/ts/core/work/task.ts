@@ -583,7 +583,7 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
     inApprovalRecord: model.WorkRecordView[],
     flag: string = '',
   ) {
-    const records: any[] = [];
+    const records: model.WorkRecordView[] = [];
     tasks?.forEach((task) => {
       if (task.tasks?.length ?? 0 > 0) {
         records.push(...this.getAllRecords(task.tasks!, inApprovalRecord, '子流程-'));
@@ -606,6 +606,7 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
           inApprovalRecord.push({
             ...task,
             destName: flag + task.title,
+            taskId: task.id,
           } as any);
         }
       }

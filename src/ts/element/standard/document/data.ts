@@ -2,6 +2,7 @@ import WorkFormService from '@/ts/scripting/core/services/WorkFormService';
 import { IViewHost } from '../../IViewHost';
 import { SEntity } from '..';
 import {
+  AllTask,
   DocumentNodeMapping,
   DocumentPropertyMapping,
   FieldModel,
@@ -96,7 +97,6 @@ export class DocumentDataset {
     this.loadPrimaryData();
     this.loadDetailData();
     await this.loadTaskData();
-    console.warn(this)
   }
 
   private loadPrimaryData() {
@@ -194,7 +194,7 @@ export class DocumentDataset {
       const item = (classifyField.lookups || []).find((i) => i.id === classifyId);
       const row = {
         id: classifyId,
-        name: item?.text || classifyId
+        name: item?.text || classifyId,
       } as XThing;
 
       for (const field of summaryFields) {
@@ -227,55 +227,54 @@ export class DocumentDataset {
     for (const node of nodes) {
       this.primaryNodeIdMap[node.id] = node.primaryId;
     }
-    const instance = this.task.instance!;
 
-    for (const task of instance.tasks || []) {
-      let taskData: WorkTaskInfo = {
-        belongId: instance.belongId,
-        applyId: instance.applyId,
+    const allTask = await this.task.loadTasksData();
+    const records = this.task.getSortedRecords(allTask);
 
-        id: task.id,
-        title: task.title,
-        nodeId: task.nodeId,
-        isApproved: false,
-      };
+    const instanceMap = _.groupBy(allTask, t => t.instanceId);
 
-      if (task.records && task.records.length > 0) {
-        taskData.isApproved = true;
+    
+    for (const [instanceId, tasks] of Object.entries(instanceMap)) {
+      let instance = this.task.instance!.id == instanceId ? this.task.instance! : null;
 
-        let lastTaskData: WorkTaskInfo = null!;
-        for (const record of task.records) {
-          const taskDataRecord = _.cloneDeep(taskData);
-          Object.assign(
-            taskDataRecord,
-            _.pick(record, ['comment', 'createUser', 'createTime', 'status']),
-          );
-          this.taskData.push(taskDataRecord);
-          lastTaskData = taskDataRecord;
-        }
+      const taskMap = tasks.reduce<Dictionary<AllTask>>((a, v) => {
+        a[v.id] = v;
+        return a;
+      }, {});
 
-        taskData = lastTaskData;
-      } else {
-        this.taskData.push(taskData);
-      }
+      for (const record of records) {
+        const task = taskMap[record.taskId];
+        let taskData: WorkTaskInfo = {
+          belongId: instance?.belongId || '',
+          applyId: instance?.applyId || '',
 
-      const primaryNodeId = this.primaryNodeIdMap[task.nodeId];
-      if (!primaryNodeId) {
-        console.warn(`找不到任务 ${task.title} 的节点 ${task.nodeId} 对应的主节点ID`);
-      } else {
-        const ref = this.workPropertyRefs.find(p => p.nodeId == primaryNodeId);
-        if (ref) {
-          this.taskDataMap[ref.nodeKey] = taskData;
+          id: record.taskId,
+          title: record.destName || task?.title || '',
+          nodeId: task?.nodeId,
+          isApproved: false,
+        };
+
+        const taskDataRecord = _.cloneDeep(taskData);
+        Object.assign(
+          taskDataRecord,
+          _.pick(record, ['comment', 'createUser', 'createTime', 'status']),
+        );
+        this.taskData.push(taskDataRecord);
+
+        const primaryNodeId = this.primaryNodeIdMap[task.nodeId];
+        if (!primaryNodeId) {
+          console.warn(`找不到任务 ${task.title} 的节点 ${task.nodeId} 对应的主节点ID`);
         } else {
-          // 模板没引用，跳过
+          const ref = this.workPropertyRefs.find((p) => p.nodeId == primaryNodeId);
+          if (ref) {
+            this.taskDataMap[ref.nodeKey] = taskDataRecord;
+          } else {
+            // 模板没引用，跳过
+          }
         }
-      }
+      }      
     }
 
-    this.taskData = _.sortBy(this.taskData, (d, i) =>
-      // 如果已审批，按审批时间排序，否则按任务的默认顺序排到最末尾
-      d.createTime ? (new Date(d.createTime).getTime() / 1000) : (2 ** 32 + i),
-    );
 
     for (const field of taskFields) {
       for (const row of this.taskData) {
@@ -287,11 +286,10 @@ export class DocumentDataset {
       }
     }
 
-    console.table(this.taskData)
   }
 
   private getFieldSummary(data: XThing[], field: FieldModel) {
-    const sum = _.sumBy(data, d => d[field.id] || 0);
+    const sum = _.sumBy(data, (d) => d[field.id] || 0);
     return field.options?.accuracy != null ? round(sum, field.options.accuracy) : sum;
   }
 
@@ -362,7 +360,7 @@ export class DocumentDataset {
 
       case '日期型':
       case '时间型':
-        if (options.displayFormat) {
+        if (options.displayFormat && !!v) {
           v = formatDate(v, options.displayFormat);
         }
         break;

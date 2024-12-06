@@ -1,5 +1,5 @@
-import { FieldModel } from "@/ts/base/model";
-
+import { FieldModel } from '@/ts/base/model';
+import { TaskStatusZhMap } from '@/ts/core/public/enums';
 
 export const taskFields = [
   {
@@ -32,28 +32,11 @@ export const taskFields = [
     valueType: '选择型',
     remark: '状态',
     /** 字典(字典项/分类项) */
-    lookups: [
-      {
-        id: 1,
-        text: '审核中',
-        value: 1,
-      },
-      {
-        id: 100,
-        text: '通过',
-        value: 100,
-      },
-      {
-        id: '200',
-        text: '驳回',
-        value: 200,
-      },
-      {
-        id: '240',
-        text: '流程重置',
-        value: 240,
-      },
-    ],
+    lookups: Object.entries(TaskStatusZhMap).map(([value, text]) => ({
+      id: value,
+      text,
+      value: parseInt(value),
+    })),
   },
   {
     id: 'comment',
