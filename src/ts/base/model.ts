@@ -2380,3 +2380,14 @@ export type operationButtonInfo = {
   // 绑定场景
   scene?: string;
 };
+
+
+export interface AllTask extends schema.XWorkTask {
+  tasks?: AllTask[];
+  private?: string;
+}
+
+export interface WorkRecordView extends schema.XWorkRecord {
+  destName?: string;
+  approveType?: string;
+}

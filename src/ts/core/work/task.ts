@@ -16,6 +16,7 @@ import { AcquireExecutor, WorkNodeModel } from '@/ts/base/model';
 import { ReceptionChange } from './executor/reception';
 import { getPlatFormName } from '@/utils/tools';
 import { IApplication } from '../thing/standard/application';
+import { getNodeByNodeId } from '@/utils/work';
 export type TaskTypeName = '待办' | '已办' | '抄送' | '已发起' | '已完结' | '草稿';
 
 export interface IWorkTask extends IFile {
@@ -72,6 +73,10 @@ export interface IWorkTask extends IFile {
   loadAllNodes(id: string, shareId?: string): Promise<model.RelationInstanceModel>;
   /** 发送任务审核催办 */
   sendTaskInfo(): Promise<model.ResultType<model.RelationInstanceModel>>;
+  /** 递归存储流程数据 */
+  loadTasksData(): Promise<model.AllTask[]>;
+  /** 按照时间线排序展示 */
+  getSortedRecords(tasks: model.AllTask[]): model.WorkRecordView[];
 }
 
 export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
@@ -97,7 +102,8 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
     return this.history;
   }
   get groupTags(): string[] {
-    const approveType = this.taskdata.approveType !== '审批' ? this.taskdata.approveType : ''
+    const approveType =
+      this.taskdata.approveType !== '审批' ? this.taskdata.approveType : '';
     return [this.belong.name, this.taskdata.taskType, approveType];
   }
   get metadata(): schema.XEntity {
@@ -450,7 +456,10 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
     }
   }
   //根据审核查询关联的流程实例（子流程任务查看子流程或根据起始节点查询主流程）
-  async loadAllNodes(id: string, shareId: string = this.taskdata.shareId): Promise<model.RelationInstanceModel> {
+  async loadAllNodes(
+    id: string,
+    shareId: string = this.taskdata.shareId,
+  ): Promise<model.RelationInstanceModel> {
     const res = await kernel.queryRelationInstance({
       id,
       shareId,
@@ -462,5 +471,145 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
     const instanceId = this.instance?.id || '';
     const platName = getPlatFormName();
     return await kernel.urgeApproval({ platName, instanceId });
+  }
+
+  // 判断是否有子流程
+  private isExtraNode(tasks: model.AllTask[]): boolean {
+    return !!tasks.find((task) => task.approveType === '子流程');
+  }
+
+  // 向上查找主流程
+  async findMainProcess(
+    _tasks: model.AllTask[],
+    instance?: schema.XWorkInstance,
+  ): Promise<model.AllTask[]> {
+    if (!instance) return _tasks;
+    const startTask = _tasks?.find((i) => i.approveType == '起始');
+    if (startTask) {
+      const res = await this.loadAllNodes(startTask?.id, instance.shareId);
+      if (!res) {
+        startTask.private = '主流程未开放';
+        return _tasks;
+      }
+      if (!res.instance) {
+        startTask.private = '主流程查询失败';
+        return _tasks;
+      }
+      _tasks =
+        res.instance.tasks?.map((task) => {
+          return {
+            ...task,
+            tasks: task.id === instance.taskId ? _tasks : [],
+            instance,
+          };
+        }) || [];
+      if (res.instance.taskId && res.instance.taskId.length > 10) {
+        _tasks = await this.findMainProcess(_tasks, res.instance);
+      }
+    }
+    return _tasks;
+  }
+
+  // 向下查找子流程
+  async findSubProcess(
+    _tasks: model.AllTask[],
+    instance?: schema.XWorkInstance,
+  ): Promise<model.AllTask[]> {
+    _tasks = await Promise.all(
+      _tasks.map(async (task) => {
+        if (task.approveType === '子流程') {
+          const res = await this.loadAllNodes(task?.id, instance?.shareId);
+          if (!res) {
+            return {
+              ...task,
+              private: '子流程未开放',
+            };
+          } else if (!res.instance) {
+            return {
+              ...task,
+              private: '子流程未提交',
+            };
+          } else {
+            let childrenTasks = res.instance?.tasks?.map((task) => {
+              // 起始节点插入展示提交的表单数据
+              if (task.approveType === '起始') {
+                return {
+                  ...task,
+                  instance: res.instance,
+                };
+              }
+              return task;
+            });
+            if (childrenTasks?.length) {
+              if (this.isExtraNode(childrenTasks)) {
+                childrenTasks = await this.findSubProcess(childrenTasks, res.instance);
+              }
+              return {
+                ...task,
+                tasks: childrenTasks,
+                instance: res.instance,
+              };
+            }
+            return task;
+          }
+        }
+        return task;
+      }),
+    );
+    return _tasks;
+  }
+
+  async loadTasksData(): Promise<model.AllTask[]> {
+    let _tasks: model.AllTask[] = this.instance?.tasks || [];
+    if (!_tasks || !this.instance) return [];
+    _tasks = await this.findSubProcess(_tasks, this.instance);
+    if (this.instance.taskId && this.instance.taskId.length > 10) {
+      _tasks = await this.findMainProcess(_tasks, this.instance);
+    }
+    return _tasks || [];
+  }
+
+  getSortedRecords(tasks: model.AllTask[]): model.WorkRecordView[] {
+    let inApprovalRecord: model.WorkRecordView[] = [];
+    const records = this.getAllRecords(tasks, inApprovalRecord).sort((a, b) =>
+      a.createTime < b.createTime ? -1 : 1,
+    );
+    records.push(...inApprovalRecord);
+    return records;
+  }
+
+  private getAllRecords(
+    tasks: model.AllTask[],
+    inApprovalRecord: model.WorkRecordView[],
+    flag: string = '',
+  ) {
+    const records: any[] = [];
+    tasks?.forEach((task) => {
+      if (task.tasks?.length ?? 0 > 0) {
+        records.push(...this.getAllRecords(task.tasks!, inApprovalRecord, '子流程-'));
+      } else {
+        const node = getNodeByNodeId(task.nodeId, this.instanceData?.node);
+        if (task.records) {
+          task.records.forEach((item) => {
+            records.push({
+              ...item,
+              destName:
+                flag +
+                (item.status >= 200
+                  ? '[驳回重批]-' + node?.destName
+                  : task.title || node?.destName || ''),
+              approveType: task.approveType,
+            });
+          });
+        }
+        if (task.status === TaskStatus.InApproval) {
+          inApprovalRecord.push({
+            ...task,
+            destName: flag + task.title,
+          } as any);
+        }
+      }
+    });
+    return records;
   }
 }
