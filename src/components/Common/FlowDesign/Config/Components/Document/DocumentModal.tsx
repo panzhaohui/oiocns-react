@@ -115,7 +115,7 @@ const DocumentModal: React.FC<IProps> = (props) => {
       } else {
         const node = nodes.find((n) => n.primaryId == m.nodeId);
         if (node) {
-          m.nodeName = node.destName;
+          m.nodeName = node.destName || node.name;
         } else {
           m.nodeName = '已移除的环节 ' + m.nodeId;
         }
@@ -187,7 +187,7 @@ const DocumentModal: React.FC<IProps> = (props) => {
     <Modal
       destroyOnClose
       title="元素映射"
-      width={640}
+      width={720}
       open={true}
       bodyStyle={{ border: 'none', padding: 0, marginLeft: '32px', marginRight: '32px' }}
       onOk={() => handleFinish()}
@@ -232,6 +232,7 @@ const DocumentModal: React.FC<IProps> = (props) => {
           render={(_, record: DocumentNodeMappingView) => {
             return record.nodeId;
           }}
+          width={120}
         />
         <Table.Column
           dataIndex="nodeName"
@@ -239,18 +240,18 @@ const DocumentModal: React.FC<IProps> = (props) => {
           render={(_, record: DocumentNodeMappingView) => {
             return (
               <Select placeholder="选择环节" 
-                style={{ width: '150px' }}
+                style={{ width: '300px' }}
                 value={record.nodeId} 
                 onChange={(e) => {
                   record.nodeId = e;
                   const node = nodes.find((n) => n.primaryId == e)!;
-                  record.nodeName = node.destName;
+                  record.nodeName = node.destName || node.name;
                   setNodeMapping([...nodeMapping]);
                 }}>
                 {nodes.map((n) => {
                   return (
                     <Select.Option key={n.id} value={n.primaryId}>
-                      {n.name}
+                      {n.destName || n.name}
                     </Select.Option>
                   );
                 })}
