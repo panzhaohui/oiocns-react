@@ -242,7 +242,10 @@ export class DocumentDataset {
         return a;
       }, {});
 
-      for (const record of records) {
+      const taskIds = Object.keys(taskMap);
+      const currentRecords = records.filter((r) => taskIds.includes(r.taskId));
+
+      for (const record of currentRecords) {
         const task = taskMap[record.taskId];
         let taskData: WorkTaskInfo = {
           belongId: instance?.belongId || '',
