@@ -98,30 +98,6 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
     return svc;
   });
 
-  const getIdentity = (
-    company: ICompany,
-    record: schema.XWorkTask,
-  ): IIdentity | undefined => {
-    if (record.title.includes('[单位]')) {
-      return company.identitys.find((i) => i.id === record.identityId);
-    }
-    let filed: 'groups' | 'departments' | 'cohorts' = 'departments';
-    let identity;
-    if (record.title.includes('[组织群]')) {
-      filed = 'groups';
-    }
-    if (record.title.includes('[群组]')) {
-      filed = 'cohorts';
-    }
-    company[filed].forEach((item) => {
-      const _identity = item.identitys.find((i) => i.id === record.identityId);
-      if (_identity) {
-        identity = _identity;
-      }
-    });
-    return identity;
-  };
-
   const loadMembers = async (
     record: schema.XWorkTask,
   ): Promise<schema.XTarget[] | []> => {
@@ -131,7 +107,16 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
     if (record.title.includes('发起人')) {
       return [{ id: record.createUser }] as schema.XTarget[];
     }
-    const identity = getIdentity(company, record);
+    let identity: IIdentity | undefined;
+    company.targets.forEach((target) => {
+      const _identity = target.identitys.find(
+        (identity) => identity.id === record.identityId,
+      );
+      if (_identity) {
+        identity = _identity;
+      }
+    });
+
     if (identity) {
       const _members = await identity.loadMembers();
       return _members;
@@ -640,7 +625,9 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
                   <div className={cls.approverTime}>{record.createTime}</div>
                 </div>
                 {record.status !== TaskStatus.InApproval && (
-                  <div className={cls.comment} style={{...extraStyle}}>审核意见：{record.comment}</div>
+                  <div className={cls.comment} style={{ ...extraStyle }}>
+                    审核意见：{record.comment}
+                  </div>
                 )}
               </div>
             </Timeline.Item>
