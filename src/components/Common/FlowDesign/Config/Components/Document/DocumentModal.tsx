@@ -49,6 +49,8 @@ const DocumentModal: React.FC<IProps> = (props) => {
     }, {});
   }, [props.formHost]);
 
+  const formList = useMemo(() => Object.values(forms), [forms]);
+
   useEffect(() => {
     loadDocumentContent();
   }, []);
@@ -212,10 +214,25 @@ const DocumentModal: React.FC<IProps> = (props) => {
           dataIndex="formName"
           title="绑定表单"
           render={(_, record: DocumentPropertyMappingView) => {
-            if (record.formId) {
-              return record.formName;
-            }
-            return <Button type="link">选择表单</Button>;
+            return (
+              <Select placeholder="选择表单" 
+                style={{ width: '300px' }}
+                value={record.formId} 
+                onChange={(e) => {
+                  record.formId = e;
+                  const form = formList.find((n) => n.id == e)!;
+                  record.formName = form.name;
+                  setMapping([...mapping]);
+                }}>
+                {formList.map((n) => {
+                  return (
+                    <Select.Option key={n.id} value={n.id}>
+                      {n.name}
+                    </Select.Option>
+                  );
+                })}
+              </Select>
+            );
           }}
         />
       </Table>
