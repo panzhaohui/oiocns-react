@@ -7,6 +7,7 @@ import {
   ITarget,
   TargetType,
   DataProvider,
+  IGroup,
 } from '@/ts/core';
 import { common } from '@/ts/base';
 import { IWorkProvider } from '../core/work/provider';
@@ -151,7 +152,14 @@ class IndexController extends Controller {
   async loadReceptions(): Promise<IReception[]> {
     const tasks: IReception[] = [];
     for (const belong of [this.user, ...this.user.companys]) {
-      tasks.push(...(await belong.loadTasks()));
+      let belongTasks = await belong.loadTasks();
+      let set = new Set<IGroup>();
+      belongTasks.map((task) => {
+        set.add(task.group);
+      });
+      for (const value of set) {
+        tasks.push(...(await belong.loadGroupTasks(value.resource.receptionColl)));
+      }
     }
     return tasks;
   }

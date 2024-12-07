@@ -51,7 +51,7 @@ export function RefreshStatusModal(props: Props) {
           '-' + groupReceptionColl.collName,
         );
 
-      
+
       let current = 0;
 
       const chunks = _.chunk(nodes, 1000);
@@ -128,7 +128,7 @@ export function RefreshStatusModal(props: Props) {
             type="primary"
             onClick={() => {
               setIsStart(true);
-              startSync();
+              // startSync();
             }}>
             开始更新
           </Button>
