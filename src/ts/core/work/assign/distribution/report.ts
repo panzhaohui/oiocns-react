@@ -9,14 +9,14 @@ import {
 } from '../reception/IReceptionProvider';
 import { Workbook } from 'exceljs';
 import _ from 'lodash';
-import {ISession, XCollection} from '@/ts/core';
+import { ISession, XCollection } from '@/ts/core';
 import { getStatus, statusMap } from '../reception/status';
 import { NodeType } from '@/ts/base/enum';
 import { nextTick } from '@/ts/base/common/timer';
 import { PageAll } from '@/ts/core/public';
 import { Person } from '@/ts/core/target/person';
 import pLimit from 'p-limit';
-import {XReception} from "@/ts/base/schema";
+import { XReception } from '@/ts/base/schema';
 
 export interface IReportDistribution
   extends IDistribution<model.ReportDistributionContent>,
@@ -282,6 +282,7 @@ export class ReportDistribution
     nodeIds: string[],
     fromPrivate = false,
   ): Promise<Dictionary<schema.XReception | null>> {
+    debugger
     if (this.metadata.content.type != model.TaskContentType.Report) {
       return {};
     }
@@ -306,6 +307,7 @@ export class ReportDistribution
               },
               period: this.metadata.period,
               taskId: this.metadata.taskId,
+              status: 1,
             },
           },
         }),

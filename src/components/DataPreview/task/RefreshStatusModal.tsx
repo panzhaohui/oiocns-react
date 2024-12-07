@@ -51,7 +51,7 @@ export function RefreshStatusModal(props: Props) {
           '-' + groupReceptionColl.collName,
         );
 
-      
+
       let current = 0;
 
       const chunks = _.chunk(nodes, 1000);
@@ -59,11 +59,14 @@ export function RefreshStatusModal(props: Props) {
         const receptionMap = await props.distribution.findReportReceptions(
           chunk.map((node) => node.id),
         );
-
+        debugger
         const receptions = Object.values(receptionMap).filter((r) => !!r) as XReception[];
         // 移动reception集合
-        await groupReceptionColl.replaceMany(receptions);
-        await publicReceptionColl.removeMany(receptions);
+        // await groupReceptionColl.replaceMany(receptions);
+        // 风险操作，清空公共空间数据
+        // await publicReceptionColl.removeMany(receptions);
+        // await publicReceptionColl.replaceMany(receptions);
+        await publicReceptionColl.replaceMany(receptions);
 
         await nextTick();
 
