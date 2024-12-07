@@ -11,10 +11,11 @@ import {
   Tag,
   Affix,
   Segmented,
+  Select,
 } from 'antd';
 import React, { useEffect, useRef, useState } from 'react';
 import cls from './index.module.less';
-import { IWorkTask, TaskStatus } from '@/ts/core';
+import { ICompany, IIdentity, IWorkTask, TaskStatus } from '@/ts/core';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
 import WorkForm from '@/executor/tools/workForm';
 import { WorkNodeDisplayModel, loadWorkStatus } from '@/utils/work';
@@ -35,6 +36,7 @@ const { Panel } = Collapse;
 import orgCtrl from '@/ts/controller';
 import { logger } from '@/ts/base/common';
 import OrgIcons from '@/components/Common/GlobalComps/orgIcons';
+import type { SelectProps } from 'antd';
 export interface TaskDetailType {
   current: IWorkTask;
   finished: () => void;
@@ -73,7 +75,6 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
   const commandCtrl = useRef(new Controller('TaskContent'));
   const [actions, setActions] = useState<IActions[]>([]);
   const [selectItem, setSelectItem] = useState<any>();
-  const [membersObj, setMembersObj] = useState<IMembersObj>();
   const [_, work] = useAsyncLoad(() =>
     current.loadWork(current.taskdata.defineId, current.taskdata.shareId),
   );
@@ -97,28 +98,31 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
     return svc;
   });
 
-  const loadMembers = () => {
+  const loadMembers = async (
+    record: schema.XWorkTask,
+  ): Promise<schema.XTarget[] | []> => {
     const company = orgCtrl.user.companys.filter(
       (company) => company.id === current.metadata.belongId,
     )[0];
-    company?.identitys
-      .filter((i) => current.instance?.tasks?.find((task) => task.identityId === i.id))
-      .forEach(async (identity) => {
-        const _members = await identity.loadMembers();
-        setMembersObj({
-          [identity.id]: {
-            members: _members,
-            originId: identity.belongId,
-          },
-        });
-      });
-  };
-
-  useEffect(() => {
-    if (current.instance?.tasks) {
-      loadMembers();
+    if (record.title.includes('发起人')) {
+      return [{ id: record.createUser }] as schema.XTarget[];
     }
-  }, [current.instance?.tasks]);
+    let identity: IIdentity | undefined;
+    company.targets.forEach((target) => {
+      const _identity = target.identitys.find(
+        (identity) => identity.id === record.identityId,
+      );
+      if (_identity) {
+        identity = _identity;
+      }
+    });
+
+    if (identity) {
+      const _members = await identity.loadMembers();
+      return _members;
+    }
+    return [];
+  };
 
   const ApprovalHistory: React.FC<{
     instance?: schema.XWorkInstance;
@@ -129,6 +133,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
       [current],
     );
     const [segmented, setSegmented] = useState('default');
+    const [relation, setRelation] = useState<string>();
 
     // 判断是否有子流程
     const isExtraNode = (tasks: AllTask[]): boolean => {
@@ -324,6 +329,50 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
       ) => {
         const _isSendInfo =
           isSendInfo && task.status === TaskStatus.InApproval && work?.metadata.canUrge;
+        const renderInApprove = (task: schema.XWorkTask) => {
+          const members = getMembers(task);
+          return (
+            <>
+              {members[0] && (
+                <div style={{ marginBottom: '8px' }}>
+                  <Select
+                    value={relation || members[0]?.value}
+                    bordered={false}
+                    options={members}
+                    onChange={(value) => {
+                      if (value) {
+                        setRelation(value as string);
+                      }
+                    }}
+                    style={{ marginLeft: '-15px' }}></Select>
+                  <span
+                    style={{ cursor: 'pointer' }}
+                    onClick={(event) => {
+                      let _relation = task!.createUser;
+                      event.stopPropagation();
+                      if (members?.[0]) {
+                        _relation = relation ?? (members?.[0].value as string);
+                      }
+                      onChat(_relation, task.belongId ?? orgCtrl.user.id);
+                    }}>
+                    <img src="/svg/dot/chatActive.svg" style={{ width: '20px' }}></img>
+                    沟通
+                  </span>
+                </div>
+              )}
+              <div
+                className={cls.approval}
+                style={{
+                  color: '#0052d9',
+                  backgroundColor: '#d9e1ff',
+                  borderRadius: '3px',
+                }}>
+                <img src="/svg/dot/review.svg" alt="" />
+                审核中
+              </div>
+            </>
+          );
+        };
         return (
           <div className={cls.approverInfo}>
             <Space size={8} direction="vertical" style={{ width: '100%' }}>
@@ -390,14 +439,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
                         );
                       }
                     })}
-                {task.status === TaskStatus.InApproval && (
-                  <div
-                    className={cls.approval}
-                    style={{ color: '#0052d9', backgroundColor: '#d9e1ff' }}>
-                    <img src="/svg/dot/review.svg" alt="" />
-                    审核中
-                  </div>
-                )}
+                {task.status === TaskStatus.InApproval && renderInApprove(task)}
                 {_isSendInfo && (
                   <div onClick={(e) => e.stopPropagation()}>
                     &nbsp;|
@@ -439,14 +481,14 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
               </>
             );
             const statusClassName = loadWorkStatus(task.status).className;
-            if (task.tasks) {
+            if (task.tasks?.length) {
               return (
                 <Timeline.Item
                   key={task.id}
                   className={cls[statusClassName]}
                   dot={<img src={loadWorkStatus(task.status).img}></img>}>
-                  <Collapse>
-                    <Panel header={header} key="1">
+                  <Collapse defaultActiveKey={task.id}>
+                    <Panel header={header} key={task.id}>
                       {loadTodoTaskInfo(task.tasks)}
                     </Panel>
                   </Collapse>
@@ -463,6 +505,21 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
             );
           });
       };
+
+      // 获取身份成员
+      const getMembers = (task: schema.XWorkTask) => {
+        const [loaded, _members] = useAsyncLoad(() => loadMembers(task), []);
+        return (
+          _members?.map((member) => {
+            return {
+              key: member.id,
+              label: <EntityIcon showImInfo={true} entityId={member.id} showName />,
+              value: member.id,
+            };
+          }) || []
+        );
+      };
+
       // 按照时间线排序展示
       const sortRender = (tasks: AllTask[]) => {
         const inApprovalRecord: any[] = [];
@@ -517,6 +574,11 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
               };
               break;
           }
+          let members: SelectProps['options'] | undefined = [];
+          if (record.status === TaskStatus.InApproval) {
+            members = getMembers(record);
+          }
+
           return (
             <Timeline.Item
               key={record.id}
@@ -530,12 +592,31 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
                   </div>
                 </div>
                 <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
-                  <EntityIcon entityId={record!.createUser} showName />
+                  {record.status !== TaskStatus.InApproval ? (
+                    <EntityIcon entityId={record!.createUser} showName />
+                  ) : (
+                    members[0] && (
+                      <Select
+                        value={relation || members[0]?.value}
+                        bordered={false}
+                        options={members}
+                        onChange={(value) => {
+                          if (value) {
+                            setRelation(value as string);
+                          }
+                        }}
+                        style={{ margin: '0px -15px' }}></Select>
+                    )
+                  )}
                   <span
                     style={{ cursor: 'pointer' }}
                     onClick={(event) => {
+                      let _relation = record!.createUser;
                       event.stopPropagation();
-                      onChat(record!.createUser, record.belongId);
+                      if (members?.[0]) {
+                        _relation = relation ?? members?.[0].value;
+                      }
+                      onChat(_relation, record.belongId ?? orgCtrl.user.id);
                     }}>
                     <img src="/svg/dot/chatActive.svg" style={{ width: '20px' }}></img>
                     沟通
@@ -544,7 +625,9 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
                   <div className={cls.approverTime}>{record.createTime}</div>
                 </div>
                 {record.status !== TaskStatus.InApproval && (
-                  <div className={cls.comment} style={{...extraStyle}}>审核意见：{record.comment}</div>
+                  <div className={cls.comment} style={{ ...extraStyle }}>
+                    审核意见：{record.comment}
+                  </div>
                 )}
               </div>
             </Timeline.Item>
@@ -556,9 +639,9 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
           {tasks && (
             <>
               <div className={cls.flowTitle}>
-                <EntityIcon showName entityId={tasks[0].shareId} />
+                <EntityIcon showName entityId={tasks[0]?.shareId} />
                 <span style={{ color: '#888', fontSize: 14, marginLeft: 20 }}>
-                  {tasks[0].instance?.title}
+                  {tasks[0]?.instance?.title}
                 </span>
               </div>
               <div className={cls.timeline} style={{ padding: '0px 20px' }}>
@@ -604,7 +687,6 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
         </Affix>
         <ApprovalReview
           task={current}
-          membersObj={membersObj}
           onChat={(memberId, belongId) => {
             onChat(memberId, belongId ?? orgCtrl.user.id);
           }}></ApprovalReview>
