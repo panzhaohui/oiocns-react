@@ -1,7 +1,7 @@
 import { schema } from '@/ts/base';
 import { Tree } from 'antd';
 import type { TreeProps } from 'antd/es/tree';
-import React, {ReactNode, useState, useCallback, useEffect} from 'react';
+import React, { ReactNode, useState, useCallback, useEffect } from 'react';
 import { AiOutlineAppstore, AiOutlineBorder } from 'react-icons/ai';
 import cls from './ReportTree.module.less';
 import { NodeType } from '@/ts/base/enum';
@@ -64,36 +64,30 @@ const ReportTree = <T extends schema.XReportTreeNode = schema.XReportTreeNode>(
     [props.onExpand],
   );
 
+  // 修改 loadTreeData 函数，确保每次点击都会重新加载数据
   const loadTreeData = useCallback(
     async (node: any) => {
-      if (node.nodeType === NodeType.Normal) {
-        return;
-      }
-      if (!node.children) {
-        if (props.loadChildren) {
-          const children = await props.loadChildren(node.id);
-          children.map((node: T) => {
-            if (node.nodeType === NodeType.Normal) {
-              node.isLeaf = true;
-            }
-          });
-          node.children = children.length > 0 ? children : null;
-          setTreeData((prevData) => {
-            const updateTree = (nodes: T[]): T[] => {
-              return nodes.map((n) => {
-                if (n.id === node.id) {
-                  return { ...n, children: children.length > 0 ? children : undefined };
-                }
-                if (n.children) {
-                  // @ts-ignore
-                  return { ...n, children: updateTree(n.children) };
-                }
-                return n;
-              });
-            };
-            return updateTree(prevData);
-          });
-        }
+      if (props.loadChildren) {
+        const children = await props.loadChildren(node.id);
+        children.forEach((child: T) => {
+          if (child.nodeType === NodeType.Normal) {
+            child.isLeaf = true;
+          }
+        });
+        setTreeData((prevData) => {
+          const updateTree = (nodes: T[]): T[] => {
+            return nodes.map((n) => {
+              if (n.id === node.id) {
+                return { ...n, children: children.length > 0 ? children : undefined };
+              }
+              if (n.children) {
+                return { ...n, children: updateTree(n.children) };
+              }
+              return n;
+            });
+          };
+          return updateTree(prevData);
+        });
       }
     },
     [props.loadChildren],
@@ -108,10 +102,16 @@ const ReportTree = <T extends schema.XReportTreeNode = schema.XReportTreeNode>(
       onExpand={handleExpand}
       selectedKeys={selectedKeys}
       onSelect={(keys, info) => {
+        // 无论节点是否已经被选择过，都重新触发加载
         setSelectedKeys(keys);
-        props?.onSelect && props.onSelect(keys, info);
+        if (props.onSelect) {
+          props.onSelect(keys, info);
+        }
+        const node = info.node as T;
+        if (props.loadChildren && node) {
+          loadTreeData(node); // 每次点击时重新加载节点的数据
+        }
       }}
-      checkable={props.checkable}
       onCheck={props.onCheck}
       loadData={loadTreeData}
     />

@@ -125,6 +125,7 @@ const Index: <T extends unknown>(props: PageType<T>) => React.ReactElement = ({
           defaultCurrent: 1,
           onChange: (_) => {},
           showTotal: (total: number) => `共 ${total} 条`,
+          total: dataSource.length,
         }}
         options={false}
         onRow={onRow}
@@ -164,7 +165,7 @@ const Index: <T extends unknown>(props: PageType<T>) => React.ReactElement = ({
             };
           }
         }}
-        tableRender={(props: any, defaultDom, { toolbar }) => {
+        tableRender={(props: any, defaultDom, { toolbar}) => {
           return <div>{defaultDom}</div>;
         }}
         rowClassName={
