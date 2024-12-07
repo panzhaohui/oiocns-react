@@ -104,7 +104,7 @@ const DataDetails = ({ current, data, form, onCancel, onAddCar, onPurchase }: ID
       children: (
         <>
           <div className={cls.productFormData}>
-            {form.fields.map((field) => {
+            {form?.fields.map((field) => {
               return (
                 <FormItem
                   key={field.id}

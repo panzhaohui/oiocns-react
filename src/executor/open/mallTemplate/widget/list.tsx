@@ -81,6 +81,7 @@ const MallList = ({
         showBorders={true}
         reference={ref}
         fields={fields}
+        remoteOperations={true}
         dataSource={
           new CustomStore({
             key: 'id',
