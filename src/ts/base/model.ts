@@ -1100,10 +1100,17 @@ export interface DocumentPropertyMapping {
   propId: string;
   formId: string;
 }
+export interface DocumentNodeMapping {
+  nodeId: string;
+  nodeKey: string;
+}
 
 export interface WorkDocumentConfig {
   propMapping: {
     [templateId: string]: DocumentPropertyMapping[];
+  };
+  nodeMapping?: {
+    [templateId: string]: DocumentNodeMapping[];
   };
   templates: XDocumentTemplate[];
 }
@@ -2373,3 +2380,14 @@ export type operationButtonInfo = {
   // 绑定场景
   scene?: string;
 };
+
+
+export interface AllTask extends schema.XWorkTask {
+  tasks?: AllTask[];
+  private?: string;
+}
+
+export interface WorkRecordView extends schema.XWorkRecord {
+  destName?: string;
+  approveType?: string;
+}

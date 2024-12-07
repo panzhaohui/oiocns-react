@@ -9,7 +9,7 @@ import { IFile } from '@/ts/core';
 import { pick } from 'lodash';
 import { SEntity } from '@/ts/element/standard';
 
-export type { SEntity }from '@/ts/element/standard';
+export type { SEntity } from '@/ts/element/standard';
 
 export interface SProperty extends SEntity {
   valueType: string;
@@ -18,6 +18,7 @@ export interface SProperty extends SEntity {
 
 interface IProps extends Omit<IFileDialogProps, 'rootKey' | 'onCancel'> {
   children: ReactNode;
+  readonly?: boolean;
 }
 
 export const File: React.FC<IProps> = (props) => {
@@ -28,6 +29,9 @@ export const File: React.FC<IProps> = (props) => {
       <div
         style={{ width: '100%' }}
         onClick={() => {
+          if (props.readonly) {
+            return;
+          }
           setCenter(
             <OpenFileDialog
               {...props}
@@ -106,9 +110,9 @@ interface IBase extends IExistTypeProps<any> {
 
 export const BaseFile: React.FC<IBase> = (props) => {
   return (
-    <File onOk={props.onOk} accepts={props.accepts}>
+    <File onOk={props.onOk} accepts={props.accepts} readonly={props.readonly}>
       <TipDesignText value={props.showName}>
-        <Delete {...props} />
+        {!props.readonly && <Delete {...props} />}
       </TipDesignText>
     </File>
   );
@@ -182,9 +186,11 @@ export const Species: React.FC<IExistTypeProps<SEntity>> = (props) => {
   );
 };
 
-export const Property: React.FC<IExistTypeProps<SEntity> & {
-  propType?: string[];
-}> = (props) => {
+export const Property: React.FC<
+  IExistTypeProps<SEntity> & {
+    propType?: string[];
+  }
+> = (props) => {
   return (
     <BaseFile
       {...props}

@@ -68,6 +68,7 @@ export enum TaskStatus {
 
 export const TaskStatusZhMap: Record<string, string> = {
   '0': '已发起',
+  '1': '审核中',
   '100': '已通过',
   '200': '已拒绝',
   '230': '已驳回',

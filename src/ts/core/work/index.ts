@@ -267,6 +267,7 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
         printData: { attributes: [], type: '' },
         documentConfig: {
           propMapping: {},
+          nodeMapping: {},
           templates: [],
         },
       };
@@ -575,6 +576,7 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
         node.buttons = resource.buttons;
         node.documentConfig = resource.documentConfig || {
           propMapping: {},
+          nodeMapping: {},
           templates: [],
         };
         if (resource.forms) {

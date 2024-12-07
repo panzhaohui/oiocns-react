@@ -129,108 +129,12 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
     current: IWorkTask;
   }> = ({ current, instance }) => {
     const [loaded, tasks] = useAsyncLoad(
-      () => loadTasksData(current.instance),
+      () => current.loadTasksData(),
       [current],
     );
     const [segmented, setSegmented] = useState('default');
     const [relation, setRelation] = useState<string>();
 
-    // 判断是否有子流程
-    const isExtraNode = (tasks: AllTask[]): boolean => {
-      return !!tasks.find((task) => task.approveType === '子流程');
-    };
-
-    // 向上查找主流程
-    const findMainProcess = async (
-      _tasks: AllTask[],
-      instance?: schema.XWorkInstance,
-    ): Promise<AllTask[]> => {
-      if (!instance) return _tasks;
-      const startTask = _tasks?.find((i) => i.approveType == '起始');
-      if (startTask) {
-        const res = await current.loadAllNodes(startTask?.id, instance.shareId);
-        if (!res) {
-          startTask.private = '主流程未开放';
-          return _tasks;
-        }
-        if (!res.instance) {
-          startTask.private = '主流程查询失败';
-          return _tasks;
-        }
-        _tasks =
-          res.instance.tasks?.map((task) => {
-            return {
-              ...task,
-              tasks: task.id === instance.taskId ? _tasks : [],
-              instance,
-            };
-          }) || [];
-        if (res.instance.taskId && res.instance.taskId.length > 10) {
-          _tasks = await findMainProcess(_tasks, res.instance);
-        }
-      }
-      return _tasks;
-    };
-
-    // 向下查找子流程
-    const findSubProcess = async (
-      _tasks: AllTask[],
-      instance?: schema.XWorkInstance,
-    ): Promise<AllTask[]> => {
-      _tasks = await Promise.all(
-        _tasks.map(async (task) => {
-          if (task.approveType === '子流程') {
-            const res = await current.loadAllNodes(task?.id, instance?.shareId);
-            if (!res) {
-              return {
-                ...task,
-                private: '子流程未开放',
-              };
-            } else if (!res.instance) {
-              return {
-                ...task,
-                private: '子流程未提交',
-              };
-            } else {
-              let childrenTasks = res.instance?.tasks?.map((task) => {
-                // 起始节点插入展示提交的表单数据
-                if (task.approveType === '起始') {
-                  return {
-                    ...task,
-                    instance: res.instance,
-                  };
-                }
-                return task;
-              });
-              if (childrenTasks?.length) {
-                if (isExtraNode(childrenTasks)) {
-                  childrenTasks = await findSubProcess(childrenTasks, res.instance);
-                }
-                return {
-                  ...task,
-                  tasks: childrenTasks,
-                  instance: res.instance,
-                };
-              }
-              return task;
-            }
-          }
-          return task;
-        }),
-      );
-      return _tasks;
-    };
-
-    // 递归存储流程数据
-    const loadTasksData = async (instance?: schema.XWorkInstance): Promise<AllTask[]> => {
-      let _tasks: AllTask[] = instance?.tasks || [];
-      if (!_tasks || !instance) return [];
-      _tasks = await findSubProcess(_tasks, current.instance);
-      if (instance.taskId && instance.taskId.length > 10) {
-        _tasks = await findMainProcess(_tasks, current.instance);
-      }
-      return _tasks || [];
-    };
 
     const onChat = async (memberId: string, _belongId: string) => {
       const space = [orgCtrl.user, ...orgCtrl.user.companys].find(
@@ -522,41 +426,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
 
       // 按照时间线排序展示
       const sortRender = (tasks: AllTask[]) => {
-        const inApprovalRecord: any[] = [];
-        const getAllRecords = (tasks: AllTask[], flag: string = '') => {
-          const records: any[] = [];
-          tasks?.forEach((task) => {
-            if (task.tasks?.length ?? 0 > 0) {
-              records.push(...getAllRecords(task.tasks!, '子流程-'));
-            } else {
-              const node = getNodeByNodeId(task.nodeId, current.instanceData?.node);
-              if (task.records) {
-                task.records.forEach((item) => {
-                  records.push({
-                    ...item,
-                    destName:
-                      flag +
-                      (item.status >= 200
-                        ? '[驳回重批]-' + node?.destName
-                        : task.title || node?.destName || ''),
-                    approveType: task.approveType,
-                  });
-                });
-              }
-              if (task.status === TaskStatus.InApproval) {
-                inApprovalRecord.push({
-                  ...task,
-                  destName: flag + task.title,
-                });
-              }
-            }
-          });
-          return records;
-        };
-        const records = getAllRecords(tasks).sort((a, b) =>
-          a.createTime < b.createTime ? -1 : 1,
-        );
-        records.push(...inApprovalRecord);
+        const records = current.getSortedRecords(tasks);
         return records.map((record) => {
           let extraStyle = {};
           switch (record.status) {

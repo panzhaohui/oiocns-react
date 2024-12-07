@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Button, Card, Divider, Table, message } from 'antd';
-import { DocumentPropertyMapping, IDocumentConfigHost, WorkNodeModel } from '@/ts/base/model';
+import { DocumentNodeMapping, DocumentPropertyMapping, IDocumentConfigHost, WorkNodeModel } from '@/ts/base/model';
 import { IForm, IWork } from '@/ts/core';
 import cls from './index.module.less';
 import { Theme } from '@/config/theme';
@@ -18,17 +18,22 @@ interface IProps {
 const DocumentConfig: React.FC<IProps> = (props) => {
   const [docs, setDocs] = useState<XDocumentTemplate[]>([]);
   const [mapping, setMapping] = useState<Dictionary<DocumentPropertyMapping[]>>({});
+  const [nodeMapping, setNodeMapping] = useState<Dictionary<DocumentNodeMapping[]>>({});
   const [visible, setVisible] = useState(false);
   const [openType, setOpenType] = useState('add');
   const [row, setRow] = useState<XDocumentTemplate | null>(null);
 
   const currentMapping = useMemo(() => {
-    return row ? mapping[row.id] || [] : null;
+    return row ? [
+      mapping[row.id] || [],
+      nodeMapping[row.id] || [],
+    ] as [DocumentPropertyMapping[], DocumentNodeMapping[]] : null;
   }, [mapping, row]);
 
   useEffect(() => {
     setDocs(props.current.documentConfig?.templates ?? []);
     setMapping(props.current.documentConfig?.propMapping ?? {});
+    setNodeMapping(props.current.documentConfig?.nodeMapping ?? {});
   }, [props.current.documentConfig]);
 
   function updateDocs(docs: XDocumentTemplate[]) {
@@ -39,14 +44,19 @@ const DocumentConfig: React.FC<IProps> = (props) => {
       propMapping: Object.fromEntries(
         Object.entries(mapping).filter(([id]) => docIds.includes(id)),
       ),
+      nodeMapping: Object.fromEntries(
+        Object.entries(nodeMapping).filter(([id]) => docIds.includes(id)),
+      ),
     };
   }
 
-  function updateMapping(currentMapping: DocumentPropertyMapping[]) {
-    mapping[row!.id] = currentMapping;
+  function updateMapping(currentMapping: [DocumentPropertyMapping[], DocumentNodeMapping[]]) {
+    mapping[row!.id] = currentMapping[0];
+    nodeMapping[row!.id] = currentMapping[1];
     props.current.documentConfig = {
       templates: docs,
       propMapping: { ...mapping },
+      nodeMapping: { ...nodeMapping },
     };
   }
 
@@ -152,10 +162,11 @@ const DocumentConfig: React.FC<IProps> = (props) => {
         (openType == 'edit' ? (
           <DocumentModal
             current={row!}
-            mapping={currentMapping!}
+            mapping={currentMapping![0]}
+            nodeMapping={currentMapping![1]}
             formHost={props.formHost}
-            onOk={(mapping) => {
-              updateMapping(mapping);
+            onOk={(mapping, nodeMapping) => {
+              updateMapping([mapping, nodeMapping]);
               setVisible(false);
             }}
             onCancel={() => setVisible(false)}
