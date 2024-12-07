@@ -91,7 +91,6 @@ const ContentBody: React.FC<IProps> = ({ current }) => {
   const [mapVisible, setMapVisible] = useState(false);
   const toggleView = (mapV: boolean) => {
     setMapVisible(mapV);
-
   }
   const loadContent = async () => {
     setLoading(true);
