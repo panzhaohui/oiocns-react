@@ -1,6 +1,6 @@
 import useAsyncLoad from '@/hooks/useAsyncLoad';
 import { ReceptionContext } from '.';
-import { Button, Empty, Radio, Spin, Table, Tag } from 'antd';
+import { Empty, Radio, Spin, Table, Tag } from 'antd';
 import React, { ReactNode, useState } from 'react';
 import cls from './index.module.less';
 import './receptionview.less';
@@ -11,10 +11,6 @@ import WorkForm from '@/executor/tools/workForm';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
 import { statusMap } from '@/ts/core/work/assign/reception/status';
 import { TaskStatus } from '@/ts/core';
-import { WorkTask } from '@/ts/core/work/task';
-import lodash from 'lodash';
-import { $confirm } from '@/utils/react/antd';
-import { UndoOutlined } from '@ant-design/icons';
 
 export interface IProps {
   reception: IReception;
@@ -101,18 +97,6 @@ export function ReceptionView({ reception, children }: IProps) {
       </Empty>
     );
   }
-
-  const buildWorkTask = () => {
-    let tasks = combine.instance.tasks;
-    if (tasks) {
-      let task = tasks[tasks.length - 1];
-      let workTask = new WorkTask(task, orgCtrl.data);
-      workTask.instanceData = combine.data;
-      workTask.instance = combine.instance;
-      return workTask;
-    }
-    throw new Error('查找流程审核节点失败');
-  };
 
   /** 渲染表单 */
   const renderWorkTasks = () => {
@@ -202,28 +186,6 @@ export function ReceptionView({ reception, children }: IProps) {
           style={{ display: activeTabKey != 'task' ? 'none' : null! }}>
           {renderWorkTasks()}
         </div>
-        {reception.status === 'submitted' && (
-          <Button
-            type="primary"
-            danger
-            style={{ height: '36px', width: '90px', marginRight: '0px' }}
-            onClick={lodash.debounce(
-              async () => {
-                await $confirm({
-                  title: '确认撤回吗？',
-                  content: '确认撤回，任务将取消！',
-                });
-                await buildWorkTask().recallApply();
-              },
-              1000,
-              { leading: true, trailing: false },
-            )}>
-            <div style={{ display: 'flex', alignItems: 'center' }}>
-              <UndoOutlined style={{ fontSize: '12px' }} />
-              &nbsp; 撤回
-            </div>
-          </Button>
-        )}
       </div>
     </ReceptionContext.Provider>
   );

@@ -102,6 +102,12 @@ export const entityOperates = {
     label: '查看订阅',
     iconType: 'lookSubscribes',
   },
+  WithDrawWorkTask: {
+    cmd: 'withDrawWorkTask',
+    sort: 103,
+    label: '撤回办事',
+    iconType: 'restore',
+  },
 };
 /** 文件支持的操作 */
 export const fileOperates = {

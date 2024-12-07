@@ -641,7 +641,6 @@ const DefaultWayStart: React.FC<IProps> = ({
                 if (reasonFlag) return message.error('存在说明未填写');
 
                 if (!(await filterFormRules())) return;
-                debugger
                 var gateways = DealGatewayFields(apply);
                 if (gateways.length > 0) {
                   setGatewayFields(gateways);
