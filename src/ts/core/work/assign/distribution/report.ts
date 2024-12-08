@@ -266,7 +266,14 @@ export class ReportDistribution
     let root = roots[0];
     let summaryNodes = roots.filter((n) => n.nodeType == NodeType.Summary);
     if (summaryNodes.length > 0) {
-      root = summaryNodes[0];
+      let find = summaryNodes.find(node => {
+        node.id = <string>this.holder.tree?.metadata.rootNodeId;
+      });
+      if (find) {
+        root = find;
+      }else {
+        root = summaryNodes[0];
+      }
       const others = summaryNodes.slice(1);
       for (const other of others) {
         if (root.parentId == other.id) {
