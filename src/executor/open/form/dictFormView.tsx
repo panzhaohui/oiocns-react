@@ -26,7 +26,6 @@ import orgCtrl from '@/ts/controller';
 import { TableModel, WorkDocumentConfig } from '@/ts/base/model';
 import { createRoot } from 'react-dom/client';
 import PrintTemplate from './printTemplate';
-import ArrayStore from 'devextreme/data/array_store';
 import { userFormatFilter } from '@/utils/tools';
 import WorkFormService from '@/ts/scripting/core/services/WorkFormService';
 import { DocumentTemplate, IDocumentTemplate } from '@/ts/core/thing/standard/document';
