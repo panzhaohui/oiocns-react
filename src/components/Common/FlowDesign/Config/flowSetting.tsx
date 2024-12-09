@@ -231,7 +231,6 @@ const FlowSetting: React.FC<FlowSettingType> = ({ current }) => {
             gutter: [24, 0],
           }}
           onValuesChange={async (values: any) => {
-            console.log(values);
             initialValue = Object.assign(initialValue, values);
           }}
           columns={columns}
