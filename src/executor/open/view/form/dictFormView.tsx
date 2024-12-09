@@ -27,6 +27,7 @@ import PrintTemplate from '../../form/printTemplate';
 import { WorkTask } from '@/ts/core/work/task';
 import EmptyTemp from './emptyTemp';
 import { userFormatFilter } from '@/utils/tools';
+import { cloneDeep } from 'lodash-es';
 interface IProps {
   form: schema.XView;
   directory: IDirectory;

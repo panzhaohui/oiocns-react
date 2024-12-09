@@ -1,20 +1,21 @@
 import { kernel, model, schema } from '../../base';
 import { IApplication } from '../thing/standard/application';
 import { IForm, Form } from '../thing/standard/form';
-import { FileInfo, IFile, IFileInfo } from '../thing/fileinfo';
+import { IFile } from '../thing/fileinfo';
 import { IDirectory } from '../thing/directory';
 import { IWorkApply, WorkApply } from './apply';
 import { entityOperates, fileOperates, TargetType } from '../public';
 import { getUuid } from '@/utils/tools';
 import { getEndNode, isHasApprovalNode } from '@/utils/work';
 import { deepClone, formatDate } from '@/ts/base/common';
-import { workOperates } from '../public/operates';
+import { versionOperates, workOperates } from '../public/operates';
 import { IPrint, Print } from '../thing/standard/print';
 import _ from 'lodash';
 import { FormInfo } from '@/ts/base/model';
 import { setDefaultField } from '@/ts/scripting/core/services/FormService';
+import { Version, IVersion } from '../thing/standard/version';
 
-export interface IWork extends IFileInfo<schema.XWorkDefine> {
+export interface IWork extends IVersion<schema.XWorkDefine, IWork> {
   /** 我的办事 */
   isAuth: boolean;
   /** 主表 */
@@ -34,7 +35,9 @@ export interface IWork extends IFileInfo<schema.XWorkDefine> {
   /** 更新办事定义 */
   update(req: model.WorkDefineModel): Promise<boolean>;
   /** 加载所有版本 */
-  loadAllVersion(): Promise<schema.XWorkDefine[]>;
+  loadAllVersion(): Promise<IWork[]>;
+  /** 加载明细 */
+  load(): Promise<void>;
   /** 加载事项定义节点 */
   loadNode(reload?: boolean): Promise<model.WorkNodeModel | undefined>;
   /** 加载成员节点信息 */
@@ -69,14 +72,16 @@ export interface IWork extends IFileInfo<schema.XWorkDefine> {
   ): Promise<model.InstanceDataModel>;
 }
 
-export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
-  constructor(_metadata: schema.XWorkDefine, _application: IApplication) {
+export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
+  constructor(_metadata: schema.XWorkDefine, _application: IApplication, _flag?: string) {
     _metadata.allowInitiate =
       _metadata.allowInitiate ??
       TargetType.Group != _application.directory.target.typeName;
     super(_metadata, _application.directory);
     this.application = _application;
+    this.flag = _flag ?? '';
   }
+  flag: string;
   canDesign: boolean = true;
   primaryForms: IForm[] = [];
   primaryPrints: IPrint[] = [];
@@ -86,6 +91,14 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
   gatewayInfo: schema.XWorkGateway[] = [];
   get locationKey(): string {
     return this.application.key;
+  }
+  get name(): string {
+    return `${this._metadata.name} ${
+      this.flag === '版本' ? 'v' + this.metadata.version : ''
+    }`;
+  }
+  get isUsed(): boolean {
+    return !!this._metadata.applicationId;
   }
   get cacheFlag(): string {
     return 'works';
@@ -104,7 +117,10 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
     if (this.target.id != this.target.spaceId) {
       tags.push(this.target.name);
     }
-    return [...tags, ...super.groupTags];
+    if (this.flag === '版本') {
+      return [...super.groupTags, this.isUsed ? '在用版本' : ''];
+    }
+    return [...tags, ...super.groupTags, `v${this.metadata.version}`];
   }
   get isAuth(): boolean {
     if (this._metadata.applyAuth === '0') return true;
@@ -340,7 +356,6 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
     identity: schema.XIdentity,
     define: schema.XWorkDefine,
   ): Promise<schema.XWorkGateway | undefined> {
-    debugger;
     const res = await kernel.createWorkGeteway({
       primaryId: primaryId,
       defineName: define.name,
@@ -358,18 +373,64 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
   }
 
   /** 加载所有版本 */
-  async loadAllVersion(): Promise<schema.XWorkDefine[]> {
-    return await this.application.resource.workDefineColl.loadSpace({
-      options: {
-        project: {
-          resource: 0,
+  async loadAllVersion(reload = false): Promise<Work[]> {
+    if (reload || this.versionsLoaded == false) {
+      const versions = await this.application.resource.workDefineColl.loadSpace({
+        options: {
+          project: {
+            resource: 0,
+          },
+          match: {
+            primaryId: this.metadata.primaryId,
+            shareId: this.metadata.shareId,
+          },
+          sort: {
+            updateTime: -1,
+          },
         },
+      });
+      this.versionsLoaded = true;
+      this._versions = versions;
+    }
+    return this._versions.map((m) => new Work(m, this.application, '版本'));
+  }
+  async switchToVersion(): Promise<boolean> {
+    await this.load();
+    const res = await kernel.switchWorkDefine({
+      id: this.metadata.id,
+      shareId: this.metadata.shareId,
+      applicationId: this.application.metadata.id,
+      primaryId: this.metadata.primaryId,
+    });
+    if (res.success) {
+      this.notify('replace', {
+        ...this._metadata,
+        applicationId: this.application.metadata.id,
+      });
+      this.notify('switchVersion', {
+        ...this._metadata,
+        applicationId: this.application.metadata.id,
+      });
+    }
+    return res.success;
+  }
+  async deleteVersion(): Promise<boolean> {
+    if (!this.isUsed && (await this.delete())) {
+      this.notify('deleteVersion', this.metadata);
+    }
+    return true;
+  }
+
+  async load() {
+    const versions = await this.application.resource.workDefineColl.loadSpace({
+      options: {
         match: {
-          primaryId: this.metadata.primaryId,
+          id: this.id,
           shareId: this.metadata.shareId,
         },
       },
     });
+    this.setMetadata(Object.assign(versions[0], this._metadata));
   }
   async loadNode(reload: boolean = false): Promise<model.WorkNodeModel | undefined> {
     if (this.node === undefined || reload) {
@@ -515,7 +576,14 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
     return instance;
   }
   override operates(): model.OperateModel[] {
-    var operates = [workOperates.Distribute, ...super.operates()];
+    var operates: model.OperateModel[] = [];
+    if (this.flag === '版本') {
+      if (!this.metadata.applicationId) {
+        operates = [versionOperates.Used, versionOperates.Delete];
+      }
+      return operates;
+    }
+    operates = [workOperates.Distribute, ...super.operates()];
     if (this.isInherited) {
       operates.push({ sort: 3, cmd: 'workForm', label: '查看表单', iconType: 'newForm' });
     }
@@ -641,11 +709,50 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
     });
   }
   receive(operate: string, data: schema.XWorkDefine): boolean {
-    if (operate === 'replace' && data && data.id === this.id) {
-      this.setMetadata(data);
-      this.loadContent(true).then(() => {
-        this.changCallback();
-      });
+    if (data && data.primaryId === this.metadata.primaryId) {
+      switch (operate) {
+        case 'replace':
+          {
+            this.setMetadata(data, true);
+            this.loadContent(true).then(() => {
+              this.changCallback();
+            });
+            if (this.isUsed) {
+              let result: schema.XWorkDefine[] = [];
+              this._versions.forEach((v) => {
+                if (v.id === data.id) {
+                  result.unshift(Object.assign(v, data) as any);
+                } else {
+                  v.applicationId = 0 as any;
+                  result.push(v);
+                }
+              });
+              this._versions = result;
+              this.directory.changCallback('versionChange', true);
+            }
+          }
+          break;
+        case 'switchVersion':
+          {
+            if (this.isUsed) {
+              this.setMetadata({ ...this.metadata, applicationId: 0 as any });
+            }
+            if (this.metadata.id === data.id) {
+              this.setMetadata(data);
+            }
+          }
+          break;
+        case 'deleteVersion':
+          {
+            if (this.isUsed) {
+              this._versions = this._versions.filter((v) => v.id !== data.id);
+              this.directory.changCallback('versionChange', true);
+            }
+          }
+          break;
+        default:
+          break;
+      }
     }
     return true;
   }

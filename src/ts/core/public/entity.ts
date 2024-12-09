@@ -49,7 +49,7 @@ export interface IEntity<T> extends Emitter {
   /** 更新元数据 */
   updateMetadata<U extends schema.XEntity>(data: U): void;
   /** 设置元数据 */
-  setMetadata(_metadata: T): void;  
+  setMetadata(_metadata: T): void;
   /**
    * 对实体可进行的操作
    * @param mode 模式,默认为配置模式
@@ -135,8 +135,8 @@ export abstract class Entity<T extends schema.XEntity>
   get filterTags(): string[] {
     return this.groupTags;
   }
-  setMetadata(_metadata: T): void {
-    if (_metadata.id === this.id) {
+  setMetadata(_metadata: T, force: boolean = false): void {
+    if (_metadata.id === this.id || force) {
       this._metadata = _metadata;
       ShareIdSet.set(this.id, _metadata);
       this.changCallback();

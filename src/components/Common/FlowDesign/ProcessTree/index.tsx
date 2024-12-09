@@ -15,6 +15,7 @@ import { AddNodeType, getNodeName, getNodeCode } from '@/utils/work';
 
 type IProps = {
   target?: ITarget;
+  version?: string;
   isEdit: boolean;
   isGroupWork: boolean;
   resource: WorkNodeDisplayModel;
@@ -27,6 +28,7 @@ type IProps = {
  */
 const ProcessTree: React.FC<IProps> = ({
   target,
+  version,
   resource,
   onSelectedNode,
   isEdit,
@@ -259,6 +261,7 @@ const ProcessTree: React.FC<IProps> = ({
             <Card bordered={false}>
               <div className={cls['publish']}>
                 <Space>
+                  <div>v{version} 版本</div>
                   <Button
                     className={cls['scale']}
                     size="small"
