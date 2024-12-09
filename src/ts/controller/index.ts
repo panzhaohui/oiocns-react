@@ -153,7 +153,7 @@ class IndexController extends Controller {
     const tasks: IReception[] = [];
     const seenTasks = new Set<string>();
     for (const belong of [this.user, ...this.user.companys]) {
-      let belongTasks = await belong.loadTasks();
+      let belongTasks = await belong.loadTasks(true);
       let set = new Set<IGroup>();
       for (const task of belongTasks) {
         const taskKey = task.id;
