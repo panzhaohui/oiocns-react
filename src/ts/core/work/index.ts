@@ -120,7 +120,7 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
     if (this.flag === '版本') {
       return [...super.groupTags, this.isUsed ? '在用版本' : ''];
     }
-    return [...tags, ...super.groupTags, `v${this.metadata.version}`];
+    return [...tags, ...super.groupTags];
   }
   get isAuth(): boolean {
     if (this._metadata.applyAuth === '0') return true;
