@@ -63,7 +63,7 @@ const VersionBrower: React.FC<IVersionBrower> = ({ current, finished }) => {
       cancelText="取消"
       title={`事项[${current.name}]设计`}
       onCancel={() => finished()}>
-      <VersionLayout previewFlag={'version'}>
+      <VersionLayout previewFlag={'version'} finished={finished}>
         <DirectoryViewer
           extraTags
           initTags={['全部']}
@@ -74,8 +74,7 @@ const VersionBrower: React.FC<IVersionBrower> = ({ current, finished }) => {
           directory={current.directory}
           fileOpen={(entity) => submitHanlder(() => focusHanlder(entity), 300)}
           preDirectory={undefined}
-          contextMenu={(entity) => {
-            const file = entity;
+          contextMenu={(file) => {
             return {
               items: cleanMenus(loadFileMenus(file)) ?? [],
               onClick: ({ key }: { key: string }) =>

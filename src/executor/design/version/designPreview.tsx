@@ -3,7 +3,7 @@ import { command } from '@/ts/base';
 import FlowDesign from '@/components/Common/FlowDesign';
 
 /** 实体预览 */
-const DesignPreview: React.FC<{ flag?: string }> = (props) => {
+const DesignPreview: React.FC<{ flag?: string; finished: () => void }> = (props) => {
   if (!(props.flag && props.flag.length > 0)) return <></>;
   const [entity, setEntity] = useState<any>();
   useEffect(() => {
@@ -21,7 +21,9 @@ const DesignPreview: React.FC<{ flag?: string }> = (props) => {
   const Content = () => {
     switch (entity.typeName) {
       case '办事':
-        return <FlowDesign current={entity} isEdit={entity.isUsed} />;
+        return (
+          <FlowDesign current={entity} isEdit={entity.isUsed} finished={props.finished} />
+        );
       default:
         return <></>;
     }

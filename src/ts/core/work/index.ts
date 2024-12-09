@@ -407,10 +407,6 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
         ...this._metadata,
         applicationId: this.application.metadata.id,
       });
-      this.notify('switchVersion', {
-        ...this._metadata,
-        applicationId: this.application.metadata.id,
-      });
     }
     return res.success;
   }
@@ -713,41 +709,29 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
       switch (operate) {
         case 'replace':
           {
+            console.log('收到replace本通知', this.name);
             this.setMetadata(data, true);
             this.loadContent(true).then(() => {
               this.changCallback();
             });
-            if (this.isUsed) {
-              let result: schema.XWorkDefine[] = [];
-              this._versions.forEach((v) => {
-                if (v.id === data.id) {
-                  result.unshift(Object.assign(v, data) as any);
-                } else {
-                  v.applicationId = 0 as any;
-                  result.push(v);
-                }
-              });
-              this._versions = result;
-              this.directory.changCallback('versionChange', true);
-            }
-          }
-          break;
-        case 'switchVersion':
-          {
-            if (this.isUsed) {
-              this.setMetadata({ ...this.metadata, applicationId: 0 as any });
-            }
-            if (this.metadata.id === data.id) {
-              this.setMetadata(data);
-            }
+            //设置在用版本为第一
+            let result: schema.XWorkDefine[] = [];
+            this._versions.forEach((v) => {
+              if (v.id === data.id) {
+                result.unshift(Object.assign(v, data) as any);
+              } else {
+                v.applicationId = 0 as any;
+                result.push(v);
+              }
+            });
+            this._versions = result;
+            this.directory.changCallback('versionChange', true);
           }
           break;
         case 'deleteVersion':
           {
-            if (this.isUsed) {
-              this._versions = this._versions.filter((v) => v.id !== data.id);
-              this.directory.changCallback('versionChange', true);
-            }
+            this._versions = this._versions.filter((v) => v.id !== data.id);
+            this.directory.changCallback('versionChange', true);
           }
           break;
         default:

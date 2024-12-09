@@ -829,6 +829,11 @@ export class Application extends Container<schema.XApplication> implements IAppl
           .find((i) => i.metadata.primaryId === data.primaryId)
           ?.receive(operate, data);
         break;
+      case 'deleteVersion':
+        this.works
+          .find((i) => i.metadata.primaryId === data.primaryId)
+          ?.receive(operate, data);
+        break;
     }
     return true;
   }

@@ -7,13 +7,14 @@ type LayoutType = {
   previewFlag?: string;
   children?: React.ReactNode; // 子组件
   emptyCompent?: ReactNode;
+  finished(): void;
 };
 const { Content, Sider } = Layout;
 
 const VersionLayout: React.FC<LayoutType> = (props) => {
   const [mainWidth, setMainWidth] = useStorage<string | number>('designWidth', '40%');
   const previewCtx = React.useMemo(() => {
-    return <DesignPreview flag={props.previewFlag} />;
+    return <DesignPreview flag={props.previewFlag} finished={props.finished} />;
   }, []);
   return (
     <Layout className={'main_layout'}>

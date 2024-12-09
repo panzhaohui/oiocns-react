@@ -17,13 +17,15 @@ import Config from './Config';
 import useAsyncLoad from '@/hooks/useAsyncLoad';
 import { AiOutlineSave } from 'react-icons/ai';
 import { model } from '@/ts/base';
+import { $confirm } from '@/utils/react/antd';
 
 interface IProps {
   current: IWork;
   isEdit?: boolean;
+  finished: () => void;
 }
 
-const Design: React.FC<IProps> = ({ current, isEdit = true }) => {
+const Design: React.FC<IProps> = ({ current, isEdit = true, finished }) => {
   const [saveElement, setSaveElement] = useState<any>();
   const [loaded, resource] = useAsyncLoad(async () => {
     setSaveElement(document.getElementById('modal-save'));
@@ -41,6 +43,10 @@ const Design: React.FC<IProps> = ({ current, isEdit = true }) => {
   });
 
   const onSave = async () => {
+    await $confirm({
+      title: '发布流程',
+      content: '确定发布当前流程吗？',
+    });
     const validation: ValidationInfo = {
       isPass: true,
       hasGateway: false,
@@ -56,6 +62,7 @@ const Design: React.FC<IProps> = ({ current, isEdit = true }) => {
         } as model.WorkDefineModel)
       ) {
         message.info('保存成功');
+        finished();
       }
     }
   };
@@ -69,7 +76,7 @@ const Design: React.FC<IProps> = ({ current, isEdit = true }) => {
   }
   return (
     <Layout>
-      {saveElement &&
+      {current.isUsed &&
         ReactDOM.createPortal(
           <Button size="small" type="primary" onClick={() => onSave()}>
             <AiOutlineSave size={16} style={{ verticalAlign: 'middle' }} />
