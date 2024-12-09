@@ -790,7 +790,7 @@ const transferBelong = async (entity: IGroup) => {
 const versionCtrl = async (entity: IVersion, cmd: string) => {
   await $confirm({
     title: '版本操作',
-    content: `确定要执行 ${cmd == 'usedVersion' ? '切换版本' : '删除版本'} 操作吗？`,
+    content: `确定 ${cmd == 'usedVersion' ? '把当前版本设为在用' : '删除此版本'} 吗？`,
     okText: '确定',
     cancelText: '取消',
   });

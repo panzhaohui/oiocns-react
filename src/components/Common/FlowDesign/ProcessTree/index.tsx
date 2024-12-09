@@ -258,42 +258,40 @@ const ProcessTree: React.FC<IProps> = ({
       <Card bordered={false}>
         <Layout>
           <Layout.Content>
-            <Card bordered={false}>
-              <div className={cls['publish']}>
-                <Space>
-                  <div>v{version} 版本</div>
-                  <Button
-                    className={cls['scale']}
-                    size="small"
-                    disabled={scale <= 40}
-                    onClick={() => setScale(scale - 10)}>
-                    <AiOutlineMinus />
-                  </Button>
-                  <span>{scale}%</span>
-                  <Button
-                    size="small"
-                    className={cls['scale']}
-                    disabled={scale >= 150}
-                    onClick={() => setScale(scale + 10)}>
-                    <AiOutlinePlus />
-                  </Button>
-                </Space>
-              </div>
-              {/* 基本信息组件 */}
-              <div>
-                <div className={cls['container']}>
-                  <div className={cls['layout-body']}>
-                    <div style={{ height: 'calc(100vh - 220px )', overflowY: 'auto' }}>
-                      <div
-                        className={cls['design']}
-                        style={{ transform: `scale(${(scale ?? 100) / 100})` }}>
-                        <div className={cls['_root']}>{getDomTree(resource)}</div>
-                      </div>
+            <div className={cls['publish']}>
+              <Space>
+                <div>v{version} 版本</div>
+                <Button
+                  className={cls['scale']}
+                  size="small"
+                  disabled={scale <= 40}
+                  onClick={() => setScale(scale - 10)}>
+                  <AiOutlineMinus />
+                </Button>
+                <span>{scale}%</span>
+                <Button
+                  size="small"
+                  className={cls['scale']}
+                  disabled={scale >= 150}
+                  onClick={() => setScale(scale + 10)}>
+                  <AiOutlinePlus />
+                </Button>
+              </Space>
+            </div>
+            {/* 基本信息组件 */}
+            <div>
+              <div className={cls['container']}>
+                <div className={cls['layout-body']}>
+                  <div style={{ height: 'calc(100vh - 220px )', overflowY: 'auto' }}>
+                    <div
+                      className={cls['design']}
+                      style={{ transform: `scale(${(scale ?? 100) / 100})` }}>
+                      <div className={cls['_root']}>{getDomTree(resource)}</div>
                     </div>
                   </div>
                 </div>
               </div>
-            </Card>
+            </div>
           </Layout.Content>
         </Layout>
       </Card>

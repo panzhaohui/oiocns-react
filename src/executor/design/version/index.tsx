@@ -67,7 +67,7 @@ const VersionBrower: React.FC<IVersionBrower> = ({ current, finished }) => {
         <DirectoryViewer
           extraTags
           initTags={['全部']}
-          selectFiles={[current]}
+          selectFiles={[]}
           focusFile={focusFile}
           content={versionData ?? []}
           currentTag={'全部'}

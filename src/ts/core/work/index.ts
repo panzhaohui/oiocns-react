@@ -383,6 +383,7 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
           match: {
             primaryId: this.metadata.primaryId,
             shareId: this.metadata.shareId,
+            isDeleted: false,
           },
           sort: {
             updateTime: -1,
@@ -709,7 +710,6 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
       switch (operate) {
         case 'replace':
           {
-            console.log('收到replace本通知', this.name);
             this.setMetadata(data, true);
             this.loadContent(true).then(() => {
               this.changCallback();
