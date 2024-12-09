@@ -12,7 +12,7 @@ import {
 } from '@/ts/base/model';
 import { NodeType } from '@/ts/base/enum';
 import orgCtrl from '@/ts/controller';
-import { IWork, IWorkApply, IWorkTask } from '@/ts/core';
+import { IPrint, IWork, IWorkApply, IWorkTask } from '@/ts/core';
 import { DealGatewayFields } from '@/utils/work';
 import { Button, Dropdown, Input, Modal, Spin, message } from 'antd';
 import 'lodash';
@@ -66,13 +66,13 @@ const DefaultWayStart: React.FC<IProps> = ({
   const info: { content: string } = { content };
   const [isModalOpen, setIsModalOpen] = useState(false); //二次确认框
   const [loading, setLoading] = useState(false);
-  const [printLoaded, setPrintLoaded] = useState<boolean>(false);
   const [printType, setPrintType] = useState<string>('');
   const [print, setPrint] = useState<any>([]);
   const [printModalCreate, setPrintModalCreate] = useState(false);
   const [resource, setResource] = useState<any>();
   const [ser, setSer] = useState<any>();
   const [printModal, setPrintModal] = useState(false);
+  const [btnLoading, setBtnLoading] = useState(false);
   const service = useRef(
     new WorkFormService(apply.target, apply.instanceData, true, apply.reception),
   );
@@ -216,7 +216,6 @@ const DefaultWayStart: React.FC<IProps> = ({
   };
   const saveStatus = useRef<boolean>(false);
   useEffect(() => {
-    const current = work as IWorkTask;
     const fetchData = async () => {
       const ser = await service.current;
       const resource = await service.current.model.node.resource;
@@ -224,38 +223,11 @@ const DefaultWayStart: React.FC<IProps> = ({
       setSer(ser);
 
       try {
-        let newWork;
-        if ((work as IWork).isAuth) {
-          //传入的是Iwork的情况
-          newWork = work as IWork;
-        } else {
-          newWork = (await current.loadWork(
-            apply.metadata.defineId,
-            apply.metadata.shareId,
-          )) as unknown as IWork;
-        }
+        console.log(apply, work, JSON.parse(apply.instanceData.node.resource));
 
-        if (newWork.application.prints.length == 0 && apply.instanceData) {
-          newWork.application.prints = JSON.parse(
-            apply.instanceData!.node.resource,
-          ).print;
-        }
-        const printsData = await newWork.application.loadAllPrint();
-        if (printsData && !printLoaded) {
-          printsData.forEach((item: any) => {
-            if (apply.instanceData && apply.instanceData.node.print) {
-              setPrintType(JSON.parse(apply.instanceData.node.resource).printData.type);
-              if (apply.instanceData.node.print.length > 0) {
-                apply.instanceData.node.print.forEach((item2: any) => {
-                  if (item.id === item2.id) {
-                    item2 = item;
-                  }
-                });
-                setPrint(apply.instanceData.node.print);
-                setPrintLoaded(true);
-              }
-            }
-          });
+        if (apply.instanceData.node.resource) {
+          setPrint(JSON.parse(apply.instanceData.node.resource).print);
+          setPrintType(JSON.parse(apply.instanceData.node.resource).printData.type);
         }
       } catch (error) {
         console.error('Error fetching data:', error);
@@ -333,7 +305,7 @@ const DefaultWayStart: React.FC<IProps> = ({
         <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
           {children} <div style={{ flex: 'auto', width: '1px' }}></div>
           {renderNodeButtons()}
-          {printLoaded && !(work as IWorkTask).taskdata && (
+          {!(work as IWorkTask).taskdata && (
             <a
               onClick={() => {
                 setPrintModalCreate(true);
@@ -341,7 +313,7 @@ const DefaultWayStart: React.FC<IProps> = ({
               添加打印模板
             </a>
           )}
-          {!(work as IWorkTask).taskdata && printLoaded && (
+          {!(work as IWorkTask).taskdata && (
             <SelectBox
               showClearButton
               value={printType}
@@ -355,6 +327,7 @@ const DefaultWayStart: React.FC<IProps> = ({
               onValueChange={(e) => {
                 if (!e) return false;
                 setPrintType(e);
+                if (e == '默认无') return false;
                 //保存
                 const parsedResource = JSON.parse(apply.instanceData!.node.resource);
                 parsedResource.printData.type = e;
@@ -380,41 +353,62 @@ const DefaultWayStart: React.FC<IProps> = ({
               )}
             />
           )}
-          {!(work as IWorkTask).taskdata && resource && printLoaded && (
+          {!(work as IWorkTask).taskdata && resource && (
             <Button
               type="primary"
-              onClick={() => {
-                removePrintIframe();
-                const iframe = document.createElement('IFRAME') as HTMLIFrameElement;
-                iframe.setAttribute(
-                  'style',
-                  'position:fixed;width:100%;height:100%;left:0px;top:0px; z-index: 1000; background: rgba(0, 0, 0, 0); display: none;',
-                );
-                iframe.setAttribute('id', 'printedIframe');
-                iframe.onload = () => {
-                  let doc = iframe.contentWindow?.document;
-                  const loading = () => {
-                    setTimeout(() => {
-                      iframe.contentWindow?.focus();
-                      iframe.contentWindow?.print();
-                    }, 1000);
-                    if (navigator.userAgent.indexOf('MSIE') > 0) {
-                      document.body.removeChild(iframe);
+              loading={btnLoading}
+              onClick={async () => {
+                setBtnLoading(true);
+                try {
+                  const IPrints = await orgCtrl.loadPrint();
+                  let newPrint: IPrint[] = [];
+                  IPrints.forEach((item: any) => {
+                    if (item.id === resource.printData.type) {
+                      newPrint.push(item as IPrint);
                     }
-                  };
-                  createRoot(doc as unknown as Element | DocumentFragment).render(
-                    <PrintTemplate
-                      name={work.name}
-                      instanceData={apply.instanceData}
-                      printData={resource.printData}
-                      primary={ser.model.primary}
-                      print={print}
-                      loading={loading}
-                      type={'default'}
-                    />,
+                  });
+                  const name = newPrint.filter(
+                    (option: { id: string }) => option.id === resource.printData.type,
+                  )[0].table[0].title.name;
+                  const originalTitle = document.title;
+                  document.title = name ? name : document.title; // 设置自定义标题
+                  removePrintIframe();
+                  const iframe = document.createElement('IFRAME') as HTMLIFrameElement;
+                  iframe.setAttribute(
+                    'style',
+                    'position:fixed;width:100%;height:100%;left:0px;top:0px; z-index: 1000; background: rgba(0, 0, 0, 0); display: none;',
                   );
-                };
-                document.body.appendChild(iframe);
+                  iframe.setAttribute('id', 'printedIframe');
+                  iframe.onload = () => {
+                    let doc = iframe.contentWindow?.document;
+                    const loading = () => {
+                      setTimeout(() => {
+                        iframe.contentWindow?.focus();
+                        iframe.contentWindow?.print();
+                        document.title = originalTitle; // 打印后恢复原始标题
+                      }, 1000);
+                      if (navigator.userAgent.indexOf('MSIE') > 0) {
+                        document.body.removeChild(iframe);
+                      }
+                    };
+                    createRoot(doc as unknown as Element | DocumentFragment).render(
+                      <PrintTemplate
+                        name={work.name}
+                        instanceData={apply.instanceData}
+                        printData={resource.printData}
+                        primary={ser.model.primary}
+                        print={newPrint}
+                        loading={loading}
+                        type={'default'}
+                      />,
+                    );
+                  };
+                  document.body.appendChild(iframe);
+                } catch (error) {
+                  console.error('打印请求失败:', error);
+                } finally {
+                  setBtnLoading(false);
+                }
               }}>
               打印
             </Button>
@@ -430,18 +424,6 @@ const DefaultWayStart: React.FC<IProps> = ({
               onOk={(files) => {
                 //保存到办事上
                 setPrint([...print, ...files]);
-                //保存
-                /* const parsedResource = JSON.parse(current.instanceData!.node.resource);
-                let newAttributes = [...parsedResource.printData.attributes];
-                let newPrints = [...parsedResource.print];
-                files.map((file) => {
-                  newAttributes.push({ title: file.id });
-                  newPrints.push(file);
-                });
-                const updatedPrintData = {
-                  ...parsedResource.printData,
-                  attributes: newAttributes,
-                }; */
                 setPrintModalCreate(false);
               }}
             />

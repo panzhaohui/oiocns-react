@@ -375,7 +375,7 @@ export type XPrint = {
   // 应用内的打印模板id
   applicationId?: string;
   // 数据
-  table: model.TableModel[];
+  table?: model.TableModel[];
   //模版名称
   name: string;
 } & XStandard;
@@ -1465,7 +1465,6 @@ export type XOrder = {
   // 商品集合
   products: XProduct[];
 } & XEntity;
-
 
 export interface XValidation extends XThing, ValidateErrorInfo {
   typeName: '校验信息';
