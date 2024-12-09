@@ -113,8 +113,8 @@ export const executeCmd = (cmd: string, entity: any) => {
       return subscribeUpdate(entity);
     case 'transferBelong':
       return transferBelong(entity);
-    case 'usedVersion':
-      return versionCtrl(entity, 'usedVersion');
+    case 'switchVersion':
+      return versionCtrl(entity, 'switchVersion');
     case 'deleteVersion':
       return versionCtrl(entity, 'deleteVersion');
     case 'withDrawWorkTask':
@@ -790,12 +790,12 @@ const transferBelong = async (entity: IGroup) => {
 const versionCtrl = async (entity: IVersion, cmd: string) => {
   await $confirm({
     title: '版本操作',
-    content: `确定 ${cmd == 'usedVersion' ? '把当前版本设为在用' : '删除此版本'} 吗？`,
+    content: `确定 ${cmd == 'switchVersion' ? '把当前版本设为在用' : '删除此版本'} 吗？`,
     okText: '确定',
     cancelText: '取消',
   });
   switch (cmd) {
-    case 'usedVersion':
+    case 'switchVersion':
       await entity.load();
       entity.switchToVersion();
       break;

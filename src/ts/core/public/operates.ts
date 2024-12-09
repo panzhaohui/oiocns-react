@@ -112,7 +112,7 @@ export const entityOperates = {
 export const versionOperates = {
   Used: {
     sort: 1,
-    cmd: 'usedVersion',
+    cmd: 'switchVersion',
     label: '切换版本',
     iconType: 'open',
   },
