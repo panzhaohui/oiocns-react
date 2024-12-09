@@ -61,6 +61,8 @@ const Template1: FC<IProps> = ({ fields, printType, print, current }) => {
         return obj.name;
       case '选择型':
         return obj.name;
+      case '输出型':
+        return obj.name;
       default:
         return <></>;
     }

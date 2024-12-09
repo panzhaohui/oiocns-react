@@ -231,6 +231,22 @@ const getNodeByNodeId = (
     }
   }
 };
+export function getAllNodes(node: model.WorkNodeModel): model.WorkNodeModel[] {
+  const nodes: model.WorkNodeModel[] = [];
+  function recursive(parent: model.WorkNodeModel) {
+    nodes.push(parent);
+    if (parent.children) {
+      recursive(parent.children);
+    }
+    for (const subNode of parent.branches || []) {
+      if (subNode.children) {
+        recursive(subNode.children);
+      }
+    }
+  }
+  recursive(node);
+  return nodes;
+}
 const isHasApprovalNode = (node: model.WorkNodeModel | undefined): boolean => {
   if (node) {
     if (
@@ -278,7 +294,7 @@ const convertNode = (
       case AddNodeType.CC:
       case AddNodeType.APPROVAL:
         if (!resource.destId || resource.destId == '') {
-          message.warn(`${resource.name}节点缺少审批对象`);
+          message.warn(`${resource.name}节点缺少审核对象`);
           validation.isPass = false;
         }
         break;
@@ -336,6 +352,7 @@ const convertNode = (
         buttons: resource.buttons ?? [],
         documentConfig: resource.documentConfig || {
           propMapping: {},
+          nodeMapping: {},
           templates: [],
         },
         authoritys: resource.authoritys ?? [],
@@ -400,6 +417,7 @@ const loadResource = (resource: any, parentCode: string = ''): any => {
       forms: resource.forms || [],
       destId: resource.destId,
       destType: resource.destType,
+      destShareId: resource.destShareId,
       destName: resource.destName,
       type: resource.type as AddNodeType,
       primaryForms: nodeResource.primaryForms ?? resource.primaryForms ?? [],
@@ -779,24 +797,32 @@ const loadWorkStatus = (status: TaskStatus) => {
   }
 };
 
-const loadParentApprovalNode = (code: string, parentNode: WorkNodeDisplayModel) => {
+const loadParentApprovalNode = (nodeId: string, parentNode: WorkNodeDisplayModel) => {
   var nodes: WorkNodeDisplayModel[] = [];
-  if (parentNode.code == code) {
+  if (parentNode.id == nodeId) {
     nodes.push(parentNode);
     return nodes;
   }
   for (const children of [parentNode.children, ...(parentNode.branches ?? [])]) {
     if (children) {
-      nodes = loadParentApprovalNode(code, children);
-      if (nodes.length > 0) {
-        if (
-          [AddNodeType.ROOT, AddNodeType.APPROVAL, AddNodeType.CUSTOM].includes(
-            parentNode.type,
-          )
-        ) {
-          nodes.push(parentNode);
-        }
+      var childNodes = loadParentApprovalNode(nodeId, children);
+      if (childNodes.length > 0) {
+        nodes.push(...childNodes);
+        break;
       }
+    }
+  }
+  if (nodes.length > 0) {
+    if (
+      [
+        AddNodeType.Confluence,
+        AddNodeType.GATEWAY,
+        AddNodeType.APPROVAL,
+        AddNodeType.CUSTOM,
+        AddNodeType.ROOT,
+      ].includes(parentNode.type)
+    ) {
+      nodes.unshift(parentNode);
     }
   }
   return nodes;

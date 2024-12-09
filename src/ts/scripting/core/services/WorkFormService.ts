@@ -55,9 +55,12 @@ export default class WorkFormService extends mixins(
       fields: {
         [form.id]: fields || [],
       },
-      data: data.length > 0 ? {
-        [form.id]: data
-      } : {},
+      data:
+        data.length > 0
+          ? {
+              [form.id]: data,
+            }
+          : {},
       primary: {},
       rules: [],
     };
@@ -124,7 +127,7 @@ export default class WorkFormService extends mixins(
    * @returns 校验结果
    */
   async validateAll(errors: ValidateErrorInfo[] = []) {
-    errors.push(...await this.validate.validateAll());
+    errors.push(...(await this.validate.validateAll()));
     this.handlingResult(errors);
     return errors;
   }
@@ -178,6 +181,7 @@ export default class WorkFormService extends mixins(
       });
       return true;
     }
+    return false;
   }
 
   // 资产拆分校验
@@ -199,27 +203,34 @@ export default class WorkFormService extends mixins(
         .find((num) => num === primaryCardNumD);
 
       if (isIncludeCardNum) {
-        this.verifySplit(detailFields, detailsData);
-        return true;
+        return await this.verifySplit(detailFields, detailsData);
       } else {
         message.error('子表卡片缺失');
         return false;
       }
     }
+    return false;
   }
 
   async verifySplit(detailFields: model.FieldModel[], detailsData: schema.XThing[]) {
+    let result: boolean = true;
     for (let i = 0; i < detailFields.length; i++) {
       const field = detailFields[i];
-      const curFieldDatas = detailsData.map((detail) => detail[field.id]);
+      const curFieldDatas = detailsData.map((detail) => Number(detail[field.id]));
+
       if (
-        Number(_.sum(curFieldDatas).toFixed(2)) !== Number(this.model.primary[field.id])
+        _.sum(curFieldDatas).toFixed(2) != Number(this.model.primary[field.id]).toFixed(2)
       ) {
         message.show(`${field.name}总计错误,拆分后账单不平`, 'error', 5000);
-        return false;
+        result = false;
       }
     }
-    return true;
+    return result;
+  }
+
+  // 拆分重新计算
+  async splitRecount(splitNum: number) {
+    this.split.splitRecount(splitNum);
   }
 
   /** 资产合并计算  */
@@ -245,7 +256,7 @@ export default class WorkFormService extends mixins(
         )?.id;
         if (!verificationFormId) {
           message.error('请添加核销子表');
-          return null;
+          return false;
         }
         if (detailFormId) {
           const detailFormDatas = this.formData.detail[detailFormId];
@@ -281,16 +292,17 @@ export default class WorkFormService extends mixins(
           }
         } else {
           message.error('请完善合并规则');
-          return null;
+          return false;
         }
       } else {
         message.error('合并目标资产为空');
-        return null;
+        return false;
       }
     } else {
       message.warn('请完善合并规则');
-      return null;
+      return false;
     }
+    return false;
   }
 
   /** 加载子表受组合办事影响的字段 */
@@ -318,6 +330,39 @@ export default class WorkFormService extends mixins(
   async executeValidateRule(rule: NodeValidateRule) {
     const node = new ValidateRuleNode(rule);
     return this.validate.validateNode(node);
+  }
+
+  /**
+   * 直属下级汇总
+   * @param svc 报表实例
+   * @returns 变更对象
+   */
+  async summaryDirectChildren(report: IReportReception) {
+    const sum = await report.summaryDirectChildren();
+    const changes: FormChangeEvent[] = [];
+    for (const [formId, data] of Object.entries(sum)) {
+      const form = this.formInfo[formId]?.form;
+      if (!form) {
+        console.warn(`找不到表单 ${formId}，汇总数据将被忽略`);
+        continue;
+      }
+      const attrs = form.attributes.map((a) => a.id);
+      for (const [attrId, value] of Object.entries(data)) {
+        if (value == null) {
+          continue;
+        }
+        if (!attrs.includes(attrId)) {
+          continue;
+        }
+        changes.push({
+          formId,
+          destId: attrId,
+          value,
+        });
+      }
+    }
+    this.dispatchEvent('batchUpdate', changes);
+    return changes;
   }
 
   /**

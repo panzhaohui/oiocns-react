@@ -489,6 +489,20 @@ export default class KernelApi {
     });
   }
   /**
+   * 切换办事定义版本
+   * @param {model.SwitchWorkDefineModel} params 请求参数
+   * @returns {model.ResultType<boolean>} 请求结果
+   */
+  public async switchWorkDefine(
+    params: model.SwitchWorkDefineModel,
+  ): Promise<model.ResultType<boolean>> {
+    return await this.request({
+      module: 'work',
+      action: 'SwitchWorkDefine',
+      params: params,
+    });
+  }
+  /**
    * 创建办事实例(启动办事)
    * @param {model.WorkInstanceModel} params 请求参数
    * @returns {model.ResultType<schema.XWorkInstance>} 请求结果
@@ -587,10 +601,10 @@ export default class KernelApi {
     });
   }
   /**
-   * 根据审批查询关联的流程实例（子流程任务查看子流程或根据起始节点查询主流程）
+   * 根据审核查询关联的流程实例（子流程任务查看子流程或根据起始节点查询主流程）
    * @param {model.IdShareModel} params 请求参数
-   * id:审批任务的Id
-   * shareId:审批任务的shareId
+   * id:审核任务的Id
+   * shareId:审核任务的shareId
    * @returns {model.ResultType<model.RelationInstanceModel>} 请求结果
    */
   public async queryRelationInstance(
@@ -632,7 +646,7 @@ export default class KernelApi {
     });
   }
   /**
-   * 查询待审批任务、抄送
+   * 查询待审核任务、抄送
    * @param {model.IdModel} params 请求参数
    * @returns {model.ResultType<model.PageResult<schema.XWorkTask>>} 请求结果
    */
@@ -660,7 +674,7 @@ export default class KernelApi {
     });
   }
   /**
-   * 办事节点审批
+   * 办事节点审核
    * @param {model.ApprovalTaskReq} params 请求参数
    * @returns {model.ResultType<boolean>} 请求结果
    */

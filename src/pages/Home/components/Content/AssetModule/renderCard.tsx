@@ -47,6 +47,7 @@ const RenderCard: React.FC<{
           content = allWorks;
           break;
       }
+      content = content.filter((file: any) => file.isAuth);
       if (filter == app.id) {
         setContents(content);
       } else {

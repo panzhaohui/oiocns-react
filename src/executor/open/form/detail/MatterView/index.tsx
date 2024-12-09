@@ -21,7 +21,7 @@ const columns = [
     render: (text: string) => <EntityIcon entityId={text} showName />,
   },
   {
-    title: '审批人',
+    title: '审核人',
     dataIndex: 'createUser',
     render: (text: string) => <EntityIcon entityId={text} showName />,
   },
@@ -30,7 +30,7 @@ const columns = [
     dataIndex: 'title',
   },
   {
-    title: '审批时间',
+    title: '审核时间',
     dataIndex: 'createTime',
   },
   {
@@ -54,16 +54,29 @@ const MatterView: React.FC<IProps> = (props) => {
   const belong =
     orgCtrl.user.companys.find((a) => a.id == instance?.belongId) || orgCtrl.user;
 
+  const getDetail = (id: string, shareId: string, belongId: string) => {
+    return orgCtrl.work.loadInstanceDetail(
+      id, shareId, belongId
+    );
+  };
+
   useEffect(() => {
     setTimeout(async () => {
-      const detail = await orgCtrl.work.loadInstanceDetail(
+      const detail = instance ? await orgCtrl.work.loadInstanceDetail(
         instance.id,
         instance.shareId,
         instance.belongId,
-      );
+      ) : null;
       if (detail) {
-        setTask(detail.tasks);
-        setData(JSON.parse(detail.data || '{}'));
+        setTask(detail.tasks?.filter(i => i.instanceId === instance._id));
+        const detailItems = detail.tasks?.filter(i => i.instanceId === instance._id);
+        const item=detailItems!.length>0?await getDetail(
+          detailItems![0].instanceId,
+          detailItems![0].shareId,
+          detailItems![0].belongId).then(res => {
+          return res?.data
+        }):detail.data
+        setData(JSON.parse(item || '{}'));
       }
     }, 0);
   }, []);

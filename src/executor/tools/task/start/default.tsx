@@ -3,18 +3,19 @@ import FormValidateMessage from '@/components/Common/Validate/FormValidateMessag
 import FormItem from '@/components/DataStandard/WorkForm/Viewer/formItem';
 import Confirm from '@/executor/open/reconfirm';
 import WorkForm from '@/executor/tools/workForm';
-import { command, model } from '@/ts/base';
+import { command, model, schema } from '@/ts/base';
 import {
   FieldModel,
   NodeCodeRule,
   NodeValidateRule,
+  ReportTaskTreeNodeView,
   WorkNodeButton,
 } from '@/ts/base/model';
 import { NodeType } from '@/ts/base/enum';
 import orgCtrl from '@/ts/controller';
 import { IPrint, IWork, IWorkApply, IWorkTask } from '@/ts/core';
 import { DealGatewayFields } from '@/utils/work';
-import { Button, Dropdown, Input, Modal, Spin, message } from 'antd';
+import { Button, Dropdown, Input, Modal, Spin, message, InputNumber } from 'antd';
 import 'lodash';
 import React, {
   ReactElement,
@@ -36,6 +37,7 @@ import { CloseOutlined, DownOutlined } from '@ant-design/icons';
 import PrintConfigModal from '@/components/Common/FlowDesign/Config/Components/PrintNode/PrintModal';
 import { createRoot } from 'react-dom/client';
 import PrintTemplate from '@/components/Common/FlowDesign/Config/Components/PrintNode/printTemplate';
+import { EditModal } from '../../editModal';
 
 // 卡片渲染
 interface IProps {
@@ -47,6 +49,7 @@ interface IProps {
   content?: string;
   children?: ReactElement;
   splitDetailFormId?: string;
+  curTreeNode?: ReportTaskTreeNodeView;
 }
 
 /** 办事发起-默认类型 */
@@ -59,12 +62,15 @@ const DefaultWayStart: React.FC<IProps> = ({
   content = '',
   children,
   splitDetailFormId,
+  curTreeNode,
 }) => {
   const gatewayData = useRef(new Map<string, string[]>());
   const [openGatewayModal, setOpenGatewayModal] = useState<boolean>();
   const [gatewayFields, setGatewayFields] = useState<FieldModel[]>([]);
   const info: { content: string } = { content };
   const [isModalOpen, setIsModalOpen] = useState(false); //二次确认框
+  const [opensplit, setOpensplit] = useState(false);
+  const [splitNum, setSplitNum] = useState<number>(0);
   const [loading, setLoading] = useState(false);
   const [printType, setPrintType] = useState<string>('');
   const [print, setPrint] = useState<any>([]);
@@ -73,6 +79,7 @@ const DefaultWayStart: React.FC<IProps> = ({
   const [ser, setSer] = useState<any>();
   const [printModal, setPrintModal] = useState(false);
   const [btnLoading, setBtnLoading] = useState(false);
+  const [instanceData, setInstanceData] = useState<model.InstanceDataModel>();
   const service = useRef(
     new WorkFormService(apply.target, apply.instanceData, true, apply.reception),
   );
@@ -108,15 +115,17 @@ const DefaultWayStart: React.FC<IProps> = ({
   );
 
   const filterFormRules = async () => {
+    let result: boolean = true;
     if (hasAssignment.length > 0) {
-      await service.current.assignment();
+      result = await service.current.assignment();
     }
     if (hasMerge.length > 0) {
-      await service.current.assetMerge();
+      result = await service.current.assetMerge();
     }
     if (hasSplit.length > 0) {
-      await service.current.assetSplit();
+      result = await service.current.assetSplit();
     }
+    return result;
   };
 
   const reception = useContext(ReceptionContext);
@@ -126,6 +135,15 @@ const DefaultWayStart: React.FC<IProps> = ({
     }
     return reception.metadata.content;
   }, [reception]);
+
+  function updateData(obj1: schema.XThing, obj2: schema.XThing) {
+    for (let key in obj2) {
+      if (obj1.hasOwnProperty(key)) {
+        obj1[key] = obj2[key];
+      }
+    }
+    return obj1;
+  }
 
   async function handleClick(current: WorkNodeButton) {
     const node = apply.instanceData.node;
@@ -146,6 +164,21 @@ const DefaultWayStart: React.FC<IProps> = ({
           console.warn('不支持规则 ' + rule.type);
           return;
         }
+      } else if (current.type == 'getWorkData') {
+        EditModal.workSelectModal({
+          form: current.form?.metadata!,
+          belong: apply.target.space,
+          onSave: (values: model.InstanceDataModel | undefined) => {
+            if (values) {
+              const res = updateData(
+                apply.instanceData.data[apply.primaryForms[0].id][0].after.at(-1)!,
+                values.data[values.node.primaryForms[0].id][0].after.at(-1)!,
+              );
+              apply.instanceData.data[apply.primaryForms[0].id][0].after[0] = res;
+              setInstanceData(values);
+            }
+          },
+        });
       } else {
         message.warn('暂不支持执行器');
       }
@@ -161,6 +194,25 @@ const DefaultWayStart: React.FC<IProps> = ({
         reception as IReportReception,
         recursive,
         mode,
+      );
+      if (changes.length > 0) {
+        message.success('汇总成功');
+      } else {
+        message.success('没有可汇总的数据');
+      }
+    } catch (error) {
+      console.error(error);
+      message.error('汇总失败');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function summaryDirectChildren() {
+    try {
+      setLoading(true);
+      const changes = await service.current.summaryDirectChildren(
+        reception as IReportReception,
       );
       if (changes.length > 0) {
         message.success('汇总成功');
@@ -285,6 +337,7 @@ const DefaultWayStart: React.FC<IProps> = ({
             nodeId={apply.instanceData.node.id}
             service={service.current}
             splitDetailFormId={splitDetailFormId}
+            instanceData={instanceData}
           />
         </div>
       </div>
@@ -503,6 +556,13 @@ const DefaultWayStart: React.FC<IProps> = ({
                       summaryAll(true, 2);
                     },
                   },
+                  {
+                    key: 'summaryDirectChildren',
+                    label: '直属下级汇总',
+                    onClick: () => {
+                      summaryDirectChildren();
+                    },
+                  },
                 ],
               }}>
               <Button>
@@ -528,6 +588,9 @@ const DefaultWayStart: React.FC<IProps> = ({
               }}>
               计算
             </Button>
+          )}
+          {hasSplit.length > 0 && (
+            <Button onClick={() => setOpensplit(true)}>拆分重新计算</Button>
           )}
           {hasReport && (
             <Button
@@ -559,11 +622,56 @@ const DefaultWayStart: React.FC<IProps> = ({
                 );
                 if (reasonFlag) return message.error('存在说明未填写');
 
-                await filterFormRules();
+                if (!(await filterFormRules())) return;
                 var gateways = DealGatewayFields(apply);
                 if (gateways.length > 0) {
                   setGatewayFields(gateways);
-                  setOpenGatewayModal(true);
+                  // 如果当前提交的节点是自由节点且为权限控制,设为报表树的上级节点
+                  const fieldModel = gateways[0];
+                  let backWork = work as IWorkTask;
+                  if (
+                    fieldModel.nodeType === '自由节点' &&
+                    fieldModel.widget === '内部机构选择框' &&
+                    curTreeNode
+                  ) {
+                    try {
+                      const taskTree = await (
+                        reception as IReportReception
+                      ).holder.loadTree();
+                      if (!curTreeNode?.parentId) {
+                        await taskTree
+                          ?.loadNodeById([curTreeNode.id])
+                          .then((curTreeNodeInfo) => {
+                            let xReportTreeNode = curTreeNodeInfo[0];
+                            curTreeNode.parentId = xReportTreeNode.parentId;
+                          });
+                      }
+                      await taskTree
+                        ?.loadNodeById([curTreeNode?.parentId as string])
+                        .then((treeNode) => {
+                          if (treeNode.length === 1) {
+                            gatewayData.current.set(fieldModel.id, [
+                              treeNode[0].targetId,
+                            ]);
+                          }
+                        });
+                    } catch (error) {
+                      console.error('加载树数据失败', error);
+                    }
+                    setIsModalOpen(true);
+                  } else if (
+                    fieldModel.nodeType === '自由节点' &&
+                    fieldModel.widget === '内部机构选择框' &&
+                    backWork.instance?.gateways
+                  ) {
+                    let parse = JSON.parse(backWork.instance.gateways);
+                    if (parse[0].targetIds) {
+                      gatewayData.current.set(fieldModel.id, parse[0].targetIds);
+                    }
+                    setIsModalOpen(true);
+                  } else {
+                    setOpenGatewayModal(true);
+                  }
                 } else {
                   setIsModalOpen(true);
                 }
@@ -584,10 +692,10 @@ const DefaultWayStart: React.FC<IProps> = ({
       </div>
       <Modal
         width={400}
-        title="请选择审批人"
+        title="请选择审核人"
         open={openGatewayModal}
         onOk={() => {
-          if (gatewayData.current.size === 0) return message.error('请选择审批人');
+          if (gatewayData.current.size === 0) return message.error('请选择审核人');
           setOpenGatewayModal(false);
           setIsModalOpen(true);
         }}
@@ -609,6 +717,28 @@ const DefaultWayStart: React.FC<IProps> = ({
             }}
           />
         ))}
+      </Modal>
+      <Modal
+        width={400}
+        title="拆分重新计算"
+        open={opensplit}
+        onOk={async () => {
+          await service.current.splitRecount(splitNum);
+          setOpensplit(false);
+          setSplitNum(0);
+        }}
+        onCancel={() => setOpenGatewayModal(false)}>
+        <InputNumber
+          style={{ width: '150px' }}
+          type="number"
+          min={1}
+          precision={0} // 禁止小数输入
+          placeholder="请输入剩余资产的拆分份数"
+          required
+          onChange={(e) => {
+            setSplitNum(e || 1);
+          }}
+        />
       </Modal>
       {isModalOpen && !saveStatus.current && (
         <Confirm

@@ -182,8 +182,6 @@ const ReportTreeModal: React.FC<IProps> = ({ current, finished, readonly }) => {
     : { transform: 'translateX(0px)' };
   const rightContentStyle = collapsed ? { marginLeft: 0 } : { marginLeft: 250 };
 
-  const [nodeId, setNodeId] = useState('');
-
   const nodeMap = useMemo(() => {
     return current.nodes.reduce<Dictionary<schema.XReportTreeNode>>((a, v) => {
       a[v.id] = v;
@@ -192,16 +190,16 @@ const ReportTreeModal: React.FC<IProps> = ({ current, finished, readonly }) => {
   }, [filterNodes]);
 
   const loadNodes = async () => {
-    await current.loadNodes();
+    await current.loadNodeById([current.metadata.rootNodeId]);
     setFilterNodes(current.nodes);
-    let rootNode = current.nodes.find((item) => {
-      return item.id == current.metadata.rootNodeId;
-    });
-    if (rootNode) {
-      let subTree = await current.loadSubTree(rootNode);
-      setTreeNodes(subTree);
-    }
+    setTreeNodes(current.nodes);
     tforceUpdate();
+  };
+
+  const loadChildren = async (parentId: string) => {
+    const reportTreeNodes = await current.loadChildren(parentId);
+    setFilterNodes(reportTreeNodes);
+    return reportTreeNodes;
   };
 
   async function generateReportTree(target: ITarget) {
@@ -324,7 +322,7 @@ const ReportTreeModal: React.FC<IProps> = ({ current, finished, readonly }) => {
             onOk: async () => {
               await current.hardDeleteNode(item, true);
               loadNodes();
-            }
+            },
           });
         },
       },
@@ -346,7 +344,7 @@ const ReportTreeModal: React.FC<IProps> = ({ current, finished, readonly }) => {
         key: `合并树形`,
         label: `合并树形`,
         onClick: () => {
-          if (current.nodes.some(n => n.parentId == item.id)) {
+          if (current.nodes.some((n) => n.parentId == item.id)) {
             message.warning('被合并的节点不能有子节点');
             return;
           }
@@ -573,6 +571,7 @@ const ReportTreeModal: React.FC<IProps> = ({ current, finished, readonly }) => {
           <Row style={{ height: '50vh', overflowY: 'auto' }}>
             <ReportTree
               nodes={treeNodes}
+              loadChildren={loadChildren}
               onSelect={(_, info) => {
                 setParentId(info.node.id);
               }}></ReportTree>
@@ -581,7 +580,7 @@ const ReportTreeModal: React.FC<IProps> = ({ current, finished, readonly }) => {
       );
     } else if (activeModel == 'merge') {
       return (
-        <MergeModal 
+        <MergeModal
           open
           setOpen={() => setActiveModel('')}
           tree={current}
@@ -607,19 +606,13 @@ const ReportTreeModal: React.FC<IProps> = ({ current, finished, readonly }) => {
           <ReportTree
             key={tkey}
             nodes={treeNodes}
-            selectedKeys={nodeId ? [nodeId] : []}
-            onSelect={(_, n) => {
-              setNodeId(n.node.id);
-              setFilterNodes([
-                n.node,
-                ...current.nodes.filter(x => x.parentId == n.node.id),
-              ]);
-            }}></ReportTree>
+            checkable
+            loadChildren={loadChildren}></ReportTree>
         </div>
         <div className={cls['right-content']} style={rightContentStyle}>
           <EntityInfo
             entity={current}
-            column={4}
+            column={5}
             other={
               <>
                 <Descriptions.Item label="树类型">

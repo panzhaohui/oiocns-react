@@ -4,7 +4,14 @@ import React from 'react';
 import { InputNumber, Modal, Tabs, message } from 'antd';
 import { EditModal } from '../editModal';
 import GenerateThingTable from '../generate/thingTable';
-import { Uploader, generating, showErrors, matching } from '../uploadTemplate';
+import {
+  Uploader,
+  generating,
+  showErrors,
+  matching,
+  insertData,
+  directImport,
+} from '../uploadTemplate';
 import * as el from '@/utils/excel';
 import { XThing } from '@/ts/base/schema';
 import { AiFillCopy, AiFillEdit, AiFillRest } from 'react-icons/ai';
@@ -24,6 +31,7 @@ import { FormChangeEvent } from '@/ts/scripting/core/types/rule';
 import type { TabBarExtraContent } from 'rc-tabs/lib/interface';
 import CustomStore from 'devextreme/data/custom_store';
 import ArrayStore from 'devextreme/data/array_store';
+import { ITarget } from '@/ts/core';
 const pattern = /^T\d+$/;
 interface FormProps {
   allowEdit: boolean;
@@ -32,6 +40,7 @@ interface FormProps {
   allowLabelPrint?: boolean;
   service: WorkFormService;
   node: model.WorkNodeModel;
+  instanceData?: model.InstanceDataModel;
 }
 
 const DetailTable: React.FC<FormProps> = (props) => {
@@ -132,6 +141,18 @@ const DetailTable: React.FC<FormProps> = (props) => {
     };
   }, []);
 
+  useEffect(() => {
+    if (props.instanceData) {
+      const data =
+        props.instanceData.node.detailForms.length > 0
+          ? props.instanceData.data[props.instanceData.node.detailForms[0].id][0].after
+          : [];
+      insertData(props.service.belong, fields, data, formData.current, () =>
+        setData({ ...formData.current }),
+      );
+    }
+  }, [props.instanceData]);
+
   const loadAutoFillData = async () => {
     const metaForm = new Form(form, props.service.belong.directory);
     const loadOptions = {
@@ -197,6 +218,8 @@ const DetailTable: React.FC<FormProps> = (props) => {
         const index = formData.current.after.findIndex((a) => a.id == values.id);
         console.assert(index >= 0, '找不到修改前的数据 ' + values.id);
         formData.current.after[index] = values;
+        let changeItems = [...(props.service.model.changeItems || []), values.id];
+        props.service.model.changeItems = changeItems;
       } else {
         formData.current.after.push(values);
       }
@@ -395,6 +418,59 @@ const DetailTable: React.FC<FormProps> = (props) => {
             },
             visible: props.allowEdit,
           });
+          if (item?.code === 'code') {
+            arr.push({
+              name: 'add',
+              location: 'after',
+              widget: 'dxButton',
+              options: {
+                text: '分类存量导入',
+                icon: 'add',
+                onClick: async () => {
+                  const values = deepClone(fields);
+                  values.unshift({
+                    id: 'id',
+                    name: '唯一标识',
+                    code: 'id',
+                    valueType: '描述型',
+                    remark: '唯一标识',
+                  } as model.FieldModel);
+                  const excel = new el.Excel(
+                    props.service.belong,
+                    el.getAnythingSheets(form, values, 'id'),
+                  );
+                  const modal = Modal.info({
+                    icon: <></>,
+                    okText: '关闭',
+                    width: 610,
+                    title: form.name + '导入',
+                    className: 'uploader-model',
+                    maskClosable: true,
+                    content: (
+                      <Uploader
+                        templateName={form.name}
+                        excel={excel}
+                        fields={fields}
+                        finished={(_, errors) => {
+                          modal.destroy();
+                          if (errors.length > 0) {
+                            showErrors(errors);
+                            return;
+                          }
+                          directImport(
+                            excel.handlers[0].sheet.data,
+                            formData.current,
+                            () => setData({ ...formData.current }),
+                          );
+                        }}
+                      />
+                    ),
+                  });
+                },
+              },
+              visible: props.allowEdit,
+            });
+          }
         }
       });
     }
@@ -900,10 +976,14 @@ const DetailTable: React.FC<FormProps> = (props) => {
                 text: '选择',
                 icon: 'bulletlist',
                 onClick: () => {
+                  let space: ITarget = props.service.belong;
+                  if (props.info.selectBelong) {
+                    space = props.service.target;
+                  }
                   EditModal.showFormSelect({
                     form: form,
                     fields: fields,
-                    belong: props.service.belong,
+                    belong: space,
                     onSave: async (values) => {
                       await props.service.beforeSelectedData(values, fields);
                       if (props.info.allowGenerate) {
@@ -1013,6 +1093,7 @@ interface IProps {
   allowLabelPrint?: boolean;
   splitDetailFormId?: string;
   tabBarExtraContent?: TabBarExtraContent;
+  instanceData?: model.InstanceDataModel;
 }
 
 const DetailForms: React.FC<IProps> = (props) => {
@@ -1047,6 +1128,7 @@ const DetailForms: React.FC<IProps> = (props) => {
             allowLabelPrint={props.allowLabelPrint}
             node={props.node}
             service={props.service}
+            instanceData={props.instanceData}
           />
         ),
       });

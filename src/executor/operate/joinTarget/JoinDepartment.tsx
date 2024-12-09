@@ -6,7 +6,7 @@ import SearchInput from '@/components/SearchInput';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
 import styles from './index.module.less';
 import { schema } from '@/ts/base';
-import { TargetType, IDepartment, IBelong } from '@/ts/core';
+import { TargetType, IDepartment, IBelong, IPerson } from '@/ts/core';
 
 type DeptItemType = {
   children: schema.XEntity[];
@@ -28,7 +28,10 @@ const JoinDepartment: React.FC<CompanySearchTableProps> = (props) => {
   const [expandedKeys, setExpandedKeys] = useState<React.Key[]>([]);
   const [selectedKeys, setSelectedKeys] = useState<React.Key[]>([]);
   const [departments, setDepartments] = useState<IDepartment[] | IBelong[]>([]);
-  const current = props.current as unknown as { departments: IDepartment[] };
+  const current = props.current as unknown as {
+    departments: IDepartment[];
+    user: IPerson;
+  };
   useEffect(() => {
     if (tableProps.current?.typeName !== TargetType.Company) {
       handleItemSelected([tableProps.current.metadata]);
@@ -45,15 +48,17 @@ const JoinDepartment: React.FC<CompanySearchTableProps> = (props) => {
   }, [props]);
   // 递归处理树形数据
   const mapTree = (org: IDepartment): any => {
+    const flag = current.user.departments.find((i) => i.id === org.id);
     const haveChildren = Array.isArray(org.children) && org.children.length > 0;
     return {
       children: haveChildren ? org.children.map((i) => mapTree(i)) : [],
       ...org.metadata,
+      disabled: flag ? true : false,
     };
   };
   const dataSource = useMemo(() => {
     return departments.map((i) => mapTree(i as IDepartment));
-  }, [departments]);
+  }, [departments, current.user.departments]);
   const treeData = useMemo(() => {
     if (!searchValue) return dataSource ?? [];
     const result: schema.XEntity[] = [];

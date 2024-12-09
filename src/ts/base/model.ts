@@ -715,6 +715,17 @@ export type WorkDefineModel = {
   node: WorkNodeModel | undefined;
 };
 
+export type SwitchWorkDefineModel = {
+  // 目标版本Id
+  id: string;
+  // 共享组织Id
+  shareId: string;
+  // 应用Id
+  applicationId: string;
+  // 主Id
+  primaryId: string;
+};
+
 export type WorkInstanceModel = {
   // 流程实例Id
   id: string;
@@ -772,6 +783,8 @@ export type InstanceDataModel = {
   reception?: XReception;
   /** 强审说明 */
   validation?: XValidation[];
+  // 记录被更改数据
+  changeItems?: string[];
 };
 
 export type FieldModel = {
@@ -963,7 +976,7 @@ interface WorkNodeForm {
 export interface WorkNodeButton {
   code: string;
   name: string;
-  type: 'rule' | 'executor';
+  type: 'rule' | 'executor' | 'getWorkData';
   icon?: string;
   /** 按钮排序 */
   order?: number;
@@ -1021,11 +1034,11 @@ export type WorkNodeModel = {
   children: WorkNodeModel | undefined;
   // 节点分支
   branches: Branche[] | undefined;
-  // 节点审批数量
+  // 节点审核数量
   num: number;
-  // 节点审批目标类型
+  // 节点审核目标类型
   destType: string;
-  // 节点审批目标Id
+  // 节点审核目标Id
   destId: string;
   // 节点目标名称
   destName: string;
@@ -1055,7 +1068,7 @@ export type WorkNodeModel = {
   print: { id: string; name: string }[];
   //打印的数据源数据
   printData: { attributes: any[]; type: string };
-  //审批的权限
+  //审核的权限
   authoritys: (XAuthority & { count: number })[];
   // 汇流网关是否包含单位级
   containCompany: boolean;
@@ -1085,10 +1098,17 @@ export interface DocumentPropertyMapping {
   propId: string;
   formId: string;
 }
+export interface DocumentNodeMapping {
+  nodeId: string;
+  nodeKey: string;
+}
 
 export interface WorkDocumentConfig {
   propMapping: {
     [templateId: string]: DocumentPropertyMapping[];
+  };
+  nodeMapping?: {
+    [templateId: string]: DocumentNodeMapping[];
   };
   templates: XDocumentTemplate[];
 }
@@ -1413,6 +1433,8 @@ export interface ExecutorBase<T extends string> {
   trigger: string;
   /** 执行器方法名称 */
   funcName: T;
+  /** 是否展示执行内容 */
+  visible?: boolean;
 }
 
 export interface AcquireExecutor extends ExecutorBase<'数据申领'> {
@@ -1526,7 +1548,7 @@ export type Condition = {
 export type QueryTaskReq = {
   // 流程定义Id
   defineId: string;
-  // 任务类型 审批、抄送
+  // 任务类型 审核、抄送
   typeName: string;
 };
 
@@ -1543,7 +1565,7 @@ export type ApprovalTaskReq = {
   gateways: string;
   // 退回任务Id
   backId?: string;
-  // 退回修改后是否跳回至该审批节点
+  // 退回修改后是否跳回至该审核节点
   isSkip?: boolean;
 };
 
@@ -1616,6 +1638,7 @@ export type ShareIcon = {
  * 文件系统项分享数据
  */
 export type FileItemShare = {
+  key?: string;
   /** 完整路径 */
   size: number;
   /** 名称 */
@@ -2355,3 +2378,14 @@ export type operationButtonInfo = {
   // 绑定场景
   scene?: string;
 };
+
+
+export interface AllTask extends schema.XWorkTask {
+  tasks?: AllTask[];
+  private?: string;
+}
+
+export interface WorkRecordView extends schema.XWorkRecord {
+  destName?: string;
+  approveType?: string;
+}

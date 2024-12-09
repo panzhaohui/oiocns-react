@@ -16,7 +16,7 @@ export const ViewerHost = forwardRef(({ ctx }: ViewerProps, ref: ForwardedRef<HT
   const [ready, setReady] = useState(false);
 
   async function init() {
-    ctx.view.loadData();
+    await ctx.view.loadData();
     setReady(true);
   }
 

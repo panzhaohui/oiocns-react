@@ -55,25 +55,32 @@ interface IOpenProps {
 }
 const ExecutorOpen: React.FC<IOpenProps> = (props: IOpenProps) => {
   const [dictLength, setDictLength] = useState<number | null>(null);
-  const [isLoaded, setIsLoaded] = useState<boolean>();
+  const [isLoaded, setIsLoaded] = useState<boolean>(false);
 
   useEffect(() => {
     const getDictLength = async () => {
-      await (props.entity as any)?.load();
-      const fields = await (props.entity as any)?.loadFields();
-      const species = fields.filter((i: any) => i.options?.species);
-      let sumOfLengths = species.reduce((total: number, obj: any) => {
-        return total + obj.lookups.length;
-      }, 0);
-      setDictLength(sumOfLengths);
-      setIsLoaded(true);
+      try {
+        await (props.entity as any)?.load();
+        const fields = await (props.entity as any)?.loadFields();
+        const species = fields.filter((i: any) => i.options?.species);
+        let sumOfLengths = species.reduce((total: number, obj: any) => {
+          return total + obj.lookups.length;
+        }, 0);
+        setDictLength(sumOfLengths);
+        setIsLoaded(true);
+      } catch (error) {
+        setIsLoaded(true);
+      }
     };
     if (['表单', '报表', '视图'].includes((props.entity as schema.XEntity)?.typeName)) {
       getDictLength();
+    } else {
+      setIsLoaded(true);
     }
   }, [props.entity, isLoaded]);
 
   if (props.entity === undefined) return <></>;
+  if (!isLoaded) return <></>;
   if ('size' in props.entity || 'filedata' in props.entity) {
     const data = 'size' in props.entity ? props.entity : props.entity.filedata;
     data.extension = data.extension?.toLowerCase();

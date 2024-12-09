@@ -34,3 +34,5 @@ test
 
 .idea
 *.ini
+
+pnpm-lock.yaml

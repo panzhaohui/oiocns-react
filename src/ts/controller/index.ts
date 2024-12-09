@@ -7,6 +7,7 @@ import {
   ITarget,
   TargetType,
   DataProvider,
+  IGroup,
 } from '@/ts/core';
 import { common } from '@/ts/base';
 import { IWorkProvider } from '../core/work/provider';
@@ -150,11 +151,37 @@ class IndexController extends Controller {
   /** 加载所有接收任务 */
   async loadReceptions(): Promise<IReception[]> {
     const tasks: IReception[] = [];
+    const seenTasks = new Set<string>();
     for (const belong of [this.user, ...this.user.companys]) {
-      tasks.push(...(await belong.loadTasks()));
+      let belongTasks = await belong.loadTasks(true);
+      let set = new Set<IGroup>();
+      for (const task of belongTasks) {
+        const taskKey = task.id;
+        if (!seenTasks.has(taskKey)) {
+          tasks.push(task);
+          seenTasks.add(taskKey);
+        }
+      }
+      // 获取任务组，并加载任务组相关的任务
+      belongTasks.map((task) => {
+        set.add(task.group);
+      });
+      // 对于每个任务组，加载相关的任务
+      for (const value of set) {
+        const groupTasks = await belong.loadGroupTasks(value.resource.receptionColl);
+        for (const groupTask of groupTasks) {
+          const groupTaskKey = groupTask.id;
+          if (!seenTasks.has(groupTaskKey)) {
+            tasks.push(groupTask);
+            seenTasks.add(groupTaskKey);
+          }
+        }
+      }
     }
+
     return tasks;
   }
+
 }
 
 export default new IndexController();

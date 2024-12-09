@@ -65,12 +65,15 @@
   }
 }
 .productImage {
+  width: 100%;
   display: flex;
   justify-content: space-between;
+  :global(.ogo-image) {
+    width: 100%;
+  }
   .image {
-    height: 213px;
+    width: 100%;
     border-radius: 12px;
-    width: 340px;
     border: none;
   }
   margin-bottom: 24px;
@@ -84,9 +87,8 @@
   display: flex;
   justify-content: center;
   margin-top: 24px;
-  .featureImage {
-    // width: 100%;
-    height: 130px;
+  :global(.ogo-image) {
+    width: 100%;
   }
 }
 .evaluate {

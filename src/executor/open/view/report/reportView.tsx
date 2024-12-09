@@ -12,6 +12,7 @@ import ReportTree from '@/executor/design/reportTreeModal/ReportTree';
 import { Form } from '@/ts/core/thing/standard/form';
 import DataGrid, { Column } from 'devextreme-react/cjs/data-grid';
 import DrilldownView from './drilldownView';
+
 interface ViewContentType {
   current: IReportView;
   form: schema.XView;
@@ -31,13 +32,16 @@ const ReportView: React.FC<ViewContentType> = ({ current, form, directory }) => 
           treeInfo.id,
           treeInfo.key,
         );
-        const tree = await (treeCurrent as IReportTree).loadNodes();
-        let rootNode = tree.find((item) => {
-          return item.id == treeCurrent?.metadata?.rootNodeId;
-        });
-        if (rootNode) {
-          let subTree = await (treeCurrent as IReportTree).loadSubTree(rootNode);
-          setTreeData(subTree);
+        const filterTree = await (treeCurrent as IReportTree).loadNodeByBelongId(
+          current.spaceId,
+        );
+        if (filterTree.length === 1) {
+          setTreeData(filterTree);
+        }
+        if (filterTree.length > 1) {
+          const allIds = new Set(filterTree.map((node) => node.id));
+          let find = filterTree.find((node) => !allIds.has(node.parentId));
+          setTreeData([find]);
         }
       } catch (error) {
         console.error('Failed to fetch tree:', error);
@@ -45,29 +49,18 @@ const ReportView: React.FC<ViewContentType> = ({ current, form, directory }) => 
     }
   };
 
-  const loopFilterTree = (id: string) => {
-    function findElementById(array: any, id: string) {
-      for (let i = 0; i < array.length; i++) {
-        if (array[i].belongId === id) {
-          return array[i];
-        }
-        if (array[i].children && array[i].children.length > 0) {
-          const result: any = findElementById(array[i].children, id);
-          if (result) {
-            return result;
-          }
-        }
-      }
-      return null;
+  const loadChildren = async (parentId: string) => {
+    const treeInfo = form.options?.treeInfo ?? ({} as schema.XTreeInfo);
+    if (treeInfo.directoryId) {
+      const treeCurrent: any = await directory.searchFile(
+        treeInfo.directoryId,
+        treeInfo.applicationId,
+        treeInfo.id,
+        treeInfo.key,
+      );
+      return await (treeCurrent as IReportTree).loadChildren(parentId);
     }
-    const result = findElementById(treeData, id);
-    return result ? [result] : [];
   };
-
-  const filterNodes = useMemo(() => {
-    const tree = loopFilterTree(current.spaceId);
-    return tree;
-  }, [treeData]);
   const OperationArea: React.FC<{
     clickedCells: { id: string; name: string }[];
     setClickedCells: React.Dispatch<React.SetStateAction<{ id: string; name: string }[]>>;
@@ -130,7 +123,7 @@ const ReportView: React.FC<ViewContentType> = ({ current, form, directory }) => 
   };
 
   const FormBrower: React.FC = () => {
-    const [node, setNode] = useState<schema.XReportTreeNode>(filterNodes[0]);
+    const [node, setNode] = useState<schema.XReportTreeNode>(treeData[0]);
     const [proOptions, setProOptions] = useState<any[]>([]);
     const [loaded, setLoaded] = useState<boolean>(false);
     const [clickedCells, setClickedCells] = useState<{ id: string; name: string }[]>([]);
@@ -186,7 +179,8 @@ const ReportView: React.FC<ViewContentType> = ({ current, form, directory }) => 
         <div style={{ height: 'calc(100vh - 150px)', overflow: 'auto' }}>
           <div>
             <ReportTree
-              nodes={filterNodes}
+              nodes={treeData}
+              loadChildren={loadChildren}
               selectedKeys={node ? [node.id] : []}
               onSelect={(_, n) => {
                 setNode(n.node);
@@ -254,7 +248,7 @@ const ReportView: React.FC<ViewContentType> = ({ current, form, directory }) => 
             <OperationArea
               clickedCells={clickedCells}
               setClickedCells={setClickedCells}
-              treeData={filterNodes}
+              treeData={treeData}
               forms={proOptions}
               treenode={node}
             />

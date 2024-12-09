@@ -21,6 +21,7 @@ import DocumentConfig from '../../Components/Document';
 interface IProps {
   work: IWork;
   belong: IBelong;
+  type?: string;
   current: WorkNodeDisplayModel;
   refresh: () => void;
 }
@@ -35,6 +36,7 @@ const RootNode: React.FC<IProps> = (props) => {
   props.current.buttons = props.current.buttons || [];
   props.current.documentConfig = props.current.documentConfig || {
     propMapping: {},
+    nodeMapping: {},
     templates: [],
   };
   const [primaryPrints, setPrimaryPrints] = useState(props.current.print);
@@ -250,6 +252,7 @@ const RootNode: React.FC<IProps> = (props) => {
             printType={props.current.printData.type}
             primaryForms={props.current.primaryForms}
             detailForms={props.current.detailForms}
+            type={props.type}
           />
         )}
         {printModalCreate && printLoaded && (

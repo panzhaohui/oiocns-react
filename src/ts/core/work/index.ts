@@ -4,7 +4,7 @@ import { IForm, Form } from '../thing/standard/form';
 import { FileInfo, IFile, IFileInfo } from '../thing/fileinfo';
 import { IDirectory } from '../thing/directory';
 import { IWorkApply, WorkApply } from './apply';
-import { entityOperates, fileOperates } from '../public';
+import { entityOperates, fileOperates, TargetType } from '../public';
 import { getUuid } from '@/utils/tools';
 import { getEndNode, isHasApprovalNode } from '@/utils/work';
 import { deepClone, formatDate } from '@/ts/base/common';
@@ -71,6 +71,9 @@ export interface IWork extends IFileInfo<schema.XWorkDefine> {
 
 export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
   constructor(_metadata: schema.XWorkDefine, _application: IApplication) {
+    _metadata.allowInitiate =
+      _metadata.allowInitiate ??
+      TargetType.Group != _application.directory.target.typeName;
     super(_metadata, _application.directory);
     this.application = _application;
   }
@@ -104,6 +107,7 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
     return [...tags, ...super.groupTags];
   }
   get isAuth(): boolean {
+    if (this._metadata.applyAuth === '0') return true;
     return this._metadata.applyAuth
       ? this.target.hasAuthoritys([this._metadata.applyAuth])
       : true;
@@ -263,6 +267,7 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
         printData: { attributes: [], type: '' },
         documentConfig: {
           propMapping: {},
+          nodeMapping: {},
           templates: [],
         },
       };
@@ -571,6 +576,7 @@ export class Work extends FileInfo<schema.XWorkDefine> implements IWork {
         node.buttons = resource.buttons;
         node.documentConfig = resource.documentConfig || {
           propMapping: {},
+          nodeMapping: {},
           templates: [],
         };
         if (resource.forms) {

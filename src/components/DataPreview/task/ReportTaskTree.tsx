@@ -193,12 +193,12 @@ export function ReportTaskTree(props: {
               {renderTag(statusMap.received)}
               {renderTag({
                 status: 'approving',
-                label: '审批中',
+                label: '审核中',
                 color: statusMap.submitted.color,
               })}
               {renderTag({
                 status: 'approved',
-                label: '已审批',
+                label: '已审核',
                 color: statusMap.finished.color,
               })}
             </div>

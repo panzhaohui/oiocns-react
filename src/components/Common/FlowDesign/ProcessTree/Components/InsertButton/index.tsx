@@ -31,7 +31,7 @@ const InsertButton: React.FC<InsertButtonProps> = (props: any) => {
               setOpen(false);
             }}>
             <ai.AiOutlineTeam color="#3296fa" />
-            <span>审批</span>
+            <span>审核</span>
           </div>
           <div
             onClick={() => {

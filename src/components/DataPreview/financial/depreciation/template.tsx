@@ -469,11 +469,11 @@ export const DepreciationTemplate: React.FC<TemplateProps> = (props) => {
                 <SymbolText value="=" />
                 <SymbolText value="(" />
                 <FormItem
-                  name="originalValue"
-                  rules={[{ required: true, message: '请绑定原值！' }]}>
+                  name="netWorth"
+                  rules={[{ required: true, message: '请绑定净值！' }]}>
                   <FieldText
-                    field="originalValue"
-                    label="原值"
+                    field="netWorth"
+                    label="净值"
                     onSelect={onSelect}
                     form={form}
                   />
@@ -491,6 +491,7 @@ export const DepreciationTemplate: React.FC<TemplateProps> = (props) => {
                 </FormItem>
                 <SymbolText value=")" />
                 <SymbolText value="/" />
+                <SymbolText value="[" />
                 <FormItem
                   name="usefulLife"
                   rules={[{ required: true, message: '请绑定使用年限！' }]}>
@@ -501,6 +502,22 @@ export const DepreciationTemplate: React.FC<TemplateProps> = (props) => {
                     form={form}
                   />
                 </FormItem>
+                <SymbolText value="-" />
+                <SymbolText value="(" />
+                <ValueText value={'当前业务日期'} />
+                <SymbolText value="-" />
+                <FormItem
+                  name="startDate"
+                  rules={[{ required: true, message: '请绑定开始计算日期！' }]}>
+                  <FieldText
+                    field="startDate"
+                    label="开始计算日期"
+                    onSelect={(key) => onSelect(key, '日期型')}
+                    form={form}
+                  />
+                </FormItem>
+                <SymbolText value=")" />
+                <SymbolText value="]" />
               </Space>
               <Space>
                 <FormItem

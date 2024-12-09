@@ -1,6 +1,6 @@
 import useAsyncLoad from '@/hooks/useAsyncLoad';
 import { ReceptionContext } from '.';
-import { Empty, Radio, Spin, Table, Tabs, Tag } from 'antd';
+import { Empty, Radio, Spin, Table, Tag } from 'antd';
 import React, { ReactNode, useState } from 'react';
 import cls from './index.module.less';
 import './receptionview.less';
@@ -11,7 +11,6 @@ import WorkForm from '@/executor/tools/workForm';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
 import { statusMap } from '@/ts/core/work/assign/reception/status';
 import { TaskStatus } from '@/ts/core';
-import { render } from 'react-dom';
 
 export interface IProps {
   reception: IReception;
@@ -27,7 +26,7 @@ const columns = [
   },
   {
     key: 'createUser',
-    title: '审批人',
+    title: '审核人',
     dataIndex: 'createUser',
     render: (text: string) => <EntityIcon entityId={text} showName />,
   },
@@ -38,7 +37,7 @@ const columns = [
   },
   {
     key: 'createTime',
-    title: '审批时间',
+    title: '审核时间',
     dataIndex: 'createTime',
   },
   {
@@ -51,7 +50,7 @@ const columns = [
       } else if (record.status >= 100) {
         return <Tag color="success">已通过</Tag>;
       }
-      return <Tag>待审批</Tag>;
+      return <Tag>待审核</Tag>;
     },
   },
   {

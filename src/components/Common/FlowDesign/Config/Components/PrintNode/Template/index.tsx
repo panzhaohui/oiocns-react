@@ -1,10 +1,9 @@
 import React, { FC, useState } from 'react';
 import './index.less';
 import Template1 from './Template1';
-import { IPrint, IWork, IWorkTask } from '@/ts/core';
+import { IPrint, IWork, IWorkTask, TaskStatusZhMap } from '@/ts/core';
 import { model, schema } from '@/ts/base';
 import useAsyncLoad from '@/hooks/useAsyncLoad';
-import { Field } from 'devextreme/ui/filter_builder';
 import { Form } from '@/ts/core/thing/standard/form';
 import { isSnowflakeId } from '@/ts/base/common';
 import orgCtrl from '@/ts/controller';
@@ -37,7 +36,7 @@ const Templates: FC<IProps> = ({
   const [forms, setForms] = useState<any>([]);
 
   const [loaded] = useAsyncLoad(async () => {
-    const fields: Field[] = [];
+    const fields: any = [];
     const tgs: FormMapping[] = [];
     const directory =
       work.cacheFlag == 'worktask' ? work.belong.directory : work.directory;
@@ -122,81 +121,178 @@ const Templates: FC<IProps> = ({
         }),
       );
     }
+    fields.push({
+      id: '888',
+      name: '办事流程时间',
+      value: type == 'work' && formatZhDate(work.updateTime, 'YYYY年MM月DD日 HH:mm:ss'),
+      valueType: '输出型',
+      shouldReassignValue: type == 'design' && true,
+      field: 'workflowDuration',
+      xfield: {
+        name: '888-888',
+        caption: '办事流程时间',
+        dataField: '888-888',
+        dataType: 'datetime',
+      },
+    });
+
     if (type == 'work') {
-      fields.push({
-        id: '888',
-        name: formatZhDate(work.updateTime, 'YYYY年MM月DD日 HH:mm:ss'),
-        valueType: '时间型',
-        xfield: {
-          name: '888-888',
-          caption: '办事流程时间',
-          dataField: '888-888',
-          dataType: 'datetime',
-        },
-      });
-    }
-    if (
-      type == 'work' &&
-      (work as IWorkTask).instance &&
-      (work as IWorkTask).instance!.tasks &&
-      (work as IWorkTask).instance!.tasks!.length > 0
-    ) {
-      const tasksData = (work as IWorkTask).instance!.tasks!.filter(
-        (a) => a.records && a.records.length > 0,
-      );
-      tasksData.forEach((a) => {
-        if (a.records![0].createUser && isSnowflakeId(a.records![0].createUser)) {
-          const createUser = orgCtrl.user.findMetadata<schema.XEntity>(
-            a.records![0].createUser,
-          );
+      if (
+        (work as IWorkTask).instance &&
+        (work as IWorkTask).instance!.tasks &&
+        (work as IWorkTask).instance!.tasks!.length > 0
+      ) {
+        const tasksData = (work as IWorkTask).instance!.tasks!.filter(
+          (a) => a.records && a.records.length > 0,
+        );
+        tasksData.forEach((a) => {
+          if (a.records![0].createUser && isSnowflakeId(a.records![0].createUser)) {
+            const createUser = orgCtrl.user.findMetadata<schema.XEntity>(
+              a.records![0].createUser,
+            );
+            fields.push({
+              name: a.title + '---------------' + '审核人',
+              value: createUser && createUser.name,
+              valueType: '输出型',
+              xfield: {
+                name: '111-111',
+                caption: a.title + '---------------' + '审核人',
+                dataField: '111-111',
+                dataType: 'string',
+              },
+            });
+          }
           fields.push({
-            id: '111',
-            name: createUser && createUser.name,
-            valueType: '描述型',
+            name: a.title + '---------------' + '审核结果',
+            value: TaskStatusZhMap[a.records![0].status] ?? '审核中',
+            valueType: '输出型',
             xfield: {
-              name: '111-111',
-              caption: a.title + '---------------' + '审批人',
-              dataField: '111-111',
+              name: '222-222',
+              caption: a.title + '---------------' + '审核结果',
+              dataField: '222-222',
               dataType: 'string',
             },
           });
+          fields.push({
+            name: a.title + '---------------' + '审核意见',
+            value: a.records![0].comment,
+            valueType: '输出型',
+            xfield: {
+              name: '333-333',
+              caption: a.title + '---------------' + '审核意见',
+              dataField: '333-333',
+              dataType: 'string',
+            },
+          });
+          fields.push({
+            name: a.title + '---------------' + '审核时间',
+            value: formatZhDate(a.records![0].updateTime, 'YYYY年MM月DD日 HH:mm:ss'),
+            valueType: '输出型',
+            xfield: {
+              name: '444-444',
+              caption: a.title + '---------------' + '审核时间',
+              dataField: '444-444',
+              dataType: 'string',
+            },
+          });
+        });
+      }
+    } else if (type === 'design') {
+      const workNode: any[] = [];
+      const convertProcessNode = (data: any) => {
+        if (data.id && data.type === '审核') {
+          workNode.push({
+            id: data.primaryId,
+            name: data.name,
+            type: data.type,
+            destId: data?.destId,
+            destType: data?.destType,
+            destName: data?.destName,
+          });
         }
+        if (data.children) {
+          convertProcessNode(data.children);
+        }
+      };
+      convertProcessNode(resource);
+      workNode.forEach((item) => {
+        const prefix_text = `[${item.type}：${item.destType} - ${item.destName}]`;
         fields.push({
-          id: '222',
-          name: '审批结果',
-          status: a.records![0].status,
-          valueType: '描述型',
+          name: prefix_text + '---------------' + '审核人',
+          valueType: '输出型',
+          shouldReassignValue: true,
+          field: 'createUser',
+          xfield: {
+            name: '111-111',
+            caption: prefix_text + '---------------' + '审核人',
+            dataField: '111-111',
+            dataType: 'string',
+          },
+          extra: {
+            ...item,
+          },
+        });
+
+        fields.push({
+          name: prefix_text + '---------------' + '审核结果',
+          valueType: '输出型',
+          shouldReassignValue: true,
+          field: 'status',
           xfield: {
             name: '222-222',
-            caption: a.title + '---------------' + '审批结果',
+            caption: prefix_text + '---------------' + '审核结果',
             dataField: '222-222',
             dataType: 'string',
           },
+          extra: {
+            ...item,
+          },
         });
         fields.push({
-          id: '333',
-          name: a.records![0].comment,
-          valueType: '描述型',
+          name: prefix_text + '---------------' + '审核意见',
+          valueType: '输出型',
+          shouldReassignValue: true,
+          field: 'comment',
           xfield: {
             name: '333-333',
-            caption: a.title + '---------------' + '审批意见',
+            caption: prefix_text + '---------------' + '审核意见',
             dataField: '333-333',
             dataType: 'string',
           },
+          extra: {
+            ...item,
+          },
+        });
+        fields.push({
+          name: prefix_text + '---------------' + '审核时间',
+          valueType: '输出型',
+          shouldReassignValue: true,
+          field: 'updateTime',
+          xfield: {
+            name: '444-444',
+            caption: prefix_text + '---------------' + '审核时间',
+            dataField: '444-444',
+            dataType: 'string',
+          },
+          extra: {
+            ...item,
+          },
         });
       });
-      fields.push({
-        id: '444',
-        name: work.belong._metadata.name,
-        valueType: '描述型',
-        xfield: {
-          name: '444-444',
-          caption: '办事单位',
-          dataField: '444-444',
-          dataType: 'string',
-        },
-      });
     }
+    fields.push({
+      name: '办事单位',
+      value: type == 'work' && work.belong._metadata.name,
+      shouldReassignValue: type == 'design' && true,
+      valueType: '输出型',
+      field: 'company',
+      xfield: {
+        name: '555-555',
+        caption: '办事单位',
+        dataField: '555-555',
+        dataType: 'string',
+      },
+    });
     tgs.push(
       ...detailForms.map((a) => {
         return {

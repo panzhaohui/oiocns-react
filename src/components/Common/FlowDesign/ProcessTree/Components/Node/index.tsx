@@ -25,7 +25,7 @@ const Node: React.FC<NodeProps> = (props: NodeProps) => {
       isRoot = true;
       break;
     case AddNodeType.APPROVAL:
-      placeholder = '请设置审批对象';
+      placeholder = '请设置审核对象';
       break;
     case AddNodeType.CC:
       placeholder = '请设置抄送对象';

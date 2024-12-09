@@ -18,6 +18,7 @@ interface IWorkFormProps {
   allowLabelPrint?: boolean;
   splitDetailFormId?: string;
   tabBarExtraContent?: TabBarExtraContent;
+  instanceData?: model.InstanceDataModel;
 }
 
 /** 流程节点表单 */
@@ -47,6 +48,7 @@ const WorkForm: React.FC<IWorkFormProps> = (props) => {
             service={service.current}
             node={node}
             tabBarExtraContent={props.tabBarExtraContent}
+            instanceData={props.instanceData}
           />
         )}
         {node.detailForms && node.detailForms.length > 0 && (
@@ -56,6 +58,7 @@ const WorkForm: React.FC<IWorkFormProps> = (props) => {
             node={node}
             allowLabelPrint={props.allowLabelPrint}
             splitDetailFormId={props.splitDetailFormId}
+            instanceData={props.instanceData}
           />
         )}
       </Space>

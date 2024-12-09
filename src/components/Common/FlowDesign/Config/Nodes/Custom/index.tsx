@@ -28,7 +28,7 @@ interface IProps {
 }
 
 /**
- * @description: 审批对象
+ * @description: 审核对象
  * @return {*}
  */
 
@@ -112,7 +112,7 @@ const CustomNode: React.FC<IProps> = (props) => {
     setPrimaryPrints([...newPrintData]);
     props.current.printData.attributes = newPrintData2;
   };
-  /** 审批对象选择组件 */
+  /** 审核对象选择组件 */
   const rednerSelectedFC = (type: '身份' | '角色') => {
     const getTreeItems = (targets: ITarget[], pid?: string): any[] => {
       return targets.reduce((result, item) => {
@@ -182,7 +182,7 @@ const CustomNode: React.FC<IProps> = (props) => {
           title={
             <div>
               <Divider type="vertical" className={cls['divider']} />
-              <span>审批对象</span>
+              <span>审核对象</span>
             </div>
           }
           className={cls[`card-info`]}

@@ -19,6 +19,11 @@ export interface IReportTree extends IStandardFileInfo<XReportTree> {
   readonly nodeColl: XCollection<XReportTreeNode>;
   /** 加载节点 */
   loadNodes(reload?: boolean): Promise<XReportTreeNode[]>;
+
+  /** 加载特定节点 */
+  loadNodeById(nodeIds: string[]): Promise<XReportTreeNode[]>;
+  loadNodeByBelongId(belongId: string): Promise<XReportTreeNode[]>;
+
   /** 新增节点 */
   createNode(data: XReportTreeNode): Promise<XReportTreeNode | undefined>;
   /** 删除节点 */
@@ -95,6 +100,39 @@ export abstract class ReportTreeBase<T extends XReportTree, N extends XReportTre
     await this.loadNodes(reload);
     return true;
   }
+
+  async loadNodeById(nodeIds: string[]): Promise<N[]> {
+    try {
+      const data = await this.nodeColl.find(nodeIds);
+      this.nodes = Array.isArray(data) ? data : [];
+      return this.nodes;
+    } catch (error) {
+      this.nodes = [];
+      return this.nodes;
+    }
+  }
+
+  async loadNodeByBelongId(belongId: string): Promise<N[]> {
+    try {
+      const data = await this.nodeColl.loadSpace({
+        options: {
+          match: {
+            treeId: this.id,
+            belongId: belongId,
+          },
+          sort: {
+            code: 1,
+          },
+        },
+      });
+      this.nodes = Array.isArray(data) ? data : [];
+      return this.nodes;
+    } catch (error) {
+      this.nodes = [];
+      return this.nodes;
+    }
+  }
+
   async loadNodes(reload: boolean = false): Promise<N[]> {
     if (!this._itemLoaded || reload) {
       const res: N[] = [];

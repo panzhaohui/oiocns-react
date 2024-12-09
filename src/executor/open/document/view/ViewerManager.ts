@@ -1,12 +1,13 @@
 import HostManagerBase from '@/components/PageElement/render/HostManager';
 import { IDisposable } from '@/ts/base/common';
-import { XDocumentTemplate } from '@/ts/base/schema';
+import { XDocumentTemplate, XWorkInstance } from '@/ts/base/schema';
 import { IDocumentTemplate } from '@/ts/core/thing/standard/document';
 import { DocumentDataset } from '@/ts/element/standard/document/data';
 import { DocumentExportModel, PaperElement } from '@/ts/element/standard/document/model';
 import WorkFormService from '@/ts/scripting/core/services/WorkFormService';
 import css from '@/components/PageElement/elements/document/style';
 import { PageStyleBuilder, createEmptyDocument } from '@/ts/element/standard/document/dom';
+import { IWorkTask } from '@/ts/core';
 
 export default class DocumentViewerManager
   extends HostManagerBase<'view', XDocumentTemplate>
@@ -14,14 +15,14 @@ export default class DocumentViewerManager
 {
   readonly dataset: DocumentDataset;
 
-  constructor(pageFile: IDocumentTemplate, service: WorkFormService) {
+  constructor(pageFile: IDocumentTemplate, service: WorkFormService, task?: IWorkTask) {
     super('view', pageFile);
-    this.dataset = new DocumentDataset(this, service);
+    this.dataset = new DocumentDataset(this, service, task);
   }
 
-  loadData() {
+  async loadData() {
     try {
-      this.dataset.loadData();
+      await this.dataset.loadData();
       return this.dataset.data;
     } catch (error) {
       this.error(error instanceof Error ? error.message : String(error));

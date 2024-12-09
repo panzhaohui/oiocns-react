@@ -1,11 +1,11 @@
 import React, { FC, useEffect, useState } from 'react';
-import { Modal, Button, Form, Select } from 'antd';
+import { Modal, Button, Form, Select, Switch } from 'antd';
 import { model } from '@/ts/base';
 import { WorkNodeDisplayModel, executorNames } from '@/utils/work';
 
 interface IProps {
   current: WorkNodeDisplayModel;
-  refresh: (param?: { trigger: string; funcName: string }) => void;
+  refresh: (param?: { trigger: string; funcName: string; visible: boolean }) => void;
 }
 
 const ConfigModal: FC<IProps> = (props) => {
@@ -40,7 +40,7 @@ const ConfigModal: FC<IProps> = (props) => {
         preserve={false}
         form={form}
         layout="vertical"
-        initialValues={{ trigger: 'before', funcName: '' }}>
+        initialValues={{ trigger: 'before', funcName: '', visible: false }}>
         <Form.Item
           name="trigger"
           label="状态"
@@ -58,8 +58,8 @@ const ConfigModal: FC<IProps> = (props) => {
               border: '1px solid #DCDCDC',
             }}
             options={[
-              { label: '审批前', value: 'before' },
-              { label: '审批后', value: 'after' },
+              { label: '审核前', value: 'before' },
+              { label: '审核后', value: 'after' },
             ]}
           />
         </Form.Item>
@@ -88,6 +88,9 @@ const ConfigModal: FC<IProps> = (props) => {
                 };
               })}
           />
+        </Form.Item>
+        <Form.Item name="visible" label="显示执行内容">
+          <Switch checkedChildren="是" unCheckedChildren="否" />
         </Form.Item>
       </Form>
     </Modal>

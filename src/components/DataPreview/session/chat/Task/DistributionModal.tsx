@@ -79,7 +79,7 @@ export function DistributionModal(props: Props) {
         // await distribution.acquire(session);
 
         setMsg('查找可接收的节点');
-        
+
         await distribution.holder.loadTree();
         if (!distribution.holder.tree) {
           setMsg('加载树形失败');
@@ -154,7 +154,11 @@ export function DistributionModal(props: Props) {
 
           setMsg(`创建任务接收`);
           const selectedNodes = nodes.filter((n) => nodeIds.includes(n.id));
-          const [receptions, errors] = await distribution.receive(session, selectedNodes);
+          const [receptions, errors] = await distribution.receive(
+            session,
+            selectedNodes,
+            false,
+          );
           setErrors(errors);
           if (receptions.length == 0) {
             setMsg(`接收失败`);

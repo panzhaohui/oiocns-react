@@ -12,6 +12,7 @@ import {
   ISysFileInfo,
   ITarget,
   IWork,
+  IWorkTask,
 } from '@/ts/core';
 import orgCtrl from '@/ts/controller';
 import QrCode from 'qrcode.react';
@@ -110,6 +111,8 @@ export const executeCmd = (cmd: string, entity: any) => {
       return subscribeUpdate(entity);
     case 'transferBelong':
       return transferBelong(entity);
+    case 'withDrawWorkTask':
+      return withDrawWorkTask(entity);
   }
   return false;
 };
@@ -774,6 +777,32 @@ const transferBelong = async (entity: IGroup) => {
     },
     onCancel: () => {
       modal.destroy();
+    },
+  });
+};
+
+/** 撤回办事 */
+const withDrawWorkTask = (entity: IWorkTask) => {
+  Modal.confirm({
+    okText: '确认',
+    cancelText: '取消',
+    title: '撤回办事询问框',
+    content: (
+      <div style={{ fontSize: 16 }}>
+        确认要撤回{entity.typeName}[{entity.name}]吗?
+      </div>
+    ),
+    onOk: async () => {
+      try {
+        const success = await entity.recallApply();
+        if (success) {
+          orgCtrl.changCallback();
+        } else {
+          message.warn('tb_work_instance 没有找到');
+        }
+      } catch (error) {
+        message.error(error instanceof Error ? error.message : String(error));
+      }
     },
   });
 };

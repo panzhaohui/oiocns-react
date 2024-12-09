@@ -32,6 +32,7 @@ interface IProps extends IDataGridOptions {
   select?: boolean;
   differences?: any[];
   reference?: MutableRefObject<DataGrid<schema.XThing, string> | null>;
+  metadata?: schema.XForm;
   onLockCell?: (params: any) => ReactNode;
 }
 
@@ -267,6 +268,7 @@ const GenerateThingTable = (props: IProps) => {
         const info = { ...e };
         info.selectedRowsData = e.selectedRowsData.map((data) => {
           const newData: any = {};
+          let oldData: any = {};
           fields.forEach((c) => {
             if (props.dataIndex === 'attribute') {
               if (!isUndefined(data[c.id])) {
@@ -275,10 +277,15 @@ const GenerateThingTable = (props: IProps) => {
             } else {
               if (!isUndefined(data[c.code])) {
                 newData[c.id] = data[c.code];
+                oldData[c.code] = data[c.code];
               }
             }
           });
-          return newData;
+          if (props.metadata && props.metadata.combination?.applyType === '拆分') {
+            return { ...oldData, ...newData };
+          } else {
+            return newData;
+          }
         });
         props.onSelectionChanged?.apply(this, [info]);
       }}

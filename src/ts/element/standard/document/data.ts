@@ -2,6 +2,8 @@ import WorkFormService from '@/ts/scripting/core/services/WorkFormService';
 import { IViewHost } from '../../IViewHost';
 import { SEntity } from '..';
 import {
+  AllTask,
+  DocumentNodeMapping,
   DocumentPropertyMapping,
   FieldModel,
   FileItemShare,
@@ -10,11 +12,15 @@ import {
 import { getAllForms } from './util';
 import { FormRef, SpeciesSummaryData } from './model';
 import _ from 'lodash';
-import { XAttributeProps, XThing } from '@/ts/base/schema';
+import { XAttributeProps, XThing, XWorkInstance, XWorkTask } from '@/ts/base/schema';
 import { ShareIdSet } from '@/ts/core/public/entity';
 import { formatDate, formatNumber } from '@/utils';
 import { round } from '@/ts/scripting/core/functions/primitive';
 import { WithChildren, buildTree } from '@/ts/base/common/tree';
+import { WorkTaskInfo } from './model';
+import { taskFields } from './fields';
+import { getAllNodes } from '@/utils/work';
+import { IWorkTask } from '@/ts/core';
 
 interface AttrMapping extends DocumentPropertyMapping {
   attr: FieldModel;
@@ -39,22 +45,37 @@ function getRootSpeciesMap(tree: WithChildren<FiledLookup>[]) {
   return map;
 }
 
+function getPlainTasks(tasks: AllTask[]): XWorkTask[] {
+  const ret: XWorkTask[] = tasks.map(t => _.omit(t, ['tasks']));
+  for (const t of tasks) {
+    ret.push(...getPlainTasks(t.tasks || []));
+  }
+  return ret;
+}
+
 export class DocumentDataset {
   readonly service: WorkFormService;
+  readonly task?: IWorkTask;
   readonly host: IViewHost<'view'>;
 
   propertyRefs: AttrMapping[] = [];
   formRefs: FormRef[] = [];
+  workPropertyRefs: DocumentNodeMapping[] = [];
+
+  primaryNodeIdMap: Dictionary<string> = {};
 
   data: {
     [key: string]: any;
     [sumKey: `${string}Summary`]: Dictionary<number>;
     [sumKey: `${string}Classify`]: XThing[];
   } = {};
+  taskData: WorkTaskInfo[] = [];
+  taskDataMap: Dictionary<WorkTaskInfo> = {};
 
-  constructor(host: IViewHost<'view'>, service: WorkFormService) {
+  constructor(host: IViewHost<'view'>, service: WorkFormService, instance?: IWorkTask) {
     this.host = host;
     this.service = service;
+    this.task = instance;
     this.init();
   }
 
@@ -73,13 +94,17 @@ export class DocumentDataset {
     }
 
     this.propertyRefs = propsRefs;
+    this.workPropertyRefs = _.cloneDeep(
+      Object.values(config.nodeMapping || []).flat(1),
+    );
 
     this.formRefs = getAllForms([this.host.page.rootElement]);
   }
 
-  loadData() {
+  async loadData() {
     this.loadPrimaryData();
     this.loadDetailData();
+    await this.loadTaskData();
   }
 
   private loadPrimaryData() {
@@ -140,7 +165,7 @@ export class DocumentDataset {
   ) {
     const data: SpeciesSummaryData[] = this.data[form.id];
     const speciesSummary: XThing[] = [];
-    
+
 
     const summaryFields = fields.filter((f) => f.options?.isSummary);
 
@@ -148,7 +173,7 @@ export class DocumentDataset {
     const rootMap: Dictionary<string> = form.speciesSummary!.treeRoot
       ? getRootSpeciesMap(tree)
       : {};
-    
+
     const speciesMap =  (classifyField.lookups || []).reduce<Dictionary<FiledLookup>>((a, v) => {
       a[v.value] = v;
       return a;
@@ -177,7 +202,7 @@ export class DocumentDataset {
       const item = (classifyField.lookups || []).find((i) => i.id === classifyId);
       const row = {
         id: classifyId,
-        name: item?.text || classifyId
+        name: item?.text || classifyId,
       } as XThing;
 
       for (const field of summaryFields) {
@@ -199,8 +224,83 @@ export class DocumentDataset {
     this.data[`${form.id}ClassifySummary`] = summary;
   }
 
+  async loadTaskData() {
+    this.taskData = [];
+
+    if (!this.task) {
+      return;
+    }
+
+    const nodes = getAllNodes(this.task.instanceData!.node);
+    for (const node of nodes) {
+      this.primaryNodeIdMap[node.id] = node.primaryId;
+    }
+
+    const allTask = await this.task.loadTasksData();
+    const records = this.task.getSortedRecords(allTask);
+
+    const instanceMap = _.groupBy(getPlainTasks(allTask), t => t.instanceId);
+
+    
+    for (const [instanceId, tasks] of Object.entries(instanceMap)) {
+      let instance = this.task.instance!.id == instanceId ? this.task.instance! : null;
+
+      const taskMap = tasks.reduce<Dictionary<AllTask>>((a, v) => {
+        a[v.id] = v;
+        return a;
+      }, {});
+
+      const taskIds = Object.keys(taskMap);
+      const currentRecords = records.filter((r) => taskIds.includes(r.taskId));
+
+      for (const record of currentRecords) {
+        const task = taskMap[record.taskId];
+        let taskData: WorkTaskInfo = {
+          belongId: instance?.belongId || '',
+          applyId: instance?.applyId || '',
+
+          id: record.taskId,
+          title: record.destName || task?.title || '',
+          nodeId: task?.nodeId,
+          isApproved: false,
+        };
+
+        const taskDataRecord = _.cloneDeep(taskData);
+        Object.assign(
+          taskDataRecord,
+          _.pick(record, ['comment', 'createUser', 'createTime', 'status']),
+        );
+        this.taskData.push(taskDataRecord);
+
+        const primaryNodeId = this.primaryNodeIdMap[task.nodeId];
+        if (!primaryNodeId) {
+          console.warn(`找不到任务 ${task.title} 的节点 ${task.nodeId} 对应的主节点ID`);
+        } else {
+          const ref = this.workPropertyRefs.find((p) => p.nodeId == primaryNodeId);
+          if (ref) {
+            this.taskDataMap[ref.nodeKey] = taskDataRecord;
+          } else {
+            // 模板没引用，跳过
+          }
+        }
+      }      
+    }
+
+
+    for (const field of taskFields) {
+      for (const row of this.taskData) {
+        let value = (row as any)[field.id];
+        const [name, hasName] = this.getFieldName(value, field);
+        if (hasName) {
+          (row as any)[field.id + 'Name'] = name;
+        }
+      }
+    }
+    console.warn(this)
+  }
+
   private getFieldSummary(data: XThing[], field: FieldModel) {
-    const sum = _.sumBy(data, d => d[field.id] || 0);
+    const sum = _.sumBy(data, (d) => d[field.id] || 0);
     return field.options?.accuracy != null ? round(sum, field.options.accuracy) : sum;
   }
 
@@ -247,7 +347,7 @@ export class DocumentDataset {
       attr = this.propertyRefs.find((e) => e.propId == attr)?.attr!;
     }
 
-    if (v == null || v == '') {
+    if (v === null || v === '') {
       return '';
     }
     if (!attr) {
@@ -271,7 +371,7 @@ export class DocumentDataset {
 
       case '日期型':
       case '时间型':
-        if (options.displayFormat) {
+        if (options.displayFormat && !!v) {
           v = formatDate(v, options.displayFormat);
         }
         break;

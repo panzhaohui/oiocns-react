@@ -18,6 +18,7 @@ interface IFormSelectProps {
   form: schema.XForm;
   fields: model.FieldModel[];
   belong: ITarget;
+  metadata?: schema.XForm;
   multiple?: Boolean;
   isShowClass?: Boolean;
   onSave: (values: schema.XThing[]) => void;
@@ -38,6 +39,7 @@ const FormSelectModal = ({
   onSave,
   onCancel,
   returnRawData,
+  metadata,
 }: IFormSelectProps) => {
   const editData: {
     rows: schema.XThing[];
@@ -102,6 +104,7 @@ const FormSelectModal = ({
         <GenerateThingTable
           form={form.metadata}
           fields={form.fields}
+          metadata={metadata}
           height={'70vh'}
           selection={{
             mode: multiple ? 'multiple' : 'single', // multiple / single
