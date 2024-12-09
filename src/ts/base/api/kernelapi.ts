@@ -503,6 +503,20 @@ export default class KernelApi {
     });
   }
   /**
+   * 流程实例校准(针对待办丢失，当前审批节点没有待办的问题)
+   * @param {model.IdModel} params 请求参数(流程实例Id)
+   * @returns {model.ResultType<boolean>} 请求结果
+   */
+  public async correctInstance(
+    params: model.IdModel,
+  ): Promise<model.ResultType<boolean>> {
+    return await this.request({
+      module: 'work',
+      action: 'CorrectInstance',
+      params: params,
+    });
+  }
+  /**
    * 创建办事实例(启动办事)
    * @param {model.WorkInstanceModel} params 请求参数
    * @returns {model.ResultType<schema.XWorkInstance>} 请求结果
