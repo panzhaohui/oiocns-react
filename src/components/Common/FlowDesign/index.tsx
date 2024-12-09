@@ -136,7 +136,7 @@ const Design: React.FC<IProps> = ({ current, isEdit = true, finished }) => {
               ),
             },
             {
-              label: `流程配置`,
+              label: `流程信息`,
               key: 'flow',
               children: <FlowSetting current={current} />,
             },
