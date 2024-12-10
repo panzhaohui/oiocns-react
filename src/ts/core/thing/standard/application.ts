@@ -524,10 +524,8 @@ export class Application extends Container<schema.XApplication> implements IAppl
     if (!this._worksLoaded || reload) {
       var res = await this.resource.workDefineColl.loadResult({
         options: {
-          project: {
-            resource: 0,
-          },
           match: { applicationId: this.id, isDeleted: false },
+          project: { resource: 0 },
         },
       });
       if (res.success) {
@@ -827,7 +825,14 @@ export class Application extends Container<schema.XApplication> implements IAppl
         this.works = this.works.filter((i) => i.id != data.id);
         break;
       case 'replace':
-        this.works.find((i) => i.id === data.id)?.receive(operate, data);
+        this.works
+          .find((i) => i.metadata.primaryId === data.primaryId)
+          ?.receive(operate, data);
+        break;
+      case 'deleteVersion':
+        this.works
+          .find((i) => i.metadata.primaryId === data.primaryId)
+          ?.receive(operate, data);
         break;
     }
     return true;

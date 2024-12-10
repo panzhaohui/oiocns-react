@@ -81,7 +81,7 @@ export const Product: React.FC<IProps> = ({
                 setCenter(
                   <DataDetails
                     data={product}
-                    form= {form}
+                    form={form}
                     current={current}
                     onAddCar={onAddCar.bind(this, product, staging)}
                     onPurchase={onPurchase}
@@ -203,7 +203,9 @@ export const Product: React.FC<IProps> = ({
                     {product.title || '[未设置名称]'}
                   </div>
                   {product.mode === '空间共享' && (
-                    <div> {product.startHours}-{product.endHours}</div>
+                    <div>
+                      {product.startHours}-{product.endHours}
+                    </div>
                   )}
                   <div className={cls.belong}>
                     供给方：

@@ -1065,8 +1065,6 @@ export type WorkNodeModel = {
   executors: Executor[];
   // 关联表单信息
   forms: FormInfo[];
-  // 打印模板
-  primaryPrints: XPrint[];
   // 主表
   primaryForms: XForm[];
   // 子表
@@ -1074,7 +1072,7 @@ export type WorkNodeModel = {
   // 编码
   encodes: Encode[];
   //打印的html数据
-  print: XPrint[];
+  print: { id: string; name: string }[];
   //打印的数据源数据
   printData: { attributes: any[]; type: string };
   //审核的权限

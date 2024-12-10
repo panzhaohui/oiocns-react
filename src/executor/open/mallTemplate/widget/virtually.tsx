@@ -64,6 +64,7 @@ export const Virtually: React.FC<IProps> = ({
             {icons.map((item) => {
               return (
                 <Image
+                  key={item.name}
                   src={item.shareLink}
                   preview={false}
                   style={{

@@ -55,8 +55,10 @@ export interface IBelong extends ITarget {
   sendAuthorityChangeMsg(operate: string, authority: schema.XAuthority): Promise<boolean>;
   /** 加载接收任务 */
   loadTasks(reload?: boolean): Promise<IReception[]>;
+  /** 加载指定集合任务 */
   loadGroupTasks(
     receptionXCollection: XCollection<schema.XReception>,
+    receptionId: string,
   ): Promise<IReception[]>;
   /** 常用设置 */
   updateCommon(data: schema.XCommon, set: boolean): Promise<boolean>;
@@ -235,6 +237,7 @@ export abstract class Belong extends Target implements IBelong {
   }
   async loadGroupTasks(
     _receptionXCollection: XCollection<schema.XReception>,
+    receptionId: string,
   ): Promise<IReception[]> {
     const result = await _receptionXCollection.loadSpace({
       options: {
@@ -242,6 +245,7 @@ export abstract class Belong extends Target implements IBelong {
           isDeleted: false,
           belongId: this.id,
           receiveUserId: this.userId,
+          id: receptionId,
         },
       },
     });
