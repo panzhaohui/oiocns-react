@@ -370,14 +370,14 @@ const convertBranch = (resource: any, validation: ValidationInfo) => {
   return {
     conditions: resource.conditions
       ? resource.conditions.map((item: any) => {
-          return {
-            paramKey: item.paramKey,
-            key: item.key,
-            type: item.type,
-            val: item.val != undefined ? String(item.val) : undefined,
-            display: item.display,
-          };
-        })
+        return {
+          paramKey: item.paramKey,
+          key: item.key,
+          type: item.type,
+          val: item.val != undefined ? String(item.val) : undefined,
+          display: item.display,
+        };
+      })
       : [],
     children: convertNode(resource.children, validation),
   };
@@ -393,15 +393,15 @@ const loadBranch = (resource: any, parentCode: string, parentType: string) => {
       type: parentType as AddNodeType,
       conditions: resource.conditions
         ? resource.conditions.map((item: any, index: number) => {
-            return {
-              paramKey: item.paramKey,
-              key: item.key,
-              type: item.type,
-              val: item.val != undefined ? String(item.val) : undefined,
-              pos: index,
-              display: item.display,
-            };
-          })
+          return {
+            paramKey: item.paramKey,
+            key: item.key,
+            type: item.type,
+            val: item.val != undefined ? String(item.val) : undefined,
+            pos: index,
+            display: item.display,
+          };
+        })
         : [],
       children: loadResource(resource.children, code),
     };
@@ -448,11 +448,11 @@ const loadResource = (resource: any, parentCode: string = ''): any => {
         }) || [],
       children: isBranchNode(resource.type)
         ? {
-            code: code,
-            parentCode: parentCode,
-            type: AddNodeType.EMPTY,
-            children: loadResource(resource.children, code),
-          }
+          code: code,
+          parentCode: parentCode,
+          type: AddNodeType.EMPTY,
+          children: loadResource(resource.children, code),
+        }
         : loadResource(resource.children, resource.code),
     };
   }
@@ -735,6 +735,13 @@ const loadWorkStatus = (status: TaskStatus) => {
         text: '已发起',
         statusClassName: 'statusSuccess',
       };
+    case TaskStatus.InApproval:
+      return {
+        className: 'timelineReview',
+        img: '/svg/dot/review.svg',
+        text: '审核中',
+        statusClassName: 'statusReview',
+      };
     case TaskStatus.ApprovalStart:
       return {
         className: 'timelineSuccess',
@@ -756,6 +763,13 @@ const loadWorkStatus = (status: TaskStatus) => {
         text: '已驳回',
         statusClassName: 'statusRefuse',
       };
+    case TaskStatus.ResetStartStatus:
+      return {
+        className: 'timelineRefuse',
+        img: '/svg/dot/refuse.svg',
+        text: '被重置',
+        statusClassName: 'statusRefuse',
+      };
     case TaskStatus.CancelStartStatus:
       return {
         className: 'timelineRefuse',
@@ -763,11 +777,11 @@ const loadWorkStatus = (status: TaskStatus) => {
         text: '被取消',
         statusClassName: 'statusRefuse',
       };
-    case TaskStatus.ResetStartStatus:
+    case TaskStatus.BrotherDownStatus:
       return {
         className: 'timelineRefuse',
         img: '/svg/dot/refuse.svg',
-        text: '被重置',
+        text: '分支已审核',
         statusClassName: 'statusRefuse',
       };
     case TaskStatus.NodeMissStatus:
@@ -795,7 +809,7 @@ const loadWorkStatus = (status: TaskStatus) => {
       return {
         className: 'timelineReview',
         img: '/svg/dot/review.svg',
-        text: '审核中',
+        text: '未定义状态',
         statusClassName: 'statusReview',
       };
   }
