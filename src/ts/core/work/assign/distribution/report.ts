@@ -287,7 +287,7 @@ export class ReportDistribution
 
   async findReportReceptions(
     nodeIds: string[],
-    fromPrivate = true,
+    fromPrivate = false,
   ): Promise<Dictionary<schema.XReception | null>> {
     if (this.metadata.content.type != model.TaskContentType.Report) {
       return {};

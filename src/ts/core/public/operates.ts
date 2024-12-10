@@ -108,6 +108,12 @@ export const entityOperates = {
     label: '撤回办事',
     iconType: 'restore',
   },
+  CorrectWorkTask: {
+    cmd: 'correctWorkTask',
+    sort: 104,
+    label: '校准办事',
+    iconType: 'update',
+  },
 };
 /** 文件支持的操作 */
 export const fileOperates = {
