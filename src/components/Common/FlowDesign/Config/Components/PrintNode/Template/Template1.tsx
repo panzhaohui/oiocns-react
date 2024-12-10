@@ -441,21 +441,12 @@ const Template1: FC<IProps> = ({ fields, forms, printType, print, resource }) =>
                                                   : 50
                                               }px`,
                                               textAlign: 'center',
+                                              wordBreak: 'break-all',
                                               borderLeft:
                                                 subdataindex == 0
                                                   ? 'none'
                                                   : '1px solid black',
                                               borderTop: '1px solid black',
-                                              borderRight:
-                                                subdataindex ==
-                                                templateMap[
-                                                  `attr${index}_${index2}`
-                                                ].attributes.filter(
-                                                  (item: any) => !item.hide,
-                                                ).length -
-                                                  1
-                                                  ? 'none'
-                                                  : '1px solid black',
                                             }}>
                                             {subdataitem.name}
                                           </th>
@@ -491,21 +482,12 @@ const Template1: FC<IProps> = ({ fields, forms, printType, print, resource }) =>
                                                       : 50
                                                   }px`,
                                                   textAlign: 'center',
+                                                  wordBreak: 'break-all',
                                                   borderLeft:
                                                     subdataindex == 0
                                                       ? 'none'
                                                       : '1px solid black',
                                                   borderTop: '1px solid black',
-                                                  borderRight:
-                                                    subdataindex ==
-                                                    templateMap[
-                                                      `attr${index}_${index2}`
-                                                    ].attributes.filter(
-                                                      (item: any) => !item.hide,
-                                                    ).length -
-                                                      1
-                                                      ? 'none'
-                                                      : '1px solid black',
                                                 }}>
                                                 xxx
                                               </td>
@@ -560,18 +542,12 @@ const Template1: FC<IProps> = ({ fields, forms, printType, print, resource }) =>
                                                   : 50
                                               }px`,
                                               textAlign: 'center',
+                                              wordBreak: 'break-all',
                                               borderLeft:
                                                 subdataindex == 0
                                                   ? 'none'
                                                   : '1px solid black',
                                               borderTop: '1px solid black',
-                                              borderRight:
-                                                subdataindex ==
-                                                templateMap[`attr${index}_${index2}_sum`]
-                                                  .attributes.length -
-                                                  1
-                                                  ? 'none'
-                                                  : '1px solid black',
                                             }}>
                                             {subdataitem.name}
                                             {subdataitem.addonAfter &&
@@ -607,18 +583,12 @@ const Template1: FC<IProps> = ({ fields, forms, printType, print, resource }) =>
                                                   : 50
                                               }px`,
                                               textAlign: 'center',
+                                              wordBreak: 'break-all',
                                               borderLeft:
                                                 subdataindex == 0
                                                   ? 'none'
                                                   : '1px solid black',
                                               borderTop: '1px solid black',
-                                              borderRight:
-                                                subdataindex ==
-                                                templateMap[`attr${index}_${index2}_sum`]
-                                                  .attributes.length -
-                                                  1
-                                                  ? 'none'
-                                                  : '1px solid black',
                                             }}>
                                             xxx
                                           </td>
