@@ -26,6 +26,7 @@ import {
   XValidation,
 } from './schema';
 import { NodeType as ReportTreeNodeType } from './enum';
+import { IIdentity } from '../core';
 // 请求类型定义
 export type ReqestType = {
   // 模块
@@ -787,6 +788,10 @@ export type InstanceDataModel = {
   changeItems?: string[];
 };
 
+interface XLookup extends FiledLookup {
+  instance?: IIdentity
+}
+
 export type FieldModel = {
   /** 允许通过索引签名读取 */
   [key: string]: any;
@@ -811,7 +816,7 @@ export type FieldModel = {
   /** 备注(特性描述) */
   remark: string;
   /** 字典(字典项/分类项) */
-  lookups?: FiledLookup[];
+  lookups?: XLookup[];
   /** 计量单位 */
   unit?: string;
   /** 是否可记录 */
@@ -822,6 +827,8 @@ export type FieldModel = {
   isCombination?: boolean;
   // 关联的分类ID
   speciesId?: string;
+  /** 自由节点默认角色值 */
+  defaultRoleIds?: string[]
 };
 export type HomeConfig = {
   tops: string[];
@@ -1074,6 +1081,8 @@ export type WorkNodeModel = {
   containCompany: boolean;
   /** 自定义按钮 */
   buttons?: WorkNodeButton[];
+  /** 默认选择角色 */
+  defaultRoleIds?: string[]
 } & IDocumentConfigHost;
 
 export interface IDocumentConfigHost {
@@ -2264,7 +2273,7 @@ export interface NoticeContent extends TaskContentBase<TaskContentType.Notice> {
   message: string;
 }
 
-export interface ClosingContent extends TaskContentBase<TaskContentType.Closing> {}
+export interface ClosingContent extends TaskContentBase<TaskContentType.Closing> { }
 
 export type TaskContent = ReportContent | NoticeContent | ClosingContent;
 
@@ -2303,7 +2312,7 @@ export interface ReportStatus extends ReceptionContentBase<TaskContentType.Repor
 }
 
 export interface FinancialContent
-  extends ReceptionContentBase<TaskContentType.Financial> {}
+  extends ReceptionContentBase<TaskContentType.Financial> { }
 
 export type ReceptionContent = ReportStatus | FinancialContent;
 
