@@ -16,7 +16,7 @@ import {
 } from '@/ts/core';
 import orgCtrl from '@/ts/controller';
 import QrCode from 'qrcode.react';
-import { command, model, schema } from '@/ts/base';
+import { command, kernel, model, schema } from '@/ts/base';
 import { Button, List, Modal, Progress, Space, Upload } from 'antd';
 import message from '@/utils/message';
 import { uploadBusiness, uploadStandard } from './tools/uploadTemplate';
@@ -113,6 +113,8 @@ export const executeCmd = (cmd: string, entity: any) => {
       return transferBelong(entity);
     case 'withDrawWorkTask':
       return withDrawWorkTask(entity);
+    case 'correctWorkTask':
+      return correctWorkTask(entity);
   }
   return false;
 };
@@ -799,6 +801,36 @@ const withDrawWorkTask = (entity: IWorkTask) => {
           orgCtrl.changCallback();
         } else {
           message.warn('tb_work_instance 没有找到');
+        }
+      } catch (error) {
+        message.error(error instanceof Error ? error.message : String(error));
+      }
+    },
+  });
+};
+
+/** 校准办事 */
+const correctWorkTask = (entity: IWorkTask) => {
+  Modal.confirm({
+    okText: '确认',
+    cancelText: '取消',
+    title: '校准办事询问框',
+    content: (
+      <div style={{ fontSize: 16 }}>
+        确认要校准{entity.typeName}[{entity.name}]吗?
+      </div>
+    ),
+    onOk: async () => {
+      try {
+        if (entity.taskdata.instanceId) {
+          const res = await kernel.correctInstance({ id: entity.taskdata.instanceId });
+          if (res.success) {
+            orgCtrl.changCallback();
+          } else {
+            message.warn(res.msg);
+          }
+        } else {
+          message.warn('流程实例ID为空');
         }
       } catch (error) {
         message.error(error instanceof Error ? error.message : String(error));
