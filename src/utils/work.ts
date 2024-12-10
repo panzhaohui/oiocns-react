@@ -738,6 +738,13 @@ const loadWorkStatus = (status: TaskStatus) => {
         text: '已发起',
         statusClassName: 'statusSuccess',
       };
+    case TaskStatus.InApproval:
+      return {
+        className: 'timelineReview',
+        img: '/svg/dot/review.svg',
+        text: '审核中',
+        statusClassName: 'statusReview',
+      };
     case TaskStatus.ApprovalStart:
       return {
         className: 'timelineSuccess',
@@ -759,6 +766,13 @@ const loadWorkStatus = (status: TaskStatus) => {
         text: '已驳回',
         statusClassName: 'statusRefuse',
       };
+    case TaskStatus.ResetStartStatus:
+      return {
+        className: 'timelineRefuse',
+        img: '/svg/dot/refuse.svg',
+        text: '被重置',
+        statusClassName: 'statusRefuse',
+      };
     case TaskStatus.CancelStartStatus:
       return {
         className: 'timelineRefuse',
@@ -766,11 +780,11 @@ const loadWorkStatus = (status: TaskStatus) => {
         text: '被取消',
         statusClassName: 'statusRefuse',
       };
-    case TaskStatus.ResetStartStatus:
+    case TaskStatus.BrotherDownStatus:
       return {
         className: 'timelineRefuse',
         img: '/svg/dot/refuse.svg',
-        text: '被重置',
+        text: '分支已审核',
         statusClassName: 'statusRefuse',
       };
     case TaskStatus.NodeMissStatus:
@@ -798,7 +812,7 @@ const loadWorkStatus = (status: TaskStatus) => {
       return {
         className: 'timelineReview',
         img: '/svg/dot/review.svg',
-        text: '审核中',
+        text: '未定义状态',
         statusClassName: 'statusReview',
       };
   }
