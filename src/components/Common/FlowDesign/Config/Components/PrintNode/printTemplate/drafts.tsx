@@ -956,6 +956,7 @@ const Template1: FC<IProps> = ({
                                                         : 50
                                                     }px`,
                                                     textAlign: 'center',
+                                                    wordBreak: 'break-all',
                                                     borderLeft:
                                                       subdataindex == 0
                                                         ? 'none'
@@ -1006,6 +1007,7 @@ const Template1: FC<IProps> = ({
                                                                   : 50
                                                               }px`,
                                                               textAlign: 'center',
+                                                              wordBreak: 'break-all',
                                                               borderLeft: 'none',
                                                               borderTop:
                                                                 '1px solid black',
@@ -1024,6 +1026,7 @@ const Template1: FC<IProps> = ({
                                                                   : 50
                                                               }px`,
                                                               textAlign: 'center',
+                                                              wordBreak: 'break-all',
                                                               borderLeft:
                                                                 '1px solid black',
                                                               borderTop:
