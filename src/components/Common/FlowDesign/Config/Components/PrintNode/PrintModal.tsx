@@ -4,7 +4,8 @@ import PrintTemplate from './Template';
 import Drafts from './Template/drafts';
 import { IPrint, IWork, IWorkTask } from '@/ts/core';
 import { schema } from '@/ts/base';
-
+import orgCtrl from '@/ts/controller';
+import { Spin } from 'antd';
 interface IProps {
   refresh: (cur: any) => void;
   printType: string;
@@ -19,14 +20,20 @@ interface IProps {
 
 const ConfigModal: FC<IProps> = (props) => {
   const [print2, setPrint2] = useState<IPrint>();
+  const [loaded, setLoaded] = useState<boolean>(false);
   useEffect(() => {
-    props.print &&
-      props.print.forEach((item: any) => {
+    const fetchData = async () => {
+      setLoaded(false);
+      const IPrints = await orgCtrl.loadPrint();
+      IPrints.forEach((item: any) => {
         if (item.id === props.printType) {
           const print = item as IPrint;
           setPrint2(print);
         }
       });
+      setLoaded(true);
+    };
+    fetchData();
   }, []);
   return (
     <FullScreenModal
@@ -37,7 +44,12 @@ const ConfigModal: FC<IProps> = (props) => {
       width={'80vw'}
       bodyHeight={'70vh'}>
       <>
-        {props.type != 'default' && props.work && (
+        {!loaded && (
+          <Spin tip={'信息加载中...'}>
+            <div style={{ width: '100%', height: '100%' }}></div>
+          </Spin>
+        )}
+        {props.type != 'default' && props.work && loaded && (
           <PrintTemplate
             resource={props.resource}
             printType={props.printType}
@@ -48,7 +60,7 @@ const ConfigModal: FC<IProps> = (props) => {
             type={props.type}
           />
         )}
-        {props.type == 'default' && (
+        {props.type == 'default' && loaded && (
           <Drafts
             resource={props.resource}
             printType={props.printType}
