@@ -14,8 +14,8 @@ import {
 import { NodeType } from '@/ts/base/enum';
 import orgCtrl from '@/ts/controller';
 import { IWork, IWorkApply, IWorkTask } from '@/ts/core';
-import { DealGatewayFields } from '@/utils/work';
-import { Button, Dropdown, Input, Modal, Spin, message, InputNumber } from 'antd';
+import { DealGatewayFields, loadMembers } from '@/utils/work';
+import { Button, Dropdown, Input, Modal, Spin, message, InputNumber, Select } from 'antd';
 import 'lodash';
 import React, {
   ReactElement,
@@ -38,6 +38,8 @@ import PrintConfigModal from '@/components/Common/FlowDesign/Config/Components/P
 import { createRoot } from 'react-dom/client';
 import PrintTemplate from '@/components/Common/FlowDesign/Config/Components/PrintNode/printTemplate';
 import { EditModal } from '../../editModal';
+import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
+import type { MutableRefObject } from 'react';
 
 // 卡片渲染
 interface IProps {
@@ -83,6 +85,9 @@ const DefaultWayStart: React.FC<IProps> = ({
   const service = useRef(
     new WorkFormService(apply.target, apply.instanceData, true, apply.reception),
   );
+  const [members, setMembers] = useState<schema.XTarget[]>([]);
+  const memberData: MutableRefObject<Map<string, string[]>> = useRef(new Map());
+  const initMembers = useRef(false);
   const hasReport = useMemo(
     () => apply.primaryForms.some((f) => f.typeName === '报表'),
     [apply.instanceData.node],
@@ -718,23 +723,63 @@ const DefaultWayStart: React.FC<IProps> = ({
           setIsModalOpen(true);
         }}
         onCancel={() => setOpenGatewayModal(false)}>
-        {gatewayFields.map((field) => (
-          <FormItem
-            rules={[]}
-            key={field.id}
-            data={gatewayData.current}
-            numStr={'1'}
-            field={field}
-            belong={work.directory.target.space}
-            onValuesChange={(fieldId, data) => {
-              if (fieldId == '1') {
-                apply.metadata.groupId = data;
-              } else {
-                gatewayData.current.set(fieldId, Array.isArray(data) ? data : [data]);
-              }
-            }}
-          />
-        ))}
+        {gatewayFields.map((field) => {
+          if (field.defaultRoleIds && !initMembers.current) {
+            initMembers.current = true;
+            gatewayData.current.set(field.id, field.defaultRoleIds);
+            loadMembers(field, field.defaultRoleIds).then((res) => setMembers(res));
+          }
+          return (
+            <FormItem
+              rules={[]}
+              key={field.id}
+              data={Object.fromEntries(gatewayData.current)}
+              numStr={'1'}
+              field={field}
+              belong={work.directory.target.space}
+              onValuesChange={(fieldId, data) => {
+                loadMembers(field, data).then((res) => setMembers(res));
+                if (fieldId == '1') {
+                  apply.metadata.groupId = data;
+                } else {
+                  gatewayData.current.set(fieldId, Array.isArray(data) ? data : [data]);
+                }
+              }}
+            />
+          );
+        })}
+        &nbsp;
+        {members?.length ? (
+          <>
+            {gatewayFields.map((field) => (
+              <Select
+                mode="multiple"
+                style={{ width: '100%' }}
+                placeholder="选填：选择审核人员"
+                key={field.id}
+                onChange={(data) => {
+                  memberData.current.set(field.id, data);
+                }}
+                allowClear={true}
+                optionFilterProp="name"
+                tagRender={(item) => {
+                  return <EntityIcon showName entityId={item.value} />;
+                }}>
+                {members.map((i) => {
+                  return (
+                    <>
+                      <Select.Option name={i.name} key={i.id} value={i.id}>
+                        <EntityIcon showName entityId={i.id} />
+                      </Select.Option>
+                    </>
+                  );
+                })}
+              </Select>
+            ))}
+          </>
+        ) : (
+          <></>
+        )}
       </Modal>
       <Modal
         width={400}
@@ -771,10 +816,13 @@ const DefaultWayStart: React.FC<IProps> = ({
             setIsModalOpen(false);
             try {
               setLoading(true);
+              const data = memberData.current.size
+                ? memberData.current
+                : gatewayData.current;
               const instance = await apply.createApply(
                 apply.target.spaceId,
                 info.content,
-                gatewayData.current,
+                data,
               );
               if (instance) {
                 message.success('提交成功');

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Card, Divider, Space } from 'antd';
 import cls from './index.module.less';
-import { WorkNodeDisplayModel } from '@/utils/work';
+import { convertToFields, WorkNodeDisplayModel } from '@/utils/work';
 import { IBelong, ITarget, IWork, IPrint } from '@/ts/core';
 import { model } from '@/ts/base';
 import OpenFileDialog from '@/components/OpenFileDialog';
@@ -18,6 +18,8 @@ import PrintConfigModal from '../../Components/PrintNode/PrintModal';
 import orgCtrl from '@/ts/controller';
 import FormBinding from '../../Components/FormBinding';
 import DocumentConfig from '../../Components/Document';
+import FormItem from '@/components/DataStandard/WorkForm/Viewer/formItem';
+import { FieldModel } from '@/ts/base/model';
 
 interface IProps {
   work: IWork;
@@ -45,6 +47,7 @@ const CustomNode: React.FC<IProps> = (props) => {
   const [printLoaded, prints] = useAsyncLoad(async () => {
     return await props.work.application.loadAllPrint();
   });
+  const [gatewayFields, setGatewayFields] = useState<FieldModel>();
   useEffect(() => {
     const fetchData = async () => {
       const newData: any = [];
@@ -152,12 +155,34 @@ const CustomNode: React.FC<IProps> = (props) => {
               value={props.current.destId}
               onValueChanged={(e) => {
                 if (e.value) {
+                  const destName = dataSource.find((a) => a.id == e.value)?.text || '';
+                  const fields = convertToFields(
+                    {
+                      ...props.current,
+                      nodeType: props.current.type,
+                      id: props.current.primaryId,
+                    } as any,
+                    props.belong,
+                  );
+                  setGatewayFields(fields);
                   props.current.destId = e.value;
-                  props.current.destName =
-                    '角色:' + dataSource.find((a) => a.id == e.value)?.text;
+                  props.current.destName = '角色:' + destName;
                 }
               }}
             />
+            {gatewayFields && (
+              <FormItem
+                rules={[]}
+                key={props.current.id}
+                data={{ [gatewayFields.id]: props.current.defaultRoleIds }}
+                numStr={'1'}
+                field={gatewayFields}
+                belong={props.belong}
+                onValuesChange={(_, data) => {
+                  props.current.defaultRoleIds = data;
+                }}
+              />
+            )}
           </Space>
         );
       }
