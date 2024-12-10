@@ -25,19 +25,19 @@ const FileBrowser: React.FC = () => {
   }, [focusFile, loaded]);
 
   useEffect(() => {
-    if(content.length > 0) {
+    if (content.length > 0) {
       setFocusFile(content[0]);
     }
   }, [content]);
-  
+
   useEffect(() => {
     setCurrentTag('全部');
     if (current === 'disk') {
-      setContent([orgCtrl.user, ...orgCtrl.user.companys])
+      setContent([orgCtrl.user, ...orgCtrl.user.companys]);
     } else {
       current.subscribe(() => {
-        setContent(current.content())
-      })
+        setContent(current.content());
+      });
     }
   }, [current]);
 

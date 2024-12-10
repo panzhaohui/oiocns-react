@@ -9,7 +9,6 @@ import QrCode from 'qrcode.react';
 import { formatZhDate } from '@/utils/tools';
 import orgCtrl from '@/ts/controller';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
-import { Theme } from '@/config/theme';
 import UploadBanners from '../../tools/uploadBanners';
 
 interface Iprops {
@@ -163,6 +162,14 @@ const EntityPreview: React.FC<Iprops> = ({ entity, finished }) => {
       render: () => formatZhDate(entity.updateTime),
     });
   }
+  if ('applicationId' in entity) {
+    columns.push({
+      title: '版本',
+      dataIndex: 'version',
+      readonly: true,
+      render: () => `v${(entity as schema.XWorkDefine).version}`,
+    });
+  }
   columns.push({
     title: '简介',
     dataIndex: 'remark',
@@ -177,7 +184,7 @@ const EntityPreview: React.FC<Iprops> = ({ entity, finished }) => {
       dataIndex: 'banners',
       readonly: true,
       render: () => {
-        const { banners } = entity;
+        const { banners } = entity as schema.XApplication;
         const bannersList = banners ? JSON.parse(banners) : [];
         return (
           <UploadBanners
