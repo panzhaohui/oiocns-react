@@ -623,7 +623,10 @@ export class Application extends Container<schema.XApplication> implements IAppl
       const data = await this.resource.formColl.loadSpace({
         options: { match: { applicationId: this.id } },
       });
-      this.forms = data.map((i) => new Form(i, this.directory, this));
+      this.forms = data.map((i) => {
+        if (i.typeName === '视图' && !i.subTypeName) i.subTypeName = '表单';
+        return new Form(i, this.directory, this);
+      });
     }
     return this.forms;
   }

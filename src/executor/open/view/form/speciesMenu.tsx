@@ -157,9 +157,6 @@ const SpeciesMenu: React.FC<SpeciesMenuProps> = ({
             onSelect={handleSelect}
             titleRender={treeTitleRender}
             onCheck={handleCheck}
-            onExpand={(keys) => {
-              console.log('ddd', keys);
-            }}
             style={{ backgroundColor: '#f3f3f3' }}
             fieldNames={{ title: 'name', key: 'id', children: 'children' }}
           />

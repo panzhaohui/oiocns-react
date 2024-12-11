@@ -183,7 +183,11 @@ const DictFormView: React.FC<IProps> = (props) => {
                 loadOptions.extraReations = item.targetId;
               } else {
                 const belongIds = loadOptions.options.match['belongId']?._in_ ?? [];
-                belongIds.push(item.targetId);
+                if (item.targetId) {
+                  belongIds.push(item.targetId);
+                } else {
+                  message.warning(`${item.name} 节点未绑定关联单位`);
+                }
                 loadOptions.options.match['belongId'] = { _in_: belongIds };
               }
             } else if (item.code) {
