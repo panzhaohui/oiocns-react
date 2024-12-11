@@ -8,6 +8,7 @@ import { Form } from '@/ts/core/thing/standard/form';
 import { isSnowflakeId } from '@/ts/base/common';
 import orgCtrl from '@/ts/controller';
 import { formatZhDate } from '@/utils/tools';
+import { Spin } from 'antd';
 
 interface IProps {
   work: IWork | IWorkTask;
@@ -34,7 +35,6 @@ const Templates: FC<IProps> = ({
   const [fields, setFields] = useState<any>([]);
   //可选表单列表
   const [forms, setForms] = useState<any>([]);
-
   const [loaded] = useAsyncLoad(async () => {
     const fields: any = [];
     const tgs: FormMapping[] = [];
@@ -135,66 +135,121 @@ const Templates: FC<IProps> = ({
         dataType: 'datetime',
       },
     });
+    if (type == 'work' && work.cacheFlag == 'worktask') {
+      const tasks = await (work as IWorkTask).loadTasksData();
 
-    if (type == 'work') {
-      if (
-        (work as IWorkTask).instance &&
-        (work as IWorkTask).instance!.tasks &&
-        (work as IWorkTask).instance!.tasks!.length > 0
-      ) {
-        const tasksData = (work as IWorkTask).instance!.tasks!.filter(
-          (a) => a.records && a.records.length > 0,
-        );
+      if (tasks && tasks.length > 0) {
+        const tasksData = tasks!.filter((a) => a.records && a.records.length > 0);
         tasksData.forEach((a) => {
-          if (a.records![0].createUser && isSnowflakeId(a.records![0].createUser)) {
-            const createUser = orgCtrl.user.findMetadata<schema.XEntity>(
-              a.records![0].createUser,
-            );
+          if (a.tasks && a.tasks.length > 0) {
+            a.tasks.forEach((b) => {
+              if (b.approveType == '审批') {
+                const createUser = orgCtrl.user.findMetadata<schema.XEntity>(
+                  b.records![0].createUser,
+                );
+                fields.push({
+                  name: b.title + '---------------' + '审核人',
+                  value: createUser && createUser.name,
+                  valueType: '输出型',
+                  xfield: {
+                    name: '111-111',
+                    caption: a.title + '---------------' + '审核人',
+                    dataField: '111-111',
+                    dataType: 'string',
+                  },
+                });
+                fields.push({
+                  name: b.title + '---------------' + '审核结果',
+                  value: TaskStatusZhMap[b.records![0].status] ?? '审核中',
+                  valueType: '输出型',
+                  xfield: {
+                    name: '222-222',
+                    caption: a.title + '---------------' + '审核结果',
+                    dataField: '222-222',
+                    dataType: 'string',
+                  },
+                });
+                fields.push({
+                  name: b.title + '---------------' + '审核意见',
+                  value:
+                    b.records![0].comment ??
+                    (b.records![0].status >= 200 ? '驳回' : '同意'),
+                  valueType: '输出型',
+                  xfield: {
+                    name: '333-333',
+                    caption: a.title + '---------------' + '审核意见',
+                    dataField: '333-333',
+                    dataType: 'string',
+                  },
+                });
+                fields.push({
+                  name: b.title + '---------------' + '审核时间',
+                  value: formatZhDate(
+                    b.records![0].updateTime,
+                    'YYYY年MM月DD日 HH:mm:ss',
+                  ),
+                  valueType: '输出型',
+                  xfield: {
+                    name: '444-444',
+                    caption: a.title + '---------------' + '审核时间',
+                    dataField: '444-444',
+                    dataType: 'string',
+                  },
+                });
+              }
+            });
+          } else {
+            if (a.records![0].createUser && isSnowflakeId(a.records![0].createUser)) {
+              const createUser = orgCtrl.user.findMetadata<schema.XEntity>(
+                a.records![0].createUser,
+              );
+              fields.push({
+                name: a.title + '---------------' + '审核人',
+                value: createUser && createUser.name,
+                valueType: '输出型',
+                xfield: {
+                  name: '111-111',
+                  caption: a.title + '---------------' + '审核人',
+                  dataField: '111-111',
+                  dataType: 'string',
+                },
+              });
+            }
             fields.push({
-              name: a.title + '---------------' + '审核人',
-              value: createUser && createUser.name,
+              name: a.title + '---------------' + '审核结果',
+              value: TaskStatusZhMap[a.records![0].status] ?? '审核中',
               valueType: '输出型',
               xfield: {
-                name: '111-111',
-                caption: a.title + '---------------' + '审核人',
-                dataField: '111-111',
+                name: '222-222',
+                caption: a.title + '---------------' + '审核结果',
+                dataField: '222-222',
+                dataType: 'string',
+              },
+            });
+            fields.push({
+              name: a.title + '---------------' + '审核意见',
+              value:
+                a.records![0].comment ?? (a.records![0].status >= 200 ? '驳回' : '同意'),
+              valueType: '输出型',
+              xfield: {
+                name: '333-333',
+                caption: a.title + '---------------' + '审核意见',
+                dataField: '333-333',
+                dataType: 'string',
+              },
+            });
+            fields.push({
+              name: a.title + '---------------' + '审核时间',
+              value: formatZhDate(a.records![0].updateTime, 'YYYY年MM月DD日 HH:mm:ss'),
+              valueType: '输出型',
+              xfield: {
+                name: '444-444',
+                caption: a.title + '---------------' + '审核时间',
+                dataField: '444-444',
                 dataType: 'string',
               },
             });
           }
-          fields.push({
-            name: a.title + '---------------' + '审核结果',
-            value: TaskStatusZhMap[a.records![0].status] ?? '审核中',
-            valueType: '输出型',
-            xfield: {
-              name: '222-222',
-              caption: a.title + '---------------' + '审核结果',
-              dataField: '222-222',
-              dataType: 'string',
-            },
-          });
-          fields.push({
-            name: a.title + '---------------' + '审核意见',
-            value: a.records![0].comment,
-            valueType: '输出型',
-            xfield: {
-              name: '333-333',
-              caption: a.title + '---------------' + '审核意见',
-              dataField: '333-333',
-              dataType: 'string',
-            },
-          });
-          fields.push({
-            name: a.title + '---------------' + '审核时间',
-            value: formatZhDate(a.records![0].updateTime, 'YYYY年MM月DD日 HH:mm:ss'),
-            valueType: '输出型',
-            xfield: {
-              name: '444-444',
-              caption: a.title + '---------------' + '审核时间',
-              dataField: '444-444',
-              dataType: 'string',
-            },
-          });
         });
       }
     } else if (type === 'design') {
@@ -330,7 +385,14 @@ const Templates: FC<IProps> = ({
     setForms(tgs);
     setFields(fields);
   }, [primaryForms, detailForms]);
-  if (!loaded) return <></>;
+  if (!loaded)
+    return (
+      <>
+        <Spin tip={'信息加载中...'}>
+          <div style={{ width: '100%', height: '100%' }}></div>
+        </Spin>
+      </>
+    );
   return (
     <>
       <Template1
