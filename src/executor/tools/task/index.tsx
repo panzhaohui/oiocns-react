@@ -105,7 +105,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
       (company) => company.id === current.metadata.belongId,
     )[0];
     if (record.title.includes('发起人')) {
-      return [{ id: record.createUser }] as schema.XTarget[];
+      return [{ id: current.instance?.createUser }] as schema.XTarget[];
     }
     let identity: IIdentity | undefined;
     company.targets.forEach((target) => {
