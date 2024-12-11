@@ -11,6 +11,7 @@ import { IExecutor } from './executor';
 import { FieldsChange } from './executor/change';
 import { Webhook } from './executor/webhook';
 import { CopyForm } from './executor/copyForm';
+import { MallOrderSync } from './executor/mallOrderSync';
 import message from '@/utils/message';
 import { AcquireExecutor, WorkNodeModel } from '@/ts/base/model';
 import { ReceptionChange } from './executor/reception';
@@ -252,6 +253,9 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
             case '复制表到子表':
               executors.push(new CopyForm(item, this));
               break;
+            case '商城订单同步':
+              executors.push(new MallOrderSync(item, this));
+              break;
             default:
               break;
           }
@@ -449,7 +453,10 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
     }
   }
   //根据审批查询关联的流程实例（子流程任务查看子流程或根据起始节点查询主流程）
-  async loadAllNodes(id: string, shareId: string = this.taskdata.shareId): Promise<model.RelationInstanceModel> {
+  async loadAllNodes(
+    id: string,
+    shareId: string = this.taskdata.shareId,
+  ): Promise<model.RelationInstanceModel> {
     const res = await kernel.queryRelationInstance({
       id,
       shareId,
