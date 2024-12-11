@@ -192,6 +192,7 @@ const FormConfig: React.FC<IAttributeProps> = ({
             label={{ text: '导入匹配设置' }}
             editorOptions={{
               items: fields.filter((item) => item.name !== 'id').map((i) => i.caption),
+              searchEnabled: true
             }}
           />
           <SimpleItem
