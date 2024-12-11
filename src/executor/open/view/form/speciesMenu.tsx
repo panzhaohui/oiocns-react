@@ -1,246 +1,175 @@
-import React, { createRef, useEffect, useState } from 'react';
-import TreeView, { TreeViewTypes } from 'devextreme-react/cjs/tree-view';
-import { IDirectory, IView } from '@/ts/core';
-import { ReportTree } from '@/ts/core/thing/standard/reporttree/ReportTree';
+import React, { useEffect, useState, useCallback } from 'react';
+import { IDirectory } from '@/ts/core';
+import { Spin, Tree } from 'antd';
+import type { TreeProps } from 'antd';
+import { IFormView } from '@/ts/core/thing/standard/view/formView';
+import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
+import { uniqBy } from 'lodash-es';
+import { areArraysEqual } from './tools';
+import { HeatMapOutlined } from '@ant-design/icons';
 import { schema } from '@/ts/base';
-import { cloneDeep } from 'lodash';
 
-interface SpeciesMenuType {
-  form: schema.XView;
-  metaForm: IView;
+interface SpeciesMenuProps {
+  metaForm: IFormView;
   directory: IDirectory;
   searchType: string;
-  isMemberView: boolean; //是否成员视图
-  setSelectSpecies: React.Dispatch<React.SetStateAction<any[]>>;
+  isMemberView: boolean;
+  setSelectSpecies: React.Dispatch<React.SetStateAction<SpeciesNode[]>>;
 }
-const SpeciesMenu: React.FC<SpeciesMenuType> = ({
-  form,
+
+interface SpeciesNode {
+  id: string;
+  key: string;
+  name: string;
+  typeName: string;
+  rootCode: string;
+  children?: SpeciesNode[];
+}
+
+type SelectedNodesMap = Map<string, SpeciesNode | SpeciesNode[] | React.Key[]>;
+const SpeciesMap: SelectedNodesMap = new Map<string, any>();
+const SpeciesMenu: React.FC<SpeciesMenuProps> = ({
   metaForm,
-  directory,
-  searchType,
   isMemberView,
   setSelectSpecies,
 }) => {
-  const [treeData, setTreeData] = useState<any>([]);
-  const treeViewRef = createRef<TreeView<any>>();
-  const loadSpeciesItemMenu = () => {
-    const speciesFields = metaForm.fields.filter((i) => i.options?.species);
-    const result: any[] = [];
-    for (const filed of speciesFields) {
-      const newFiled = filed;
-      const targetFilterKey = newFiled.options?.viewFilterKey || filed.code;
-      result.push({
-        key: filed.id,
-        item: newFiled,
-        label: filed.name,
-        hasItems: true,
-        rootCode: targetFilterKey,
-        typeName: filed.valueType,
-        children: [],
-      });
-    }
-    return result;
-  };
-  const treeItemMenu = async () => {
-    let rootCode: string = '';
-    const loopData = (arr: any[]): any[] => {
-      return arr.map((item: any) => {
-        item.value = item.targetId;
-        return {
-          key: item.id,
-          label: item.name,
-          rootCode,
-          hasItems: item.children.length > 0,
-          typeName: '组织树',
-          children: loopData(item.children),
-          value: item.targetId,
-          item: item,
-        };
-      });
-    };
-    let result = [];
-    if (searchType === 'tree' && form.options?.organizationTree) {
-      const res = await directory.resource.reportTreeColl.find([
-        form.options.organizationTree,
-      ]);
-      if (Array.isArray(res) && res.length > 0) {
-        const _field = res[0];
-        const tree = new ReportTree(_field, directory);
-        let nodes = cloneDeep(await tree.loadNodes(true));
-        const root = nodes.find((n) => n.id == _field.rootNodeId);
-        if (!root) {
-          return [];
-        }
-        rootCode = root.code;
-        let subTree = await tree.loadSubTree(root);
-        result = loopData(subTree);
-      }
-    }
-    return result;
-  };
-
+  const [treeData, setTreeData] = useState<SpeciesNode[]>([]);
+  const [selectedKeys, setSelectedKeys] = useState<React.Key[]>([]);
+  const [loading, setLoading] = useState<boolean>(false);
+  const [defaultExpandedKeys, setDefaultExpandedKeys] = useState<React.Key[]>([]);
   useEffect(() => {
-    const result = loadSpeciesItemMenu();
-    setTreeData(result);
+    SpeciesMap.clear();
+    const handleSubscription = (
+      _key: string,
+      flag: string,
+      cmd: string,
+      ...args: any[]
+    ) => {
+      if (flag !== 'view') return;
+      if (cmd === 'treeLoading') {
+        setLoading(args[0]);
+      }
+    };
+    const subscriptionId = metaForm.subscribe(handleSubscription);
+    loadInitialData();
+    return () => metaForm.unsubscribe(subscriptionId);
   }, []);
 
-  const getItem = async (node: TreeViewTypes.Node, fileds: any) => {
-    const arr = fileds.map((filed: any) => {
-      return filed.id;
+  const loadInitialData = async () => {
+    const data = await metaForm.loadSpeciesMenu();
+    setTreeData(data);
+
+    if (
+      metaForm.organizationTree.length &&
+      !metaForm.organizationTree[0].children.length
+    ) {
+      //TODO:仅一个单位时 默认选中
+      const defaultItem = metaForm.organizationTree[0];
+      SpeciesMap.set(defaultItem.rootCode, defaultItem);
+      SpeciesMap.set('selectedKeys', [defaultItem.id]);
+      setSelectedKeys([defaultItem.id]);
+      handleSelectionChange();
+    }
+    //默认展开第一级
+    if (
+      metaForm.organizationTree.length &&
+      metaForm.organizationTree[0].children.length
+    ) {
+      const defaultItem = metaForm.organizationTree[0];
+      setDefaultExpandedKeys([defaultItem.id]);
+    }
+  };
+
+  const treeTitleRender = useCallback(
+    (node: SpeciesNode) => (
+      <div className="flex">
+        <EntityIcon
+          entity={
+            {
+              ...node,
+              typeName: node.typeName === '组织树' ? '单位' : node.typeName,
+            } as unknown as schema.XEntity
+          }
+          size={13}
+        />
+        <span className="mgl4">{node.name}</span>
+      </div>
+    ),
+    [],
+  );
+
+  const handleSelectionChange = () => {
+    const allNodes: SpeciesNode[] = [];
+    const _selectedKeys: React.Key[] =
+      (SpeciesMap.get('selectedKeys') as React.Key[]) ?? [];
+    SpeciesMap.forEach((value, _key) => {
+      if (!Array.isArray(value)) {
+        allNodes.push(value);
+      } else if (_key == 'checkedNodes') {
+        allNodes.push(...(value as SpeciesNode[]));
+      }
     });
-    const children = await metaForm.loadItemsByParentId(
-      [node.itemData?.item.speciesId],
-      arr,
+    const uniqueNodes = uniqBy(allNodes, 'id');
+    // 排除重复code的选项--多分类支持功能（相同分类仅能选中一个）
+    const filteredKeys = _selectedKeys.filter((key) =>
+      uniqueNodes.some((node) => node.key === key),
     );
-    return children;
+    setSelectedKeys(filteredKeys);
+
+    //判断是否弹出变更
+    const beforeNodes = (SpeciesMap.get('before') as SpeciesNode[]) || [];
+    const hasChanges = !areArraysEqual(uniqueNodes, beforeNodes, {
+      sortFn: (a: SpeciesNode, b: SpeciesNode) => Number(a.id) - Number(b.id),
+      isEqual: (a: SpeciesNode, b: SpeciesNode) => a.id === b.id,
+    });
+
+    if (hasChanges) {
+      SpeciesMap.set('before', uniqueNodes);
+      setSelectSpecies(uniqueNodes);
+    }
   };
 
-  const getSpeciesChildren = async (node: TreeViewTypes.Node) => {
-    let result: any[] = [],
-      children: any[] = [],
-      items: any[] = [];
-    if (node.parent) {
-      children = await metaForm.loadItemsByParentId(
-        [node.itemData?.item.speciesId],
-        [node.itemData?.key],
-      );
-      items = await getItem(node, children);
+  const handleSelect: TreeProps<any>['onSelect'] = (_selectedKeys, info) => {
+    if (info.selected) {
+      SpeciesMap.set(info.node.rootCode, info.node);
     } else {
-      children = await metaForm.loadItemsByParentId(
-        [node.itemData?.item.speciesId],
-        [undefined],
-      );
-      items = await getItem(node, children);
+      SpeciesMap.delete(info.node.rootCode);
     }
-    for (const filed of children) {
-      let arr: any[] = [];
-      items.forEach((item: any) => {
-        if (item.parentId === filed.id) {
-          const newFiled: any = item;
-          newFiled.value = 'S' + newFiled.id;
-          arr.push({
-            key: item.id,
-            item: newFiled,
-            label: item.name,
-            parentId: item.parentId,
-            hasItems: false,
-            rootCode: item.code,
-            typeName: '分类型',
-            children: [],
-          });
-        }
-      });
-      const newFiled = filed;
-      newFiled.value = 'S' + newFiled.id;
-      result.push({
-        key: filed.id,
-        item: newFiled,
-        label: filed.name,
-        parentId: node.key,
-        rootCode: node.itemData?.rootCode,
-        hasItems: arr.length > 0 ? true : false,
-        typeName: '分类型',
-        children: arr,
-      });
-    }
-    return result;
+    SpeciesMap.set('selectedKeys', _selectedKeys);
+    handleSelectionChange();
   };
 
-  const getOrganizationChildren = async (node: TreeViewTypes.Node) => {
-    const loopData = (arr: any[], pid?: string): any[] => {
-      return arr.map((item: any) => {
-        return {
-          key: item.id,
-          label: item.name,
-          parentId: pid,
-          rootCode: node.itemData?.rootCode,
-          hasItems: item.children.length > 0,
-          typeName: '组织树',
-          value: item.targetId,
-          children: loopData(item.children, item.id),
-          item: item,
-        };
-      });
-    };
-
-    if (node.itemData?.item) {
-      if (node.itemData.children) {
-        return node.itemData.children.map((v: { [x: string]: any }) => {
-          v['parentId'] = node.key;
-          return v;
-        });
-      }
-      const tree = new ReportTree(node.itemData.item, directory);
-      let nodes = cloneDeep(await tree.loadNodes(true));
-      const root = nodes.find((n) => n.id == node.itemData?.item.rootNodeId);
-      if (!root) {
-        return [];
-      }
-      let subTree = await tree.loadSubTree(root);
-      return loopData(subTree);
-    }
-
-    return [];
-  };
-
-  const createChildren = async (node: TreeViewTypes.Node) => {
-    let result: any[] = [];
-    if (node) {
-      switch (node.itemData!.typeName) {
-        case '组织树':
-          result = await getOrganizationChildren(node);
-          break;
-        case '分类型':
-        case '分类项':
-        case '选择型':
-          result = await getSpeciesChildren(node);
-          break;
-        default:
-          console.log('暂不支持类型：', node);
-          result = [];
-          break;
-      }
-    } else {
-      result = [...(await treeItemMenu()), ...loadSpeciesItemMenu()];
-    }
-    return result;
+  const handleCheck: TreeProps<any>['onCheck'] = (_checkedKeys, info) => {
+    SpeciesMap.set('checkedNodes', info.checkedNodes);
+    handleSelectionChange();
   };
 
   return (
-    <div style={{ height: 'calc(100vh - 150px)', overflow: 'auto' }}>
-      <TreeView
-        ref={treeViewRef}
-        dataStructure="plain"
-        dataSource={treeData}
-        expandNodesRecursive={false}
-        createChildren={createChildren}
-        keyExpr="id"
-        parentIdExpr="parentId"
-        selectionMode="multiple"
-        selectNodesRecursive={isMemberView ? false : true}
-        showCheckBoxesMode={isMemberView ? 'none' : 'normal'}
-        displayExpr="label"
-        selectByClick={true}
-        searchEnabled
-        onItemSelectionChanged={(e) => {
-          const currentItem = e.node;
-          const allSelecteds = e.component.getSelectedNodes();
-          if (currentItem?.selected) {
-            const oldSelectKey = allSelecteds.find(
-              (v) =>
-                v.itemData?.rootCode === currentItem?.itemData?.rootCode &&
-                v.itemData?.key !== currentItem?.itemData?.key,
-            );
-            !isMemberView &&
-              currentItem.itemData?.typeName !== '组织树' &&
-              oldSelectKey &&
-              treeViewRef.current?.instance.unselectItem(oldSelectKey.itemData);
-          }
-          setSelectSpecies(allSelecteds.filter((v) => v.selected));
-        }}
-      />
-    </div>
+    <Spin indicator={<HeatMapOutlined spin />} tip="数据加载中..." spinning={loading}>
+      <div style={{ height: 'calc(100vh - 150px)', overflowY: 'auto' }}>
+        {treeData.length > 0 && (
+          <Tree<SpeciesNode>
+            checkable={!isMemberView}
+            multiple
+            treeData={treeData}
+            selectedKeys={selectedKeys}
+            defaultExpandedKeys={defaultExpandedKeys}
+            onSelect={handleSelect}
+            titleRender={treeTitleRender}
+            onCheck={handleCheck}
+            onExpand={(keys) => {
+              console.log('ddd', keys);
+            }}
+            style={{ backgroundColor: '#f3f3f3' }}
+            fieldNames={{ title: 'name', key: 'id', children: 'children' }}
+          />
+        )}
+      </div>
+    </Spin>
   );
 };
 
-export default React.memo(SpeciesMenu, (pre, next) => pre.form.id === next.form.id);
+export default React.memo(
+  SpeciesMenu,
+  (prev, next) => prev.metaForm.id === next.metaForm.id,
+);

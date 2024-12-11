@@ -12,7 +12,7 @@ interface ViewContentType {
   cmdType: string;
   finished: () => void;
 }
-const Index: React.FC<ViewContentType> = ({ current, cmdType, finished }) => {
+const ViewContent: React.FC<ViewContentType> = ({ current, cmdType, finished }) => {
   if (!current.subTypeName) {
     current.subTypeName = ViewType.Form;
   }
@@ -26,8 +26,6 @@ const Index: React.FC<ViewContentType> = ({ current, cmdType, finished }) => {
           finished={finished}
         />
       );
-    case ViewType.Chart:
-      break;
     case ViewType.Total:
       return (
         <LedgerForm
@@ -46,6 +44,7 @@ const Index: React.FC<ViewContentType> = ({ current, cmdType, finished }) => {
           finished={finished}
         />
       );
+    case ViewType.Chart:
     case ViewType.Summary:
     default:
       message.warn(`暂不支持视图类型： ${current.typeName}`);
@@ -53,4 +52,4 @@ const Index: React.FC<ViewContentType> = ({ current, cmdType, finished }) => {
   }
 };
 
-export default Index;
+export default ViewContent;

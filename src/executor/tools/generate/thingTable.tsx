@@ -20,7 +20,7 @@ import { isUndefined } from 'lodash';
 import { formatDate } from '@/utils';
 
 interface IProps extends IDataGridOptions {
-  form?: schema.XForm;
+  form?: schema.XForm | schema.XView;
   beforeSource?: schema.XThing[];
   fields: model.FieldModel[];
   dataIndex?: 'attribute' | 'property';

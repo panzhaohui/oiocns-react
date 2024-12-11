@@ -2,16 +2,15 @@ import { Theme } from '@/config/theme';
 import GenerateThingTable from '@/executor/tools/generate/thingTable';
 import useAsyncLoad from '@/hooks/useAsyncLoad';
 import { command, model, schema } from '@/ts/base';
-import { IDirectory, IView, TargetType } from '@/ts/core';
+import { IDirectory, TargetType } from '@/ts/core';
 import { Spin, message, Layout } from 'antd';
 import CustomStore from 'devextreme/data/custom_store';
-import React, { useRef, useState, useEffect } from 'react';
+import React, { useRef, useState, useEffect, useCallback } from 'react';
 import { ImCopy, ImHistory, ImProfile, ImShuffle, ImTicket } from 'react-icons/im';
 import { MdPrint, MdOutlinePrint } from 'react-icons/md';
 import { formatNumber } from '@/utils';
 import { DataGrid } from 'devextreme-react';
 import { IForm } from '@/ts/core';
-import { Form } from '@/ts/core/thing/standard/form';
 import Sider from 'antd/lib/layout/Sider';
 import { HistoryFlowView } from '../../form/history/flow';
 import { HistoryFileView } from '../../form/history/file';
@@ -27,6 +26,8 @@ import PrintTemplate from '../../form/printTemplate';
 import { WorkTask } from '@/ts/core/work/task';
 import EmptyTemp from './emptyTemp';
 import { userFormatFilter } from '@/utils/tools';
+import { ViewFactory } from '@/ts/core/thing/standard/view/viewFactory';
+import { IFormView } from '@/ts/core/thing/standard/view/formView';
 interface IProps {
   form: schema.XView;
   directory: IDirectory;
@@ -45,7 +46,7 @@ const DictFormView: React.FC<IProps> = (props) => {
             (primaryPrint: { id: string; name: string; table: TableModel[] }) => {
               if (item.id == primaryPrint.id) {
                 primaryPrint.name = item.name;
-                primaryPrint.table = item.table;
+                primaryPrint.table = item.table ?? [];
               }
             },
           );
@@ -62,9 +63,11 @@ const DictFormView: React.FC<IProps> = (props) => {
   const isGroupSpace = directory.target.typeName === TargetType.Group;
   const viewType: string = form.options?.viewType || 'default';
   const [fields, setFields] = useState<model.FieldModel[]>([]);
-  const metaForm: IForm = new Form(form as unknown as schema.XForm, directory);
+  // const metaForm: IForm = new Form(form as unknown as schema.XForm, directory);
+  const metaForm: IFormView = ViewFactory.createView(form, directory) as IFormView;
+
   const [loaded] = useAsyncLoad(async () => {
-    await metaForm.load();
+    await metaForm.loadContent();
     setFields(await metaForm.loadFields());
   });
   const [select, setSelcet] = useState();
@@ -81,12 +84,7 @@ const DictFormView: React.FC<IProps> = (props) => {
     const searchType = form.options?.organizationTree ? 'tree' : 'members';
     const [selectSpecies, setSelectSpecies] = useState<any[]>([]);
     const [treeMatchs, setTreeMatchs] = useState<Record<string, any>>({});
-    if (
-      directory.spaceId !== directory.target.belongId &&
-      form.options?.allowMemberView !== true
-    ) {
-      return <EmptyTemp />;
-    }
+    if (metaForm.allowView) return <EmptyTemp />;
     const [center, setCenter] = useState(<></>);
     if (!loaded) return <></>;
 
@@ -94,7 +92,7 @@ const DictFormView: React.FC<IProps> = (props) => {
       if (select) {
         return (
           <ThingView
-            form={metaForm}
+            form={metaForm as unknown as IForm}
             thingData={select}
             onBack={() => setSelcet(undefined)}
           />
@@ -134,10 +132,13 @@ const DictFormView: React.FC<IProps> = (props) => {
         async load(loadOptions: any) {
           loadOptions.filter = await userFormatFilter(loadOptions.filter, metaForm);
           loadOptions.filter = metaForm.parseFilter(loadOptions.filter);
-          loadOptions.options = loadOptions.options || { match: {} };
+          loadOptions.options ||= { match: {} };
           loadOptions.userData = [];
           const classify = metaForm.parseClassify();
-          if (loadOptions.filter.length === 0 && Object.keys(classify).length === 0) {
+          if (
+            (loadOptions.filter.length === 0 && Object.keys(classify).length === 0) ||
+            (form.options?.organizationTree && !selectSpecies.length)
+          ) {
             return { data: [], totalCount: 0 };
           }
           handleSelectSpecies(loadOptions);
@@ -157,37 +158,41 @@ const DictFormView: React.FC<IProps> = (props) => {
         },
       });
 
-      const handleSelectSpecies = (loadOptions: any) => {
-        // 重置分类筛选条件
-        viewFilterField.forEach((field) => {
-          if (field.options!.viewFilterKey) {
-            delete loadOptions.options.match[field.options!.viewFilterKey!];
-          }
-        });
-        selectSpecies.forEach((sel) => {
-          const item = sel.itemData?.item;
-          if (!item) return;
-          if (item.value && ['分类项', '分类型'].includes(sel.itemData.typeName)) {
-            const find: any = viewFilterField.find((v) => v.speciesId === item.speciesId);
-            if (find) {
-              loadOptions.options.match[find.options!.viewFilterKey] = item.info;
-            } else {
-              loadOptions.userData.push(item.value);
+      const handleSelectSpecies = useCallback(
+        (loadOptions: any) => {
+          // 重置分类筛选条件
+          viewFilterField.forEach((field) => {
+            if (field.options!.viewFilterKey) {
+              delete loadOptions.options.match[field.options!.viewFilterKey!];
             }
-          } else if (searchType === 'tree' && sel.itemData?.typeName === '组织树') {
-            if (props.isMemberView) {
-              loadOptions.belongId = directory.target.belongId;
-              loadOptions.extraReations = item.targetId;
-            } else {
-              const belongIds = loadOptions.options.match['belongId']?._in_ ?? [];
-              belongIds.push(item.targetId);
-              loadOptions.options.match['belongId'] = { _in_: belongIds };
+          });
+          selectSpecies.forEach((item) => {
+            if (!item) return;
+            if (item.value && ['分类项', '分类型'].includes(item.typeName)) {
+              const find: any = viewFilterField.find(
+                (v) => v.speciesId === item.speciesId,
+              );
+              if (find) {
+                loadOptions.options.match[find.options!.viewFilterKey] = item.info;
+              } else {
+                loadOptions.userData.push(item.value);
+              }
+            } else if (item.typeName === '组织树') {
+              if (props.isMemberView) {
+                loadOptions.belongId = directory.target.belongId;
+                loadOptions.extraReations = item.targetId;
+              } else {
+                const belongIds = loadOptions.options.match['belongId']?._in_ ?? [];
+                belongIds.push(item.targetId);
+                loadOptions.options.match['belongId'] = { _in_: belongIds };
+              }
+            } else if (item.code) {
+              loadOptions.options.match[item.code] = { _exists_: true };
             }
-          } else if (item.code) {
-            loadOptions.options.match[item.code] = { _exists_: true };
-          }
-        });
-      };
+          });
+        },
+        [selectSpecies],
+      );
 
       const handleMembersSearch = (loadOptions: any) => {
         let defaultMatch: Record<string, any> = {};
@@ -295,7 +300,7 @@ const DictFormView: React.FC<IProps> = (props) => {
                 location: 'after',
                 widget: 'dxButton',
                 options: {
-                  icon: 'ordersbox',
+                  icon: 'box',
                   onClick: () => {
                     if (!metaForm.metadata.print)
                       return message.error('请先配置打印模板');
@@ -375,7 +380,7 @@ const DictFormView: React.FC<IProps> = (props) => {
                 case 'showHistory':
                   setCenter(
                     <HistoryFlowView
-                      form={metaForm}
+                      form={metaForm as unknown as IForm}
                       thing={_data}
                       finished={() => setCenter(<></>)}
                     />,
@@ -384,7 +389,7 @@ const DictFormView: React.FC<IProps> = (props) => {
                 case 'filesManager':
                   setCenter(
                     <HistoryFileView
-                      form={metaForm}
+                      form={metaForm as unknown as IForm}
                       thing={_data}
                       finished={() => setCenter(<></>)}
                     />,
@@ -487,13 +492,12 @@ const DictFormView: React.FC<IProps> = (props) => {
                   target={directory.target}
                   searchType={searchType}
                   viewType={viewType as 'work'}
-                  form={metaForm as unknown as IView}
+                  form={metaForm}
                   onSelectChanged={creatFilterMatchs}
                 />
                 <div className={'container'} id="templateMenu">
                   <SpeciesMenu
-                    form={form}
-                    metaForm={metaForm as unknown as IView}
+                    metaForm={metaForm}
                     directory={directory}
                     searchType={searchType}
                     isMemberView={props.isMemberView}

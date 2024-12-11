@@ -12,7 +12,7 @@ const EmptyCom: React.FC<EmptyType> = ({ desc, height }) => {
       imageStyle={{
         height: height ?? 300,
       }}
-      description={desc ?? '该视图暂不支持非管理员查看'}
+      description={desc ?? '该视图暂不支持成员查看，请联系管理员'}
     />
   );
 };
