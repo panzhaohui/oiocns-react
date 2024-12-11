@@ -61,7 +61,6 @@ const DictFormView: React.FC<IProps> = (props) => {
     }
   };
   const isGroupSpace = directory.target.typeName === TargetType.Group;
-  const viewType: string = form.options?.viewType || 'default';
   const [fields, setFields] = useState<model.FieldModel[]>([]);
   // const metaForm: IForm = new Form(form as unknown as schema.XForm, directory);
   const metaForm: IFormView = ViewFactory.createView(form, directory) as IFormView;
@@ -100,7 +99,7 @@ const DictFormView: React.FC<IProps> = (props) => {
       }
     };
     const onRowDblClick = async ({ data }: { data: any }) => {
-      switch (viewType) {
+      switch (metaForm.viewType) {
         //系统办事详情  查看
         case 'work':
           {
@@ -131,29 +130,13 @@ const DictFormView: React.FC<IProps> = (props) => {
         key: 'id',
         async load(loadOptions: any) {
           loadOptions.filter = await userFormatFilter(loadOptions.filter, metaForm);
-          loadOptions.filter = metaForm.parseFilter(loadOptions.filter);
-          loadOptions.options ||= { match: {} };
-          loadOptions.userData = [];
-          const classify = metaForm.parseClassify();
-          if (
-            (loadOptions.filter.length === 0 && Object.keys(classify).length === 0) ||
-            (form.options?.organizationTree && !selectSpecies.length)
-          ) {
+          loadOptions.options ??= { match: {} };
+          loadOptions.userData ??= [];
+          if (form.options?.organizationTree && !selectSpecies.length) {
             return { data: [], totalCount: 0 };
           }
           handleSelectSpecies(loadOptions);
           if (searchType === 'members') handleMembersSearch(loadOptions);
-          if (viewType === 'work') {
-            loadOptions.options = Object.assign(loadOptions.options, {
-              project: {
-                data: 0,
-                records: 0,
-              },
-            });
-          }
-          if (fields.some((item) => item.id.includes('virtualColumn'))) {
-            loadOptions.formId = metaForm.id;
-          }
           return await metaForm.loadThing(loadOptions);
         },
       });
@@ -495,7 +478,6 @@ const DictFormView: React.FC<IProps> = (props) => {
                 <MemberTree
                   target={directory.target}
                   searchType={searchType}
-                  viewType={viewType as 'work'}
                   form={metaForm}
                   onSelectChanged={creatFilterMatchs}
                 />

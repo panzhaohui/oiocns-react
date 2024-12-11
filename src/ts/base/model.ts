@@ -789,7 +789,7 @@ export type InstanceDataModel = {
 };
 
 interface XLookup extends FiledLookup {
-  instance?: IIdentity
+  instance?: IIdentity;
 }
 
 export type FieldModel = {
@@ -828,7 +828,7 @@ export type FieldModel = {
   // 关联的分类ID
   speciesId?: string;
   /** 自由节点默认角色值 */
-  defaultRoleIds?: string[]
+  defaultRoleIds?: string[];
 };
 export type HomeConfig = {
   tops: string[];
@@ -1082,7 +1082,7 @@ export type WorkNodeModel = {
   /** 自定义按钮 */
   buttons?: WorkNodeButton[];
   /** 默认选择角色 */
-  defaultRoleIds?: string[]
+  defaultRoleIds?: string[];
 } & IDocumentConfigHost;
 
 export interface IDocumentConfigHost {
@@ -1880,6 +1880,7 @@ export interface LoadOptions<T extends {} = Dictionary<any>> {
   userData?: string[];
   skip?: number;
   take?: number;
+  formId?: string;
   requireTotalCount?: boolean;
   isCountQuery?: boolean;
   sort?: SortOptions[];
@@ -2273,7 +2274,7 @@ export interface NoticeContent extends TaskContentBase<TaskContentType.Notice> {
   message: string;
 }
 
-export interface ClosingContent extends TaskContentBase<TaskContentType.Closing> { }
+export interface ClosingContent extends TaskContentBase<TaskContentType.Closing> {}
 
 export type TaskContent = ReportContent | NoticeContent | ClosingContent;
 
@@ -2312,7 +2313,7 @@ export interface ReportStatus extends ReceptionContentBase<TaskContentType.Repor
 }
 
 export interface FinancialContent
-  extends ReceptionContentBase<TaskContentType.Financial> { }
+  extends ReceptionContentBase<TaskContentType.Financial> {}
 
 export type ReceptionContent = ReportStatus | FinancialContent;
 
@@ -2387,7 +2388,6 @@ export type operationButtonInfo = {
   // 绑定场景
   scene?: string;
 };
-
 
 export interface AllTask extends schema.XWorkTask {
   tasks?: AllTask[];

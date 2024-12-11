@@ -1,4 +1,6 @@
 import { model } from '@/ts/base';
+import { LoadOptions, LoadResult } from '@/ts/base/model';
+import { XThing } from '@/ts/base/schema';
 import { ReportTree } from '../reporttree/ReportTree';
 import { IBaseView, BaseView } from './baseView';
 
@@ -15,6 +17,8 @@ export interface IFormView extends IBaseView {
   loadNodeTree(): Promise<any[]>;
   /** 加载分类菜单 */
   loadSpeciesMenu(): Promise<any[]>;
+  /** 查询表数据 */
+  loadThing(loadOptions: LoadOptions<XThing>): Promise<LoadResult<XThing[]>>;
 }
 /** 表单视图 */
 export class FormView extends BaseView implements IFormView {
@@ -117,5 +121,36 @@ export class FormView extends BaseView implements IFormView {
       }));
       node.children.forEach((i: any) => this.loopLookups(i, lookups, i.id));
     }
+  }
+
+  override async loadThing(loadOptions: LoadOptions): Promise<LoadResult<any>> {
+    loadOptions = loadOptions || {};
+    loadOptions.filter = this.parseFilter(loadOptions?.filter ?? []);
+    loadOptions.options = loadOptions.options || {};
+    loadOptions.options.match = loadOptions.options.match || {};
+    loadOptions.options.match.isDeleted = false;
+    loadOptions.options.match = { ...loadOptions.options.match, ...this.parseClassify() };
+    //虚拟列
+    if (this.fields.some((item) => item.id.includes('virtualColumn'))) {
+      loadOptions.formId = this.id;
+    }
+    //办事查询
+    if (this.viewType === 'work') {
+      loadOptions.options = Object.assign(loadOptions.options, {
+        project: {
+          data: 0,
+          records: 0,
+        },
+      });
+    }
+    // 没有过滤条件，没有分类条件
+    if (!loadOptions.filter?.length && Object.keys(this.parseClassify()).length === 0) {
+      return { data: [], totalCount: 0 } as any;
+    }
+    const res = await this.thingColl.loadResult(this.updataSort(loadOptions));
+    res.data = Array.isArray(res.data) ? res.data : [];
+    res.totalCount = res.totalCount ?? 0;
+    res.groupCount = res.groupCount ?? 0;
+    return res;
   }
 }
