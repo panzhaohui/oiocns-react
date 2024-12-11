@@ -3,7 +3,7 @@ import FormValidateMessage from '@/components/Common/Validate/FormValidateMessag
 import FormItem from '@/components/DataStandard/WorkForm/Viewer/formItem';
 import Confirm from '@/executor/open/reconfirm';
 import WorkForm from '@/executor/tools/workForm';
-import { command, model } from '@/ts/base';
+import { command, model, schema } from '@/ts/base';
 import {
   FieldModel,
   NodeCodeRule,
@@ -13,9 +13,9 @@ import {
 } from '@/ts/base/model';
 import { NodeType } from '@/ts/base/enum';
 import orgCtrl from '@/ts/controller';
-import { IWork, IWorkApply, IWorkTask } from '@/ts/core';
-import { DealGatewayFields } from '@/utils/work';
-import { Button, Dropdown, Input, Modal, Spin, message, InputNumber } from 'antd';
+import {IPrint, IWork, IWorkApply, IWorkTask } from '@/ts/core';
+import { DealGatewayFields, loadMembers } from '@/utils/work';
+import { Button, Dropdown, Input, Modal, Spin, message, InputNumber, Select } from 'antd';
 import 'lodash';
 import React, {
   ReactElement,
@@ -37,6 +37,9 @@ import { CloseOutlined, DownOutlined } from '@ant-design/icons';
 import PrintConfigModal from '@/components/Common/FlowDesign/Config/Components/PrintNode/PrintModal';
 import { createRoot } from 'react-dom/client';
 import PrintTemplate from '@/components/Common/FlowDesign/Config/Components/PrintNode/printTemplate';
+import { EditModal } from '../../editModal';
+import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
+import type { MutableRefObject } from 'react';
 
 // 卡片渲染
 interface IProps {
@@ -71,16 +74,20 @@ const DefaultWayStart: React.FC<IProps> = ({
   const [opensplit, setOpensplit] = useState(false);
   const [splitNum, setSplitNum] = useState<number>(0);
   const [loading, setLoading] = useState(false);
-  const [printLoaded, setPrintLoaded] = useState<boolean>(false);
   const [printType, setPrintType] = useState<string>('');
   const [print, setPrint] = useState<any>([]);
   const [printModalCreate, setPrintModalCreate] = useState(false);
   const [resource, setResource] = useState<any>();
   const [ser, setSer] = useState<any>();
   const [printModal, setPrintModal] = useState(false);
+  const [btnLoading, setBtnLoading] = useState(false);
+  const [instanceData, setInstanceData] = useState<model.InstanceDataModel>();
   const service = useRef(
     new WorkFormService(apply.target, apply.instanceData, true, apply.reception),
   );
+  const [members, setMembers] = useState<schema.XTarget[]>([]);
+  const memberData: MutableRefObject<Map<string, string[]>> = useRef(new Map());
+  const initMembers = useRef(false);
   const hasReport = useMemo(
     () => apply.primaryForms.some((f) => f.typeName === '报表'),
     [apply.instanceData.node],
@@ -134,6 +141,15 @@ const DefaultWayStart: React.FC<IProps> = ({
     return reception.metadata.content;
   }, [reception]);
 
+  function updateData(obj1: schema.XThing, obj2: schema.XThing) {
+    for (let key in obj2) {
+      if (obj1.hasOwnProperty(key)) {
+        obj1[key] = obj2[key];
+      }
+    }
+    return obj1;
+  }
+
   async function handleClick(current: WorkNodeButton) {
     const node = apply.instanceData.node;
     try {
@@ -153,6 +169,21 @@ const DefaultWayStart: React.FC<IProps> = ({
           console.warn('不支持规则 ' + rule.type);
           return;
         }
+      } else if (current.type == 'getWorkData') {
+        EditModal.workSelectModal({
+          form: current.form?.metadata!,
+          belong: apply.target.space,
+          onSave: (values: model.InstanceDataModel | undefined) => {
+            if (values) {
+              const res = updateData(
+                apply.instanceData.data[apply.primaryForms[0].id][0].after.at(-1)!,
+                values.data[values.node.primaryForms[0].id][0].after.at(-1)!,
+              );
+              apply.instanceData.data[apply.primaryForms[0].id][0].after[0] = res;
+              setInstanceData(values);
+            }
+          },
+        });
       } else {
         message.warn('暂不支持执行器');
       }
@@ -242,7 +273,6 @@ const DefaultWayStart: React.FC<IProps> = ({
   };
   const saveStatus = useRef<boolean>(false);
   useEffect(() => {
-    const current = work as IWorkTask;
     const fetchData = async () => {
       const ser = await service.current;
       const resource = await service.current.model.node.resource;
@@ -250,38 +280,11 @@ const DefaultWayStart: React.FC<IProps> = ({
       setSer(ser);
 
       try {
-        let newWork;
-        if ((work as IWork).isAuth) {
-          //传入的是Iwork的情况
-          newWork = work as IWork;
-        } else {
-          newWork = (await current.loadWork(
-            apply.metadata.defineId,
-            apply.metadata.shareId,
-          )) as unknown as IWork;
-        }
+        console.log(apply, work, JSON.parse(apply.instanceData.node.resource));
 
-        if (newWork.application.prints.length == 0 && apply.instanceData) {
-          newWork.application.prints = JSON.parse(
-            apply.instanceData!.node.resource,
-          ).print;
-        }
-        const printsData = await newWork.application.loadAllPrint();
-        if (printsData && !printLoaded) {
-          printsData.forEach((item: any) => {
-            if (apply.instanceData && apply.instanceData.node.print) {
-              setPrintType(JSON.parse(apply.instanceData.node.resource).printData.type);
-              if (apply.instanceData.node.print.length > 0) {
-                apply.instanceData.node.print.forEach((item2: any) => {
-                  if (item.id === item2.id) {
-                    item2 = item;
-                  }
-                });
-                setPrint(apply.instanceData.node.print);
-                setPrintLoaded(true);
-              }
-            }
-          });
+        if (apply.instanceData.node.resource) {
+          setPrint(JSON.parse(apply.instanceData.node.resource).print);
+          setPrintType(JSON.parse(apply.instanceData.node.resource).printData.type);
         }
       } catch (error) {
         console.error('Error fetching data:', error);
@@ -339,6 +342,7 @@ const DefaultWayStart: React.FC<IProps> = ({
             nodeId={apply.instanceData.node.id}
             service={service.current}
             splitDetailFormId={splitDetailFormId}
+            instanceData={instanceData}
           />
         </div>
       </div>
@@ -359,7 +363,7 @@ const DefaultWayStart: React.FC<IProps> = ({
         <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
           {children} <div style={{ flex: 'auto', width: '1px' }}></div>
           {renderNodeButtons()}
-          {printLoaded && !(work as IWorkTask).taskdata && (
+          {!(work as IWorkTask).taskdata && (
             <a
               onClick={() => {
                 setPrintModalCreate(true);
@@ -367,7 +371,7 @@ const DefaultWayStart: React.FC<IProps> = ({
               添加打印模板
             </a>
           )}
-          {!(work as IWorkTask).taskdata && printLoaded && (
+          {!(work as IWorkTask).taskdata && (
             <SelectBox
               showClearButton
               value={printType}
@@ -381,6 +385,7 @@ const DefaultWayStart: React.FC<IProps> = ({
               onValueChange={(e) => {
                 if (!e) return false;
                 setPrintType(e);
+                if (e == '默认无') return false;
                 //保存
                 const parsedResource = JSON.parse(apply.instanceData!.node.resource);
                 parsedResource.printData.type = e;
@@ -406,41 +411,62 @@ const DefaultWayStart: React.FC<IProps> = ({
               )}
             />
           )}
-          {!(work as IWorkTask).taskdata && resource && printLoaded && (
+          {!(work as IWorkTask).taskdata && resource && (
             <Button
               type="primary"
-              onClick={() => {
-                removePrintIframe();
-                const iframe = document.createElement('IFRAME') as HTMLIFrameElement;
-                iframe.setAttribute(
-                  'style',
-                  'position:fixed;width:100%;height:100%;left:0px;top:0px; z-index: 1000; background: rgba(0, 0, 0, 0); display: none;',
-                );
-                iframe.setAttribute('id', 'printedIframe');
-                iframe.onload = () => {
-                  let doc = iframe.contentWindow?.document;
-                  const loading = () => {
-                    setTimeout(() => {
-                      iframe.contentWindow?.focus();
-                      iframe.contentWindow?.print();
-                    }, 1000);
-                    if (navigator.userAgent.indexOf('MSIE') > 0) {
-                      document.body.removeChild(iframe);
+              loading={btnLoading}
+              onClick={async () => {
+                setBtnLoading(true);
+                try {
+                  const IPrints = await orgCtrl.loadPrint();
+                  let newPrint: IPrint[] = [];
+                  IPrints.forEach((item: any) => {
+                    if (item.id === resource.printData.type) {
+                      newPrint.push(item as IPrint);
                     }
-                  };
-                  createRoot(doc as unknown as Element | DocumentFragment).render(
-                    <PrintTemplate
-                      name={work.name}
-                      instanceData={apply.instanceData}
-                      printData={resource.printData}
-                      primary={ser.model.primary}
-                      print={print}
-                      loading={loading}
-                      type={'default'}
-                    />,
+                  });
+                  const name = newPrint.filter(
+                    (option: { id: string }) => option.id === resource.printData.type,
+                  )[0].table[0].title.name;
+                  const originalTitle = document.title;
+                  document.title = name ? name : document.title; // 设置自定义标题
+                  removePrintIframe();
+                  const iframe = document.createElement('IFRAME') as HTMLIFrameElement;
+                  iframe.setAttribute(
+                    'style',
+                    'position:fixed;width:100%;height:100%;left:0px;top:0px; z-index: 1000; background: rgba(0, 0, 0, 0); display: none;',
                   );
-                };
-                document.body.appendChild(iframe);
+                  iframe.setAttribute('id', 'printedIframe');
+                  iframe.onload = () => {
+                    let doc = iframe.contentWindow?.document;
+                    const loading = () => {
+                      setTimeout(() => {
+                        iframe.contentWindow?.focus();
+                        iframe.contentWindow?.print();
+                        document.title = originalTitle; // 打印后恢复原始标题
+                      }, 1000);
+                      if (navigator.userAgent.indexOf('MSIE') > 0) {
+                        document.body.removeChild(iframe);
+                      }
+                    };
+                    createRoot(doc as unknown as Element | DocumentFragment).render(
+                      <PrintTemplate
+                        name={work.name}
+                        instanceData={apply.instanceData}
+                        printData={resource.printData}
+                        primary={ser.model.primary}
+                        print={newPrint}
+                        loading={loading}
+                        type={'default'}
+                      />,
+                    );
+                  };
+                  document.body.appendChild(iframe);
+                } catch (error) {
+                  console.error('打印请求失败:', error);
+                } finally {
+                  setBtnLoading(false);
+                }
               }}>
               打印
             </Button>
@@ -456,18 +482,6 @@ const DefaultWayStart: React.FC<IProps> = ({
               onOk={(files) => {
                 //保存到办事上
                 setPrint([...print, ...files]);
-                //保存
-                /* const parsedResource = JSON.parse(current.instanceData!.node.resource);
-                let newAttributes = [...parsedResource.printData.attributes];
-                let newPrints = [...parsedResource.print];
-                files.map((file) => {
-                  newAttributes.push({ title: file.id });
-                  newPrints.push(file);
-                });
-                const updatedPrintData = {
-                  ...parsedResource.printData,
-                  attributes: newAttributes,
-                }; */
                 setPrintModalCreate(false);
               }}
             />
@@ -614,12 +628,12 @@ const DefaultWayStart: React.FC<IProps> = ({
                 if (reasonFlag) return message.error('存在说明未填写');
 
                 if (!(await filterFormRules())) return;
-
                 var gateways = DealGatewayFields(apply);
                 if (gateways.length > 0) {
                   setGatewayFields(gateways);
                   // 如果当前提交的节点是自由节点且为权限控制,设为报表树的上级节点
                   const fieldModel = gateways[0];
+                  let backWork = work as IWorkTask;
                   if (
                     fieldModel.nodeType === '自由节点' &&
                     fieldModel.widget === '内部机构选择框' &&
@@ -650,6 +664,16 @@ const DefaultWayStart: React.FC<IProps> = ({
                       console.error('加载树数据失败', error);
                     }
                     setIsModalOpen(true);
+                  } else if (
+                    fieldModel.nodeType === '自由节点' &&
+                    fieldModel.widget === '内部机构选择框' &&
+                    backWork.instance?.gateways
+                  ) {
+                    let parse = JSON.parse(backWork.instance.gateways);
+                    if (parse[0].targetIds) {
+                      gatewayData.current.set(fieldModel.id, parse[0].targetIds);
+                    }
+                    setIsModalOpen(true);
                   } else {
                     setOpenGatewayModal(true);
                   }
@@ -673,31 +697,71 @@ const DefaultWayStart: React.FC<IProps> = ({
       </div>
       <Modal
         width={400}
-        title="请选择审批人"
+        title="请选择审核人"
         open={openGatewayModal}
         onOk={() => {
-          if (gatewayData.current.size === 0) return message.error('请选择审批人');
+          if (gatewayData.current.size === 0) return message.error('请选择审核人');
           setOpenGatewayModal(false);
           setIsModalOpen(true);
         }}
         onCancel={() => setOpenGatewayModal(false)}>
-        {gatewayFields.map((field) => (
-          <FormItem
-            rules={[]}
-            key={field.id}
-            data={gatewayData.current}
-            numStr={'1'}
-            field={field}
-            belong={work.directory.target.space}
-            onValuesChange={(fieldId, data) => {
-              if (fieldId == '1') {
-                apply.metadata.groupId = data;
-              } else {
-                gatewayData.current.set(fieldId, Array.isArray(data) ? data : [data]);
-              }
-            }}
-          />
-        ))}
+        {gatewayFields.map((field) => {
+          if (field.defaultRoleIds && !initMembers.current) {
+            initMembers.current = true;
+            gatewayData.current.set(field.id, field.defaultRoleIds);
+            loadMembers(field, field.defaultRoleIds).then((res) => setMembers(res));
+          }
+          return (
+            <FormItem
+              rules={[]}
+              key={field.id}
+              data={Object.fromEntries(gatewayData.current)}
+              numStr={'1'}
+              field={field}
+              belong={work.directory.target.space}
+              onValuesChange={(fieldId, data) => {
+                loadMembers(field, data).then((res) => setMembers(res));
+                if (fieldId == '1') {
+                  apply.metadata.groupId = data;
+                } else {
+                  gatewayData.current.set(fieldId, Array.isArray(data) ? data : [data]);
+                }
+              }}
+            />
+          );
+        })}
+        &nbsp;
+        {members?.length ? (
+          <>
+            {gatewayFields.map((field) => (
+              <Select
+                mode="multiple"
+                style={{ width: '100%' }}
+                placeholder="选填：选择审核人员"
+                key={field.id}
+                onChange={(data) => {
+                  memberData.current.set(field.id, data);
+                }}
+                allowClear={true}
+                optionFilterProp="name"
+                tagRender={(item) => {
+                  return <EntityIcon showName entityId={item.value} />;
+                }}>
+                {members.map((i) => {
+                  return (
+                    <>
+                      <Select.Option name={i.name} key={i.id} value={i.id}>
+                        <EntityIcon showName entityId={i.id} />
+                      </Select.Option>
+                    </>
+                  );
+                })}
+              </Select>
+            ))}
+          </>
+        ) : (
+          <></>
+        )}
       </Modal>
       <Modal
         width={400}
@@ -734,10 +798,13 @@ const DefaultWayStart: React.FC<IProps> = ({
             setIsModalOpen(false);
             try {
               setLoading(true);
+              const data = memberData.current.size
+                ? memberData.current
+                : gatewayData.current;
               const instance = await apply.createApply(
                 apply.target.spaceId,
                 info.content,
-                gatewayData.current,
+                data,
               );
               if (instance) {
                 message.success('提交成功');

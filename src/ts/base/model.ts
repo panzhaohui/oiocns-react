@@ -26,6 +26,7 @@ import {
   XValidation,
 } from './schema';
 import { NodeType as ReportTreeNodeType } from './enum';
+import { IIdentity } from '../core';
 // 请求类型定义
 export type ReqestType = {
   // 模块
@@ -715,6 +716,17 @@ export type WorkDefineModel = {
   node: WorkNodeModel | undefined;
 };
 
+export type SwitchWorkDefineModel = {
+  // 目标版本Id
+  id: string;
+  // 共享组织Id
+  shareId: string;
+  // 应用Id
+  applicationId: string;
+  // 主Id
+  primaryId: string;
+};
+
 export type WorkInstanceModel = {
   // 流程实例Id
   id: string;
@@ -776,6 +788,10 @@ export type InstanceDataModel = {
   changeItems?: string[];
 };
 
+interface XLookup extends FiledLookup {
+  instance?: IIdentity
+}
+
 export type FieldModel = {
   /** 允许通过索引签名读取 */
   [key: string]: any;
@@ -800,7 +816,7 @@ export type FieldModel = {
   /** 备注(特性描述) */
   remark: string;
   /** 字典(字典项/分类项) */
-  lookups?: FiledLookup[];
+  lookups?: XLookup[];
   /** 计量单位 */
   unit?: string;
   /** 是否可记录 */
@@ -811,6 +827,8 @@ export type FieldModel = {
   isCombination?: boolean;
   // 关联的分类ID
   speciesId?: string;
+  /** 自由节点默认角色值 */
+  defaultRoleIds?: string[]
 };
 export type HomeConfig = {
   tops: string[];
@@ -965,7 +983,7 @@ interface WorkNodeForm {
 export interface WorkNodeButton {
   code: string;
   name: string;
-  type: 'rule' | 'executor';
+  type: 'rule' | 'executor' | 'getWorkData';
   icon?: string;
   /** 按钮排序 */
   order?: number;
@@ -1023,11 +1041,11 @@ export type WorkNodeModel = {
   children: WorkNodeModel | undefined;
   // 节点分支
   branches: Branche[] | undefined;
-  // 节点审批数量
+  // 节点审核数量
   num: number;
-  // 节点审批目标类型
+  // 节点审核目标类型
   destType: string;
-  // 节点审批目标Id
+  // 节点审核目标Id
   destId: string;
   // 节点目标名称
   destName: string;
@@ -1047,8 +1065,6 @@ export type WorkNodeModel = {
   executors: Executor[];
   // 关联表单信息
   forms: FormInfo[];
-  // 打印模板
-  primaryPrints: XPrint[];
   // 主表
   primaryForms: XForm[];
   // 子表
@@ -1056,10 +1072,10 @@ export type WorkNodeModel = {
   // 编码
   encodes: Encode[];
   //打印的html数据
-  print: XPrint[];
+  print: { id: string; name: string }[];
   //打印的数据源数据
   printData: { attributes: any[]; type: string };
-  //审批的权限
+  //审核的权限
   authoritys: (XAuthority & { count: number })[];
   // 汇流网关是否包含单位级
   containCompany: boolean;
@@ -1069,6 +1085,8 @@ export type WorkNodeModel = {
   mallOrderSyncRules?: {
     [x: string]: any;
   };
+  /** 默认选择角色 */
+  defaultRoleIds?: string[]
 } & IDocumentConfigHost;
 
 export interface IDocumentConfigHost {
@@ -1093,10 +1111,17 @@ export interface DocumentPropertyMapping {
   propId: string;
   formId: string;
 }
+export interface DocumentNodeMapping {
+  nodeId: string;
+  nodeKey: string;
+}
 
 export interface WorkDocumentConfig {
   propMapping: {
     [templateId: string]: DocumentPropertyMapping[];
+  };
+  nodeMapping?: {
+    [templateId: string]: DocumentNodeMapping[];
   };
   templates: XDocumentTemplate[];
 }
@@ -1545,7 +1570,7 @@ export type Condition = {
 export type QueryTaskReq = {
   // 流程定义Id
   defineId: string;
-  // 任务类型 审批、抄送
+  // 任务类型 审核、抄送
   typeName: string;
 };
 
@@ -1562,7 +1587,7 @@ export type ApprovalTaskReq = {
   gateways: string;
   // 退回任务Id
   backId?: string;
-  // 退回修改后是否跳回至该审批节点
+  // 退回修改后是否跳回至该审核节点
   isSkip?: boolean;
 };
 
@@ -2262,7 +2287,7 @@ export interface NoticeContent extends TaskContentBase<TaskContentType.Notice> {
   message: string;
 }
 
-export interface ClosingContent extends TaskContentBase<TaskContentType.Closing> {}
+export interface ClosingContent extends TaskContentBase<TaskContentType.Closing> { }
 
 export type TaskContent = ReportContent | NoticeContent | ClosingContent;
 
@@ -2301,7 +2326,7 @@ export interface ReportStatus extends ReceptionContentBase<TaskContentType.Repor
 }
 
 export interface FinancialContent
-  extends ReceptionContentBase<TaskContentType.Financial> {}
+  extends ReceptionContentBase<TaskContentType.Financial> { }
 
 export type ReceptionContent = ReportStatus | FinancialContent;
 
@@ -2376,3 +2401,14 @@ export type operationButtonInfo = {
   // 绑定场景
   scene?: string;
 };
+
+
+export interface AllTask extends schema.XWorkTask {
+  tasks?: AllTask[];
+  private?: string;
+}
+
+export interface WorkRecordView extends schema.XWorkRecord {
+  destName?: string;
+  approveType?: string;
+}

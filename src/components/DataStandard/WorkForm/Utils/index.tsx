@@ -36,7 +36,7 @@ export const loadwidgetOptions = (attribute: schema.XAttribute) => {
     case '货币型':
       return ['数字框'];
     case '描述型':
-      return ['文本框', '多行文本框', '富文本框'];
+      return ['文本框', '多行文本框', '富文本框', '超链接框'];
     case '选择型':
       return ['单选框', '多选框'];
     case '分类型':

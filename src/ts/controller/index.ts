@@ -7,14 +7,16 @@ import {
   ITarget,
   TargetType,
   DataProvider,
+  IGroup,
 } from '@/ts/core';
-import { common } from '@/ts/base';
+import {common, schema} from '@/ts/base';
 import { IWorkProvider } from '../core/work/provider';
 import { IPageTemplate } from '../core/thing/standard/page';
 import { AuthProvider } from '../core/provider/auth';
 import { IReception } from '../core/work/assign/reception';
 import { HomeProvider } from '../core/provider/home';
 import { XPrint } from '@/ts/base/schema';
+import {IReportReception, ReportReception} from "@/ts/core/work/assign/reception/report";
 /** 控制器基类 */
 export class Controller extends common.Emitter {
   public currentKey: string;
@@ -151,7 +153,22 @@ class IndexController extends Controller {
   async loadReceptions(): Promise<IReception[]> {
     const tasks: IReception[] = [];
     for (const belong of [this.user, ...this.user.companys]) {
-      tasks.push(...(await belong.loadTasks()));
+      let belongTasks = await belong.loadTasks(true);
+      for (const task of belongTasks) {
+        if (task.metadata.thingId) {
+          tasks.push(task);
+          continue;
+        }
+        const publicColl = task.group.resource.genTargetColl<schema.XReception>(
+          '-' + belong.resource.receptionColl.collName,
+        );
+        let promise = await belong.loadGroupTasks(publicColl, task.id);
+        if (promise.length >= 1) {
+          tasks.push(promise[0]);
+        } else {
+          tasks.push(task);
+        }
+      }
     }
     return tasks;
   }

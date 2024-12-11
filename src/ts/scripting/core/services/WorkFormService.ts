@@ -277,19 +277,21 @@ export default class WorkFormService extends mixins(
                   }
                 }
                 newThing.push(element);
-                /** 通知变更子表更新 */
-                this.command.emitter('change', 'combination', {
-                  formId: detailFormId,
-                  data: [targetAsset],
-                });
-                /** 通知核销子表更新 */
-                this.command.emitter('change', 'combination', {
-                  formId: verificationFormId,
-                  data: newThing,
-                });
               }
             }
           }
+
+          /** 通知变更子表更新 */
+          this.command.emitter('change', 'combination', {
+            formId: detailFormId,
+            data: [targetAsset],
+          });
+          /** 通知核销子表更新 */
+          this.command.emitter('change', 'combination', {
+            formId: verificationFormId,
+            data: newThing,
+          });
+          return true;
         } else {
           message.error('请完善合并规则');
           return false;
@@ -302,7 +304,6 @@ export default class WorkFormService extends mixins(
       message.warn('请完善合并规则');
       return false;
     }
-    return false;
   }
 
   /** 加载子表受组合办事影响的字段 */
@@ -361,6 +362,7 @@ export default class WorkFormService extends mixins(
         });
       }
     }
+    this.dispatchEvent('batchUpdate', changes);
     return changes;
   }
 

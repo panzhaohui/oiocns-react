@@ -17,6 +17,7 @@ interface Props {
 export function DocumentContent({ current, service }: Props) {
   const [docConfig, setDocConfig] = useState<WorkDocumentConfig>({
     propMapping: {},
+    nodeMapping: {},
     templates: [],
   });
   const [docs, setDocs] = useState<IDocumentTemplate[]>([]);
@@ -88,6 +89,7 @@ export function DocumentContent({ current, service }: Props) {
         <DocumentViewerModal
           current={currentDocument}
           service={service}
+          task={current}
           onCancel={() => setCurrentDocument(null)}
         />
       )}

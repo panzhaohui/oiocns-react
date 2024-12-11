@@ -1014,7 +1014,7 @@ export const Webhook: React.FC<CommonProps<WebhookExecutor>> = (props) => {
   return (
     <Common executor={props.executor} deleteFuc={props.deleteFuc}>
       <Space style={{ width: '100%' }} direction="vertical">
-        <span>用于对接外部系统，审批通过后会发送流程信息到指定地点。</span>
+        <span>用于对接外部系统，审核通过后会发送流程信息到指定地点。</span>
         <Input
           placeholder="输入请求地址"
           value={hookUrl}

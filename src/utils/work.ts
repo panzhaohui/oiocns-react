@@ -232,6 +232,22 @@ const getNodeByNodeId = (
     }
   }
 };
+export function getAllNodes(node: model.WorkNodeModel): model.WorkNodeModel[] {
+  const nodes: model.WorkNodeModel[] = [];
+  function recursive(parent: model.WorkNodeModel) {
+    nodes.push(parent);
+    if (parent.children) {
+      recursive(parent.children);
+    }
+    for (const subNode of parent.branches || []) {
+      if (subNode.children) {
+        recursive(subNode.children);
+      }
+    }
+  }
+  recursive(node);
+  return nodes;
+}
 const isHasApprovalNode = (node: model.WorkNodeModel | undefined): boolean => {
   if (node) {
     if (
@@ -279,7 +295,7 @@ const convertNode = (
       case AddNodeType.CC:
       case AddNodeType.APPROVAL:
         if (!resource.destId || resource.destId == '') {
-          message.warn(`${resource.name}节点缺少审批对象`);
+          message.warn(`${resource.name}节点缺少审核对象`);
           validation.isPass = false;
         }
         break;
@@ -320,15 +336,12 @@ const convertNode = (
       destType: resource.destType ?? '身份',
       forms: resource.forms ?? [],
       primaryForms: resource.primaryForms ?? [],
-      primaryPrints: resource.primaryPrints ?? [],
       detailForms: resource.detailForms ?? [],
       destId: resource.destId,
       destShareId: resource.destShareId,
       executors: resource.executors,
       encodes: resource.encodes,
       formRules: resource.formRules,
-      printData: resource.printData,
-      print: resource.print,
       destName: resource.destName,
       children: convertNode(resource.children, validation),
       branches: resource.branches?.map((a) => convertBranch(a, validation)),
@@ -340,13 +353,14 @@ const convertNode = (
         buttons: resource.buttons ?? [],
         documentConfig: resource.documentConfig || {
           propMapping: {},
+          nodeMapping: {},
           templates: [],
         },
-        primaryPrints: resource.primaryPrints ?? [],
         authoritys: resource.authoritys ?? [],
         containCompany: resource.containCompany,
         forms: resource.forms ?? [],
         mallOrderSyncRules: resource?.mallOrderSyncRules ?? {},
+        defaultRoleIds: resource.defaultRoleIds
       }),
     };
   }
@@ -355,14 +369,14 @@ const convertBranch = (resource: any, validation: ValidationInfo) => {
   return {
     conditions: resource.conditions
       ? resource.conditions.map((item: any) => {
-          return {
-            paramKey: item.paramKey,
-            key: item.key,
-            type: item.type,
-            val: item.val != undefined ? String(item.val) : undefined,
-            display: item.display,
-          };
-        })
+        return {
+          paramKey: item.paramKey,
+          key: item.key,
+          type: item.type,
+          val: item.val != undefined ? String(item.val) : undefined,
+          display: item.display,
+        };
+      })
       : [],
     children: convertNode(resource.children, validation),
   };
@@ -378,15 +392,15 @@ const loadBranch = (resource: any, parentCode: string, parentType: string) => {
       type: parentType as AddNodeType,
       conditions: resource.conditions
         ? resource.conditions.map((item: any, index: number) => {
-            return {
-              paramKey: item.paramKey,
-              key: item.key,
-              type: item.type,
-              val: item.val != undefined ? String(item.val) : undefined,
-              pos: index,
-              display: item.display,
-            };
-          })
+          return {
+            paramKey: item.paramKey,
+            key: item.key,
+            type: item.type,
+            val: item.val != undefined ? String(item.val) : undefined,
+            pos: index,
+            display: item.display,
+          };
+        })
         : [],
       children: loadResource(resource.children, code),
     };
@@ -419,6 +433,7 @@ const loadResource = (resource: any, parentCode: string = ''): any => {
       },
       buttons: nodeResource.buttons,
       mallOrderSyncRules: nodeResource?.mallOrderSyncRules ?? {},
+      defaultRoleIds: nodeResource.defaultRoleIds || [],
       documentConfig: nodeResource.documentConfig || {
         propMapping: {},
         templates: [],
@@ -434,11 +449,11 @@ const loadResource = (resource: any, parentCode: string = ''): any => {
         }) || [],
       children: isBranchNode(resource.type)
         ? {
-            code: code,
-            parentCode: parentCode,
-            type: AddNodeType.EMPTY,
-            children: loadResource(resource.children, code),
-          }
+          code: code,
+          parentCode: parentCode,
+          type: AddNodeType.EMPTY,
+          children: loadResource(resource.children, code),
+        }
         : loadResource(resource.children, resource.code),
     };
   }
@@ -623,12 +638,15 @@ const _deepTreeItems = (
       //插入节点下的身份
       if (item.identitys.length > 0) {
         result.push(
-          ...item.identitys.map((v) => ({
-            id: v.id,
-            text: `${v.name}(身份)`,
-            parentId: item.id,
-            value: v.id,
-          })),
+          ...item.identitys.map((v) => {
+            return {
+              id: v.id,
+              text: `${v.name}(身份)`,
+              parentId: item.id,
+              value: v.id,
+              instance: v
+            }
+          })
         );
       }
     }
@@ -661,12 +679,14 @@ const convertToFields = (node: schema.XWorkNode, target: ITarget): model.FieldMo
           };
           break;
         case '身份':
+          const resource = JSON.parse(node.resource ?? '{}');
           field.valueType = '描述型';
           field.widget = '多选框';
           field.options = {
             teamId: node.destId,
           };
           field.lookups = _deepTreeItems(node, [target]);
+          field.defaultRoleIds = resource.defaultRoleIds
           break;
         default:
           if (TargetType.Group === target.typeName) {
@@ -721,6 +741,13 @@ const loadWorkStatus = (status: TaskStatus) => {
         text: '已发起',
         statusClassName: 'statusSuccess',
       };
+    case TaskStatus.InApproval:
+      return {
+        className: 'timelineReview',
+        img: '/svg/dot/review.svg',
+        text: '审核中',
+        statusClassName: 'statusReview',
+      };
     case TaskStatus.ApprovalStart:
       return {
         className: 'timelineSuccess',
@@ -742,6 +769,13 @@ const loadWorkStatus = (status: TaskStatus) => {
         text: '已驳回',
         statusClassName: 'statusRefuse',
       };
+    case TaskStatus.ResetStartStatus:
+      return {
+        className: 'timelineRefuse',
+        img: '/svg/dot/refuse.svg',
+        text: '被重置',
+        statusClassName: 'statusRefuse',
+      };
     case TaskStatus.CancelStartStatus:
       return {
         className: 'timelineRefuse',
@@ -749,11 +783,11 @@ const loadWorkStatus = (status: TaskStatus) => {
         text: '被取消',
         statusClassName: 'statusRefuse',
       };
-    case TaskStatus.ResetStartStatus:
+    case TaskStatus.BrotherDownStatus:
       return {
         className: 'timelineRefuse',
         img: '/svg/dot/refuse.svg',
-        text: '被重置',
+        text: '分支已审核',
         statusClassName: 'statusRefuse',
       };
     case TaskStatus.NodeMissStatus:
@@ -781,7 +815,7 @@ const loadWorkStatus = (status: TaskStatus) => {
       return {
         className: 'timelineReview',
         img: '/svg/dot/review.svg',
-        text: '审核中',
+        text: '未定义状态',
         statusClassName: 'statusReview',
       };
   }
@@ -818,22 +852,51 @@ const loadParentApprovalNode = (nodeId: string, parentNode: WorkNodeDisplayModel
   return nodes;
 };
 
+const uniqueFunc = (arr: schema.XTarget[]) => {
+  const res = new Map();
+  return arr.filter((item) => !res.has(item.id) && res.set(item.id, 1));
+};
+
+// 加载身份下的成员
+const loadMembers = async (field: model.FieldModel, data: string | string[]) => {
+  let _members: schema.XTarget[] = [];
+  const chooseIdentity = field.lookups?.filter((e) =>
+    Array.isArray(data) ? data.includes(e.id) : data === e.id,
+  );
+  if (chooseIdentity?.length) {
+    await Promise.all(
+      chooseIdentity.map(async (identity) => {
+        if (identity.instance) {
+          let members = identity.instance.members;
+          if (!members.length) {
+            members = await identity.instance?.loadMembers();
+          }
+          _members.push(...members);
+        }
+      })
+    )
+    _members = uniqueFunc(_members);
+  }
+  return _members;
+};
+
 export {
   AddNodeType,
   convertNode,
   convertToFields,
   correctWorkNode,
   dataType,
+  DealGatewayFields,
   DisplayType,
   getEndNode,
   getNodeByNodeId,
   createNodeCode as getNodeCode,
   getNodeName,
   isHasApprovalNode,
-  DealGatewayFields,
   loadNilResouce,
-  loadResource,
-  searchChildNodes,
-  loadWorkStatus,
   loadParentApprovalNode,
+  loadMembers,
+  loadResource,
+  loadWorkStatus,
+  searchChildNodes,
 };

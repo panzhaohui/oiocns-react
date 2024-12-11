@@ -7,20 +7,39 @@ import { IExecutor } from '@/ts/core/work/executor';
 import {
   AddNodeType,
   convertToFields,
+  loadMembers,
   loadParentApprovalNode,
   WorkNodeDisplayModel,
 } from '@/utils/work';
 import { CheckOutlined, CloseOutlined } from '@ant-design/icons';
 import ProTable from '@ant-design/pro-table';
-import { Button, Card, Input, Modal, Space, message, Dropdown, Badge } from 'antd';
+import {
+  Button,
+  Card,
+  Input,
+  Modal,
+  Space,
+  message,
+  Dropdown,
+  Badge,
+  Select,
+} from 'antd';
 import type { ItemType } from 'antd/lib/menu/hooks/useItems';
-import React, { ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
+import React, {
+  ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import cls from './index.module.less';
 import orgCtrl from '@/ts/controller';
 import lodash from 'lodash';
 import { $confirm } from '@/utils/react/antd';
 import { XValidation } from '@/ts/base/schema';
 import { ValidationModal } from '@/components/Common/Validate/ValidationModal';
+import type { MutableRefObject } from 'react';
 
 export interface TaskDetailType {
   task: IWorkTask;
@@ -41,12 +60,15 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
   const [open, setOpen] = React.useState<boolean>(false);
   const [comment, setComment] = useState<string>(task.approvalRemark);
   const [confirm, setConfirm] = useState(<></>);
-  const gatewayData = new Map<string, string[]>();
+  const gatewayData = useRef(new Map<string, string[]>());
+  const memberData: MutableRefObject<Map<string, string[]>> = useRef(new Map());
   const [nextNodes, setNextNodes] = useState<schema.XWorkNode[]>([]);
   const [commonLanguage, setCommonLanguage] = useState<string[]>([]);
   const [currentCommon, setCurrentCommon] = useState<number | null>(null);
   const [validates, setValidates] = useState<XValidation[]>([]);
   const [validateVisible, setValidateVisible] = useState(false);
+  const initMembers = useRef(false);
+  const [members, setMembers] = useState<schema.XTarget[]>([]);
 
   const getCommonLanguage = async () => {
     await orgCtrl.user.cacheObj.all(true);
@@ -63,9 +85,16 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
 
     setValidates(task.instanceData?.validation ?? []);
   }, []);
-  // 审批
+  // 审核
   const approvalTask = async (status: number, backId?: string, isSkip?: boolean) => {
-    await task.approvalTask(status, undefined, fromData, gatewayData, backId, isSkip);
+    await task.approvalTask(
+      status,
+      undefined,
+      fromData,
+      memberData.current.size ? memberData.current : gatewayData.current,
+      backId,
+      isSkip,
+    );
     if (status == TaskStatus.RefuseStart) {
       // if (task.instanceData?.reception) {
       //   const executor = new ReceptionChange(
@@ -331,7 +360,7 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
     }
     itemTypes.push({
       key: '2',
-      label: '上一审批人',
+      label: '上一审核人',
     });
     if (task.node) {
       itemTypes.push(
@@ -392,43 +421,97 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
     }
     return <></>;
   }, [task, comment]);
+  const chooseRole = useMemo(() => {
+    return (
+      <>
+        {nextNodes
+          .map((a) => convertToFields(a, task.belong))
+          .map((field) => {
+            if (field.defaultRoleIds && !initMembers.current) {
+              initMembers.current = true;
+              gatewayData.current.set(field.id, field.defaultRoleIds);
+              loadMembers(field, field.defaultRoleIds).then((res) => {
+                setMembers(res);
+              });
+            }
+            return (
+              <FormItem
+                rules={[]}
+                key={field.id}
+                data={Object.fromEntries(gatewayData.current)}
+                numStr={'1'}
+                field={field}
+                belong={task.belong}
+                onValuesChange={(_field, data) => {
+                  if (data !== gatewayData.current.get(_field)) {
+                    loadMembers(field, data).then((res) => {
+                      setMembers(res);
+                    });
+                  }
+                  gatewayData.current.set(_field, Array.isArray(data) ? data : [data]);
+                }}
+              />
+            );
+          })}
+      </>
+    );
+  }, [nextNodes]);
   return (
     <>
       <Modal
         width={400}
-        title="请选择审批人"
+        title="请选择审核人"
         open={open}
         onOk={async () => {
-          if (gatewayData.size === 0) return message.error('请选择审批人');
+          if (gatewayData.current.size === 0) return message.error('请选择审核人');
           setOpen(false);
           await approvalTask(TaskStatus.ApprovalStart);
         }}
         onCancel={() => setOpen(false)}>
-        {nextNodes
-          .map((a) => convertToFields(a, task.belong))
-          .map((field) => (
-            <FormItem
-              rules={[]}
-              key={field.id}
-              data={gatewayData}
-              numStr={'1'}
-              field={field}
-              belong={task.belong}
-              onValuesChange={(field, data) => {
-                gatewayData.set(field, Array.isArray(data) ? data : [data]);
-              }}
-            />
-          ))}
+        {chooseRole}
+        {members?.length ? (
+          <>
+            &nbsp;
+            {nextNodes
+              .map((a) => convertToFields(a, task.belong))
+              .map((field) => (
+                <Select
+                  mode="multiple"
+                  style={{ width: '100%' }}
+                  placeholder="选填：选择审核人员"
+                  onChange={(data) => {
+                    memberData.current.set(field.id, data);
+                  }}
+                  allowClear={true}
+                  optionFilterProp="name"
+                  tagRender={(item) => {
+                    return <EntityIcon showName entityId={item.value} />;
+                  }}>
+                  {members.map((i) => {
+                    return (
+                      <>
+                        <Select.Option name={i.name} key={i.id} value={i.id}>
+                          <EntityIcon showName entityId={i.id} />
+                        </Select.Option>
+                      </>
+                    );
+                  })}
+                </Select>
+              ))}
+          </>
+        ) : (
+          <></>
+        )}
       </Modal>
       {validateVisible && (
         <ValidationModal data={validates} onCancel={() => setValidateVisible(false)} />
       )}
       <div className={cls.examine}>
         <div className={cls.examineContent}>
-          <div>审批意见：</div>
+          <div>填写意见：</div>
           <div className={cls.examineInput}>
             <Input.TextArea
-              placeholder="请输入审批意见"
+              placeholder="请输入您的意见"
               bordered={false}
               value={comment}
               style={{ height: '30px', resize: 'none' }}

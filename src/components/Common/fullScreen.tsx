@@ -71,6 +71,7 @@ const FullScreenModal: React.FC<IFullModalProps> = (props) => {
           split={<Divider type="vertical" />}
           size={2}
           style={{ lineHeight: '16px' }}>
+          <div id="modal-save"></div>
           {props.onSave && !props.modal && (
             <Button
               size="small"

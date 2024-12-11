@@ -14,15 +14,51 @@ interface PrimaryFormType {
   info: model.FormInfo;
   service: WorkFormService;
   node: model.WorkNodeModel;
+  instanceData?: model.InstanceDataModel;
 }
 
 export const PrimaryForm: React.FC<PrimaryFormType> = (props) => {
   const service = useRefInit(() => new FormService(props.form, props.service));
+
+  function findDifferentValues(obj1: schema.XThing, obj2: schema.XThing) {
+    const result: any[] = [];
+    const numericKeysObj1 = Object.keys(obj1).filter((key) => !isNaN(parseInt(key, 10)));
+    const numericKeysObj2 = Object.keys(obj2).filter((key) => !isNaN(parseInt(key, 10)));
+    const allNumericKeys = new Set([...numericKeysObj1, ...numericKeysObj2]);
+
+    allNumericKeys.forEach((key) => {
+      if (obj1[key] !== obj2[key]) {
+        result.push({
+          id: key,
+          value: obj2[key],
+        });
+      }
+    });
+
+    return result;
+  }
   const getData = () => {
-    let d = service.current.formData.after.at(-1);
-    if (d) {
-      props.service.updatePrimaryData(props.form.id, d);
-      service.current.initRules(d);
+    let d: schema.XThing | undefined;
+    if (props.instanceData) {
+      const res = findDifferentValues(
+        service.current.formData.after.at(-1)!,
+        props.instanceData.data[props.instanceData.node.primaryForms[0].id][0].after.at(
+          -1,
+        )!,
+      );
+      res.forEach((item) => {
+        service.current.onValueChange(
+          item.id,
+          item.value,
+          service.current.formData.after.at(-1),
+        );
+      });
+    } else {
+      d = service.current.formData.after.at(-1);
+      if (d) {
+        props.service.updatePrimaryData(props.form.id, d);
+        service.current.initRules(d);
+      }
     }
     return d;
   };
@@ -68,6 +104,7 @@ interface IProps {
   service: WorkFormService;
   node: model.WorkNodeModel;
   tabBarExtraContent?: TabBarExtraContent;
+  instanceData?: model.InstanceDataModel;
 }
 
 const PrimaryForms: React.FC<IProps> = (props) => {
@@ -96,6 +133,7 @@ const PrimaryForms: React.FC<IProps> = (props) => {
             form={form}
             service={props.service}
             node={props.node}
+            instanceData={props.instanceData}
           />
         ),
       });

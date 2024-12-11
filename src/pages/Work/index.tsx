@@ -229,7 +229,7 @@ const WorkContent: React.FC = () => {
                   type={`/operate/${autoApproval ? 'setActive' : 'active'}`}
                   size={22}
                   notAvatar
-                  title={`${autoApproval ? '停止自动审批' : '开启自动审批'}`}
+                  title={`${autoApproval ? '停止自动审核' : '开启自动审核'}`}
                   onClick={() => setAutoApproval((pre) => !pre)}
                 />
               </div>

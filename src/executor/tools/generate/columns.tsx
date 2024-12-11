@@ -136,7 +136,7 @@ export const GenerateColumn = (
           const formattedValue = Number(data.value);
           return formatNumber(formattedValue, field.options.accuracy);
         }
-        return data.value;
+        return formatNumber(data.value, 2);
       };
       break;
     case '货币型':
@@ -206,6 +206,15 @@ export const GenerateColumn = (
     default:
       props.dataType = 'string';
       props.allowHeaderFiltering = false;
+      if (field.widget === '超链接框') {
+        cellRender.render = (data: any) => {
+          return (
+            <a href={data.value} target="_blank" rel="noreferrer">
+              {data.value}
+            </a>
+          );
+        };
+      }
       break;
   }
   if (beforeSource && beforeSource.length > 0) {

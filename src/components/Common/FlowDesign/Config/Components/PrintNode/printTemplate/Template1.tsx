@@ -468,7 +468,7 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
                           </span>
                         );
                       case 'status':
-                        return <span>{TaskStatusZhMap[itemValue] ?? '审批中'}</span>;
+                        return <span>{TaskStatusZhMap[itemValue] ?? '审核中'}</span>;
                       case 'comment':
                         return <span>{itemValue ? itemValue : '同意。'}</span>;
                       default:
@@ -1068,6 +1068,7 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
                                                         : 50
                                                     }px`,
                                                     textAlign: 'center',
+                                                    wordBreak: 'break-all',
                                                     borderLeft:
                                                       subdataindex == 0
                                                         ? 'none'
@@ -1117,6 +1118,7 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
                                                                   ? subdataitem.height
                                                                   : 50
                                                               }px`,
+                                                              wordBreak: 'break-all',
                                                               textAlign: 'center',
                                                               borderLeft: 'none',
                                                               borderTop:
@@ -1135,6 +1137,7 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
                                                                   ? subdataitem.height
                                                                   : 50
                                                               }px`,
+                                                              wordBreak: 'break-all',
                                                               textAlign: 'center',
                                                               borderLeft:
                                                                 '1px solid black',

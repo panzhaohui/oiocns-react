@@ -78,7 +78,7 @@ const JoinTarget: React.FC<IProps> = ({ cmd, current, finished }) => {
       open={true}
       onOk={async () => {
         if (await current.applyJoin(selectMembers)) {
-          logger.info('申请成功！请等待审批...');
+          logger.info('申请成功！请等待审核...');
           finished();
         }
       }}

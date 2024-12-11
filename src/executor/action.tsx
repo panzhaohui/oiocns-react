@@ -12,10 +12,11 @@ import {
   ISysFileInfo,
   ITarget,
   IWork,
+  IWorkTask,
 } from '@/ts/core';
 import orgCtrl from '@/ts/controller';
 import QrCode from 'qrcode.react';
-import { command, model, schema } from '@/ts/base';
+import { command, kernel, model, schema } from '@/ts/base';
 import { Button, List, Modal, Progress, Space, Upload } from 'antd';
 import message from '@/utils/message';
 import { uploadBusiness, uploadStandard } from './tools/uploadTemplate';
@@ -29,6 +30,8 @@ import { ActionType } from '@ant-design/pro-components';
 import { ISubscription } from '@/ts/core/thing/subscribe';
 import { CheckOutlined, LoadingOutlined } from '@ant-design/icons';
 import MemberBox from '@/components/DataStandard/WorkForm/Viewer/customItem/memberBox';
+import { IVersion } from '@/ts/core/thing/standard/version';
+import { $confirm } from '@/utils/react/antd';
 /** 执行非页面命令 */
 export const executeCmd = (cmd: string, entity: any) => {
   switch (cmd) {
@@ -110,6 +113,14 @@ export const executeCmd = (cmd: string, entity: any) => {
       return subscribeUpdate(entity);
     case 'transferBelong':
       return transferBelong(entity);
+    case 'switchVersion':
+      return versionCtrl(entity, 'switchVersion');
+    case 'deleteVersion':
+      return versionCtrl(entity, 'deleteVersion');
+    case 'withDrawWorkTask':
+      return withDrawWorkTask(entity);
+    case 'correctWorkTask':
+      return correctWorkTask(entity);
   }
   return false;
 };
@@ -774,6 +785,81 @@ const transferBelong = async (entity: IGroup) => {
     },
     onCancel: () => {
       modal.destroy();
+    },
+  });
+};
+
+const versionCtrl = async (entity: IVersion, cmd: string) => {
+  await $confirm({
+    title: '版本操作',
+    content: `确定 ${cmd == 'switchVersion' ? '把当前版本设为在用' : '删除此版本'} 吗？`,
+    okText: '确定',
+    cancelText: '取消',
+  });
+  switch (cmd) {
+    case 'switchVersion':
+      await entity.load();
+      entity.switchToVersion();
+      break;
+    case 'deleteVersion':
+      entity.deleteVersion();
+      break;
+    default:
+      break;
+  }
+};
+/** 撤回办事 */
+const withDrawWorkTask = (entity: IWorkTask) => {
+  Modal.confirm({
+    okText: '确认',
+    cancelText: '取消',
+    title: '撤回办事询问框',
+    content: (
+      <div style={{ fontSize: 16 }}>
+        确认要撤回{entity.typeName}[{entity.name}]吗?
+      </div>
+    ),
+    onOk: async () => {
+      try {
+        const success = await entity.recallApply();
+        if (success) {
+          orgCtrl.changCallback();
+        } else {
+          message.warn('tb_work_instance 没有找到');
+        }
+      } catch (error) {
+        message.error(error instanceof Error ? error.message : String(error));
+      }
+    },
+  });
+};
+
+/** 校准办事 */
+const correctWorkTask = (entity: IWorkTask) => {
+  Modal.confirm({
+    okText: '确认',
+    cancelText: '取消',
+    title: '校准办事询问框',
+    content: (
+      <div style={{ fontSize: 16 }}>
+        确认要校准{entity.typeName}[{entity.name}]吗?
+      </div>
+    ),
+    onOk: async () => {
+      try {
+        if (entity.taskdata.instanceId) {
+          const res = await kernel.correctInstance({ id: entity.taskdata.instanceId });
+          if (res.success) {
+            orgCtrl.changCallback();
+          } else {
+            message.warn(res.msg);
+          }
+        } else {
+          message.warn('流程实例ID为空');
+        }
+      } catch (error) {
+        message.error(error instanceof Error ? error.message : String(error));
+      }
     },
   });
 };

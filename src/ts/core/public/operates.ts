@@ -102,6 +102,32 @@ export const entityOperates = {
     label: '查看订阅',
     iconType: 'lookSubscribes',
   },
+  WithDrawWorkTask: {
+    cmd: 'withDrawWorkTask',
+    sort: 103,
+    label: '撤回办事',
+    iconType: 'restore',
+  },
+  CorrectWorkTask: {
+    cmd: 'correctWorkTask',
+    sort: 104,
+    label: '校准办事',
+    iconType: 'update',
+  },
+};
+export const versionOperates = {
+  Used: {
+    sort: 1,
+    cmd: 'switchVersion',
+    label: '切换版本',
+    iconType: 'open',
+  },
+  Delete: {
+    sort: 999,
+    cmd: 'deleteVersion',
+    label: '删除版本',
+    iconType: 'delete',
+  },
 };
 /** 文件支持的操作 */
 export const fileOperates = {
@@ -658,4 +684,4 @@ export const homeOperates = {
     label: '移除门户驻留',
     iconType: 'delHomeTop',
   },
-}
+};

@@ -11,10 +11,11 @@ import {
   Tag,
   Affix,
   Segmented,
+  Select,
 } from 'antd';
 import React, { useEffect, useRef, useState } from 'react';
 import cls from './index.module.less';
-import { IWorkTask, TaskStatus } from '@/ts/core';
+import { ICompany, IIdentity, IWorkTask, TaskStatus } from '@/ts/core';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
 import WorkForm from '@/executor/tools/workForm';
 import { WorkNodeDisplayModel, loadWorkStatus } from '@/utils/work';
@@ -35,6 +36,7 @@ const { Panel } = Collapse;
 import orgCtrl from '@/ts/controller';
 import { logger } from '@/ts/base/common';
 import OrgIcons from '@/components/Common/GlobalComps/orgIcons';
+import type { SelectProps } from 'antd';
 export interface TaskDetailType {
   current: IWorkTask;
   finished: () => void;
@@ -73,7 +75,6 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
   const commandCtrl = useRef(new Controller('TaskContent'));
   const [actions, setActions] = useState<IActions[]>([]);
   const [selectItem, setSelectItem] = useState<any>();
-  const [membersObj, setMembersObj] = useState<IMembersObj>();
   const [_, work] = useAsyncLoad(() =>
     current.loadWork(current.taskdata.defineId, current.taskdata.shareId),
   );
@@ -97,135 +98,43 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
     return svc;
   });
 
-  const loadMembers = () => {
+  const loadMembers = async (
+    record: schema.XWorkTask,
+  ): Promise<schema.XTarget[] | []> => {
     const company = orgCtrl.user.companys.filter(
       (company) => company.id === current.metadata.belongId,
     )[0];
-    company?.identitys
-      .filter((i) => current.instance?.tasks?.find((task) => task.identityId === i.id))
-      .forEach(async (identity) => {
-        const _members = await identity.loadMembers();
-        setMembersObj({
-          [identity.id]: {
-            members: _members,
-            originId: identity.belongId,
-          },
-        });
-      });
-  };
-
-  useEffect(() => {
-    if (current.instance?.tasks) {
-      loadMembers();
+    if (record.title.includes('发起人')) {
+      return [{ id: record.createUser }] as schema.XTarget[];
     }
-  }, [current.instance?.tasks]);
+    let identity: IIdentity | undefined;
+    company.targets.forEach((target) => {
+      const _identity = target.identitys.find(
+        (identity) => identity.id === record.identityId,
+      );
+      if (_identity) {
+        identity = _identity;
+      }
+    });
+
+    if (identity) {
+      const _members = await identity.loadMembers();
+      return _members;
+    }
+    return [];
+  };
 
   const ApprovalHistory: React.FC<{
     instance?: schema.XWorkInstance;
     current: IWorkTask;
   }> = ({ current, instance }) => {
     const [loaded, tasks] = useAsyncLoad(
-      () => loadTasksData(current.instance),
+      () => current.loadTasksData(),
       [current],
     );
     const [segmented, setSegmented] = useState('default');
+    const [relation, setRelation] = useState<string>();
 
-    // 判断是否有子流程
-    const isExtraNode = (tasks: AllTask[]): boolean => {
-      return !!tasks.find((task) => task.approveType === '子流程');
-    };
-
-    // 向上查找主流程
-    const findMainProcess = async (
-      _tasks: AllTask[],
-      instance?: schema.XWorkInstance,
-    ): Promise<AllTask[]> => {
-      if (!instance) return _tasks;
-      const startTask = _tasks?.find((i) => i.approveType == '起始');
-      if (startTask) {
-        const res = await current.loadAllNodes(startTask?.id, instance.shareId);
-        if (!res) {
-          startTask.private = '主流程未开放';
-          return _tasks;
-        }
-        if (!res.instance) {
-          startTask.private = '主流程查询失败';
-          return _tasks;
-        }
-        _tasks =
-          res.instance.tasks?.map((task) => {
-            return {
-              ...task,
-              tasks: task.id === instance.taskId ? _tasks : [],
-              instance,
-            };
-          }) || [];
-        if (res.instance.taskId && res.instance.taskId.length > 10) {
-          _tasks = await findMainProcess(_tasks, res.instance);
-        }
-      }
-      return _tasks;
-    };
-
-    // 向下查找子流程
-    const findSubProcess = async (
-      _tasks: AllTask[],
-      instance?: schema.XWorkInstance,
-    ): Promise<AllTask[]> => {
-      _tasks = await Promise.all(
-        _tasks.map(async (task) => {
-          if (task.approveType === '子流程') {
-            const res = await current.loadAllNodes(task?.id, instance?.shareId);
-            if (!res) {
-              return {
-                ...task,
-                private: '子流程未开放',
-              };
-            } else if (!res.instance) {
-              return {
-                ...task,
-                private: '子流程未提交',
-              };
-            } else {
-              let childrenTasks = res.instance?.tasks?.map((task) => {
-                // 起始节点插入展示提交的表单数据
-                if (task.approveType === '起始') {
-                  return {
-                    ...task,
-                    instance: res.instance,
-                  };
-                }
-                return task;
-              });
-              if (childrenTasks?.length) {
-                if (isExtraNode(childrenTasks)) {
-                  childrenTasks = await findSubProcess(childrenTasks, res.instance);
-                }
-                return {
-                  ...task,
-                  tasks: childrenTasks,
-                  instance: res.instance,
-                };
-              }
-              return task;
-            }
-          }
-          return task;
-        }),
-      );
-      return _tasks;
-    };
-
-    // 递归存储流程数据
-    const loadTasksData = async (instance?: schema.XWorkInstance): Promise<AllTask[]> => {
-      let _tasks: AllTask[] = instance?.tasks || [];
-      if (!_tasks || !instance) return [];
-      _tasks = await findSubProcess(_tasks, current.instance);
-      if (instance.taskId && instance.taskId.length > 10) {
-        _tasks = await findMainProcess(_tasks, current.instance);
-      }
-      return _tasks || [];
-    };
 
     const onChat = async (memberId: string, _belongId: string) => {
       const space = [orgCtrl.user, ...orgCtrl.user.companys].find(
@@ -251,7 +160,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
           cancelText: '取消',
           onOk: async () => {
             if (await orgCtrl.user.applyJoin([member as schema.XTarget])) {
-              logger.info('申请成功！请等待审批...');
+              logger.info('申请成功！请等待审核...');
               finished();
             }
           },
@@ -324,6 +233,50 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
       ) => {
         const _isSendInfo =
           isSendInfo && task.status === TaskStatus.InApproval && work?.metadata.canUrge;
+        const renderInApprove = (task: schema.XWorkTask) => {
+          const members = getMembers(task);
+          return (
+            <>
+              {members[0] && (
+                <div style={{ marginBottom: '8px' }}>
+                  <Select
+                    value={relation || members[0]?.value}
+                    bordered={false}
+                    options={members}
+                    onChange={(value) => {
+                      if (value) {
+                        setRelation(value as string);
+                      }
+                    }}
+                    style={{ marginLeft: '-15px' }}></Select>
+                  <span
+                    style={{ cursor: 'pointer' }}
+                    onClick={(event) => {
+                      let _relation = task!.createUser;
+                      event.stopPropagation();
+                      if (members?.[0]) {
+                        _relation = relation ?? (members?.[0].value as string);
+                      }
+                      onChat(_relation, task.belongId ?? orgCtrl.user.id);
+                    }}>
+                    <img src="/svg/dot/chatActive.svg" style={{ width: '20px' }}></img>
+                    沟通
+                  </span>
+                </div>
+              )}
+              <div
+                className={cls.approval}
+                style={{
+                  color: '#0052d9',
+                  backgroundColor: '#d9e1ff',
+                  borderRadius: '3px',
+                }}>
+                <img src="/svg/dot/review.svg" alt="" />
+                审核中
+              </div>
+            </>
+          );
+        };
         return (
           <div className={cls.approverInfo}>
             <Space size={8} direction="vertical" style={{ width: '100%' }}>
@@ -381,7 +334,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
                             </div>
                             {task.approveType !== '起始' && (
                               <div className={cls.comment}>
-                                审批意见：
+                                审核意见：
                                 {record!.comment ??
                                   (record.status >= 200 ? '驳回' : '同意')}
                               </div>
@@ -390,19 +343,12 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
                         );
                       }
                     })}
-                {task.status === TaskStatus.InApproval && (
-                  <div
-                    className={cls.approval}
-                    style={{ color: '#0052d9', backgroundColor: '#d9e1ff' }}>
-                    <img src="/svg/dot/review.svg" alt="" />
-                    审核中
-                  </div>
-                )}
+                {task.status === TaskStatus.InApproval && renderInApprove(task)}
                 {_isSendInfo && (
                   <div onClick={(e) => e.stopPropagation()}>
                     &nbsp;|
                     <Popconfirm
-                      title="是否要对当前审批角色进行短信催办"
+                      title="是否要对当前审核角色进行短信催办"
                       onConfirm={async () => {
                         const res = await current.sendTaskInfo();
                         if (res.success) {
@@ -420,127 +366,152 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
         );
       };
       const loadTodoTaskInfo = (tasks: AllTask[] = []) => {
-        return tasks.map((task) => {
-          const node = getNodeByNodeId(task.nodeId, current.instanceData?.node);
-          const header = (
-            <>
-              {renderApproverInfo(node, task)}
-              {task.status < 100 && (
-                <Executors
-                  nodeId={task.nodeId}
-                  trigger={'before'}
-                  current={current}
-                  formData={formData}
-                  command={commandCtrl.current}
-                />
-              )}
-            </>
-          );
-          const statusClassName = loadWorkStatus(task.status).className;
-          if (task.tasks) {
+        return tasks
+          .sort((a, b) => (a.createTime < b.createTime ? -1 : 1))
+          .map((task) => {
+            const node = getNodeByNodeId(task.nodeId, current.instanceData?.node);
+            const header = (
+              <>
+                {renderApproverInfo(node, task)}
+                {task.status < 100 && (
+                  <Executors
+                    nodeId={task.nodeId}
+                    trigger={'before'}
+                    current={current}
+                    formData={formData}
+                    command={commandCtrl.current}
+                  />
+                )}
+              </>
+            );
+            const statusClassName = loadWorkStatus(task.status).className;
+            if (task.tasks?.length) {
+              return (
+                <Timeline.Item
+                  key={task.id}
+                  className={cls[statusClassName]}
+                  dot={<img src={loadWorkStatus(task.status).img}></img>}>
+                  <Collapse defaultActiveKey={task.id}>
+                    <Panel header={header} key={task.id}>
+                      {loadTodoTaskInfo(task.tasks)}
+                    </Panel>
+                  </Collapse>
+                </Timeline.Item>
+              );
+            }
             return (
               <Timeline.Item
                 key={task.id}
                 className={cls[statusClassName]}
                 dot={<img src={loadWorkStatus(task.status).img}></img>}>
-                <Collapse>
-                  <Panel header={header} key="1">
-                    {loadTodoTaskInfo(task.tasks)}
-                  </Panel>
-                </Collapse>
+                {loadTaskRecordInfo(task, node)}
               </Timeline.Item>
             );
+          });
+      };
+
+      // 获取身份成员
+      const getMembers = (task: schema.XWorkTask) => {
+        const [loaded, _members] = useAsyncLoad(() => loadMembers(task), []);
+        return (
+          _members?.map((member) => {
+            return {
+              key: member.id,
+              label: <EntityIcon showImInfo={true} entityId={member.id} showName />,
+              value: member.id,
+            };
+          }) || []
+        );
+      };
+
+      // 按照时间线排序展示
+      const sortRender = (tasks: AllTask[]) => {
+        const records = current.getSortedRecords(tasks);
+        return records.map((record) => {
+          let extraStyle = {};
+          switch (record.status) {
+            case TaskStatus.InApproval:
+              extraStyle = {
+                backgroundColor: 'rgb(217, 225, 255)',
+                borderRadius: '3px',
+              };
+              break;
+            case TaskStatus.RefuseStart:
+            case TaskStatus.BackStartStatus:
+              extraStyle = {
+                backgroundColor: '#fff1e9',
+                borderRadius: '3px',
+              };
+              break;
           }
+          let members: SelectProps['options'] | undefined = [];
+          if (record.status === TaskStatus.InApproval) {
+            members = getMembers(record);
+          }
+
           return (
             <Timeline.Item
-              key={task.id}
-              className={cls[statusClassName]}
-              dot={<img src={loadWorkStatus(task.status).img}></img>}>
-              {loadTaskRecordInfo(task, node)}
+              key={record.id}
+              className={cls[loadWorkStatus(record.status)?.className]}
+              dot={<img src={loadWorkStatus(record.status)?.img}></img>}>
+              <div className={cls.approverInfo} style={{ ...extraStyle }}>
+                <div className={cls.approverHeader}>
+                  <div className={cls.approverLeft}>
+                    <div className={cls.approveType}>{record.approveType}</div>
+                    <div className={cls.destName}>{record.destName}</div>
+                  </div>
+                </div>
+                <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
+                  {record.status !== TaskStatus.InApproval ? (
+                    <EntityIcon entityId={record!.createUser} showName />
+                  ) : (
+                    members[0] && (
+                      <Select
+                        value={relation || members[0]?.value}
+                        bordered={false}
+                        options={members}
+                        onChange={(value) => {
+                          if (value) {
+                            setRelation(value as string);
+                          }
+                        }}
+                        style={{ margin: '0px -15px' }}></Select>
+                    )
+                  )}
+                  <span
+                    style={{ cursor: 'pointer' }}
+                    onClick={(event) => {
+                      let _relation = record!.createUser;
+                      event.stopPropagation();
+                      if (members?.[0]) {
+                        _relation = relation ?? members?.[0].value;
+                      }
+                      onChat(_relation, record.belongId ?? orgCtrl.user.id);
+                    }}>
+                    <img src="/svg/dot/chatActive.svg" style={{ width: '20px' }}></img>
+                    沟通
+                  </span>
+                  {approvalStatus(record.status)}
+                  <div className={cls.approverTime}>{record.createTime}</div>
+                </div>
+                {record.status !== TaskStatus.InApproval && (
+                  <div className={cls.comment} style={{ ...extraStyle }}>
+                    审核意见：{record.comment}
+                  </div>
+                )}
+              </div>
             </Timeline.Item>
           );
         });
-      };
-      // 按照时间线排序展示
-      const sortRender = (tasks: AllTask[]) => {
-        const getAllRecords = (tasks: AllTask[], flag: string = '') => {
-          const records: any[] = [];
-          tasks?.forEach((task) => {
-            if (task.tasks?.length ?? 0 > 0) {
-              records.push(...getAllRecords(task.tasks!, '子流程-'));
-            } else {
-              const node = getNodeByNodeId(task.nodeId, current.instanceData?.node);
-              if (task.records) {
-                task.records.forEach((item) => {
-                  records.push({
-                    ...item,
-                    destName:
-                      flag +
-                      (item.status >= 200
-                        ? '[驳回重批]-' + node?.destName
-                        : task.title || node?.destName || ''),
-                    approveType: task.approveType,
-                  });
-                });
-              }
-              if (task.status === TaskStatus.InApproval) {
-                records.push({
-                  ...task,
-                  destName: flag + task.title,
-                });
-              }
-            }
-          });
-          return records;
-        };
-        const records = getAllRecords(tasks);
-        // 因为审批中的任务没有record所以需要取task的updateTime进行排序展示
-        const getField = (record: any) => {
-          return record.status === TaskStatus.InApproval ? 'updateTime' : 'createTime';
-        };
-        return records
-          .sort((a, b) => (a[getField(a)] < b[getField(b)] ? -1 : 1))
-          .map((record) => {
-            return (
-              <Timeline.Item
-                key={record.id}
-                className={cls[loadWorkStatus(record.status)?.className]}
-                dot={<img src={loadWorkStatus(record.status)?.img}></img>}>
-                <div className={cls.approverInfo}>
-                  <div className={cls.approverHeader}>
-                    <div className={cls.approverLeft}>
-                      <div className={cls.approveType}>{record.approveType}</div>
-                      <div className={cls.destName}>{record.destName}</div>
-                    </div>
-                  </div>
-                  <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
-                    <EntityIcon entityId={record!.createUser} showName />
-                    <span
-                      style={{ cursor: 'pointer' }}
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        onChat(record!.createUser, record.belongId);
-                      }}>
-                      <img src="/svg/dot/chatActive.svg" style={{ width: '20px' }}></img>
-                      沟通
-                    </span>
-                    {approvalStatus(record.status)}
-                    <div className={cls.approverTime}>{record[getField(record)]}</div>
-                  </div>
-                  <div className={cls.comment}>审批意见：{record.comment}</div>
-                </div>
-              </Timeline.Item>
-            );
-          });
       };
       return (
         <>
           {tasks && (
             <>
               <div className={cls.flowTitle}>
-                <EntityIcon showName entityId={tasks[0].shareId} />
+                <EntityIcon showName entityId={tasks[0]?.shareId} />
                 <span style={{ color: '#888', fontSize: 14, marginLeft: 20 }}>
-                  {tasks[0].instance?.title}
+                  {tasks[0]?.instance?.title}
                 </span>
               </div>
               <div className={cls.timeline} style={{ padding: '0px 20px' }}>
@@ -586,7 +557,6 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
         </Affix>
         <ApprovalReview
           task={current}
-          membersObj={membersObj}
           onChat={(memberId, belongId) => {
             onChat(memberId, belongId ?? orgCtrl.user.id);
           }}></ApprovalReview>

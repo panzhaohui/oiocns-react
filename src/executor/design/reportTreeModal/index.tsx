@@ -322,7 +322,7 @@ const ReportTreeModal: React.FC<IProps> = ({ current, finished, readonly }) => {
             onOk: async () => {
               await current.hardDeleteNode(item, true);
               loadNodes();
-            }
+            },
           });
         },
       },

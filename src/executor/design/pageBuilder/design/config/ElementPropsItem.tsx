@@ -46,6 +46,7 @@ export default function ElementPropsItem(props: Props) {
         prop={props.prop}
         value={meta.multiple ? valueArr : value}
         multiple={meta.multiple}
+        readonly={meta.readonly}
         onChange={(e: any) => {
           onValueChange(e, meta.multiple);
         }}

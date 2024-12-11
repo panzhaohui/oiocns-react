@@ -21,7 +21,7 @@ const columns = [
     render: (text: string) => <EntityIcon entityId={text} showName />,
   },
   {
-    title: '审批人',
+    title: '审核人',
     dataIndex: 'createUser',
     render: (text: string) => <EntityIcon entityId={text} showName />,
   },
@@ -30,7 +30,7 @@ const columns = [
     dataIndex: 'title',
   },
   {
-    title: '审批时间',
+    title: '审核时间',
     dataIndex: 'createTime',
   },
   {

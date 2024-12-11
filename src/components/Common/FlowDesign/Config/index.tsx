@@ -46,7 +46,7 @@ const Config: React.FC<IProps> = (props) => {
       case AddNodeType.CC:
       case AddNodeType.APPROVAL:
         setDataSource([
-          { value: '审批', label: '审批' },
+          { value: '审批', label: '审核' },
           { value: '抄送', label: '抄送' },
         ]);
         break;

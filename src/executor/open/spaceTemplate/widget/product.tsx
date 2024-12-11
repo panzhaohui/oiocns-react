@@ -77,7 +77,7 @@ export const Product: React.FC<IProps> = ({ current, product }) => {
                 供给方：
                 <EntityIcon entityId={product.belongId} showName />
               </div>
-              <div>上架时间：{product.updateTime}</div>
+              {/*<div>上架时间：{product.updateTime}</div>*/}
             </Space>
           </div>
         </div>
@@ -88,7 +88,7 @@ export const Product: React.FC<IProps> = ({ current, product }) => {
             </div>
           )}
           <div className={cls.purchaseControls}>
-  {/*          <div className={cls.purchaseNow} onClick={() => {}}>
+            {/*<div className={cls.purchaseNow} onClick={() => {}}>
               <img src={down}></img>
               <span className={cls.purchase}>
                    立即预定

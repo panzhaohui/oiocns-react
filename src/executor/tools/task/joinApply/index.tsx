@@ -45,7 +45,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current }) => {
                       showName
                       size={30}
                     />
-                    <span>审批意见：</span>
+                    <span>审核意见：</span>
                     {current.taskdata.status == TaskStatus.ApprovalStart && (
                       <span style={{ color: 'blue' }}>已同意</span>
                     )}
@@ -54,7 +54,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current }) => {
                     )}
                   </Space>
                   <div>
-                    审批时间:{formatZhDate(current.taskdata.records[0].updateTime)}
+                    审核时间:{formatZhDate(current.taskdata.records[0].updateTime)}
                   </div>
                 </>
               )}

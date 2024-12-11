@@ -26,7 +26,6 @@ import orgCtrl from '@/ts/controller';
 import { TableModel, WorkDocumentConfig } from '@/ts/base/model';
 import { createRoot } from 'react-dom/client';
 import PrintTemplate from './printTemplate';
-import ArrayStore from 'devextreme/data/array_store';
 import { userFormatFilter } from '@/utils/tools';
 import WorkFormService from '@/ts/scripting/core/services/WorkFormService';
 import { DocumentTemplate, IDocumentTemplate } from '@/ts/core/thing/standard/document';
@@ -81,7 +80,6 @@ const DictFormView: React.FC<IProps> = ({ form, directory, finished }) => {
   const FormBrower: React.FC = () => {
     const [treeData, setTreeData] = useState<any>([]);
     const [selectMenu, setSelcetMenu] = useState<any>([]);
-    const [select, setSelcet] = useState();
 
     const loadSpeciesItemMenu = () => {
       const speciesFields = fields.filter((i) => i.options?.species);
@@ -144,14 +142,22 @@ const DictFormView: React.FC<IProps> = ({ form, directory, finished }) => {
 
     if (!selectMenu && !treeData) return <></>;
 
-    const loadDeatil = () => {
+    const loadDeatil = (select: schema.XThing) => {
       if (select) {
-        return (
-          <ThingView
-            form={metaForm}
-            thingData={select}
-            onBack={() => setSelcet(undefined)}
-          />
+        setCenter(
+          <FullScreenModal
+            open
+            width={'100vw'}
+            bodyHeight={'70vh'}
+            title=""
+            onOk={() => setCenter(<></>)}
+            onCancel={() => setCenter(<></>)}>
+            <ThingView
+              form={metaForm}
+              thingData={select}
+              onBack={() => setCenter(<></>)}
+            />
+          </FullScreenModal>,
         );
       }
     };
@@ -165,7 +171,7 @@ const DictFormView: React.FC<IProps> = ({ form, directory, finished }) => {
           selection={{
             mode: 'multiple',
             allowSelectAll: true,
-            selectAllMode: 'allPages',
+            selectAllMode: 'page',
             showCheckBoxesMode: 'always',
           }}
           form={metaForm.metadata}
@@ -173,7 +179,7 @@ const DictFormView: React.FC<IProps> = ({ form, directory, finished }) => {
           onSelectionChanged={(e) => {
             editData.rows = e.selectedRowsData;
           }}
-          onRowDblClick={(e: any) => setSelcet(e.data)}
+          onRowDblClick={(e: any) => loadDeatil(e.data)}
           dataSource={
             new CustomStore({
               key: 'id',
@@ -183,7 +189,6 @@ const DictFormView: React.FC<IProps> = ({ form, directory, finished }) => {
                   setHasRedRowRule(true);
                 }
                 loadOptions.filter = await userFormatFilter(loadOptions.filter, metaForm);
-                // 显示高亮时判断过滤条件
                 const filtter = showHighLight ? redRowRule : loadOptions.filter;
                 loadOptions.filter = metaForm.parseFilter(filtter);
                 const classify = metaForm.parseClassify();
@@ -542,28 +547,24 @@ const DictFormView: React.FC<IProps> = ({ form, directory, finished }) => {
 
     return (
       <React.Fragment>
-        {select ? (
-          <>{loadDeatil()}</>
-        ) : (
-          <Layout className={'main_layout'}>
-            <Layout className={'body'}>
-              <Sider className={'sider'} width={250}>
-                <div className={'title'}>
-                  <div className={'label'}>
-                    <span style={{ marginRight: 6 }}>
-                      <EntityIcon entityId={form.id} size={18} />
-                    </span>
-                    <Typography.Text ellipsis>{metaForm.name}</Typography.Text>
-                  </div>
+        <Layout className={'main_layout'}>
+          <Layout className={'body'}>
+            <Sider className={'sider'} width={250}>
+              <div className={'title'}>
+                <div className={'label'}>
+                  <span style={{ marginRight: 6 }}>
+                    <EntityIcon entityId={form.id} size={18} />
+                  </span>
+                  <Typography.Text ellipsis>{metaForm.name}</Typography.Text>
                 </div>
-                <div className={'container'} id="templateMenu">
-                  {customTreeView()}
-                </div>
-              </Sider>
-              <div className={'content'}>{loadContent()}</div>
-            </Layout>
+              </div>
+              <div className={'container'} id="templateMenu">
+                {customTreeView()}
+              </div>
+            </Sider>
+            <div className={'content'}>{loadContent()}</div>
           </Layout>
-        )}
+        </Layout>
         {center}
         {doc && (
           <DocumentViewerModal

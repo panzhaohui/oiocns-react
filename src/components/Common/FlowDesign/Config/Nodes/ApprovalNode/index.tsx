@@ -30,7 +30,7 @@ interface IProps {
 }
 
 /**
- * @description: 审批对象
+ * @description: 审核对象
  * @return {*}
  */
 
@@ -51,6 +51,7 @@ const ApprovalNode: React.FC<IProps> = (props) => {
   const [printType, setPrintType] = useState<string>(
     (props.current.printData && props.current.printData.type) ?? '默认无',
   );
+  const [loading, setLoading] = useState(true);
   useEffect(() => {
     if (props.isGroupWork) {
       setDestTypeSource([{ value: '角色', label: '指定角色' }]);
@@ -75,6 +76,7 @@ const ApprovalNode: React.FC<IProps> = (props) => {
   });
   useEffect(() => {
     const fetchData = async () => {
+      setLoading(true);
       const newData: any = [];
       try {
         const IDsIprint = await orgCtrl.loadAllDefaultIPrint(props.work.belongId);
@@ -89,43 +91,34 @@ const ApprovalNode: React.FC<IProps> = (props) => {
               item.path[1] == IDsIprint[0] &&
               item.path[2] == IDsIprint[1]
             ) {
-              newData.push(item);
+              newData.push({ name: item.name, id: item.id });
             }
           }
         });
         const newPrimaryPrint = primaryPrints.filter(
           (obj1) => !newData.some((obj2: any) => obj1.id === obj2.id),
         );
-        setPrimaryPrints([
-          { id: '默认无', name: '默认无', table: '默认无' },
-          ...newPrimaryPrint,
-          ...newData,
-        ]);
+        let newPrintData = primaryPrints.filter((item) => item.id == '默认无');
+        if (newPrintData.length == 0) {
+          setPrimaryPrints([
+            { id: '默认无', name: '默认无' },
+            ...newPrimaryPrint,
+            ...newData,
+          ]);
+        } else {
+          setPrimaryPrints([...newPrimaryPrint, ...newData]);
+        }
       } catch (error) {
         console.error('Error fetching data:', error);
+      } finally {
+        setLoading(false);
       }
     };
     fetchData();
   }, []);
   useEffect(() => {
-    if (primaryPrints.length) {
-      prints?.forEach((item) => {
-        primaryPrints.forEach((item2) => {
-          if (item.id == item2.id) {
-            item2.table = item.table;
-            item2.name = item.name;
-          }
-        });
-      });
-      let newPrintData = primaryPrints.filter((item) => item.id == '默认无');
-      if (newPrintData.length == 0) {
-        setPrimaryPrints([
-          { id: '默认无', name: '默认无', table: '默认无' },
-          ...primaryPrints,
-        ]);
-      }
-    }
-  }, [printLoaded]);
+    props.current.print = primaryPrints;
+  }, [primaryPrints]);
   const handleRemoveItem = (
     e: React.MouseEvent<HTMLSpanElement, MouseEvent>,
     data: { id: string },
@@ -149,7 +142,7 @@ const ApprovalNode: React.FC<IProps> = (props) => {
           <>
             {currentData && (
               <ShareShowComp
-                key={'审批对象'}
+                key={'审核对象'}
                 departData={[currentData]}
                 deleteFuc={(_) => {
                   props.current.destId = '';
@@ -176,7 +169,7 @@ const ApprovalNode: React.FC<IProps> = (props) => {
                 <Radio value={1} style={{ width: '100%' }}>
                   全部: 需征得该角色下所有人员同意
                 </Radio>
-                <Radio value={2}>部分会签: 指定审批该节点的人员的数量</Radio>
+                <Radio value={2}>部分会签: 指定审核该节点的人员的数量</Radio>
               </Radio.Group>
               {radioValue === 2 && (
                 <Form.Item label="会签人数">
@@ -222,7 +215,7 @@ const ApprovalNode: React.FC<IProps> = (props) => {
           <>
             {currentData && (
               <ShareShowComp
-                key={'审批对象'}
+                key={'审核对象'}
                 departData={[currentData]}
                 deleteFuc={(_) => {
                   props.current.destId = '';
@@ -304,18 +297,15 @@ const ApprovalNode: React.FC<IProps> = (props) => {
                 onCancel={() => setOpenType('')}
                 onOk={(files) => {
                   if (files.length > 0) {
-                    const prints = (files as unknown[] as IPrint[]).map(
-                      (i) => i.metadata,
-                    );
-                    props.current.primaryPrints = [
-                      ...(props.current.primaryPrints ?? []),
-                      ...prints,
-                    ];
+                    const prints = (files as unknown[] as IPrint[]).map((i) => ({
+                      id: i.metadata.id,
+                      name: i.metadata.name,
+                    }));
                     const setPrintInfos = () => {
                       props.current.print = [...(props.current.print ?? []), ...prints];
                     };
                     setPrintInfos();
-                    setPrimaryPrints((prevState: any) => [...prints, ...prevState]);
+                    setPrimaryPrints((prevState: any) => [...prevState, ...prints]);
                   }
                   setOpenType('');
                 }}
@@ -419,7 +409,7 @@ const ApprovalNode: React.FC<IProps> = (props) => {
           title={
             <div>
               <Divider type="vertical" className={cls['divider']} />
-              <span>审批对象</span>
+              <span>审核对象</span>
             </div>
           }
           className={cls[`card-info`]}
@@ -514,8 +504,8 @@ const ApprovalNode: React.FC<IProps> = (props) => {
           <SelectBox
             showClearButton
             value={printType}
-            placeholder="请选择打印模板"
-            dataSource={primaryPrints}
+            placeholder={loading ? '加载默认打印模板中...' : '请选择打印模板'}
+            dataSource={loading ? [] : primaryPrints}
             displayExpr={'name'}
             valueExpr={'id'}
             onFocusIn={() => {

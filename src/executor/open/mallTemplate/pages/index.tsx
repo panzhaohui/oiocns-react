@@ -39,7 +39,7 @@ interface IProps {
 export const MallTemplate: React.FC<IProps> = ({ current }) => {
   const [center, setCenter] = useState(<></>);
   // 加入购物车
-  const onAddCar = (product: schema.XProduct, staging: boolean) => {
+  const onAddCar = async (product: schema.XProduct, staging: boolean) => {
     if (product.isMultiple) {
       let num =
         current.shoppingCar.products.find((i) => i.id === product.id)?.carCount || 0;
@@ -49,16 +49,30 @@ export const MallTemplate: React.FC<IProps> = ({ current }) => {
         message.error('库存不足');
         return;
       }
-      current.shoppingCar.create({
+      const res = await current.shoppingCar.create({
         ...product,
         carCount: num,
       });
-      message.success('已加入购物车');
+      if (res) {
+        message.success('已加入购物车');
+      } else {
+        message.error('加入购物车失败');
+      }
     } else {
       if (staging) {
-        current.shoppingCar.remove(product);
+        const res = await current.shoppingCar.remove(product);
+        if (res) {
+          message.success('已删除购物车商品');
+        } else {
+          message.error('删除购物车商品失败');
+        }
       } else {
-        current.shoppingCar.create(product);
+        const res = await current.shoppingCar.create(product);
+        if (res) {
+          message.success('已加入购物车');
+        } else {
+          message.error('加入购物车失败');
+        }
       }
     }
   };
@@ -366,7 +380,7 @@ const Group: React.FC<IGroup> = ({ current, form, onPurchase, toggleView, openMo
     <div className={cls.header}>
       <div className={cls.title}>{'实体商品'}</div>
       <Space size={20}>
-      {openMode !== 'vertical' && (
+        {openMode !== 'vertical' && (
           <Input
             size="large"
             placeholder="搜索"

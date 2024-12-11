@@ -602,3 +602,92 @@ export const directImport = (
     content: <Progressing />,
   });
 };
+
+// 插入台账数据
+export const insertData = (
+  belong: IBelong,
+  fieldsData: model.FieldModel[],
+  data: el.schema.XThing[],
+  formData: model.FormEditData,
+  finished: () => void,
+) => {
+  let matched: number = 0;
+  const Progressing = () => {
+    const [progress, setProgress] = useState(0);
+    useEffect(() => {
+      if (data.length > 0) {
+        loadThings().then((result) => {
+          for (const _item of result) {
+            matched++;
+            setProgress((matched * 100) / result.length);
+          }
+          modal.destroy();
+          finished();
+        });
+      } else {
+        message.error('数据格式不正确');
+        modal.destroy();
+      }
+    }, []);
+    return (
+      <div style={{ marginTop: 20 }}>
+        <Progress percent={progress} showInfo={false} />
+        <span>数据导入中...</span>
+      </div>
+    );
+  };
+  // 合并数据
+  const mergeData = (data: schema.XForm[], changeData: el.schema.XThing[]) => {
+    return data.map((item) => {
+      const curItem = changeData.find((i) => i['id'] === item['id']);
+      if (curItem) {
+        return {
+          ...item,
+          ...curItem,
+        };
+      }
+      return item;
+    });
+  };
+  /** 加载数据 */
+  const loadThings = async () => {
+    let resultData: schema.XForm[] = [];
+    const loadOptions: any = {};
+    loadOptions.userData = [];
+    loadOptions.options = {
+      match: {
+        id: { _in_: data.map((item) => item.id) },
+        isDeleted: false,
+      },
+    };
+    const formColl = belong.resource.genColl<schema.XForm>('_system-things');
+    const res = await formColl.loadResult(loadOptions);
+    if (res.success && !Array.isArray(res.data)) {
+      res.data = [];
+    }
+    const deepCloneData = _.cloneDeep(res.data);
+    const fields = FullThingColumns(fieldsData);
+    for (const item of deepCloneData) {
+      const newData: any = {};
+      fields.forEach((c) => {
+        if (item[c.code]) {
+          newData[c.id] = item[c.code];
+        }
+      });
+      if (formData.after.every((i) => i.id !== newData.id)) {
+        formData.after.unshift({ ...newData });
+      }
+    }
+    const result = mergeData(res.data, data);
+    resultData = result;
+    return resultData;
+  };
+  const modal = Modal.info({
+    icon: <></>,
+    okText: '关闭',
+    width: 610,
+    title: '导入数据中',
+    maskClosable: true,
+    content: <Progressing />,
+  });
+};

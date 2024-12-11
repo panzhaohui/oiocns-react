@@ -46,12 +46,12 @@ const ConfluenceNode: React.FC<IProps> = (props) => {
           title={
             <div>
               <Divider type="vertical" className={cls['divider']} />
-              <span>审批配置</span>
+              <span>审核配置</span>
             </div>
           }>
           <div style={{ width: '300px', paddingLeft: 10, display: 'inline-block' }}>
             <SelectBox
-              label="是否包含单位级审批"
+              label="是否包含单位级审核"
               labelMode="static"
               displayExpr={'label'}
               valueExpr={'value'}

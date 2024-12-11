@@ -375,7 +375,7 @@ export type XPrint = {
   // 应用内的打印模板id
   applicationId?: string;
   // 数据
-  table: model.TableModel[];
+  table?: model.TableModel[];
   //模版名称
   name: string;
 } & XStandard;
@@ -925,7 +925,7 @@ export type XWorkNode = {
   code: string;
   // 节点名称
   name: string;
-  // 审批人数
+  // 审核人数
   count: number;
   // 办事定义Id
   defineId: string;
@@ -981,13 +981,13 @@ export type XWorkRecord = {
 export type XWorkTask = {
   // 任务标题
   title: string;
-  // 审批类型
+  // 审核类型
   approveType: string;
   // 任务类型
   taskType: string;
-  // 审批人数
+  // 审核人数
   count: number;
-  // 审批身份Id
+  // 审核身份Id
   identityId: string;
   // 办事定义节点id
   nodeId: string;
@@ -1394,13 +1394,13 @@ export type XSequence = {
 export interface XHistoryFlow extends Xbase {
   // 老办事实例 ID
   oldInstanceId: string;
-  // 审批人（中文）
+  // 审核人（中文）
   approveUser: string;
-  // 审批状态
+  // 审核状态
   approveStatus: string;
-  // 审批节点
+  // 审核节点
   approveNode: string;
-  // 审批时间
+  // 审核时间
   approveTime: string;
   // 评论
   approveComment: string;
@@ -1476,7 +1476,6 @@ export type XOrder = {
   // 商品集合
   products: XProduct[];
 } & XEntity;
-
 
 export interface XValidation extends XThing, ValidateErrorInfo {
   typeName: '校验信息';

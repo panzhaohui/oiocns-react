@@ -34,88 +34,10 @@ const DataDetails = ({ current, data, onCancel }: IDataDetails) => {
     });
     return () => current.shoppingCar.unsubscribe(id);
   }, []);
-  const evaluateData = [
-    {
-      key: 1,
-      evaluateTitle: '推荐',
-      Score: 5,
-      evaluateContent:
-        '非常好用！里面的插画非常好看，小熊画的超级可爱！里面还有日记提醒，想得很周全，最好的是还不许付费，写完日记还有奖励贴纸。总提来说非常不错！加油！强烈推荐',
-      date: '2月12日',
-      evaluatePeople: 'aswegrtyui',
-    },
-    {
-      key: 2,
-      evaluateTitle: '推荐',
-      Score: 5,
-      evaluateContent:
-        '非常好用！里面的插画非常好看，小熊画的超级可爱！里面还有日记提醒，想得很周全，最好的是还不许付费，写完日记还有奖励贴纸。总提来说非常不错！加油！强烈推荐',
-      date: '2月12日',
-      evaluatePeople: 'aswegrtyui',
-    },
-    {
-      key: 3,
-      evaluateTitle: '推荐',
-      Score: 5,
-      evaluateContent:
-        '非常好用！里面的插画非常好看，小熊画的超级可爱！里面还有日记提醒，想得很周全，最好的是还不许付费，写完日记还有奖励贴纸。总提来说非常不错！加油！强烈推荐',
-      date: '2月12日',
-      evaluatePeople: 'aswegrtyui',
-    },
-    {
-      key: 4,
-      evaluateTitle: '推荐',
-      Score: 5,
-      evaluateContent:
-        '非常好用！里面的插画非常好看，小熊画的超级可爱！里面还有日记提醒，想得很周全，最好的是还不许付费，写完日记还有奖励贴纸。总提来说非常不错！加油！强烈推荐',
-      date: '2月12日',
-      evaluatePeople: 'aswegrtyui',
-    },
-    {
-      key: 5,
-      evaluateTitle: '推荐',
-      Score: 5,
-      evaluateContent:
-        '非常好用！里面的插画非常好看，小熊画的超级可爱！里面还有日记提醒，想得很周全，最好的是还不许付费，写完日记还有奖励贴纸。总提来说非常不错！加油！强烈推荐',
-      date: '2月12日',
-      evaluatePeople: 'aswegrtyui',
-    },
-    {
-      key: 6,
-      evaluateTitle: '推荐',
-      Score: 5,
-      evaluateContent:
-        '非常好用！里面的插画非常好看，小熊画的超级可爱！里面还有日记提醒，想得很周全，最好的是还不许付费，写完日记还有奖励贴纸。总提来说非常不错！加油！强烈推荐',
-      date: '2月12日',
-      evaluatePeople: 'aswegrtyui',
-    },
-  ];
-  const loadMoreData = useCallback(() => {
-    console.log(loadMoreData, 'loadMoreData');
-  }, []);
 
   const tabs = [
     {
       key: '1',
-      label: '开放时间',
-      children: (
-        <>
-          <div className={cls.productDescription}>使用时间：{data.startHours}至{data.endHours}</div>
-          <div className={cls.footer}>
-            {!!getImage('openingHoursImage', 1,true).length && (
-              <Image
-                src={getImage('openingHoursImage', 1,true)[0]?.shareLink}
-                preview={false}
-                placeholder={<Skeleton.Image className={cls.featureImage} />}
-                className={cls.featureImage}
-              />
-            )}
-          </div>
-        </>
-      ),
-    },
-    {
-      key: '2',
       label: '商品概括',
       children: (
         <>
@@ -138,15 +60,57 @@ const DataDetails = ({ current, data, onCancel }: IDataDetails) => {
       ),
     },
     {
-      key: '3',
+      key: '2',
       label: '功能介绍',
       children: (
         <>
           <div className={cls.productDescription}>{data.field.useInfo}</div>
+          <div className={cls.productImage}>
+            {getImage('useInfoImage', 2).map((item, index) => {
+              return (
+                <Image
+                  key={index}
+                  src={item.shareLink}
+                  alt=""
+                  preview={false}
+                  className={cls.image}
+                  placeholder={<Skeleton.Image className={cls.image} />}
+                />
+              );
+            })}
+          </div>
+        </>
+      ),
+    },
+    {
+      key: '3',
+      label: '开放时间',
+      children: (
+        <>
+          <div className={cls.productDescription}>使用时间：{data.startHours}至{data.endHours}</div>
           <div className={cls.footer}>
-            {!!getImage('useInfoImage', 1).length && (
+            {!!getImage('openingHoursImage', 1,true).length && (
               <Image
-                src={getImage('useInfoImage', 1)[0]?.shareLink}
+                src={getImage('openingHoursImage', 1,true)[0]?.shareLink}
+                preview={false}
+                placeholder={<Skeleton.Image className={cls.featureImage} />}
+                className={cls.featureImage}
+              />
+            )}
+          </div>
+        </>
+      ),
+    },
+    {
+      key: '4',
+      label: '付款方式',
+      children: (
+        <>
+          <div className={cls.productDescription}>{data.field.paymentMethod}</div>
+          <div className={cls.footer}>
+            {!!getImage('paymentInformation', 1).length && (
+              <Image
+                src={getImage('paymentInformation', 1)[0]?.shareLink}
                 preview={false}
                 placeholder={<Skeleton.Image className={cls.featureImage} />}
                 className={cls.featureImage}

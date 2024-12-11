@@ -2,6 +2,7 @@ import { PageElement } from '../../PageElement';
 import { SEntity } from '..';
 import { ListTableProps } from './model';
 import { FormRef } from './model';
+import { DocumentNodeMapping } from '@/ts/base/model';
 
 
 export function getAllProps(elements: PageElement[]): SEntity[] {
@@ -38,3 +39,17 @@ export function getAllForms(elements: PageElement[]): FormRef[] {
 }
 
 
+export function getAllWorkNodes(elements: PageElement[]): DocumentNodeMapping[] {
+  const ret: DocumentNodeMapping[] = [];
+  for (const e of elements) {
+    if (e.kind == 'WorkNode' && e.props.nodeKey) {
+      ret.push({
+        nodeId: '',
+        nodeKey: e.props.nodeKey,
+      });
+    } else {
+      ret.push(...getAllWorkNodes(e.children));
+    }
+  }
+  return ret;
+}
