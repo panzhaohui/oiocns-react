@@ -544,16 +544,12 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
               private: '子流程未提交',
             };
           } else {
-            let childrenTasks = res.instance?.tasks?.map((task) => {
-              // 起始节点插入展示提交的表单数据
-              if (task.approveType === '起始') {
-                return {
-                  ...task,
-                  instance: res.instance,
-                };
-              }
-              return task;
-            });
+            let childrenTasks: model.AllTask[] = res.instance?.tasks?.map((task) => {
+              return {
+                ...task,
+                instance: res.instance,
+              };
+            }) || [];
             if (childrenTasks?.length) {
               if (this.isExtraNode(childrenTasks)) {
                 childrenTasks = await this.findSubProcess(childrenTasks, res.instance);
