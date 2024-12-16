@@ -404,6 +404,7 @@ export type XFormFilter = {
   groupExp?: string;
   groupDisplay?: string;
   groupId?: string;
+  clusterId?: string; // 数据集群Id
 };
 export type XTagFilter = {
   id: string;

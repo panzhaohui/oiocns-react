@@ -45,6 +45,7 @@ const FormConfig: React.FC<IAttributeProps> = ({
   const [authDisplay, setAuthDisplay] = useState('[]');
   const [groupDisplay, setGroupDisplay] = useState('[]');
   const [groupId, setGroupId] = useState('');
+  const [clusterId, setClusterId] = useState('');
 
   const notityAttrChanged = () => {
     notifyEmitter.changCallback('form');
@@ -104,6 +105,15 @@ const FormConfig: React.FC<IAttributeProps> = ({
     }
   };
 
+  const setDataClusterCondition = (id?: string) => {
+    if (!current.metadata.options?.dataRange) {
+      current.metadata.options!.dataRange = {};
+    }
+    if (id) {
+      current.metadata.options!.dataRange!.clusterId = id;
+    }
+  };
+
   const onClassifyChange = (result: any) => {
     if (!current.metadata.options?.dataRange) {
       current.metadata.options!.dataRange = {};
@@ -150,6 +160,11 @@ const FormConfig: React.FC<IAttributeProps> = ({
     const groupId = current.metadata.options.dataRange?.groupId;
     if (groupId) {
       setGroupId(groupId);
+    }
+
+    const clusterId = current.metadata.options.dataRange?.clusterId;
+    if (clusterId) {
+      setClusterId(clusterId);
     }
   }, [current]);
   return (
@@ -254,6 +269,25 @@ const FormConfig: React.FC<IAttributeProps> = ({
               )
             }
           />
+
+          <SimpleItem
+            label={{ text: '指定集群数据' }}
+            helpText="用于查询集群公开数据集"
+            render={() =>
+              loaded && (
+                <>
+                  <SearchTargetItem
+                    typeName={TargetType.Group}
+                    defaultValue={clusterId}
+                    onValueChanged={(e) => {
+                      setDataClusterCondition(e.value);
+                    }}
+                  />
+                </>
+              )
+            }
+          />
+
           <SimpleItem
             label={{ text: '集群数据筛选' }}
             helpText="用于资产核销时，读取集群中资产状态，过滤单位本身资产"

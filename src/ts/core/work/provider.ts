@@ -100,7 +100,8 @@ export class WorkProvider implements IWorkProvider {
           const executor = executors.find(
             (item) =>
               item.metadata.funcName == '字段变更' ||
-              item.metadata.funcName == '任务状态变更',
+              item.metadata.funcName == '任务状态变更' ||
+              item.metadata.funcName === '商城订单同步',
           );
           if (!executor || executor.metadata.funcName === '任务状态变更') {
             if (executor && item.instanceData?.reception) {

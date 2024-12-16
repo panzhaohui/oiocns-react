@@ -178,7 +178,8 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
 
     let content: ReactNode = null;
     let title = '字段变更确认';
-    if (props.executor.metadata.funcName == '字段变更') {
+    const funcName = props.executor.metadata.funcName;
+    if (funcName == '字段变更') {
       content = (
         <Space style={{ width: '100%' }} direction="vertical">
           <span>确认后，您的数据将自动产生变更操作，变更字段如下</span>
@@ -205,7 +206,7 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
           })}
         </Space>
       );
-    } else if (props.executor.metadata.funcName == '任务状态变更') {
+    } else if (funcName == '任务状态变更') {
       if (!task.instanceData?.reception) {
         message.warning('未找到任务接收信息，该办事需要从任务接收中发起提交！');
         return;
@@ -223,7 +224,7 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
           </div>
         </Space>
       );
-    } else if (props.executor.metadata.funcName == '复制表到子表') {
+    } else if (funcName == '复制表到子表') {
       title = '复制表到子表';
       content = (
         <Space style={{ width: '100%' }} direction="vertical">
@@ -244,6 +245,28 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
             })}
           </Space>
           <div></div>
+        </Space>
+      );
+    } else if (funcName == '商城订单同步') {
+      title = '商城订单同步';
+      content = (
+        <Space style={{ width: '100%' }} direction="vertical">
+          <span>确认后，将会将办事所属空间写入</span>
+          <Space size={10} style={{ fontWeight: 500 }}>
+            {props.executor.metadata.mallOrderSyncForm.forms.map(
+              (item: any, idx: number) => {
+                return (
+                  <div key={idx}>
+                    <span
+                      key={item.id}
+                      style={{ backgroundColor: '#ccc', marginRight: 8 }}>
+                      {item.name}
+                    </span>
+                  </div>
+                );
+              },
+            )}
+          </Space>
         </Space>
       );
     } else {
@@ -595,7 +618,8 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
                   (item) =>
                     item.metadata.funcName == '字段变更' ||
                     item.metadata.funcName == '任务状态变更' ||
-                    item.metadata.funcName === '复制表到子表',
+                    item.metadata.funcName === '复制表到子表' ||
+                    item.metadata.funcName === '商城订单同步',
                 );
                 if (executor) {
                   if (executor.metadata.visible) {
