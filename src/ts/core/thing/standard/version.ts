@@ -13,7 +13,7 @@ export interface IVersion<T extends schema.XEntity = schema.XEntity, P = IDEntit
   /** 获取版本资源信息 */
   load(): Promise<void>;
   /** 获取所有版本 */
-  loadAllVersion(): Promise<P[]>;
+  loadAllVersion(reload?: boolean): Promise<P[]>;
   /** 切换到某个版本 */
   switchToVersion(): Promise<boolean>;
   /** 删除某个版本 */
@@ -32,7 +32,7 @@ export abstract class Version<T extends schema.XEntity, P extends IDEntity>
   _versions: T[] = [];
   abstract isUsed: boolean;
   abstract load(): Promise<void>;
-  abstract loadAllVersion(): Promise<P[]>;
+  abstract loadAllVersion(reload?: boolean): Promise<P[]>;
   abstract switchToVersion(): Promise<boolean>;
   abstract deleteVersion(): Promise<boolean>;
   async loadUserVersion(): Promise<T | undefined> {

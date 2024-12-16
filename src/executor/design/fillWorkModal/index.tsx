@@ -144,6 +144,7 @@ const FillWorkModal: React.FC<IProps> = ({ current, finished }) => {
       okText="发布"
       cancelText="取消"
       title={`事项[${current.name}]设计`}
+      slot={<div id="modal-save"></div>}
       onCancel={() => finished()}>
       {current.node &&
         searchChildNodes(current.node, [], [AddNodeType.GATEWAY])?.map((a) => {
