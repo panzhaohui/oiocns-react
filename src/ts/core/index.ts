@@ -12,8 +12,8 @@ export {
   SpeciesType,
   TargetType,
   TaskStatus,
+  TaskStatusZhMap,
   ValueType,
-  TaskStatusZhMap
 } from './public/enums';
 export type { XObject } from './public/object';
 export type { IAuthority } from './target/authority/authority';
@@ -36,6 +36,7 @@ export type { IApplication } from './thing/standard/application';
 export type { IForm } from './thing/standard/form';
 export type { IPrint } from './thing/standard/print';
 export type { IProperty } from './thing/standard/property';
+export type { IReport } from './thing/standard/report';
 export type { IReportTree } from './thing/standard/reporttree';
 export type { ISequence } from './thing/standard/sequence';
 export type { ISpecies } from './thing/standard/species';

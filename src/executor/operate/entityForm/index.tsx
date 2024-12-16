@@ -19,6 +19,7 @@ import DistributionTaskForm from './distributionTaskForm';
 import PrintConfigModalCreate from './printConfigModalCreate';
 import DocFileForm from './docFileForm';
 import DocumentTemplateForm from './DocumentTemplateForm';
+import ReportForm from './reportForm';
 interface IProps {
   cmd: string;
   entity: IEntity<schema.XEntity>;
@@ -26,6 +27,7 @@ interface IProps {
 }
 
 const EntityForm: React.FC<IProps> = ({ cmd, entity, finished }) => {
+  console.log(cmd, entity, 'cmde====>');
   const reloadFinish = () => {
     finished();
     if (!cmd.startsWith('remark')) {
@@ -75,6 +77,17 @@ const EntityForm: React.FC<IProps> = ({ cmd, entity, finished }) => {
         <LabelsForm
           formType={cmd.replace('Form', '')}
           typeName={'表单'}
+          current={entity as any}
+          finished={reloadFinish}
+        />
+      );
+    case 'newReport':
+    case 'updateReport':
+    case 'remarkReport':
+      return (
+        <ReportForm
+          formType={cmd.replace('Report', '')}
+          typeName={'报表'}
           current={entity as any}
           finished={reloadFinish}
         />

@@ -72,7 +72,7 @@ export interface IForm extends IStandardFileInfo<schema.XForm> {
   /** 加载历史文件 */
   loadHistoryFiles(id: string): Promise<LoadResult<schema.XHistoryFile[]>>;
   /** 新建报表临时坐标属性 */
-  createReportTemporaryAttribute(options: any): Promise<schema.XProperty | undefined>;
+  createReportAttribute(options: any): Promise<schema.XProperty | undefined>;
   /** 过滤条件解析 */
   parseFilter(filters?: any[]): any[];
   /** 分类条件解析 */
@@ -983,7 +983,7 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
     const files = this.directory.resource.historyFileColl;
     return await files.loadResult({ options: { match: { oldInstanceId: id } } });
   }
-  async createReportTemporaryAttribute(data: any): Promise<schema.XProperty | undefined> {
+  async createReportAttribute(data: any): Promise<schema.XProperty | undefined> {
     const files = this.directory.resource.propertyColl;
     const result = await files.insert({
       ...data,

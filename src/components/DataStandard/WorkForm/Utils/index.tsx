@@ -108,3 +108,19 @@ export function isDirectEditable(attr: schema.XAttribute) {
   }
   return false;
 }
+
+/**
+ * 判断单元格是否是可以直接编辑（基元类型）
+ */
+export function isDirectEditCell(cell: schema.XCells) {
+  if (cell.type === '引用型') {
+    const valueType = cell.attribute?.property?.valueType || '描述型';
+    if (['货币型', '数值型', '描述型', '日期型', '时间型'].includes(valueType)) {
+      return true;
+    }
+  } else {
+    return cell.type == '文本框' || cell.type == '数字框';
+  }
+
+  return false;
+}

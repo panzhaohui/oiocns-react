@@ -1,0 +1,349 @@
+import { CellSettings } from 'handsontable/settings';
+import { kernel, model, schema } from '@/ts/base';
+import Handsontable from 'handsontable';
+import { textRenderer } from 'handsontable/renderers';
+import { NodeType } from '@/ts/base/enum';
+import { getWidget } from '../../WorkForm/Utils';
+import { XFloatRowsInfo, XSheetCells } from '@/ts/base/schema';
+
+/** 数字转字母 */
+export const numberToLetters = (number: any) => {
+  let result = '';
+  while (number > 0) {
+    number--; // 调整偏移
+    let remainder = number % 26;
+    let letter = String.fromCharCode(65 + remainder);
+    result = letter + result;
+    number = Math.floor(number / 26);
+  }
+  return result;
+};
+
+// 坐标{col, row}转成坐标A1
+export const excelCellRef = (obj: { row: number; col: number }) => {
+  const row = obj.row + 1;
+  const col = obj.col + 1;
+
+  function colNumToLetter(num: number) {
+    let letter = '';
+    while (num > 0) {
+      const temp = num % 26;
+      letter = String.fromCharCode(temp + 65 - 1) + letter;
+      num = Math.floor((num - temp) / 26);
+    }
+    return letter;
+  }
+  const columnLetter = colNumToLetter(col);
+  const cellReference = `${columnLetter}${row}`;
+
+  return cellReference;
+};
+
+/** 解析坐标 */
+export const parseCoordinate = (str: any) => {
+  let columnLetters = str.match(/[A-Z]+/)[0];
+  let rowNumber = Number(str.match(/\d+/)[0]);
+  let columnNumber = 0;
+  for (let i = 0; i < columnLetters.length; i++) {
+    columnNumber *= 26;
+    columnNumber += columnLetters.charCodeAt(i) - 'A'.charCodeAt(0);
+  }
+  return [columnNumber, rowNumber - 1];
+};
+
+export const parseRanges = (ranges: string[]) => {
+  const result: any[] = [];
+
+  ranges.forEach((range) => {
+    const [startCell, endCell] = range.split(':');
+    const [startCol, startRow] = startCell.split('');
+    const [endCol, endRow] = endCell.split('');
+    const startColNum = getColumnNumber(startCol);
+    const endColNum = getColumnNumber(endCol);
+    const colspan = endColNum - startColNum + 1;
+    const rowspan =
+      parseInt(startRow, 10) === parseInt(endRow, 10)
+        ? 1
+        : Number(parseInt(endRow, 10)) - Number(parseInt(startRow, 10));
+    result.push({
+      row: Number(parseInt(startRow, 10)) - 1,
+      col: startColNum - 1,
+      rowspan: rowspan,
+      colspan: colspan,
+    });
+  });
+
+  return result;
+};
+
+const getColumnNumber = (colStr: any) => {
+  let result = 0;
+  for (let i = 0; i < colStr.length; i++) {
+    result = result * 26 + (colStr.charCodeAt(i) - 'A'.charCodeAt(0) + 1);
+  }
+  return result;
+};
+
+export const convertARGBToCSSColor = (argb: string, includeAlpha = false) => {
+  if (typeof argb !== 'string' || argb.length !== 8) {
+    throw new Error('Invalid ARGB format. Expected a string of length 8.');
+  }
+
+  const alpha = parseInt(argb.substring(0, 2), 16) / 255;
+  const rgbHex = argb.substring(2);
+  const rgbColorHex = '#' + rgbHex;
+  if (includeAlpha) {
+    return `rgba(${parseInt(rgbHex.substring(0, 2), 16)}, ${parseInt(
+      rgbHex.substring(2, 4),
+      16,
+    )}, ${parseInt(rgbHex.substring(4, 6), 16)}, ${alpha.toFixed(2)})`;
+  } else {
+    return rgbColorHex;
+  }
+};
+
+export const capitalizeFirstLetter = (string: string) => {
+  if (!string) return '';
+  return string.charAt(0).toUpperCase() + string.slice(1);
+};
+
+export const converBorder = (border: any) => {
+  let borderCss: any = {};
+  ['right', 'bottom', 'top', 'left'].forEach((side) => {
+    if (border[side]) {
+      let style =
+        border[side].style === 'thin'
+          ? '.5px solid'
+          : border[side].style === 'thick'
+          ? '2px solid'
+          : 'solid';
+      let color = border[side].color
+        ? convertARGBToCSSColor(border[side].color.argb)
+        : '#000';
+      const newSide = capitalizeFirstLetter(side);
+      borderCss[`border${newSide}`] = `${style} ${color}`;
+    }
+  });
+
+  return borderCss;
+};
+
+// 根据选中区域获取坐标
+export const getRanges = (range: any) => {
+  let cellsRanges: any[] = [];
+  for (let y = range.yMin; y <= range.yMax; y++) {
+    for (let x = range.xMin; x <= range.xMax; x++) {
+      cellsRanges.push([x, y]);
+    }
+  }
+  return cellsRanges;
+};
+
+// 判断坐标是否属于该区域
+export const isPointInRange = (point: any, range: any) => {
+  const { row: x, col: y } = point;
+  return x >= range.xMin && x <= range.xMax && y >= range.yMin && y <= range.yMax;
+};
+
+// 获取选中单元格区域
+export const getSelected = (selected: number[] | undefined) => {
+  if (!selected) {
+    return {
+      xMin: 0,
+      yMin: 0,
+      xMax: 0,
+      yMax: 0,
+      unselected: true,
+    };
+  }
+  /** 因为会从不同的方向选择，需要重新排序 */
+  const xMin = Math.min(selected[0], selected[2]);
+  const xMax = Math.max(selected[0], selected[2]);
+  const yMin = Math.min(selected[1], selected[3]);
+  const yMax = Math.max(selected[1], selected[3]);
+  return {
+    xMin,
+    xMax,
+    yMin,
+    yMax,
+  };
+};
+
+const getCellSetting = (cells: CellSettings[], row: number, col: number) => {
+  let cell = cells.find((c) => c.col == col && c.row == row);
+  if (!cell) {
+    cell = { col, row };
+  }
+  return cell;
+};
+
+export const updataCells = (
+  sheetCell: XSheetCells,
+  readonly: boolean | undefined,
+  reportStatus: model.ReceptionContentBase<model.TaskContentType> | null,
+) => {
+  const cells: CellSettings[] = [];
+  Object.keys(sheetCell).forEach((key) => {
+    const cell = getCellSetting(cells, sheetCell[key].row, sheetCell[key].col);
+    if (sheetCell[key].style) {
+      cell.style = sheetCell[key].style;
+      cell.renderer = (
+        instance: Handsontable.Core,
+        TD: HTMLTableCellElement,
+        row: number,
+        col: number,
+        prop: string | number,
+        value: any,
+        cellProperties: Handsontable.CellProperties,
+      ) => {
+        textRenderer(instance, TD, row, col, prop, value, cellProperties);
+        const styles = cellProperties.style;
+        const td: any = TD.style;
+        if (styles) {
+          for (let key in styles) {
+            if (key === 'paddingLeft') {
+              td[key] = styles[key] + 'px';
+            } else {
+              td[key] = styles[key];
+            }
+          }
+        }
+      };
+    }
+    if (sheetCell[key].class) {
+      let arr = [];
+      for (let k in sheetCell[key].class) {
+        arr.push(sheetCell[key].class[k]);
+      }
+      cell.className = arr.join(' ');
+    }
+    if (sheetCell[key].label) {
+      cell.readOnly = true;
+    } else {
+      if (!readonly) {
+        cell.readOnly = readonly;
+      }
+    }
+    if (
+      (sheetCell[key].rule && JSON.parse(sheetCell[key].rule).id) ||
+      sheetCell[key].isComputed
+    ) {
+      cell.renderType = 'computed';
+    } else {
+      cell.renderType = 'input';
+    }
+    const isSummary = reportStatus?.treeNode.nodeType == NodeType.Summary;
+    if (isSummary && sheetCell[key]?.isSummary) {
+      cell.readOnly = true;
+      cell.className = 'is-readonly';
+    }
+    cells.push(cell);
+  });
+  return cells;
+};
+
+function isAllDigits(str: string) {
+  return /^\d+$/.test(str);
+}
+
+export const refreshFormData = async (
+  formData: model.FormEditData | undefined,
+  attrMap: Dictionary<schema.XAttribute>,
+  cells: XSheetCells,
+  type: string,
+) => {
+  const data: [number, number, any][] = [];
+  if (formData?.after && type === 'primary') {
+    for (let key in formData.after[0]) {
+      if (attrMap[key]) {
+        for (const cellKey in formData.after[0][key]) {
+          const cell = cells[cellKey];
+          if (cell.attribute) {
+            let value = formData.after[0][key][cellKey];
+            switch (getWidget(cell.attribute.valueType, cell.attribute.widget)) {
+              case '操作人':
+              case '操作组织':
+                if (value) {
+                  if (isAllDigits(value)) {
+                    let result = await kernel.queryEntityById({ id: value });
+                    if (result.success && result.data) {
+                      value = result.data.name;
+                    }
+                  }
+                }
+                break;
+            }
+            data.push([cell.row, cell.col, value]);
+          } else {
+            const coord = excelCellRef({ row: cell.row, col: cell.col });
+            data.push([cell.row, cell.col, formData.after[0][key][coord]]);
+          }
+        }
+      }
+    }
+  }
+
+  return data;
+};
+
+export const isSelectWidget = (widgetType: string): boolean => {
+  const specificWidgets = [
+    '选择框',
+    '单选框',
+    '引用选择框',
+    '多级选择框',
+    '人员搜索框',
+    '单位搜索框',
+    '群组搜索框',
+    '组织群搜索框',
+    '成员选择框',
+    '内部机构选择框',
+    '日期选择框',
+    '时间选择框',
+  ];
+  return specificWidgets.includes(widgetType);
+};
+
+export const generateProperties = async (
+  floatSetting: XFloatRowsInfo,
+  subDataLength?: number,
+) => {
+  let arrs: any[] = [];
+  let subData: any[] = [];
+  let dataLength = subDataLength || 0;
+  for (let i = 0; i < 10; i++) {
+    let rowData: any[] = [];
+    for (let k = 0; k < floatSetting.rowsInfo.length; k++) {
+      if (floatSetting.rowsInfo[k].isLineNumber) {
+        rowData.push(i + dataLength + 1);
+      } else {
+        rowData.push(undefined);
+      }
+    }
+    subData.push(rowData);
+  }
+
+  return {
+    arrs: arrs,
+    subData: subData,
+  };
+};
+
+export const convertArrayToObject = (data: any[] | undefined) => {
+  const result: any = {};
+  data?.forEach((item, index) => {
+    Object.keys(item).forEach((key) => {
+      if (item[key] !== '') {
+        let newKey: string;
+        if (key.includes('_')) {
+          let parts = key.split('_');
+          newKey = `${parts[0]}${index + 1}_${parts[1]}`;
+        } else {
+          newKey = `${key}${index + 1}`;
+        }
+        result[newKey] = item[key];
+      }
+    });
+  });
+  return result;
+};

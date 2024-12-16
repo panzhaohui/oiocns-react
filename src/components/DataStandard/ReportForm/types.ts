@@ -6,7 +6,7 @@ export interface CellInfo {
   prop: Pick<XAttribute, 'id' | 'propId' | 'name'>;
   isFloatRow?: boolean;
 }
-export interface ReportInfo {
+export interface sheetConfig {
   name: string;
   code: string;
   data: ReporDatatInfo;

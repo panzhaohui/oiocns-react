@@ -1,11 +1,11 @@
 import React from 'react';
-import { IForm, IView } from '@/ts/core';
+import { IForm, IReport, IView } from '@/ts/core';
 import FullScreenModal from '@/components/Common/fullScreen';
-import ReportDesign from '@/components/DataStandard/ReportForm';
+import ReportDesign from '@/components/DataStandard/NewReportForm';
 import ReportViewDesign from './reportViewDesign';
 import useAsyncLoad from '@/hooks/useAsyncLoad';
 interface IProps {
-  current: IForm | IView;
+  current: IForm | IView | IReport;
   finished: () => void;
 }
 const ReportModal: React.FC<IProps> = ({ current, finished }: IProps) => {
@@ -32,7 +32,7 @@ const ReportModal: React.FC<IProps> = ({ current, finished }: IProps) => {
       {current.typeName === '视图' ? (
         <ReportViewDesign current={current as IView}></ReportViewDesign>
       ) : (
-        <ReportDesign current={current as IForm}></ReportDesign>
+        <ReportDesign current={current as IReport}></ReportDesign>
       )}
     </FullScreenModal>
   );
