@@ -663,7 +663,10 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
     }
     const formMap =
       node.forms.reduce<Dictionary<FormInfo>>((a, v) => {
-        a[v.id] = v;
+        if (!a[v.id]) {
+          // 检查id是否已经存在于a中
+          a[v.id] = v; // 如果不存在，添加到a中
+        }
         return a;
       }, {}) ?? {};
     node.detailForms = _.orderBy(node.detailForms, (a) => formMap[a.id].order);
