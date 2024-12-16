@@ -1068,6 +1068,7 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
                                                         : 50
                                                     }px`,
                                                     textAlign: 'center',
+                                                    wordBreak: 'break-all',
                                                     borderLeft:
                                                       subdataindex == 0
                                                         ? 'none'
@@ -1117,6 +1118,7 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
                                                                   ? subdataitem.height
                                                                   : 50
                                                               }px`,
+                                                              wordBreak: 'break-all',
                                                               textAlign: 'center',
                                                               borderLeft: 'none',
                                                               borderTop:
@@ -1135,6 +1137,7 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
                                                                   ? subdataitem.height
                                                                   : 50
                                                               }px`,
+                                                              wordBreak: 'break-all',
                                                               textAlign: 'center',
                                                               borderLeft:
                                                                 '1px solid black',

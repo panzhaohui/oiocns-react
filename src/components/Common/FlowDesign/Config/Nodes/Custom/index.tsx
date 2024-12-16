@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Card, Divider, Space } from 'antd';
 import cls from './index.module.less';
-import { WorkNodeDisplayModel } from '@/utils/work';
+import { convertToFields, WorkNodeDisplayModel } from '@/utils/work';
 import { IBelong, ITarget, IWork, IPrint } from '@/ts/core';
 import { model } from '@/ts/base';
 import OpenFileDialog from '@/components/OpenFileDialog';
@@ -18,6 +18,8 @@ import PrintConfigModal from '../../Components/PrintNode/PrintModal';
 import orgCtrl from '@/ts/controller';
 import FormBinding from '../../Components/FormBinding';
 import DocumentConfig from '../../Components/Document';
+import FormItem from '@/components/DataStandard/WorkForm/Viewer/formItem';
+import { FieldModel } from '@/ts/base/model';
 
 interface IProps {
   work: IWork;
@@ -45,8 +47,11 @@ const CustomNode: React.FC<IProps> = (props) => {
   const [printLoaded, prints] = useAsyncLoad(async () => {
     return await props.work.application.loadAllPrint();
   });
+  const [gatewayFields, setGatewayFields] = useState<FieldModel>();
+  const [loading, setLoading] = useState(true);
   useEffect(() => {
     const fetchData = async () => {
+      setLoading(true);
       const newData: any = [];
       try {
         const IDsIprint = await orgCtrl.loadAllDefaultIPrint(props.work.belongId);
@@ -61,20 +66,27 @@ const CustomNode: React.FC<IProps> = (props) => {
               item.path[1] == IDsIprint[0] &&
               item.path[2] == IDsIprint[1]
             ) {
-              newData.push(item);
+              newData.push({ name: item.name, id: item.id });
             }
           }
         });
         const newPrimaryPrint = primaryPrints.filter(
           (obj1) => !newData.some((obj2: any) => obj1.id === obj2.id),
         );
-        setPrimaryPrints([
-          { id: '默认无', name: '默认无', table: '默认无' },
-          ...newPrimaryPrint,
-          ...newData,
-        ]);
+        let newPrintData = primaryPrints.filter((item) => item.id == '默认无');
+        if (newPrintData.length == 0) {
+          setPrimaryPrints([
+            { id: '默认无', name: '默认无' },
+            ...newPrimaryPrint,
+            ...newData,
+          ]);
+        } else {
+          setPrimaryPrints([...newPrimaryPrint, ...newData]);
+        }
       } catch (error) {
         console.error('Error fetching data:', error);
+      } finally {
+        setLoading(false);
       }
     };
     fetchData();
@@ -85,24 +97,8 @@ const CustomNode: React.FC<IProps> = (props) => {
     setExecutors(props.current.executors);
   }, [props.current]);
   useEffect(() => {
-    if (primaryPrints.length) {
-      prints?.forEach((item) => {
-        primaryPrints.forEach((item2) => {
-          if (item.id == item2.id) {
-            item2.table = item.table;
-            item2.name = item.name;
-          }
-        });
-      });
-      let newPrintData = primaryPrints.filter((item) => item.id == '默认无');
-      if (newPrintData.length == 0) {
-        setPrimaryPrints([
-          { id: '默认无', name: '默认无', table: '默认无' },
-          ...primaryPrints,
-        ]);
-      }
-    }
-  }, [printLoaded]);
+    props.current.print = primaryPrints;
+  }, [primaryPrints]);
   const handleRemoveItem = (
     e: React.MouseEvent<HTMLSpanElement, MouseEvent>,
     data: { id: string },
@@ -152,12 +148,34 @@ const CustomNode: React.FC<IProps> = (props) => {
               value={props.current.destId}
               onValueChanged={(e) => {
                 if (e.value) {
+                  const destName = dataSource.find((a) => a.id == e.value)?.text || '';
+                  const fields = convertToFields(
+                    {
+                      ...props.current,
+                      nodeType: props.current.type,
+                      id: props.current.primaryId,
+                    } as any,
+                    props.belong,
+                  );
+                  setGatewayFields(fields);
                   props.current.destId = e.value;
-                  props.current.destName =
-                    '角色:' + dataSource.find((a) => a.id == e.value)?.text;
+                  props.current.destName = '角色:' + destName;
                 }
               }}
             />
+            {gatewayFields && (
+              <FormItem
+                rules={[]}
+                key={props.current.id}
+                data={{ [gatewayFields.id]: props.current.defaultRoleIds }}
+                numStr={'1'}
+                field={gatewayFields}
+                belong={props.belong}
+                onValuesChange={(_, data) => {
+                  props.current.defaultRoleIds = data;
+                }}
+              />
+            )}
           </Space>
         );
       }
@@ -288,8 +306,8 @@ const CustomNode: React.FC<IProps> = (props) => {
           <SelectBox
             showClearButton
             value={printType}
-            placeholder="请选择打印模板"
-            dataSource={primaryPrints}
+            placeholder={loading ? '加载默认打印模板中...' : '请选择打印模板'}
+            dataSource={loading ? [] : primaryPrints}
             displayExpr={'name'}
             valueExpr={'id'}
             onFocusIn={() => {
@@ -365,16 +383,15 @@ const CustomNode: React.FC<IProps> = (props) => {
           onCancel={() => setOpenType('')}
           onOk={(files) => {
             if (files.length > 0) {
-              const prints = (files as unknown[] as IPrint[]).map((i) => i.metadata);
-              props.current.primaryPrints = [
-                ...(props.current.primaryPrints ?? []),
-                ...prints,
-              ];
+              const prints = (files as unknown[] as IPrint[]).map((i) => ({
+                id: i.metadata.id,
+                name: i.metadata.name,
+              }));
               const setPrintInfos = () => {
                 props.current.print = [...(props.current.print ?? []), ...prints];
               };
               setPrintInfos();
-              setPrimaryPrints((prevState: any) => [...prints, ...prevState]);
+              setPrimaryPrints((prevState: any) => [...prevState, ...prints]);
             }
             setOpenType('');
           }}

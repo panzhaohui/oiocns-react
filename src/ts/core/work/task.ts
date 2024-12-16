@@ -144,6 +144,7 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
         entityOperates.Remark,
         entityOperates.QrCode,
         entityOperates.WithDrawWorkTask,
+        entityOperates.CorrectWorkTask,
       ];
     } else {
       return [entityOperates.Open, entityOperates.Remark, entityOperates.QrCode];

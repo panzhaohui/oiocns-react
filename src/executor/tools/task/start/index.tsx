@@ -10,7 +10,7 @@ import BelongFinancial from '@/components/DataPreview/financial';
 import Ledger from '@/components/DataPreview/financial/ledger/ledger';
 import Combination from '@/components/DataPreview/financial/combination';
 import { AddNodeType } from '@/utils/work';
-import WorkModal from '@/executor/design/workModal';
+import WorkVersion from '@/executor/design/version';
 import flowOne from '/img/orginone/work/flow_one.png';
 import flowTwo from '/img/orginone/work/flow_two.png';
 import flowThree from '/img/orginone/work/flow_three.png';
@@ -72,7 +72,7 @@ const TaskStart: React.FC<IProps> = ({ current, data, finished }) => {
             des={'请按照资产管理内控制度要求配置单位内部流程。'}
             onDesignService={() => {
               setContent(
-                <WorkModal
+                <WorkVersion
                   finished={() => finished && finished(false)}
                   current={current as any}
                 />,

@@ -1,4 +1,4 @@
-import { IWork, IWorkTask } from '@/ts/core';
+import { IWorkTask, IPrint } from '@/ts/core';
 import WorkFormService from '@/ts/scripting/core/services/WorkFormService';
 import React, { memo, useEffect, useState } from 'react';
 import { DocumentContent } from '../document';
@@ -9,18 +9,19 @@ import { createRoot } from 'react-dom/client';
 import PrintTemplate from '@/components/Common/FlowDesign/Config/Components/PrintNode/printTemplate';
 import OpenFileDialog from '@/components/OpenFileDialog';
 import PrintConfigModal from '@/components/Common/FlowDesign/Config/Components/PrintNode/PrintModal';
+import orgCtrl from '@/ts/controller';
 
-interface IPrint {
+interface IPrintProp {
   current: IWorkTask;
   service: WorkFormService | null;
 }
 
-const Print = ({ current, service }: IPrint) => {
+const Print = ({ current, service }: IPrintProp) => {
   const [printModalCreate, setPrintModalCreate] = useState(false);
   const [printType, setPrintType] = useState<string>('');
   const [print, setPrint] = useState<any>([]);
   const [printModal, setPrintModal] = useState(false);
-  const [printLoaded, setPrintLoaded] = useState<boolean>(false);
+  const [btnLoading, setBtnLoading] = useState(false);
   const resource = JSON.parse(current.instanceData?.node.resource ?? '{}');
   const removePrintIframe = () => {
     const oldIframe = document.getElementById('printedIframe');
@@ -30,34 +31,9 @@ const Print = ({ current, service }: IPrint) => {
   };
   const fetchData = async () => {
     try {
-      const work = (await current.loadWork(
-        current.taskdata.defineId,
-        current.taskdata.shareId ?? '0',
-      )) as unknown as IWork;
-      let printsData;
-      if (work.application.prints) {
-        if (work.application.prints.length == 0 && current.instanceData) {
-          work.application.prints = JSON.parse(current.instanceData!.node.resource).print;
-        }
-        printsData = await work.application.loadAllPrint();
-      } else if (work.application.directory) {
-        printsData = await work.application.directory.loadAllPrints();
-      }
-      if (printsData && !printLoaded) {
-        printsData.forEach((item: any) => {
-          if (current.instanceData && current.instanceData.node.print) {
-            setPrintType(JSON.parse(current.instanceData.node.resource).printData.type);
-            if (current.instanceData.node.print.length > 0) {
-              current.instanceData.node.print.forEach((item2: any) => {
-                if (item.id === item2.id) {
-                  item2 = item;
-                }
-              });
-              setPrint(current.instanceData.node.print);
-              setPrintLoaded(true);
-            }
-          }
-        });
+      if (current.instanceData?.node.resource) {
+        setPrint(JSON.parse(current.instanceData?.node.resource).print);
+        setPrintType(JSON.parse(current.instanceData?.node.resource).printData.type);
       }
     } catch (error) {
       console.error('Error fetching data:', error);
@@ -106,7 +82,7 @@ const Print = ({ current, service }: IPrint) => {
   return (
     <div style={{ display: 'flex' }}>
       {current.instanceData && <DocumentContent current={current} service={service!} />}
-      {((printLoaded && resource.print?.length > 0) || resource.print?.length == 0) && (
+      {(resource.print?.length > 0 || resource.print?.length == 0) && (
         <a
           style={{ display: 'flex', alignItems: 'center', marginRight: '30px' }}
           onClick={() => {
@@ -115,7 +91,7 @@ const Print = ({ current, service }: IPrint) => {
           添加打印模板
         </a>
       )}
-      {((printLoaded && resource.print?.length > 0) || resource.print?.length == 0) && (
+      {(resource.print?.length > 0 || resource.print?.length == 0) && (
         <SelectBox
           style={{ marginRight: '30px' }}
           showClearButton
@@ -130,13 +106,13 @@ const Print = ({ current, service }: IPrint) => {
           onValueChange={(e) => {
             if (!e) return false;
             setPrintType(e);
+            if (e == '默认无') return false;
             //保存
             const parsedResource = JSON.parse(current.instanceData!.node.resource);
             parsedResource.printData.type = e;
             const updatedResourceString = JSON.stringify(parsedResource);
             current.instanceData!.node.resource = updatedResourceString;
             setPrintModal(true);
-            //e是拿到的id，放到一个数据里，保存掉。然后进入模版页面
           }}
           itemRender={(data) => (
             <div
@@ -157,43 +133,59 @@ const Print = ({ current, service }: IPrint) => {
           )}
         />
       )}
-      {((printLoaded && resource.print?.length > 0) || resource.print?.length == 0) && (
+      {(resource.print?.length > 0 || resource.print?.length == 0) && (
         <Button
-          onClick={() => {
-            const name = print.filter(
-              (option: { id: string }) => option.id === resource.printData.type,
-            )[0].table[0].title.name;
-            const originalTitle = document.title;
-            document.title = name ? name : document.title; // 设置自定义标题
-            removePrintIframe();
-            const iframe = document.createElement('IFRAME') as HTMLIFrameElement;
-            iframe.setAttribute(
-              'style',
-              'position:fixed;width:100%;height:100%;left:0px;top:0px; z-index: 1000; background: rgba(0, 0, 0, 0); display: none;',
-            );
-            iframe.setAttribute('id', 'printedIframe');
-            iframe.onload = () => {
-              let doc = iframe.contentWindow?.document;
-              const loading = () => {
-                setTimeout(() => {
-                  iframe.contentWindow?.focus();
-                  iframe.contentWindow?.print();
-                  document.title = originalTitle; // 打印后恢复原始标题
-                }, 1000);
-                if (navigator.userAgent.indexOf('MSIE') > 0) {
-                  document.body.removeChild(iframe);
+          loading={btnLoading}
+          onClick={async () => {
+            setBtnLoading(true);
+            try {
+              const IPrints = await orgCtrl.loadPrint();
+              let newPrint: IPrint[] = [];
+              IPrints.forEach((item: any) => {
+                if (item.id === resource.printData.type) {
+                  newPrint.push(item as IPrint);
                 }
-              };
-              createRoot(doc as unknown as Element | DocumentFragment).render(
-                <PrintTemplate
-                  printData={resource.printData}
-                  print={print}
-                  current={current}
-                  loading={loading}
-                />,
+              });
+              const name = newPrint.filter(
+                (option: { id: string }) => option.id === resource.printData.type,
+              )[0].table[0].title.name;
+              const originalTitle = document.title;
+              document.title = name ? name : document.title; // 设置自定义标题
+              removePrintIframe();
+              const iframe = document.createElement('IFRAME') as HTMLIFrameElement;
+              iframe.setAttribute(
+                'style',
+                'position:fixed;width:100%;height:100%;left:0px;top:0px; z-index: 1000; background: rgba(0, 0, 0, 0); display: none;',
               );
-            };
-            document.body.appendChild(iframe);
+              iframe.setAttribute('id', 'printedIframe');
+              iframe.onload = () => {
+                let doc = iframe.contentWindow?.document;
+                const loading = () => {
+                  setTimeout(() => {
+                    iframe.contentWindow?.focus();
+                    iframe.contentWindow?.print();
+                    document.title = originalTitle; // 打印后恢复原始标题
+                  }, 1000);
+                  if (navigator.userAgent.indexOf('MSIE') > 0) {
+                    document.body.removeChild(iframe);
+                  }
+                };
+
+                createRoot(doc as unknown as Element | DocumentFragment).render(
+                  <PrintTemplate
+                    printData={resource.printData}
+                    print={newPrint}
+                    current={current}
+                    loading={loading}
+                  />,
+                );
+              };
+              document.body.appendChild(iframe);
+            } catch (error) {
+              console.error('打印请求失败:', error);
+            } finally {
+              setBtnLoading(false);
+            }
           }}>
           打印
         </Button>
