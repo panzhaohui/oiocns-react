@@ -119,13 +119,9 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
     instance?: schema.XWorkInstance;
     current: IWorkTask;
   }> = ({ current, instance }) => {
-    const [loaded, tasks] = useAsyncLoad(
-      () => current.loadTasksData(),
-      [current],
-    );
+    const [loaded, tasks] = useAsyncLoad(() => current.loadTasksData(), [current]);
     const [segmented, setSegmented] = useState('default');
     const [relation, setRelation] = useState<string>();
-
 
     const onChat = async (memberId: string, _belongId: string) => {
       const space = [orgCtrl.user, ...orgCtrl.user.companys].find(
@@ -170,7 +166,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
 
       const loadTaskRecordInfo = (task: AllTask, node?: model.WorkNodeModel) => {
         if (instance) {
-          if (current && task.approveType == '起始') {
+          if (current && (task.approveType == '起始' || task.approveType == '审批')) {
             const data = task.instance?.data ?? instance.data;
             var recordData = eval(`(${data})`);
             return (
