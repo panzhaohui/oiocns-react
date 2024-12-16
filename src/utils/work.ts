@@ -571,7 +571,6 @@ const DealGatewayFields = (apply: IWorkApply): model.FieldModel[] => {
       );
     }
   }
-
   return result;
 };
 const searchChildNodes = (
@@ -686,7 +685,7 @@ const convertToFields = (node: schema.XWorkNode, target: ITarget): model.FieldMo
             teamId: node.destId,
           };
           field.lookups = _deepTreeItems(node, [target]);
-          field.defaultRoleIds = resource.defaultRoleIds
+          field.defaultRoleIds = resource.defaultRoleIds || []
           break;
         default:
           if (TargetType.Group === target.typeName) {
