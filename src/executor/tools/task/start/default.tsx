@@ -697,10 +697,10 @@ const DefaultWayStart: React.FC<IProps> = ({
       </div>
       <Modal
         width={400}
-        title="请选择审核人"
+        title="请选择接收单位"
         open={openGatewayModal}
         onOk={() => {
-          if (gatewayData.current.size === 0) return message.error('请选择审核人');
+          if (gatewayData.current.size === 0) return message.error('请选择接收单位');
           setOpenGatewayModal(false);
           setIsModalOpen(true);
         }}
