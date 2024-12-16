@@ -75,7 +75,7 @@ export class Print extends StandardFileInfo<schema.XPrint> implements IPrint {
     return attrs;
   }
   get table(): TableModel[] {
-    return this.metadata.table;
+    return this.metadata.table!;
   }
   async deitTable(table: TableModel[]): Promise<boolean> {
     this.metadata.table = table;
