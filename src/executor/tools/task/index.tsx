@@ -99,26 +99,17 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
   });
 
   const loadMembers = async (
-    record: schema.XWorkTask,
+    task: schema.XWorkTask,
   ): Promise<schema.XTarget[] | []> => {
     const company = orgCtrl.user.companys.filter(
       (company) => company.id === current.metadata.belongId,
     )[0];
-    if (record.title.includes('发起人')) {
-      return [{ id: current.instance?.createUser }] as schema.XTarget[];
+    if (task.title.includes('发起人')) {
+      return [{ id: task.instance?.createUser || current.instance?.createUser }] as schema.XTarget[];
     }
-    let identity: IIdentity | undefined;
-    company.targets.forEach((target) => {
-      const _identity = target.identitys.find(
-        (identity) => identity.id === record.identityId,
-      );
-      if (_identity) {
-        identity = _identity;
-      }
-    });
-
-    if (identity) {
-      const _members = await identity.loadMembers();
+    if (!company) return [];
+    const _members = await current.loadMembers(task.identityId)
+    if (_members) {
       return _members;
     }
     return [];

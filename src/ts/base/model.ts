@@ -1101,6 +1101,8 @@ export type UrgeApprovalModel = {
   instanceId: string;
   // 平台名称
   platName: string;
+  // 催办人员id
+  targetIds: string[]
 };
 
 export interface DocumentPropertyMapping {
