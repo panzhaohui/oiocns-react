@@ -13,7 +13,7 @@ export interface IBaseView extends IStandardFileInfo<schema.XView> {
   /** 视图子类型 */
   subTypeName: ViewType;
   // 查看方式
-  viewType: ViewType;
+  viewType: 'work' | 'default';
   /** 是否有权限 */
   isAuth: boolean;
   /** 物的集合 */
@@ -91,8 +91,8 @@ export class BaseView extends StandardFileInfo<schema.XView> implements IBaseVie
     return this.metadata.subTypeName ?? ViewType.Form;
   }
 
-  get viewType(): ViewType {
-    return this.metadata.viewType ?? ViewType.Form;
+  get viewType(): 'work' | 'default' {
+    return this.metadata?.options?.viewType ?? 'default';
   }
 
   get cacheFlag(): string {

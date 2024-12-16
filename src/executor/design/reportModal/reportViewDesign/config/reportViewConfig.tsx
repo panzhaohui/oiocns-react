@@ -50,22 +50,6 @@ const ReportViewConfig: React.FC<IAttributeProps> = ({ notifyEmitter, current })
           />
         </GroupItem>
         <GroupItem caption="查看设置">
-          {/* <SimpleItem
-            dataField="options.viewType"
-            editorType="dxSelectBox"
-            label={{ text: '视图类型' }}
-            editorOptions={{
-              displayExpr: 'label',
-              valueExpr: 'value',
-              items: [
-                { label: '默认', value: 'default' },
-                { label: '系统办事', value: 'work' },
-              ],
-              defaultValue: 'default',
-              showClearButton: true,
-              showSpinButtons: true,
-            }}
-          /> */}
           <SimpleItem label={{ text: '视图关联表单' }}>
             <div>
               <Button

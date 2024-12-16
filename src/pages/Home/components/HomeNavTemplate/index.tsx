@@ -9,7 +9,7 @@ import { MallTemplate } from '@/executor/open/mallTemplate/pages';
 import { IDashboardTemplate } from '@/ts/core/thing/standard/page/dashboardTemplate';
 import { DashboardTemplateHomeView } from '@/executor/open/dashboardTemplate';
 import AssetModule from '../Content/AssetModule/index';
-import DictFormView from '@/executor/open/view/form/dictFormView';
+import FormView from '@/executor/open/view/form/formView';
 import { model } from '@/ts/base';
 import { TotalView } from '@/ts/core/thing/standard/view/totalView';
 import LedgerForm from '@/executor/open/view/ledger/LedgerForm';
@@ -95,7 +95,7 @@ const HomeNavTemplate: React.FC = () => {
           );
         } else {
           data = (
-            <DictFormView
+            <FormView
               form={entity.metadata}
               directory={entity.directory}
               isMemberView={false}

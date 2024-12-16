@@ -328,7 +328,7 @@ export type XViewProps = {
   // 绑定树
   treeInfo?: XTreeInfo;
   // 视图打开方式
-  viewType?: ViewType;
+  viewType?: 'work' | 'default';
   // 查询组织树
   organizationTree?: string;
 } & XFormProps;
@@ -1038,7 +1038,7 @@ export interface XPageTemplate<T = any> extends XStandard {
   // 模版模式 共享 | 交易
   mode?: 'sharing' | 'trading';
   // 打开方式
-  openMode: IOpenMode
+  openMode: IOpenMode;
 }
 // 数据模板
 export interface XDashboardTemplate extends XPageTemplate<DashboardContent> {}

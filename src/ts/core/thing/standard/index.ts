@@ -130,7 +130,10 @@ export class StandardFiles {
           },
         ],
       });
-      this.forms = data.map((i) => new Form(i, this.directory));
+      this.forms = data.map((i) => {
+        if (i.typeName === '视图' && !i.subTypeName) i.subTypeName = '表单';
+        return new Form(i, this.directory);
+      });
     }
     return this.forms;
   }
