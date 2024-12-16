@@ -105,7 +105,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
       (company) => company.id === current.metadata.belongId,
     )[0];
     if (task.title.includes('发起人')) {
-      return [{ id: task.instance?.createUser || current.instance?.createUser }] as schema.XTarget[];
+      return [{ id: task.instance?.createUser || task.identityId }] as schema.XTarget[];
     }
     if (!company) return [];
     const _members = await current.loadMembers(task.identityId)
