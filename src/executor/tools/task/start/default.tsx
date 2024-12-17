@@ -13,9 +13,9 @@ import {
 } from '@/ts/base/model';
 import { NodeType } from '@/ts/base/enum';
 import orgCtrl from '@/ts/controller';
-import { IPrint, IWork, IWorkApply, IWorkTask } from '@/ts/core';
-import { DealGatewayFields } from '@/utils/work';
-import { Button, Dropdown, Input, Modal, Spin, message, InputNumber } from 'antd';
+import { IWork, IWorkApply, IWorkTask } from '@/ts/core';
+import { DealGatewayFields, loadMembers } from '@/utils/work';
+import { Button, Dropdown, Input, Modal, Spin, message, InputNumber, Select } from 'antd';
 import 'lodash';
 import React, {
   ReactElement,
@@ -39,6 +39,8 @@ import { createRoot } from 'react-dom/client';
 import PrintTemplate from '@/components/Common/FlowDesign/Config/Components/PrintNode/printTemplate';
 import { EditModal } from '../../editModal';
 import { XPrint } from '@/ts/base/schema';
+import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
+import type { MutableRefObject } from 'react';
 
 // 卡片渲染
 interface IProps {
@@ -52,6 +54,9 @@ interface IProps {
   splitDetailFormId?: string;
   curTreeNode?: ReportTaskTreeNodeView;
 }
+type Members = {
+  [key: string]: schema.XTarget[];
+};
 
 /** 办事发起-默认类型 */
 const DefaultWayStart: React.FC<IProps> = ({
@@ -84,6 +89,9 @@ const DefaultWayStart: React.FC<IProps> = ({
   const service = useRef(
     new WorkFormService(apply.target, apply.instanceData, true, apply.reception),
   );
+  const [members, setMembers] = useState<Members>();
+  const membersRef: MutableRefObject<Map<string, schema.XTarget[]>> = useRef(new Map());
+  const memberData: MutableRefObject<Map<string, string[]>> = useRef(new Map());
   const hasReport = useMemo(
     () => apply.primaryForms.some((f) => f.typeName === '报表'),
     [apply.instanceData.node],
@@ -318,6 +326,35 @@ const DefaultWayStart: React.FC<IProps> = ({
       }
     }
     return <></>;
+  };
+  useEffect(() => {
+    // 获取设置默认身份后的成员
+    if (gatewayFields.length) {
+      Promise.all(
+        gatewayFields
+          .filter((field) => field.defaultRoleIds)
+          .map(async (field) => {
+            return [field.id, await loadMembers(field, field.defaultRoleIds as string[])];
+          }),
+      ).then((res) => {
+        membersRef.current = new Map(res);
+        setMembers(Object.fromEntries(membersRef.current));
+      });
+    }
+  }, [gatewayFields]);
+
+  // 更新自由节点的成员
+  const updateMembers = (field: model.FieldModel) => {
+    const data = gatewayData.current.get(field.id);
+    if (data) {
+      loadMembers(field, data).then((res) => {
+        membersRef.current.set(field.id, res);
+        setMembers(Object.fromEntries(membersRef.current));
+      });
+      return;
+    }
+    membersRef.current.clear();
+    setMembers(Object.fromEntries(membersRef.current));
   };
   return (
     <div className="workstart-default">
@@ -619,7 +656,6 @@ const DefaultWayStart: React.FC<IProps> = ({
                   (e) => !e.reason,
                 );
                 if (reasonFlag) return message.error('存在说明未填写');
-
                 if (!(await filterFormRules())) return;
                 var gateways = DealGatewayFields(apply);
                 if (gateways.length > 0) {
@@ -690,31 +726,69 @@ const DefaultWayStart: React.FC<IProps> = ({
       </div>
       <Modal
         width={400}
-        title="请选择审核人"
+        title="请选择接收单位"
         open={openGatewayModal}
         onOk={() => {
-          if (gatewayData.current.size === 0) return message.error('请选择审核人');
+          if (gatewayData.current.size === 0) return message.error('请选择接收单位');
           setOpenGatewayModal(false);
           setIsModalOpen(true);
         }}
         onCancel={() => setOpenGatewayModal(false)}>
-        {gatewayFields.map((field) => (
-          <FormItem
-            rules={[]}
-            key={field.id}
-            data={gatewayData.current}
-            numStr={'1'}
-            field={field}
-            belong={work.directory.target.space}
-            onValuesChange={(fieldId, data) => {
-              if (fieldId == '1') {
-                apply.metadata.groupId = data;
-              } else {
-                gatewayData.current.set(fieldId, Array.isArray(data) ? data : [data]);
-              }
-            }}
-          />
-        ))}
+        {gatewayFields.map((field) => {
+          if (field.defaultRoleIds && !gatewayData.current.get(field.id)) {
+            gatewayData.current.set(field.id, field.defaultRoleIds);
+          }
+          return (
+            <FormItem
+              rules={[]}
+              key={field.id}
+              data={{ [field.id]: gatewayData.current.get(field.id) }}
+              numStr={'1'}
+              field={field}
+              belong={work.directory.target.space}
+              onValuesChange={(fieldId, data) => {
+                updateMembers(field);
+                if (fieldId == '1') {
+                  apply.metadata.groupId = data;
+                } else {
+                  gatewayData.current.set(fieldId, Array.isArray(data) ? data : [data]);
+                }
+              }}
+            />
+          );
+        })}
+        &nbsp;
+        {members ? (
+          <>
+            {gatewayFields.map((field) => (
+              <Select
+                mode="multiple"
+                style={{ width: '100%' }}
+                placeholder="选填：选择审核人员"
+                key={field.id}
+                onChange={(data) => {
+                  memberData.current.set(field.id, data);
+                }}
+                allowClear={true}
+                optionFilterProp="name"
+                tagRender={(item) => {
+                  return <EntityIcon showName entityId={item.value} />;
+                }}>
+                {members[field.id]?.map((i) => {
+                  return (
+                    <>
+                      <Select.Option name={i.name} key={i.id} value={i.id}>
+                        <EntityIcon showName entityId={i.id} />
+                      </Select.Option>
+                    </>
+                  );
+                })}
+              </Select>
+            ))}
+          </>
+        ) : (
+          <></>
+        )}
       </Modal>
       <Modal
         width={400}
@@ -751,10 +825,13 @@ const DefaultWayStart: React.FC<IProps> = ({
             setIsModalOpen(false);
             try {
               setLoading(true);
+              const data = memberData.current.size
+                ? memberData.current
+                : gatewayData.current;
               const instance = await apply.createApply(
                 apply.target.spaceId,
                 info.content,
-                gatewayData.current,
+                data,
               );
               if (instance) {
                 message.success('提交成功');

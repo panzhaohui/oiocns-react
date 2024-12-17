@@ -19,13 +19,7 @@ interface IMallList {
   onPurchase: (selectedRows: schema.XProduct[], work: IWork) => void;
 }
 
-const MallList = ({
-  current,
-  onBatchAddCar,
-  onPurchase,
-  fields,
-  form,
-}: IMallList) => {
+const MallList = ({ current, onBatchAddCar, onPurchase, fields, form }: IMallList) => {
   const [selectedRows, setSelectedRows] = useState([]);
   const [center, setCenter] = useState(<></>);
   const [works, setWorks] = useState<IWork[]>();
@@ -37,7 +31,7 @@ const MallList = ({
   useEffect(() => {
     loadWork();
   }, []);
-  const onSelectionChanged = (e) => {
+  const onSelectionChanged = (e: any) => {
     setSelectedRows(e.selectedRowsData);
   };
   return (
@@ -132,8 +126,8 @@ const MallList = ({
               onCancel={() => setCenter(<></>)}
             />,
           );
-        }}>
-      </GenerateThingTable>
+        }}
+      />
       {center}
     </div>
   );

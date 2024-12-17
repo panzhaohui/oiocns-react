@@ -20,6 +20,9 @@ interface IProps {
 
 const PreviewLayout: React.FC<IProps> = (props) => {
   const nameNumber = props.number ?? 0;
+  const extraName = ['办事', '集群模板'].includes(props.entity.typeName)
+    ? `v${props.entity.metadata.version}`
+    : '';
   return (
     <>
       <div style={{ height: props.height || '100%' }} className={css.groupDetail}>
@@ -48,7 +51,9 @@ const PreviewLayout: React.FC<IProps> = (props) => {
           <List.Item.Meta
             title={
               <>
-                <span style={{ marginRight: 10 }}>{props.entity.name}</span>
+                <span style={{ marginRight: 10 }}>
+                  {props.entity.name} {extraName}
+                </span>
                 {nameNumber > 0 && <span className={css.number}>({nameNumber})</span>}
               </>
             }

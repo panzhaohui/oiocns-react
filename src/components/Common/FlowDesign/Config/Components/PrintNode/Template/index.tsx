@@ -255,7 +255,7 @@ const Templates: FC<IProps> = ({
     } else if (type === 'design') {
       const workNode: any[] = [];
       const convertProcessNode = (data: any) => {
-        if (data.id && data.type === '审核') {
+        if (data.id && data.type === '审批') {
           workNode.push({
             id: data.primaryId,
             name: data.name,

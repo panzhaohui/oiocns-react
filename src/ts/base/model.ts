@@ -26,6 +26,7 @@ import {
   XValidation,
 } from './schema';
 import { NodeType as ReportTreeNodeType } from './enum';
+import { IIdentity } from '../core';
 // 请求类型定义
 export type ReqestType = {
   // 模块
@@ -787,6 +788,10 @@ export type InstanceDataModel = {
   changeItems?: string[];
 };
 
+interface XLookup extends FiledLookup {
+  instance?: IIdentity;
+}
+
 export type FieldModel = {
   /** 允许通过索引签名读取 */
   [key: string]: any;
@@ -811,7 +816,7 @@ export type FieldModel = {
   /** 备注(特性描述) */
   remark: string;
   /** 字典(字典项/分类项) */
-  lookups?: FiledLookup[];
+  lookups?: XLookup[];
   /** 计量单位 */
   unit?: string;
   /** 是否可记录 */
@@ -822,6 +827,8 @@ export type FieldModel = {
   isCombination?: boolean;
   // 关联的分类ID
   speciesId?: string;
+  /** 自由节点默认角色值 */
+  defaultRoleIds?: string[];
 };
 export type HomeConfig = {
   tops: string[];
@@ -1074,6 +1081,12 @@ export type WorkNodeModel = {
   containCompany: boolean;
   /** 自定义按钮 */
   buttons?: WorkNodeButton[];
+  // 商城订单同步规则
+  mallOrderSyncRules?: {
+    [x: string]: any;
+  };
+  /** 默认选择角色 */
+  defaultRoleIds?: string[];
 } & IDocumentConfigHost;
 
 export interface IDocumentConfigHost {
@@ -1092,6 +1105,8 @@ export type UrgeApprovalModel = {
   instanceId: string;
   // 平台名称
   platName: string;
+  // 催办人员id
+  targetIds: string[]
 };
 
 export interface DocumentPropertyMapping {
@@ -1466,6 +1481,14 @@ export interface CopyFormExecutor extends ExecutorBase<'复制表到子表'> {
   copyForm: CopyForm[][];
 }
 
+export interface MallOrderSyncExecutor extends ExecutorBase<'商城订单同步'> {
+  mallOrderSyncForm: {
+    forms: any;
+    identifier?: any;
+    collName?: string;
+  };
+}
+
 // 执行器
 export type Executor =
   | AcquireExecutor
@@ -1473,7 +1496,8 @@ export type Executor =
   | FieldsChangeExecutor
   | AcquireGroupExecutor
   | ReceptionChangeExecutor
-  | CopyFormExecutor;
+  | CopyFormExecutor
+  | MallOrderSyncExecutor;
 
 export type Acquire = {
   // 主键
@@ -1871,11 +1895,13 @@ export interface LoadOptions<T extends {} = Dictionary<any>> {
   userData?: string[];
   skip?: number;
   take?: number;
+  formId?: string;
   requireTotalCount?: boolean;
   isCountQuery?: boolean;
   sort?: SortOptions[];
   extraReations?: string;
   isExporting?: boolean;
+  clusterId?: string;
 }
 
 export interface SummaryOptions<T extends {} = Dictionary<any>> {
@@ -2378,7 +2404,6 @@ export type operationButtonInfo = {
   // 绑定场景
   scene?: string;
 };
-
 
 export interface AllTask extends schema.XWorkTask {
   tasks?: AllTask[];

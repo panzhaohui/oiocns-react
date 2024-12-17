@@ -155,30 +155,36 @@ export default class WorkFormService extends mixins(
    * @returns
    */
   async assignment() {
-    // 赋值规则
-    const assignmentRule = this.model.node.formRules.find(
+    // 过滤所有符合条件的赋值规则
+    const assignmentRules = this.model.node.formRules.filter(
       (i) => i.type === 'assignment' && i.ruleType === 'mainToDetail',
     );
-    if (assignmentRule) {
-      const detailFormId = assignmentRule.assignments![0].detail.formId;
-      const detailDatas = this.formData.detail[detailFormId];
-      for (const key in detailDatas) {
-        if (Object.prototype.hasOwnProperty.call(detailDatas, key)) {
-          const curDetail = detailDatas[key];
-          for (let i = 0; i < assignmentRule.assignments!.length; i++) {
-            const assignment = assignmentRule.assignments![i];
-            const primaryFormData =
-              this.formData.primary[assignment.primary.formId][assignment.primary.id];
-            curDetail[assignment.detail.id] = primaryFormData;
+
+    if (assignmentRules.length > 0) {
+      // 遍历所有匹配的规则
+      for (const assignmentRule of assignmentRules) {
+        const detailFormId = assignmentRule.assignments![0].detail.formId;
+        const detailDatas = this.formData.detail[detailFormId];
+
+        for (const key in detailDatas) {
+          if (Object.prototype.hasOwnProperty.call(detailDatas, key)) {
+            const curDetail = detailDatas[key];
+
+            // 遍历每个规则中的 assignments
+            for (let i = 0; i < assignmentRule.assignments!.length; i++) {
+              const assignment = assignmentRule.assignments![i];
+              const primaryFormData =
+                this.formData.primary[assignment.primary.formId][assignment.primary.id];
+              curDetail[assignment.detail.trigger] = primaryFormData;
+            }
           }
         }
+        /** 通知变更子表更新 */
+        this.command.emitter('change', 'assignment', {
+          formId: detailFormId,
+          data: Object.values(this.formData.detail[detailFormId]),
+        });
       }
-
-      /** 通知变更子表更新 */
-      this.command.emitter('change', 'assignment', {
-        formId: detailFormId,
-        data: Object.values(this.formData.detail[detailFormId]),
-      });
       return true;
     }
     return false;
@@ -277,19 +283,21 @@ export default class WorkFormService extends mixins(
                   }
                 }
                 newThing.push(element);
-                /** 通知变更子表更新 */
-                this.command.emitter('change', 'combination', {
-                  formId: detailFormId,
-                  data: [targetAsset],
-                });
-                /** 通知核销子表更新 */
-                this.command.emitter('change', 'combination', {
-                  formId: verificationFormId,
-                  data: newThing,
-                });
               }
             }
           }
+
+          /** 通知变更子表更新 */
+          this.command.emitter('change', 'combination', {
+            formId: detailFormId,
+            data: [targetAsset],
+          });
+          /** 通知核销子表更新 */
+          this.command.emitter('change', 'combination', {
+            formId: verificationFormId,
+            data: newThing,
+          });
+          return true;
         } else {
           message.error('请完善合并规则');
           return false;
@@ -302,7 +310,6 @@ export default class WorkFormService extends mixins(
       message.warn('请完善合并规则');
       return false;
     }
-    return false;
   }
 
   /** 加载子表受组合办事影响的字段 */

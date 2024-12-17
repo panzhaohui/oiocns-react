@@ -2,7 +2,7 @@ import React from 'react';
 import { schema } from '@/ts/base';
 import { IEntity } from '@/ts/core';
 import SpeciesModal from './speciesModal';
-import WorkModal from './workModal';
+import VersionBrower from './version';
 import FillWorkModal from './fillWorkModal';
 import FormModal from './formModal';
 import { TransferModal } from './transferModal';
@@ -50,7 +50,7 @@ const OperateModal: React.FC<IProps> = ({ cmd, entity, finished }) => {
       if (cmd == 'fillWork') {
         return <FillWorkModal finished={finished} current={entity as any} />;
       }
-      return <WorkModal finished={finished} current={entity as any} />;
+      return <VersionBrower finished={finished} current={entity as any} />;
     case '字典':
     case '分类':
       return <SpeciesModal finished={finished} current={entity as any} />;

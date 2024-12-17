@@ -11,6 +11,7 @@ export const executorNames: Executor['funcName'][] = [
   'Webhook',
   '任务状态变更',
   '复制表到子表',
+  '商城订单同步',
 ];
 // 类型 枚举
 enum dataType {
@@ -358,6 +359,8 @@ const convertNode = (
         authoritys: resource.authoritys ?? [],
         containCompany: resource.containCompany,
         forms: resource.forms ?? [],
+        mallOrderSyncRules: resource?.mallOrderSyncRules ?? {},
+        defaultRoleIds: resource.defaultRoleIds
       }),
     };
   }
@@ -366,14 +369,14 @@ const convertBranch = (resource: any, validation: ValidationInfo) => {
   return {
     conditions: resource.conditions
       ? resource.conditions.map((item: any) => {
-          return {
-            paramKey: item.paramKey,
-            key: item.key,
-            type: item.type,
-            val: item.val != undefined ? String(item.val) : undefined,
-            display: item.display,
-          };
-        })
+        return {
+          paramKey: item.paramKey,
+          key: item.key,
+          type: item.type,
+          val: item.val != undefined ? String(item.val) : undefined,
+          display: item.display,
+        };
+      })
       : [],
     children: convertNode(resource.children, validation),
   };
@@ -389,15 +392,15 @@ const loadBranch = (resource: any, parentCode: string, parentType: string) => {
       type: parentType as AddNodeType,
       conditions: resource.conditions
         ? resource.conditions.map((item: any, index: number) => {
-            return {
-              paramKey: item.paramKey,
-              key: item.key,
-              type: item.type,
-              val: item.val != undefined ? String(item.val) : undefined,
-              pos: index,
-              display: item.display,
-            };
-          })
+          return {
+            paramKey: item.paramKey,
+            key: item.key,
+            type: item.type,
+            val: item.val != undefined ? String(item.val) : undefined,
+            pos: index,
+            display: item.display,
+          };
+        })
         : [],
       children: loadResource(resource.children, code),
     };
@@ -429,6 +432,8 @@ const loadResource = (resource: any, parentCode: string = ''): any => {
         type: '',
       },
       buttons: nodeResource.buttons,
+      mallOrderSyncRules: nodeResource?.mallOrderSyncRules ?? {},
+      defaultRoleIds: nodeResource.defaultRoleIds || [],
       documentConfig: nodeResource.documentConfig || {
         propMapping: {},
         templates: [],
@@ -444,11 +449,11 @@ const loadResource = (resource: any, parentCode: string = ''): any => {
         }) || [],
       children: isBranchNode(resource.type)
         ? {
-            code: code,
-            parentCode: parentCode,
-            type: AddNodeType.EMPTY,
-            children: loadResource(resource.children, code),
-          }
+          code: code,
+          parentCode: parentCode,
+          type: AddNodeType.EMPTY,
+          children: loadResource(resource.children, code),
+        }
         : loadResource(resource.children, resource.code),
     };
   }
@@ -566,7 +571,6 @@ const DealGatewayFields = (apply: IWorkApply): model.FieldModel[] => {
       );
     }
   }
-
   return result;
 };
 const searchChildNodes = (
@@ -633,12 +637,15 @@ const _deepTreeItems = (
       //插入节点下的身份
       if (item.identitys.length > 0) {
         result.push(
-          ...item.identitys.map((v) => ({
-            id: v.id,
-            text: `${v.name}(身份)`,
-            parentId: item.id,
-            value: v.id,
-          })),
+          ...item.identitys.map((v) => {
+            return {
+              id: v.id,
+              text: `${v.name}(身份)`,
+              parentId: item.id,
+              value: v.id,
+              instance: v
+            }
+          })
         );
       }
     }
@@ -671,12 +678,14 @@ const convertToFields = (node: schema.XWorkNode, target: ITarget): model.FieldMo
           };
           break;
         case '身份':
+          const resource = JSON.parse(node.resource ?? '{}');
           field.valueType = '描述型';
           field.widget = '多选框';
           field.options = {
             teamId: node.destId,
           };
           field.lookups = _deepTreeItems(node, [target]);
+          field.defaultRoleIds = resource.defaultRoleIds || []
           break;
         default:
           if (TargetType.Group === target.typeName) {
@@ -731,6 +740,13 @@ const loadWorkStatus = (status: TaskStatus) => {
         text: '已发起',
         statusClassName: 'statusSuccess',
       };
+    case TaskStatus.InApproval:
+      return {
+        className: 'timelineReview',
+        img: '/svg/dot/review.svg',
+        text: '审核中',
+        statusClassName: 'statusReview',
+      };
     case TaskStatus.ApprovalStart:
       return {
         className: 'timelineSuccess',
@@ -752,6 +768,13 @@ const loadWorkStatus = (status: TaskStatus) => {
         text: '已驳回',
         statusClassName: 'statusRefuse',
       };
+    case TaskStatus.ResetStartStatus:
+      return {
+        className: 'timelineRefuse',
+        img: '/svg/dot/refuse.svg',
+        text: '被重置',
+        statusClassName: 'statusRefuse',
+      };
     case TaskStatus.CancelStartStatus:
       return {
         className: 'timelineRefuse',
@@ -759,11 +782,11 @@ const loadWorkStatus = (status: TaskStatus) => {
         text: '被取消',
         statusClassName: 'statusRefuse',
       };
-    case TaskStatus.ResetStartStatus:
+    case TaskStatus.BrotherDownStatus:
       return {
         className: 'timelineRefuse',
         img: '/svg/dot/refuse.svg',
-        text: '被重置',
+        text: '分支已审核',
         statusClassName: 'statusRefuse',
       };
     case TaskStatus.NodeMissStatus:
@@ -791,7 +814,7 @@ const loadWorkStatus = (status: TaskStatus) => {
       return {
         className: 'timelineReview',
         img: '/svg/dot/review.svg',
-        text: '审核中',
+        text: '未定义状态',
         statusClassName: 'statusReview',
       };
   }
@@ -828,6 +851,34 @@ const loadParentApprovalNode = (nodeId: string, parentNode: WorkNodeDisplayModel
   return nodes;
 };
 
+const uniqueFunc = (arr: schema.XTarget[]) => {
+  const res = new Map();
+  return arr.filter((item) => !res.has(item.id) && res.set(item.id, 1));
+};
+
+// 加载身份下的成员
+const loadMembers = async (field: model.FieldModel, data: string | string[]) => {
+  let _members: schema.XTarget[] = [];
+  const chooseIdentity = field.lookups?.filter((e) =>
+    Array.isArray(data) ? data.includes(e.id) : data === e.id,
+  );
+  if (chooseIdentity?.length) {
+    await Promise.all(
+      chooseIdentity.map(async (identity) => {
+        if (identity.instance) {
+          let members = identity.instance.members;
+          if (!members.length) {
+            members = await identity.instance?.loadMembers();
+          }
+          _members.push(...members);
+        }
+      })
+    )
+    _members = uniqueFunc(_members);
+  }
+  return _members;
+};
+
 export {
   AddNodeType,
   convertNode,
@@ -843,6 +894,7 @@ export {
   isHasApprovalNode,
   loadNilResouce,
   loadParentApprovalNode,
+  loadMembers,
   loadResource,
   loadWorkStatus,
   searchChildNodes,

@@ -7,20 +7,41 @@ import { IExecutor } from '@/ts/core/work/executor';
 import {
   AddNodeType,
   convertToFields,
+  loadMembers,
   loadParentApprovalNode,
   WorkNodeDisplayModel,
 } from '@/utils/work';
 import { CheckOutlined, CloseOutlined } from '@ant-design/icons';
 import ProTable from '@ant-design/pro-table';
-import { Button, Card, Input, Modal, Space, message, Dropdown, Badge } from 'antd';
+import {
+  Button,
+  Card,
+  Input,
+  Modal,
+  Space,
+  message,
+  Dropdown,
+  Badge,
+  Form,
+  Radio,
+  Select,
+} from 'antd';
 import type { ItemType } from 'antd/lib/menu/hooks/useItems';
-import React, { ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
+import React, {
+  ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import cls from './index.module.less';
 import orgCtrl from '@/ts/controller';
-import lodash from 'lodash';
+import lodash, { isString } from 'lodash';
 import { $confirm } from '@/utils/react/antd';
 import { XValidation } from '@/ts/base/schema';
 import { ValidationModal } from '@/components/Common/Validate/ValidationModal';
+import type { MutableRefObject } from 'react';
 
 export interface TaskDetailType {
   task: IWorkTask;
@@ -33,6 +54,9 @@ export interface ConfirmProps {
   task: IWorkTask;
   executor: IExecutor;
 }
+type Members = {
+  [key: string]: schema.XTarget[];
+};
 
 const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) => {
   if (task.isHistory) {
@@ -41,12 +65,20 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
   const [open, setOpen] = React.useState<boolean>(false);
   const [comment, setComment] = useState<string>(task.approvalRemark);
   const [confirm, setConfirm] = useState(<></>);
-  const gatewayData = new Map<string, string[]>();
+  const gatewayData = useRef(new Map<string, string[]>());
+  const memberData: MutableRefObject<Map<string, string[]>> = useRef(new Map());
   const [nextNodes, setNextNodes] = useState<schema.XWorkNode[]>([]);
+  const [nextApprovalNodes, setNextApprovalNodes] = useState<schema.XWorkNode[]>([]);
   const [commonLanguage, setCommonLanguage] = useState<string[]>([]);
   const [currentCommon, setCurrentCommon] = useState<number | null>(null);
   const [validates, setValidates] = useState<XValidation[]>([]);
   const [validateVisible, setValidateVisible] = useState(false);
+  const [members, setMembers] = useState<Members>();
+  const membersRef: MutableRefObject<Map<string, schema.XTarget[]>> = useRef(new Map());
+  const pressedRef: MutableRefObject<string[]> = useRef([]);
+  const [isPrivate, setIsPrivate] = useState(false);
+  const [passModal, setPassModal] = useState(false);
+  const [pressedMembers, setPressedMembers] = useState<string[] | schema.XTarget[]>([]);
 
   const getCommonLanguage = async () => {
     await orgCtrl.user.cacheObj.all(true);
@@ -65,7 +97,14 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
   }, []);
   // 审核
   const approvalTask = async (status: number, backId?: string, isSkip?: boolean) => {
-    await task.approvalTask(status, undefined, fromData, gatewayData, backId, isSkip);
+    await task.approvalTask(
+      status,
+      undefined,
+      fromData,
+      memberData.current.size ? memberData.current : gatewayData.current,
+      backId,
+      isSkip,
+    );
     if (status == TaskStatus.RefuseStart) {
       // if (task.instanceData?.reception) {
       //   const executor = new ReceptionChange(
@@ -122,11 +161,23 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
         const res = await task.loadNextNodes();
         if (res.success) {
           if (res.data?.result) {
-            const customNodes = res.data.result.filter((a) =>
-              [AddNodeType.CUSTOM, AddNodeType.Confluence].includes(
-                a.nodeType as AddNodeType,
-              ),
-            );
+            const customNodes: schema.XWorkNode[] = [];
+            const approvalNodes: schema.XWorkNode[] = [];
+            res.data.result.forEach((a) => {
+              if (
+                [AddNodeType.CUSTOM, AddNodeType.Confluence].includes(
+                  a.nodeType as AddNodeType,
+                )
+              ) {
+                customNodes.push(a);
+              }
+              if ([AddNodeType.APPROVAL].includes(a.nodeType as AddNodeType)) {
+                approvalNodes.push(a);
+              }
+            });
+            if (approvalNodes.length > 0) {
+              setNextApprovalNodes(approvalNodes);
+            }
             if (customNodes.length > 0) {
               setOpen(true);
               setNextNodes(customNodes);
@@ -138,7 +189,7 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
           return;
         }
       }
-      await approvalTask(TaskStatus.ApprovalStart);
+      setPassModal(true);
     } else {
       message.warn('请完善表单内容再提交!');
     }
@@ -149,7 +200,8 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
 
     let content: ReactNode = null;
     let title = '字段变更确认';
-    if (props.executor.metadata.funcName == '字段变更') {
+    const funcName = props.executor.metadata.funcName;
+    if (funcName == '字段变更') {
       content = (
         <Space style={{ width: '100%' }} direction="vertical">
           <span>确认后，您的数据将自动产生变更操作，变更字段如下</span>
@@ -176,7 +228,7 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
           })}
         </Space>
       );
-    } else if (props.executor.metadata.funcName == '任务状态变更') {
+    } else if (funcName == '任务状态变更') {
       if (!task.instanceData?.reception) {
         message.warning('未找到任务接收信息，该办事需要从任务接收中发起提交！');
         return;
@@ -194,7 +246,7 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
           </div>
         </Space>
       );
-    } else if (props.executor.metadata.funcName == '复制表到子表') {
+    } else if (funcName == '复制表到子表') {
       title = '复制表到子表';
       content = (
         <Space style={{ width: '100%' }} direction="vertical">
@@ -215,6 +267,28 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
             })}
           </Space>
           <div></div>
+        </Space>
+      );
+    } else if (funcName == '商城订单同步') {
+      title = '商城订单同步';
+      content = (
+        <Space style={{ width: '100%' }} direction="vertical">
+          <span>确认后，将会将办事所属空间写入</span>
+          <Space size={10} style={{ fontWeight: 500 }}>
+            {props.executor.metadata.mallOrderSyncForm.forms.map(
+              (item: any, idx: number) => {
+                return (
+                  <div key={idx}>
+                    <span
+                      key={item.id}
+                      style={{ backgroundColor: '#ccc', marginRight: 8 }}>
+                      {item.name}
+                    </span>
+                  </div>
+                );
+              },
+            )}
+          </Space>
         </Space>
       );
     } else {
@@ -369,6 +443,105 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
     }
     return <></>;
   }, [task, comment]);
+  useEffect(() => {
+    // 获取设置默认身份后的成员
+    if (nextNodes.length) {
+      Promise.all(
+        nextNodes
+          .map((a) => convertToFields(a, task.belong))
+          .filter((field) => field.defaultRoleIds)
+          .map(async (field) => {
+            return [field.id, await loadMembers(field, field.defaultRoleIds as string[])];
+          }),
+      ).then((res) => {
+        membersRef.current = new Map(res);
+        setMembers(Object.fromEntries(membersRef.current));
+      });
+    }
+  }, [nextNodes]);
+  // 更新自由节点的成员
+  const updateMembers = (field: model.FieldModel) => {
+    const data = gatewayData.current.get(field.id);
+    if (data) {
+      loadMembers(field, data).then((res) => {
+        membersRef.current.set(field.id, res);
+        setMembers(Object.fromEntries(membersRef.current));
+      });
+      return;
+    }
+    membersRef.current.clear();
+    setMembers(Object.fromEntries(membersRef.current));
+  };
+  const chooseRole = useMemo(() => {
+    return (
+      <>
+        {nextNodes
+          .map((a) => convertToFields(a, task.belong))
+          .map((field) => {
+            if (field.defaultRoleIds && !gatewayData.current.get(field.id)) {
+              gatewayData.current.set(field.id, field.defaultRoleIds);
+            }
+            return (
+              <FormItem
+                rules={[]}
+                key={field.id}
+                data={{ [field.id]: gatewayData.current.get(field.id) }}
+                numStr={'1'}
+                field={field}
+                belong={task.belong}
+                onValuesChange={(_field, data) => {
+                  if (data?.length !== gatewayData.current.get(_field)?.length) {
+                    gatewayData.current.set(_field, Array.isArray(data) ? data : [data]);
+                    updateMembers(field);
+                  }
+                }}
+              />
+            );
+          })}
+      </>
+    );
+  }, [nextNodes]);
+
+  // 获取催办人员
+  const getMembers = async () => {
+    const members: any[] = [];
+    if (nextNodes.length) {
+      const _membersData = memberData.current.size
+        ? memberData.current
+        : membersRef.current;
+      if (_membersData.size) {
+        _membersData.forEach((values) => {
+          if (values?.length) {
+            members.push(...values);
+          }
+        });
+      }
+    }
+    if (nextApprovalNodes.length) {
+      const res = await Promise.all(
+        nextApprovalNodes.map(async (i) => {
+          const _members = await task.loadMembers(i.destId);
+          if (_members) {
+            return _members;
+          }
+          return [];
+        }),
+      );
+      const _members = res.flat(1).map((i) => i.id);
+      members.push(..._members);
+    }
+    const res = new Map();
+    setPressedMembers(
+      members.filter(
+        (item) => !res.has(item?.id || item) && res.set(item?.id || item, 1),
+      ),
+    );
+  };
+  useEffect(() => {
+    if (isPrivate) {
+      getMembers();
+    }
+  }, [isPrivate]);
   return (
     <>
       <Modal
@@ -376,26 +549,46 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
         title="请选择审核人"
         open={open}
         onOk={async () => {
-          if (gatewayData.size === 0) return message.error('请选择审核人');
+          if (gatewayData.current.size === 0) return message.error('请选择审核人');
           setOpen(false);
-          await approvalTask(TaskStatus.ApprovalStart);
+          setPassModal(true);
         }}
         onCancel={() => setOpen(false)}>
-        {nextNodes
-          .map((a) => convertToFields(a, task.belong))
-          .map((field) => (
-            <FormItem
-              rules={[]}
-              key={field.id}
-              data={gatewayData}
-              numStr={'1'}
-              field={field}
-              belong={task.belong}
-              onValuesChange={(field, data) => {
-                gatewayData.set(field, Array.isArray(data) ? data : [data]);
-              }}
-            />
-          ))}
+        {chooseRole}
+        {members ? (
+          <>
+            &nbsp;
+            <Space direction="vertical" style={{ width: '100%' }}>
+              {nextNodes
+                .map((a) => convertToFields(a, task.belong))
+                .map((field) => (
+                  <Select
+                    key={field.id}
+                    mode="multiple"
+                    style={{ width: '100%' }}
+                    placeholder="选填：选择审核人员"
+                    onChange={(data) => {
+                      memberData.current.set(field.id, data);
+                    }}
+                    allowClear={true}
+                    optionFilterProp="name"
+                    tagRender={(item) => {
+                      return <EntityIcon showName entityId={item.value} />;
+                    }}>
+                    {members[field.id]?.map((i) => {
+                      return (
+                        <Select.Option name={i.name} key={i.id} value={i.id}>
+                          <EntityIcon showName entityId={i.id} />
+                        </Select.Option>
+                      );
+                    })}
+                  </Select>
+                ))}
+            </Space>
+          </>
+        ) : (
+          <></>
+        )}
       </Modal>
       {validateVisible && (
         <ValidationModal data={validates} onCancel={() => setValidateVisible(false)} />
@@ -504,15 +697,12 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
             style={{ height: '36px' }}
             onClick={lodash.debounce(
               async () => {
-                await $confirm({
-                  title: '确认通过吗？',
-                  content: '确认通过，任务将进行下一步',
-                });
                 const executor = (await task.loadExecutors()).find(
                   (item) =>
                     item.metadata.funcName == '字段变更' ||
                     item.metadata.funcName == '任务状态变更' ||
-                    item.metadata.funcName === '复制表到子表',
+                    item.metadata.funcName === '复制表到子表' ||
+                    item.metadata.funcName === '商城订单同步',
                 );
                 if (executor) {
                   if (executor.metadata.visible) {
@@ -538,6 +728,67 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
               &nbsp; 通过
             </div>
           </Button>
+          <Modal
+            width={500}
+            title="确认通过吗？"
+            open={passModal}
+            onOk={async () => {
+              await approvalTask(TaskStatus.ApprovalStart);
+              if (pressedRef.current.length > 0) {
+                await task.sendTaskInfo(pressedRef.current);
+              }
+            }}
+            onCancel={() => setPassModal(false)}>
+            <div>确认通过，任务将进行下一步</div>
+            <div className={cls.modalComment}>
+              <div className={cls.modalCommentTitle}>审核意见</div>
+              <div>{comment || '通过'}</div>
+            </div>
+            <Form layout="vertical" autoComplete="off">
+              <Form.Item label="是否催办">
+                <Radio.Group
+                  onChange={(e) => {
+                    setIsPrivate(e.target.value);
+                  }}
+                  value={isPrivate}>
+                  <Radio value={true}>是</Radio>
+                  <Radio value={false}>否</Radio>
+                </Radio.Group>
+              </Form.Item>
+              {isPrivate && passModal && (
+                <>
+                  <Form.Item label="催办人员">
+                    <Select
+                      mode="multiple"
+                      style={{ width: '100%' }}
+                      placeholder="选填：选择审核人员"
+                      onChange={(data) => {
+                        pressedRef.current = data;
+                      }}
+                      allowClear={true}
+                      tagRender={(item) => {
+                        return <EntityIcon showName entityId={item.value} />;
+                      }}>
+                      {pressedMembers &&
+                        pressedMembers.map((i) => {
+                          const id = isString(i) ? i : i.id;
+                          return (
+                            <Select.Option key={id} value={id}>
+                              <EntityIcon showName entityId={id} />
+                            </Select.Option>
+                          );
+                        })}
+                    </Select>
+                  </Form.Item>
+                  <Form.Item label="催办方式">
+                    <Radio.Group defaultValue="note">
+                      <Radio value="note">短信</Radio>
+                    </Radio.Group>
+                  </Form.Item>
+                </>
+              )}
+            </Form>
+          </Modal>
         </div>
         {confirm}
       </div>

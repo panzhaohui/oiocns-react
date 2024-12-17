@@ -9,13 +9,14 @@ import {
   DataProvider,
   IGroup,
 } from '@/ts/core';
-import { common } from '@/ts/base';
+import {common, schema} from '@/ts/base';
 import { IWorkProvider } from '../core/work/provider';
 import { IPageTemplate } from '../core/thing/standard/page';
 import { AuthProvider } from '../core/provider/auth';
 import { IReception } from '../core/work/assign/reception';
 import { HomeProvider } from '../core/provider/home';
 import { XPrint } from '@/ts/base/schema';
+import {IReportReception, ReportReception} from "@/ts/core/work/assign/reception/report";
 /** 控制器基类 */
 export class Controller extends common.Emitter {
   public currentKey: string;
@@ -171,34 +172,24 @@ class IndexController extends Controller {
   /** 加载所有接收任务 */
   async loadReceptions(): Promise<IReception[]> {
     const tasks: IReception[] = [];
-    const seenTasks = new Set<string>();
     for (const belong of [this.user, ...this.user.companys]) {
       let belongTasks = await belong.loadTasks(true);
-      let set = new Set<IGroup>();
       for (const task of belongTasks) {
-        const taskKey = task.id;
-        if (!seenTasks.has(taskKey)) {
+        if (task.metadata.thingId) {
           tasks.push(task);
-          seenTasks.add(taskKey);
+          continue;
         }
-      }
-      // 获取任务组，并加载任务组相关的任务
-      belongTasks.map((task) => {
-        set.add(task.group);
-      });
-      // 对于每个任务组，加载相关的任务
-      for (const value of set) {
-        const groupTasks = await belong.loadGroupTasks(value.resource.receptionColl);
-        for (const groupTask of groupTasks) {
-          const groupTaskKey = groupTask.id;
-          if (!seenTasks.has(groupTaskKey)) {
-            tasks.push(groupTask);
-            seenTasks.add(groupTaskKey);
-          }
+        const publicColl = task.group.resource.genTargetColl<schema.XReception>(
+          '-' + belong.resource.receptionColl.collName,
+        );
+        let promise = await belong.loadGroupTasks(publicColl, task.id);
+        if (promise.length >= 1) {
+          tasks.push(promise[0]);
+        } else {
+          tasks.push(task);
         }
       }
     }
-
     return tasks;
   }
 }

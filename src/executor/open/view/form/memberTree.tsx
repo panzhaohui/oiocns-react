@@ -10,7 +10,6 @@ import { CaretDownOutlined } from '@ant-design/icons';
 interface MemberTreeType<T> {
   target: ITarget;
   searchType: 'tree' | 'members';
-  viewType: 'work' | 'default';
   form: IView;
   onSelectChanged(items: T[]): void;
 }
@@ -20,7 +19,6 @@ const { Search } = Input;
 const MemberTree = <T extends DeptItemType>({
   target,
   searchType,
-  viewType,
   form,
   onSelectChanged,
 }: MemberTreeType<T>) => {
@@ -29,7 +27,10 @@ const MemberTree = <T extends DeptItemType>({
   const [selectedKeys, setSelectedKeys] = useState<React.Key[]>([]);
   const [expandedKeys, setExpandedKeys] = useState<React.Key[]>([]);
   const [searchValue, setSearchValue] = useState<string>('');
-  if ((target.typeName === '单位' && viewType === 'work') || searchType !== 'members') {
+  if (
+    (target.typeName === '单位' && form.viewType === 'work') ||
+    searchType !== 'members'
+  ) {
     return <div className={cls['page-title']}>{target.belong.name}</div>;
   }
   const [_loaded, dataSource] = useAsyncLoad(async () => {
