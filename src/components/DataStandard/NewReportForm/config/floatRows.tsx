@@ -41,7 +41,7 @@ const FloatRowsConfig: React.FC<IRowInfoProps> = ({
         ...prevFormData,
         rowsInfo: prevFormData.rowsInfo.map((row, i) => {
           if (i === index) {
-            return { ...row, type: e.value };
+            return { ...row, valueType: e.value };
           }
           return row;
         }),
@@ -55,7 +55,7 @@ const FloatRowsConfig: React.FC<IRowInfoProps> = ({
             <span>字段：{rowInfo?.name}</span>
           </SimpleItem>
           <SimpleItem
-            dataField={`rowsInfo[${index}].type`}
+            dataField={`rowsInfo[${index}].valueType`}
             editorType="dxSelectBox"
             label={{ text: '字段类型' }}
             editorOptions={{
@@ -69,17 +69,17 @@ const FloatRowsConfig: React.FC<IRowInfoProps> = ({
               ],
               displayExpr: 'text',
               valueExpr: 'text',
-              value: rowInfo?.type || '数字框',
+              value: rowInfo?.valueType || '数字框',
               onValueChanged: (e: ValueChangedEvent) => updateRow(e, index),
             }}
           />
-          {rowInfo?.type === '数字框' && (
+          {rowInfo?.valueType === '数字框' && (
             <SimpleItem
               dataField={`rowsInfo[${index}].accuracy`}
               label={{ text: '精度' }}
             />
           )}
-          {rowInfo?.type === '引用型' && (
+          {rowInfo?.valueType === '引用型' && (
             <SimpleItem label={{ text: '引用其他属性' }}>
               <Button
                 size="small"
@@ -94,7 +94,7 @@ const FloatRowsConfig: React.FC<IRowInfoProps> = ({
                       onCancel={() => setCenter(<></>)}
                       onOk={(files) => {
                         (files as IProperty[]).forEach((item) => {
-                          formData.rowsInfo[index].attribute = {
+                          formData.rowsInfo[index].value = {
                             propId: item.id,
                             property: item.metadata,
                             ...item.metadata,
@@ -116,7 +116,7 @@ const FloatRowsConfig: React.FC<IRowInfoProps> = ({
                 }>
                 配置
               </Button>
-              {rowInfo.attribute?.name}
+              {rowInfo.value?.name}
             </SimpleItem>
           )}
           <SimpleItem
@@ -169,7 +169,6 @@ const FloatRowsConfig: React.FC<IRowInfoProps> = ({
               }}>
               <Button
                 onClick={() => {
-                  console.log(formData, 'data===>');
                   if (!formData.code) {
                     message.error('请填写浮动行代码~');
                     return;

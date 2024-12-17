@@ -323,7 +323,7 @@ export type XReport = {
   rule: model.Rule[];
   // 配置参数
   options: XFormProps | undefined;
-  // 报表的特性
+  // 报表的属性
   attributes: XAttribute[];
   // 报表的内容
   sheets: {
@@ -363,20 +363,14 @@ export type XCells = {
   row: number;
   // 只读
   readOnly?: boolean;
-  /** 标记计算属性（用于报表单元格颜色） */
-  isComputed?: boolean;
-  /** 是否汇总计算 */
-  isSummary?: boolean;
-  /** 是否必填 */
-  isRequired?: boolean;
-  // 固定内容
-  label?: string;
-  // 规则
+  // 单元格值
+  value?: any;
+  // 单元格值获取类型
+  valueType: string;
+  // 校验规则
   rule?: string;
   // 属性类型
   type?: string;
-  // 引用的属性
-  attribute?: XAttribute;
   // class样式
   class?: { [key: string]: string };
   // style样式
@@ -430,9 +424,9 @@ export type XRowsInfo = {
   // 单元格列数
   index: number;
   // 单元格类型
-  type: string;
-  // 单元格引用属性
-  attribute?: any;
+  valueType: string;
+  // 单元格值
+  value?: any;
   // 精度
   accuracy?: number;
   // 是否只读

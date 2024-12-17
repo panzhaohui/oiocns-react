@@ -103,7 +103,7 @@ const ReportDesign: React.FC<IProps> = ({
   const createAttr = async (newSheetList: XSheet[]) => {
     for (const sheet of newSheetList) {
       if (!sheet.attributeId) {
-        const item: any = await (current as IReport).createReportAttribute({
+        const item: any = await current.createReportAttribute({
           code: sheet.code,
           isChangeSource: false,
           isChangeTarget: false,
@@ -127,19 +127,19 @@ const ReportDesign: React.FC<IProps> = ({
         sheet.attributeId = attr.id;
         current.metadata.attributes.push(attr);
       }
-      Object.values(sheet.cells).forEach((value) => {
-        if (value.attribute) {
-          current.metadata.attributes = [...current.metadata.attributes, value.attribute];
+      Object.values(sheet.cells).forEach((cell) => {
+        if (cell.valueType === '属性型') {
+          current.metadata.attributes = [...current.metadata.attributes, cell.value];
         }
       });
       sheet.sheetConfig.floatRowsSetting?.forEach((item) => {
         item.rowsInfo.forEach((info) => {
-          if (info.attribute) {
+          if (info.valueType === '引用型') {
             const attr = current.metadata.attributes.find(
-              (item) => item.id === info.attribute.id,
+              (item) => item.id === info.value.id,
             );
             if (!attr) {
-              current.metadata.attributes.push(info.attribute);
+              current.metadata.attributes.push(info.value);
             }
           }
         });

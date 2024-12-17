@@ -36,10 +36,11 @@ const CellConfig: React.FC<IRowInfoProps> = ({ current, cell, notifyEmitter }) =
     notifyEmitter.changCallback('cell', formData);
   };
 
-  const updateRow = (e: ValueChangedEvent) => {
+  const updateValueType = (e: ValueChangedEvent) => {
     setFormData((prevFormData) => ({
       ...prevFormData,
-      type: e.value,
+      valueType: e.value,
+      type: '',
     }));
     forceUpdate();
   };
@@ -56,25 +57,29 @@ const CellConfig: React.FC<IRowInfoProps> = ({ current, cell, notifyEmitter }) =
           <span>坐标：{coords}</span>
         </SimpleItem>
         <SimpleItem
-          dataField="type"
+          dataField="valueType"
           editorType="dxSelectBox"
-          label={{ text: '字段类型' }}
+          label={{ text: '数据类型' }}
           editorOptions={{
             items: [
-              { key: '文本框', text: '文本框' },
-              { key: '数字框', text: '数字框' },
-              { key: '引用型', text: '引用型' },
+              { key: '输入型', text: '输入型' },
+              { key: '固定型', text: '固定型' },
+              { key: '函数型', text: '函数型' },
+              { key: '属性型', text: '属性型' },
+              { key: '引用型', text: '取数型' },
             ],
             displayExpr: 'text',
             valueExpr: 'text',
-            value: formData?.type || '文本框',
-            onValueChanged: (e: ValueChangedEvent) => updateRow(e),
+            value: formData?.valueType || '输入型',
+            onValueChanged: (e: ValueChangedEvent) => updateValueType(e),
           }}
         />
-        {formData?.type === '数字框' && (
-          <SimpleItem dataField="accuracy" label={{ text: '精度' }} />
-        )}
-        {formData?.type === '引用型' && (
+        {formData?.valueType !== '属性型' &&
+          formData?.valueType !== '输入型' &&
+          formData?.valueType !== '' && (
+            <SimpleItem dataField="value" label={{ text: '数据值' }} />
+          )}
+        {formData?.valueType === '属性型' && (
           <SimpleItem label={{ text: '引用其他属性' }}>
             <Button
               size="small"
@@ -89,7 +94,7 @@ const CellConfig: React.FC<IRowInfoProps> = ({ current, cell, notifyEmitter }) =
                     onCancel={() => setCenter(<></>)}
                     onOk={(files) => {
                       (files as IProperty[]).forEach((item) => {
-                        formData.attribute = {
+                        formData.value = {
                           propId: item.id,
                           property: item.metadata,
                           ...item.metadata,
@@ -112,59 +117,65 @@ const CellConfig: React.FC<IRowInfoProps> = ({ current, cell, notifyEmitter }) =
               }>
               配置
             </Button>
-            {formData.attribute?.name}
+            {formData.value?.name}
           </SimpleItem>
+        )}
+        {formData?.valueType !== '属性型' && (
+          <SimpleItem
+            dataField="type"
+            editorType="dxSelectBox"
+            label={{ text: '数据格式' }}
+            editorOptions={{
+              items: [
+                { key: '文本框', text: '文本框' },
+                { key: '数字框', text: '数字框' },
+              ],
+              displayExpr: 'text',
+              valueExpr: 'text',
+              value: formData?.type,
+            }}
+          />
+        )}
+        {formData?.type === '数字框' && (
+          <SimpleItem dataField="accuracy" label={{ text: '精度' }} />
         )}
         <SimpleItem
           dataField="readOnly"
           editorType="dxCheckBox"
           label={{ text: '是否只读' }}
         />
-        <SimpleItem
-          dataField="isRequired"
-          editorType="dxCheckBox"
-          label={{ text: '是否必填' }}
-        />
-        <SimpleItem
-          label={{ text: '计算规则', visible: true }}
-          render={() =>
-            select?.id ? (
-              <span>
-                <Button type="link" icon={<EditOutlined />} onClick={() => {}}>
-                  编辑计算规则
-                </Button>
-                <Popconfirm
-                  key={'delete'}
-                  title="确定删除吗？"
-                  onConfirm={() => {
+        {(formData?.valueType === '输入型' || formData?.valueType === '属性型') && (
+          <SimpleItem
+            label={{ text: '校验规则', visible: true }}
+            render={() =>
+              select?.id ? (
+                <span>
+                  <Button type="link" icon={<EditOutlined />} onClick={() => {}}>
+                    编辑校验规则
+                  </Button>
+                  <Popconfirm
+                    key={'delete'}
+                    title="确定删除吗？"
+                    onConfirm={() => {
+                      setSelect(undefined);
+                    }}>
+                    <Button type="link" icon={<DeleteOutlined />} danger>
+                      删除校验规则
+                    </Button>
+                  </Popconfirm>
+                </span>
+              ) : (
+                <Button
+                  type="link"
+                  onClick={() => {
                     setSelect(undefined);
                   }}>
-                  <Button type="link" icon={<DeleteOutlined />} danger>
-                    删除计算规则
-                  </Button>
-                </Popconfirm>
-              </span>
-            ) : (
-              <Button
-                type="link"
-                onClick={() => {
-                  setSelect(undefined);
-                }}>
-                添加计算规则
-              </Button>
-            )
-          }
-        />
-        <SimpleItem
-          dataField="isSummary"
-          editorType="dxCheckBox"
-          label={{ text: '是否汇总计算' }}
-        />
-        <SimpleItem
-          dataField="isComputed"
-          editorType="dxCheckBox"
-          label={{ text: '标记为受代码规则影响' }}
-        />
+                  添加校验规则
+                </Button>
+              )
+            }
+          />
+        )}
       </Form>
       {center}
     </>

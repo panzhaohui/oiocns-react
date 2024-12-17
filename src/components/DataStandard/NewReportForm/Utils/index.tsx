@@ -217,26 +217,14 @@ export const updataCells = (
       }
       cell.className = arr.join(' ');
     }
-    if (sheetCell[key].label) {
+    if (sheetCell[key].valueType !== '输入型') {
       cell.readOnly = true;
     } else {
       if (!readonly) {
         cell.readOnly = readonly;
       }
     }
-    if (
-      (sheetCell[key].rule && JSON.parse(sheetCell[key].rule).id) ||
-      sheetCell[key].isComputed
-    ) {
-      cell.renderType = 'computed';
-    } else {
-      cell.renderType = 'input';
-    }
     const isSummary = reportStatus?.treeNode.nodeType == NodeType.Summary;
-    if (isSummary && sheetCell[key]?.isSummary) {
-      cell.readOnly = true;
-      cell.className = 'is-readonly';
-    }
     cells.push(cell);
   });
   return cells;
@@ -248,35 +236,37 @@ function isAllDigits(str: string) {
 
 export const refreshFormData = async (
   formData: model.FormEditData | undefined,
-  attrMap: Dictionary<schema.XAttribute>,
   cells: XSheetCells,
   type: string,
 ) => {
   const data: [number, number, any][] = [];
   if (formData?.after && type === 'primary') {
     for (let key in formData.after[0]) {
-      if (attrMap[key]) {
+      if (key.startsWith('R')) {
         for (const cellKey in formData.after[0][key]) {
-          const cell = cells[cellKey];
-          if (cell.attribute) {
+          if (cells[cellKey]) {
+            const cell = cells[cellKey];
             let value = formData.after[0][key][cellKey];
-            switch (getWidget(cell.attribute.valueType, cell.attribute.widget)) {
-              case '操作人':
-              case '操作组织':
-                if (value) {
-                  if (isAllDigits(value)) {
-                    let result = await kernel.queryEntityById({ id: value });
-                    if (result.success && result.data) {
-                      value = result.data.name;
+            if (cell.valueType === '属性型') {
+              switch (getWidget(cell.value.valueType, cell.value.widget)) {
+                case '操作人':
+                case '操作组织':
+                case '人员搜索框':
+                  if (value) {
+                    if (isAllDigits(value)) {
+                      let result = await kernel.queryEntityById({ id: value });
+                      if (result.success && result.data) {
+                        value = result.data.name;
+                      }
                     }
                   }
-                }
-                break;
+                  break;
+                default:
+                  value = formData.after[0][cell.row + ',' + cell.col];
+                  break;
+              }
             }
             data.push([cell.row, cell.col, value]);
-          } else {
-            const coord = excelCellRef({ row: cell.row, col: cell.col });
-            data.push([cell.row, cell.col, formData.after[0][key][coord]]);
           }
         }
       }

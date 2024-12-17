@@ -185,11 +185,6 @@ const HotTableView: React.FC<IProps> = ({
   }, [updateKey]);
 
   function setCellRender(meta: Handsontable.CellProperties, item: XCells) {
-    if ((item?.rule && JSON.parse(item.rule).id) || item?.isComputed) {
-      meta.renderType = 'computed';
-    } else {
-      meta.renderType = 'input';
-    }
     if (item?.readOnly) {
       meta.readOnly = true;
     }
@@ -230,8 +225,8 @@ const HotTableView: React.FC<IProps> = ({
           arr.push(cell.class[k]);
         }
         hot.setCellMeta(cell.row, cell.col, 'className', arr.join(' '));
-        if (cell.label) {
-          hot.setDataAtCell(cell.row, cell.col, cell.label);
+        if (cell.valueType === '固定型') {
+          hot.setDataAtCell(cell.row, cell.col, cell.value);
         }
       });
       setting?.floatRowsSetting?.forEach((setting: XFloatRowsInfo) => {
@@ -516,7 +511,7 @@ const HotTableView: React.FC<IProps> = ({
   const afterOnCellMouseDown = (event: MouseEvent, coords: Handsontable.CellCoords) => {
     if (event && coords.row > -1) {
       const key = excelCellRef(coords);
-      let cellInfo: XCells = { row: coords.row, col: coords.col, type: '文本框' };
+      let cellInfo: XCells = { row: coords.row, col: coords.col, valueType: '输入型' };
       if (key in cells) {
         cellInfo = cells[key];
       }
@@ -543,6 +538,9 @@ const HotTableView: React.FC<IProps> = ({
     Object.keys(newCells).forEach((key) => {
       const meta = hot.getCellMeta(newCells[key].row, newCells[key].col);
       setCellRender(meta, newCells[key]);
+      if (newCells[key].valueType === '固定型') {
+        hot.setDataAtCell(newCells[key].row, newCells[key].col, newCells[key].value);
+      }
     });
 
     setCells(newCells);
@@ -685,7 +683,7 @@ const HotTableView: React.FC<IProps> = ({
           arr.push({
             name: numberToLetters(i + 1),
             index: i + 1,
-            type: '数字框',
+            valueType: '数字框',
             isOnlyRead: false,
           });
         }

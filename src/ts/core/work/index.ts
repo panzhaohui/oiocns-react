@@ -14,16 +14,18 @@ import _ from 'lodash';
 import { FormInfo } from '@/ts/base/model';
 import { setDefaultField } from '@/ts/scripting/core/services/FormService';
 import { Version, IVersion } from '../thing/standard/version';
+import { IReport, Report } from '../thing/standard/report';
+import { XForm, XReport } from '@/ts/base/schema';
 
 export interface IWork extends IVersion<schema.XWorkDefine, IWork> {
   /** 我的办事 */
   isAuth: boolean;
   /** 主表 */
-  primaryForms: IForm[];
+  primaryForms: (IForm | IReport)[];
   /** 打印模板 */
   primaryPrints: IPrint[];
   /** 所有表单 */
-  readonly forms: IForm[];
+  readonly forms: (IForm | IReport)[];
   /** 子表 */
   detailForms: IForm[];
   /** 应用 */
@@ -83,7 +85,7 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
   }
   flag: string;
   canDesign: boolean = true;
-  primaryForms: IForm[] = [];
+  primaryForms: (IForm | IReport)[] = [];
   primaryPrints: IPrint[] = [];
   detailForms: IForm[] = [];
   application: IApplication;
@@ -103,7 +105,7 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
   get cacheFlag(): string {
     return 'works';
   }
-  get forms(): IForm[] {
+  get forms(): (IForm | IReport)[] {
     return [...this.primaryForms, ...this.detailForms];
   }
   get prints(): IPrint[] {
@@ -650,11 +652,17 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
               .filter((a: schema.XForm) => 'typeName' in a && a.typeName == '子表')
               .map((s: schema.XForm) => s.id),
           );
-          node.primaryForms = await this.directory.resource.formColl.find(
+          const formsList = await this.directory.resource.formColl.find(
             resource.forms
               .filter((a: schema.XForm) => 'typeName' in a && a.typeName == '主表')
               .map((s: schema.XForm) => s.id),
           );
+          const reportsList = await this.directory.resource.reportColl.find(
+            resource.forms
+              .filter((a: schema.XReport) => 'typeName' in a && a.typeName == '主表')
+              .map((s: schema.XReport) => s.id),
+          );
+          node.primaryForms = [...formsList, ...reportsList];
         } else {
           resource.primaryForms && node.forms.push(...resource.primaryForms);
           resource.detailForms && node.forms.push(...resource.detailForms);
@@ -678,9 +686,15 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
     }
 
     for (const a of node.primaryForms) {
-      const form = new Form({ ...a, id: a.id + '_' }, this.directory);
-      await form.loadFields();
-      this.primaryForms.push(form);
+      if (a.typeName === '表单') {
+        const form = new Form({ ...(a as XForm), id: a.id + '_' }, this.directory);
+        await form.loadFields();
+        this.primaryForms.push(form);
+      } else {
+        const report = new Report({ ...(a as XReport), id: a.id + '_' }, this.directory);
+        await report.loadFields();
+        this.primaryForms.push(report);
+      }
     }
     for (const a of node.detailForms) {
       const form = new Form({ ...a, id: a.id + '_' }, this.directory);
