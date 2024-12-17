@@ -15,7 +15,7 @@ interface IProps {
   printType: string;
   primaryForms: schema.XForm[];
   detailForms: schema.XForm[];
-  print: IPrint;
+  print: schema.XPrint;
   resource: any;
   type?: string;
 }

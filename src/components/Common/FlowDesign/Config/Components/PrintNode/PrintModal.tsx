@@ -2,7 +2,7 @@ import React, { FC, useState, useEffect } from 'react';
 import FullScreenModal from '@/components/Common/fullScreen';
 import PrintTemplate from './Template';
 import Drafts from './Template/drafts';
-import { IPrint, IWork, IWorkTask } from '@/ts/core';
+import { IWork, IWorkTask } from '@/ts/core';
 import { schema } from '@/ts/base';
 import orgCtrl from '@/ts/controller';
 import { Spin } from 'antd';
@@ -19,18 +19,15 @@ interface IProps {
 }
 
 const ConfigModal: FC<IProps> = (props) => {
-  const [print2, setPrint2] = useState<IPrint>();
+  const [print2, setPrint2] = useState<schema.XPrint>();
   const [loaded, setLoaded] = useState<boolean>(false);
   useEffect(() => {
     const fetchData = async () => {
       setLoaded(false);
-      const IPrints = await orgCtrl.loadPrint();
-      IPrints.forEach((item: any) => {
-        if (item.id === props.printType) {
-          const print = item as IPrint;
-          setPrint2(print);
-        }
-      });
+      const IPrints = await orgCtrl.loadFindPrint(props.printType);
+      if (IPrints) {
+        setPrint2(IPrints as schema.XPrint);
+      }
       setLoaded(true);
     };
     fetchData();
@@ -49,25 +46,25 @@ const ConfigModal: FC<IProps> = (props) => {
             <div style={{ width: '100%', height: '100%' }}></div>
           </Spin>
         )}
-        {props.type != 'default' && props.work && loaded && (
+        {props.type != 'default' && props.work && loaded && print2 && (
           <PrintTemplate
             resource={props.resource}
             printType={props.printType}
             work={props.work}
             primaryForms={props.primaryForms}
             detailForms={props.detailForms}
-            print={print2 as IPrint}
+            print={print2}
             type={props.type}
           />
         )}
-        {props.type == 'default' && loaded && (
+        {props.type == 'default' && loaded && print2 && (
           <Drafts
             resource={props.resource}
             printType={props.printType}
             ser={props.ser}
             primaryForms={props.primaryForms}
             detailForms={props.detailForms}
-            print={print2 as IPrint}
+            print={print2}
           />
         )}
       </>

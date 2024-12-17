@@ -10,6 +10,7 @@ import PrintTemplate from '@/components/Common/FlowDesign/Config/Components/Prin
 import OpenFileDialog from '@/components/OpenFileDialog';
 import PrintConfigModal from '@/components/Common/FlowDesign/Config/Components/PrintNode/PrintModal';
 import orgCtrl from '@/ts/controller';
+import { XPrint } from '@/ts/base/schema';
 
 interface IPrintProp {
   current: IWorkTask;
@@ -139,16 +140,13 @@ const Print = ({ current, service }: IPrintProp) => {
           onClick={async () => {
             setBtnLoading(true);
             try {
-              const IPrints = await orgCtrl.loadPrint();
-              let newPrint: IPrint[] = [];
-              IPrints.forEach((item: any) => {
-                if (item.id === resource.printData.type) {
-                  newPrint.push(item as IPrint);
-                }
-              });
-              const name = newPrint.filter(
-                (option: { id: string }) => option.id === resource.printData.type,
-              )[0].table[0].title.name;
+              const IPrints = await orgCtrl.loadFindPrint(resource.printData.type);
+              let newPrint: XPrint[] = [];
+              let name = '';
+              if (IPrints) {
+                newPrint = [IPrints as XPrint];
+                name = (IPrints as XPrint).table![0].title.name;
+              }
               const originalTitle = document.title;
               document.title = name ? name : document.title; // 设置自定义标题
               removePrintIframe();
@@ -170,7 +168,6 @@ const Print = ({ current, service }: IPrintProp) => {
                     document.body.removeChild(iframe);
                   }
                 };
-
                 createRoot(doc as unknown as Element | DocumentFragment).render(
                   <PrintTemplate
                     printData={resource.printData}

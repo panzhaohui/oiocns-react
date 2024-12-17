@@ -13,7 +13,7 @@ import {
 } from '@/ts/base/model';
 import { NodeType } from '@/ts/base/enum';
 import orgCtrl from '@/ts/controller';
-import { IPrint, IWork, IWorkApply, IWorkTask } from '@/ts/core';
+import { IWork, IWorkApply, IWorkTask } from '@/ts/core';
 import { DealGatewayFields, loadMembers } from '@/utils/work';
 import { Button, Dropdown, Input, Modal, Spin, message, InputNumber, Select } from 'antd';
 import 'lodash';
@@ -38,6 +38,7 @@ import PrintConfigModal from '@/components/Common/FlowDesign/Config/Components/P
 import { createRoot } from 'react-dom/client';
 import PrintTemplate from '@/components/Common/FlowDesign/Config/Components/PrintNode/printTemplate';
 import { EditModal } from '../../editModal';
+import { XPrint } from '@/ts/base/schema';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
 import type { MutableRefObject } from 'react';
 
@@ -450,16 +451,13 @@ const DefaultWayStart: React.FC<IProps> = ({
               onClick={async () => {
                 setBtnLoading(true);
                 try {
-                  const IPrints = await orgCtrl.loadPrint();
-                  let newPrint: IPrint[] = [];
-                  IPrints.forEach((item: any) => {
-                    if (item.id === resource.printData.type) {
-                      newPrint.push(item as IPrint);
-                    }
-                  });
-                  const name = newPrint.filter(
-                    (option: { id: string }) => option.id === resource.printData.type,
-                  )[0].table[0].title.name;
+                  const IPrints = await orgCtrl.loadFindPrint(resource.printData.type);
+                  let newPrint: XPrint[] = [];
+                  let name = '';
+                  if (IPrints) {
+                    newPrint = [IPrints as XPrint];
+                    name = (IPrints as XPrint).table![0].title.name;
+                  }
                   const originalTitle = document.title;
                   document.title = name ? name : document.title; // 设置自定义标题
                   removePrintIframe();

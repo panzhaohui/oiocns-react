@@ -220,7 +220,6 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
                     if (item2[sumInfo]) {
                       let sumObjArr: any = [];
                       sumIDS.forEach((item3: any) => {
-                        console.log(item3);
                         if (item3 == 3) {
                           sumObjArr.push({
                             num: 1,
@@ -228,7 +227,7 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
                         }
                         if (item3 != sumInfo && item3 != 1 && item3 != 3) {
                           sumObjArr.push({
-                            [item3]: item2[item3],
+                            [item3]: item2[item3] ?? 0,
                           });
                         }
                         if (item3 == sumInfo) {
