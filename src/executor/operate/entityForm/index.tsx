@@ -27,6 +27,7 @@ interface IProps {
 }
 
 const EntityForm: React.FC<IProps> = ({ cmd, entity, finished }) => {
+  console.log(cmd, entity, 'lalal===>');
   const reloadFinish = () => {
     finished();
     if (!cmd.startsWith('remark')) {
