@@ -178,7 +178,54 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
 
     let content: ReactNode = null;
     let title = '字段变更确认';
+    const calcValue = () => {
+      const instance = props.executor.task.instanceData;
+      if (instance) {
+        for (const change of props.executor.metadata.changes) {
+          for (const form of instance.node.forms) {
+            const editData: model.FormEditData[] = instance.data[change.id];
+            if (change.id == form.id) {
+              if (editData && editData.length > 0) {
+                editData[editData.length - 1].after.forEach((item) => {
+                  for (const fieldChange of change.fieldChanges) {
+                    let afterValue = fieldChange.after;
+                    if (fieldChange.switch && typeof afterValue === 'string') {
+                      afterValue = afterValue && afterValue.replace(/\s/g, '');
+                      let current = 0;
+                      const afterValueArr: (number | string)[] = [];
+                      const regex = /[-+*/]/;
+                      afterValue.split('').forEach((i: string, index: number) => {
+                        if (regex.test(i)) {
+                          const value = item[afterValue.slice(current, index)];
+                          afterValueArr.push(value);
+                          current = index + 1;
+                          afterValueArr.push(i);
+                        } else if (index === afterValue.length - 1) {
+                          const value =
+                            item[afterValue.slice(current, afterValue.length)];
+                          afterValueArr.push(value);
+                        }
+                      });
+                      afterValue = eval(afterValueArr.join(''));
+                      if (!lodash.isNumber(afterValue)) {
+                        throw new Error(`公式${fieldChange.after}填写错误`);
+                      }
+                      if (!(afterValue >= 0)) {
+                        throw new Error(`计算为负数`);
+                      }
+                      fieldChange.after = afterValue;
+                      fieldChange.afterName = afterValue;
+                    }
+                  }
+                });
+              }
+            }
+          }
+        }
+      }
+    };
     if (props.executor.metadata.funcName == '字段变更') {
+      calcValue()
       content = (
         <Space style={{ width: '100%' }} direction="vertical">
           <span>确认后，您的数据将自动产生变更操作，变更字段如下</span>
