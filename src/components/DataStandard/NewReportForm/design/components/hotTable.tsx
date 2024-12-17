@@ -62,7 +62,6 @@ const HotTableView: React.FC<IProps> = ({
   selectRow,
   onUpdate,
 }) => {
-  console.log(current, 'current');
   const [cells, setCells] = useState<XSheetCells>({});
   const [customBorders, setCustomBorders] = useState<any>([]);
   const [copySelected, setCopySelected] = useState<XCells>();

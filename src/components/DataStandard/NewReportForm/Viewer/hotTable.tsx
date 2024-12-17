@@ -65,7 +65,6 @@ const HotTableView: React.FC<{
   service: WorkFormService;
   sheet: XSheet;
 }> = (props) => {
-  console.log(props, 'props===>');
   props.data.name = props.form.name;
   const [editMode, setEditMode] = useState<boolean>(false);
   const [field, setField] = useState<model.FieldModel>(props.fields[0]);
