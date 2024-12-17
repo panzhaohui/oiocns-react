@@ -565,6 +565,9 @@ const subscribeNotity = (directory: IDirectory) => {
   directory.resource.formColl.subscribe([directory.key], (data) => {
     subscribeCallback<schema.XForm>(directory, '表单', data);
   });
+  directory.resource.reportColl.subscribe([directory.key], (data) => {
+    subscribeCallback<schema.XReport>(directory, '报表', data);
+  });
   directory.resource.viewColl.subscribe([directory.key], (data) => {
     subscribeCallback<schema.XView>(directory, '视图', data);
   });
