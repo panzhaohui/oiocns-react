@@ -32,11 +32,17 @@ const SegmentContent: React.FC<IProps> = ({
   }, [currentTag]);
   return (
     <div style={{ height: height }} className={style.pageCard}>
-      <div className={style.mainContent} ref={parentRef} onScroll={(e) => {
-        if (e.currentTarget.scrollHeight - e.currentTarget.clientHeight <= e.currentTarget.scrollTop) {
-          onScrollEnd?.apply(this, []);
-        }
-      }}>
+      <div
+        className={style.mainContent}
+        ref={parentRef}
+        onScroll={(e) => {
+          if (
+            e.currentTarget.scrollHeight - e.currentTarget.clientHeight <=
+            e.currentTarget.scrollTop + 10
+          ) {
+            onScrollEnd?.apply(this, []);
+          }
+        }}>
         {children && children}
       </div>
       <Affix style={{ position: 'absolute', right: 10, bottom: 0 }}>
