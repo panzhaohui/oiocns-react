@@ -82,6 +82,8 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
     super(_metadata, _application.directory);
     this.application = _application;
     this.flag = _flag ?? '';
+    // 默认不加载额外版本
+    this._versions = [_metadata];
   }
   flag: string;
   canDesign: boolean = true;
@@ -115,12 +117,12 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
     return this.application;
   }
   get groupTags(): string[] {
+    if (this.flag === '版本') {
+      return [...super.groupTags, this.isUsed ? '在用版本' : ''].filter(Boolean);
+    }
     const tags = [this.target.space.name];
     if (this.target.id != this.target.spaceId) {
       tags.push(this.target.name);
-    }
-    if (this.flag === '版本') {
-      return [...super.groupTags, this.isUsed ? '在用版本' : ''];
     }
     return [...tags, ...super.groupTags];
   }
@@ -376,23 +378,20 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
 
   /** 加载所有版本 */
   async loadAllVersion(reload = false): Promise<Work[]> {
-    if (reload || this.versionsLoaded == false) {
+    if (reload) {
       const versions = await this.application.resource.workDefineColl.loadSpace({
+        take: 20,
+        skip: 0,
         options: {
-          project: {
-            resource: 0,
-          },
+          project: { resource: 0 },
           match: {
             primaryId: this.metadata.primaryId,
             shareId: this.metadata.shareId,
             isDeleted: false,
           },
-          sort: {
-            updateTime: -1,
-          },
+          sort: { updateTime: -1 },
         },
       });
-      this.versionsLoaded = true;
       this._versions = versions;
     }
     return this._versions.map((m) => new Work(m, this.application, '版本'));
@@ -671,7 +670,10 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
     }
     const formMap =
       node.forms.reduce<Dictionary<FormInfo>>((a, v) => {
-        a[v.id] = v;
+        if (!a[v.id]) {
+          // 检查id是否已经存在于a中
+          a[v.id] = v; // 如果不存在，添加到a中
+        }
         return a;
       }, {}) ?? {};
     node.detailForms = _.orderBy(node.detailForms, (a) => formMap[a.id].order);

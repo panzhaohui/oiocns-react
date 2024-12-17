@@ -3,7 +3,6 @@ import { Card, Descriptions, Switch } from 'antd';
 import { IWork } from '@/ts/core';
 import EntityIcon from '../../GlobalComps/entityIcon';
 import useStorage from '@/hooks/useStorage';
-import { command } from '@/ts/base';
 
 interface VersionInfoType {
   current: IWork;
@@ -41,7 +40,7 @@ const VersionInfo: React.FC<VersionInfoType> = ({ current }) => {
               checked={showVersionList === 'true'}
               onChange={(v) => {
                 const isShow = v.toString();
-                command.emitter('versionlayout', 'showVersionList', isShow);
+                current.directory.changCallback('versionlayout', 'showList', isShow);
                 setShowVersionList(isShow);
               }}
             />

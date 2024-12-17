@@ -579,6 +579,7 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
       ...loadOptions.options.match,
       ...this.parseClassify(),
     };
+    loadOptions.clusterId = this.metadata.options?.dataRange?.clusterId;
     await this.loadGroupThingOptions(loadOptions);
     const res = await this.thingColl.loadResult(this.updataSort(loadOptions));
     res.data = await this.highlightRule(Array.isArray(res.data) ? res.data : []);

@@ -11,12 +11,14 @@ import { IExecutor } from './executor';
 import { FieldsChange } from './executor/change';
 import { Webhook } from './executor/webhook';
 import { CopyForm } from './executor/copyForm';
+import { MallOrderSync } from './executor/mallOrderSync';
 import message from '@/utils/message';
 import { AcquireExecutor, WorkNodeModel } from '@/ts/base/model';
 import { ReceptionChange } from './executor/reception';
 import { getPlatFormName } from '@/utils/tools';
 import { IApplication } from '../thing/standard/application';
 import { getNodeByNodeId } from '@/utils/work';
+import { PageAll } from '@/ts/core/public/consts';
 export type TaskTypeName = '待办' | '已办' | '抄送' | '已发起' | '已完结' | '草稿';
 
 export interface IWorkTask extends IFile {
@@ -72,11 +74,13 @@ export interface IWorkTask extends IFile {
   /** 根据审核查询关联的流程实例 */
   loadAllNodes(id: string, shareId?: string): Promise<model.RelationInstanceModel>;
   /** 发送任务审核催办 */
-  sendTaskInfo(): Promise<model.ResultType<model.RelationInstanceModel>>;
+  sendTaskInfo(targetIds: string[]): Promise<model.ResultType<model.RelationInstanceModel>>;
   /** 递归存储流程数据 */
   loadTasksData(): Promise<model.AllTask[]>;
   /** 按照时间线排序展示 */
   getSortedRecords(tasks: model.AllTask[]): model.WorkRecordView[];
+  /** 通过身份id查询成员 */
+  loadMembers(identityId: string): Promise<schema.XTarget[]>
 }
 
 export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
@@ -271,6 +275,9 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
               break;
             case '复制表到子表':
               executors.push(new CopyForm(item, this));
+              break;
+            case '商城订单同步':
+              executors.push(new MallOrderSync(item, this));
               break;
             default:
               break;
@@ -481,10 +488,10 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
     return res.data;
   }
   // 发送催办短信信息
-  async sendTaskInfo(): Promise<model.ResultType<model.RelationInstanceModel>> {
+  async sendTaskInfo(targetIds: string[]): Promise<model.ResultType<model.RelationInstanceModel>> {
     const instanceId = this.instance?.id || '';
     const platName = getPlatFormName();
-    return await kernel.urgeApproval({ platName, instanceId });
+    return await kernel.urgeApproval({ platName, instanceId, targetIds });
   }
 
   // 判断是否有子流程
@@ -544,16 +551,12 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
               private: '子流程未提交',
             };
           } else {
-            let childrenTasks = res.instance?.tasks?.map((task) => {
-              // 起始节点插入展示提交的表单数据
-              if (task.approveType === '起始') {
-                return {
-                  ...task,
-                  instance: res.instance,
-                };
-              }
-              return task;
-            });
+            let childrenTasks: model.AllTask[] = res.instance?.tasks?.map((task) => {
+              return {
+                ...task,
+                instance: res.instance,
+              };
+            }) || [];
             if (childrenTasks?.length) {
               if (this.isExtraNode(childrenTasks)) {
                 childrenTasks = await this.findSubProcess(childrenTasks, res.instance);
@@ -626,5 +629,15 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
       }
     });
     return records;
+  }
+  async loadMembers(identityId: string): Promise<schema.XTarget[]> {
+    const res = await kernel.queryIdentityTargets({
+      id: identityId,
+      page: PageAll,
+    })
+    if (res.success) {
+      return res.data.result;
+    }
+    return [];
   }
 }

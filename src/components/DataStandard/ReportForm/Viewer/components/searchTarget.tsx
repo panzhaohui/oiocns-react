@@ -72,6 +72,9 @@ const SearchTargetItem: React.FC<SearchTargetItemProps> = (props) => {
               if (persons.length > 0) {
                 setValue(persons[0].id);
                 setTitle(persons[0].name);
+              } else {
+                setValue(undefined);
+                setTitle(undefined);
               }
               setSearchEnabled(false);
             }}

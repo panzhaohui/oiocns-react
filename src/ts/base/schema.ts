@@ -448,7 +448,7 @@ export type XViewProps = {
   // 绑定树
   treeInfo?: XTreeInfo;
   // 视图打开方式
-  viewType?: ViewType;
+  viewType?: 'work' | 'default';
   // 查询组织树
   organizationTree?: string;
 } & XFormProps;
@@ -524,6 +524,7 @@ export type XFormFilter = {
   groupExp?: string;
   groupDisplay?: string;
   groupId?: string;
+  clusterId?: string; // 数据集群Id
 };
 export type XTagFilter = {
   id: string;

@@ -153,7 +153,7 @@ const CustomNode: React.FC<IProps> = (props) => {
                     {
                       ...props.current,
                       nodeType: props.current.type,
-                      id: props.current.primaryId,
+                      id: props.current.destId,
                     } as any,
                     props.belong,
                   );
@@ -163,11 +163,11 @@ const CustomNode: React.FC<IProps> = (props) => {
                 }
               }}
             />
-            {gatewayFields && (
+            {props.current.destId && gatewayFields && (
               <FormItem
                 rules={[]}
                 key={props.current.id}
-                data={{ [gatewayFields.id]: props.current.defaultRoleIds }}
+                data={{ [props.current.destId]: props.current.defaultRoleIds }}
                 numStr={'1'}
                 field={gatewayFields}
                 belong={props.belong}

@@ -12,6 +12,7 @@ interface IFullModalProps extends ModalProps {
   modal?: boolean;
   icon?: React.ReactNode;
   footer?: React.ReactNode;
+  slot?: React.ReactNode;
   bodyHeight?: number | string;
   isCusClsNames?: boolean;
 }
@@ -71,7 +72,7 @@ const FullScreenModal: React.FC<IFullModalProps> = (props) => {
           split={<Divider type="vertical" />}
           size={2}
           style={{ lineHeight: '16px' }}>
-          <div id="modal-save"></div>
+          {props.slot}
           {props.onSave && !props.modal && (
             <Button
               size="small"
