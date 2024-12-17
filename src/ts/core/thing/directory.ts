@@ -190,6 +190,7 @@ export class Directory extends Container<schema.XDirectory> implements IDirector
   content(_store: boolean = false): IFile[] {
     const cnt: IFile[] = [...this.children];
     cnt.push(...this.standard.forms);
+    cnt.push(...this.standard.reports);
     cnt.push(...this.standard.views);
     cnt.push(...this.standard.print);
     cnt.push(...this.standard.applications);

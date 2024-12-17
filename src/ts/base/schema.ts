@@ -317,6 +317,126 @@ export type XForm = {
 } & XStandard &
   model.IDocumentConfigHost;
 
+//报表定义
+export type XReport = {
+  // 表单布局
+  rule: model.Rule[];
+  // 配置参数
+  options: XFormProps | undefined;
+  // 报表的属性
+  attributes: XAttribute[];
+  // 报表的内容
+  sheets: {
+    [key: string]: XSheet;
+  };
+  // 存储的集合名称
+  collName: string | undefined;
+  // 报表版本id
+  reportId: string;
+  // 应用Id(应用内的报表)
+  applicationId?: string;
+} & XStandard &
+  model.IDocumentConfigHost;
+
+//报表sheets定义
+export type XSheet = {
+  cells: XSheetCells;
+  // sheet页的名称
+  name: string;
+  // sheet页的code
+  code: string;
+  // sheet页属性id
+  attributeId?: string;
+  // sheet页的配置
+  sheetConfig: XSheetConfig;
+};
+
+//报表sheet单元格配置
+export type XSheetCells = {
+  [key: string]: XCells;
+};
+
+export type XCells = {
+  // 列的坐标
+  col: number;
+  // 行的坐标
+  row: number;
+  // 只读
+  readOnly?: boolean;
+  // 单元格值
+  value?: any;
+  // 单元格值获取类型
+  valueType: string;
+  // 校验规则
+  rule?: string;
+  // 属性类型
+  type?: string;
+  // class样式
+  class?: { [key: string]: string };
+  // style样式
+  style?: { [key: string]: string };
+};
+
+//报表sheet配置定义
+export type XSheetConfig = {
+  // 合并的单元格
+  mergeCells?: any[];
+  // sheet页行高
+  row_h?: string[];
+  // sheet页列宽
+  col_w?: string[];
+  // 浮动行设置
+  floatRowsSetting?: XFloatRowsInfo[];
+  // sheet页列数
+  minCols?: number;
+  // sheet页行数
+  minRows?: number;
+};
+
+export type XFloatRowsInfo = {
+  // 坐标
+  coords: string;
+  // 代码
+  code?: string;
+  // 是否浮动行
+  isFloatRows: boolean;
+  // 浮动行起始行
+  floatStartLine: number;
+  // 浮动行数
+  floatRowNumber: number;
+  // 列字段
+  rowsInfo: XRowsInfo[];
+  // 起始列
+  startColumn: number;
+  // 需要合并的单元格
+  mergeCells: any;
+  // 子表的单元格宽度集合
+  colWidths: any;
+  // 子表的数据
+  subData: any[][];
+  // 对象型id
+  id?: string;
+};
+
+export type XRowsInfo = {
+  // 字段名
+  name: string;
+  // 单元格列数
+  index: number;
+  // 单元格类型
+  valueType: string;
+  // 单元格值
+  value?: any;
+  // 精度
+  accuracy?: number;
+  // 是否只读
+  isOnlyRead: boolean;
+  // 行次
+  isLineNumber?: boolean;
+  // 起始行次
+  startLineNumber?: number;
+};
+
 // 视图特性配置参数
 export type XViewProps = {
   //是否允许集群成员查看

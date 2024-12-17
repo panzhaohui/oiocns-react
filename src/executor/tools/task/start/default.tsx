@@ -284,8 +284,6 @@ const DefaultWayStart: React.FC<IProps> = ({
       setSer(ser);
 
       try {
-        console.log(apply, work, JSON.parse(apply.instanceData.node.resource));
-
         if (apply.instanceData.node.resource) {
           setPrint(JSON.parse(apply.instanceData.node.resource).print);
           setPrintType(JSON.parse(apply.instanceData.node.resource).printData.type);

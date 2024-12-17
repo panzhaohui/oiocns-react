@@ -1,0 +1,763 @@
+import { ReceptionContext } from '@/components/DataPreview/task';
+import { model, schema } from '@/ts/base';
+import { IBelong } from '@/ts/core';
+import { HotTable } from '@handsontable/react';
+import Handsontable from 'handsontable/base';
+import 'handsontable/dist/handsontable.min.css';
+import { registerLanguageDictionary, zhCN } from 'handsontable/i18n';
+import { registerAllModules } from 'handsontable/registry';
+import React, {
+  ReactNode,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { getWidget, isDirectEditCell } from '../../../DataStandard/WorkForm/Utils';
+import { XRowsInfo, floatInfo, floatRowsData, cellsDataType, coord } from '../types';
+import CellItem from './cellItem';
+import WorkFormService from '@/ts/scripting/core/services/WorkFormService';
+import Toolbar, { Item } from 'devextreme-react/toolbar';
+import { EditModal } from '@/executor/tools/editModal';
+import {
+  XAttribute,
+  XCells,
+  XFloatRowsInfo,
+  XSheet,
+  XSheetCells,
+  XSheetConfig,
+} from '@/ts/base/schema';
+import { CellChange, ChangeSource } from 'handsontable/common';
+import {
+  refreshFormData,
+  isSelectWidget,
+  updataCells,
+  excelCellRef,
+  convertArrayToObject,
+} from './../Utils';
+import { ReportReception } from '@/ts/core/work/assign/reception/report';
+import { ReportStatus } from '@/ts/base/model';
+import { Modal, Table, Tag, message } from 'antd';
+import { formatNumber } from '@/utils';
+import { NodeType } from '@/ts/base/enum';
+import { deepClone } from '@/ts/base/common';
+registerLanguageDictionary(zhCN);
+registerAllModules();
+
+const HotTableView: React.FC<{
+  data: { [key: string]: any };
+  allowEdit: boolean;
+  belong: IBelong;
+  form: schema.XReport;
+  info?: model.FormInfo;
+  readonly?: boolean;
+  showTitle?: boolean;
+  fields: model.FieldModel[];
+  rules: model.RenderRule[];
+  formData?: model.FormEditData;
+  primary: {
+    [id: string]: any;
+  };
+  onValuesChange?: (fieldId: string, value: any, data: any, coord?: any) => void;
+  activeTabKey?: string;
+  height?: string;
+  service: WorkFormService;
+  sheet: XSheet;
+}> = (props) => {
+  props.data.name = props.form.name;
+  const [editMode, setEditMode] = useState<boolean>(false);
+  const [field, setField] = useState<model.FieldModel>(props.fields[0]);
+  const [coordinate, setCoordinate] = useState<coord>({ row: 0, col: 0 });
+  const [selectValue, setSelectValue] = useState<any>();
+  const [cells, setCells] = useState<XSheetCells>({});
+  const hotRef = useRef<{ hotInstance: Handsontable }>(null!);
+  const [floatInfo, setFloatInfo] = useState<floatInfo>();
+  const [reportType, setReportType] = useState<string>('primary');
+  const [floatRowsData, setFloatRowsData] = useState<floatRowsData | undefined>(
+    undefined,
+  );
+  const [cellsData, setCellsData] = useState<cellsDataType>({});
+  const [fieldId, setFieldId] = useState<string>(props.sheet.attributeId!);
+
+  const [ready, setReady] = useState(false);
+  const [currentCell, setCurrentCell] = useState<XCells | null>(null);
+
+  const attrMap = useMemo(() => {
+    return props.form.attributes.reduce<Dictionary<XAttribute>>((a, v) => {
+      a[v.id] = v;
+      return a;
+    }, {});
+  }, [props.form.attributes]);
+  const fieldMap = useMemo(() => {
+    return props.fields.reduce<Dictionary<model.FieldModel>>((a, v) => {
+      a[v.id] = v;
+      return a;
+    }, {});
+  }, [props.fields]);
+
+  const reception = useContext(ReceptionContext) as ReportReception | null;
+  const reportStatus = useMemo(() => {
+    if (!reception) {
+      return null;
+    }
+    return reception.metadata.content as ReportStatus;
+  }, [reception]);
+
+  const isSummary = reportStatus?.treeNode.nodeType == NodeType.Summary;
+
+  const onValueChange = (fieldId: string, value: any) => {
+    const checkHasChanged = (fieldId: string, value: any) => {
+      if (value instanceof Object) {
+        return true;
+      }
+      const oldValue = props.data[fieldId];
+      if (oldValue) {
+        return value != oldValue || value === undefined || value === null;
+      } else {
+        return value !== undefined && value !== null;
+      }
+    };
+    if (checkHasChanged(fieldId, value)) {
+      if (value === undefined || value === null) {
+        delete props.data[fieldId];
+      } else {
+        props.data[fieldId] = value;
+      }
+      props.onValuesChange?.apply(this, [fieldId, value, props.data]);
+    }
+  };
+  const writeData = (text: string, value: string, _fieldId: string) => {
+    const hot = hotRef.current.hotInstance;
+    const key = excelCellRef(coordinate);
+    const cellMeta = hot.getCellMeta(coordinate.row, coordinate.col);
+    if (cellMeta.subTable) {
+      const prop = props.fields.filter((field: model.FieldModel) => {
+        return field.info == cellMeta.floatSetting.code;
+      });
+      let rowData = floatRowsData?.[prop[0].id];
+      let subData = rowData?.data;
+      if (subData && floatInfo) {
+        subData[floatInfo.row][floatInfo.name] = text;
+        subData[floatInfo.row][floatInfo.name + '_code'] = value;
+      }
+      const data = convertArrayToObject(subData);
+      props.onValuesChange?.apply(this, ['R' + prop[0].id, data, props.data]);
+      props.onValuesChange?.apply(this, [
+        cellMeta.floatSetting.code,
+        subData,
+        props.data,
+      ]); // 用于回显存储了一份，没想到好的方法回显。
+    } else {
+      const data: cellsDataType = deepClone(cellsData);
+      data[key] = value;
+      setCellsData(data);
+      hot.setDataAtCell(coordinate.row, coordinate.col, text, 'writeData');
+      const coordinateId = [coordinate.row, coordinate.col].toString();
+      props.onValuesChange?.apply(this, [coordinateId, text, props.data]);
+    }
+  };
+
+  useEffect(() => {
+    let handles: (() => void)[] = [];
+    const setting = props.sheet.sheetConfig ?? {};
+    setCells(props.sheet.cells);
+    updateHot(setting, props.sheet.cells);
+
+    return () => {
+      handles.forEach((dispose) => dispose());
+    };
+  }, []);
+
+  async function onCellsChange() {
+    const hot = hotRef.current.hotInstance;
+    const changes = await refreshFormData(props.formData, cells, 'primary');
+    hot.setDataAtCell(changes);
+  }
+
+  useEffect(() => {
+    if (!ready) {
+      return;
+    }
+    onCellsChange();
+  }, [cells]);
+
+  const updateHot = async (setting: XSheetConfig, sheetCell: XSheetCells) => {
+    const hot = hotRef.current.hotInstance;
+    const result = updataCells(sheetCell, props.readonly, reportStatus);
+
+    //  浮动表合并单元格
+    let mergeCells = setting.mergeCells ? [...setting.mergeCells] : [];
+    setting?.floatRowsSetting?.forEach((infos) => {
+      if (infos.isFloatRows && infos.id) {
+        const mergeCell = infos.mergeCells;
+        mergeCells?.push({
+          row: mergeCell.xMin,
+          col: mergeCell.yMin,
+          rowspan: 1,
+          colspan:
+            mergeCell.yMin > 0 ? mergeCell.yMax - mergeCell.yMin + 1 : mergeCell.yMax + 1,
+          removed: false,
+        });
+      }
+    });
+
+    /** 渲染单元格 */
+    hot.batch(() => {
+      Object.keys(sheetCell).forEach((key) => {
+        const cell = sheetCell[key];
+        if (cell.valueType === '固定型') {
+          hot.setDataAtCell(cell.row, cell.col, cell.value);
+        }
+      });
+    });
+
+    hot.updateSettings({
+      minCols: setting.col_w ? setting.col_w.length : 5,
+      minRows: setting.row_h ? setting.row_h.length : 5,
+      mergeCells: mergeCells || [],
+      rowHeights: setting.row_h,
+      colWidths: setting.col_w,
+    });
+
+    const changes = await refreshFormData(props.formData, props.sheet.cells, 'primary');
+
+    hot.batch(() => {
+      for (const change of changes) {
+        hot.setDataAtCell(...change);
+      }
+    });
+
+    hot.updateSettings({
+      cell: result,
+    });
+
+    const floatRowsDatas = setting.floatRowsSetting?.reduce((acc: any, item: any) => {
+      if (item.id) {
+        acc[item.id] = {
+          data: [],
+          currentPage: 1,
+          limit: 10,
+          pageNum: 1,
+        };
+      }
+      return acc;
+    }, {});
+    setFloatRowsData(floatRowsDatas);
+
+    function adjustColumnWidths() {
+      const containerWidth = document.getElementById('hot-container')?.offsetWidth || 0;
+      const columnCount = hot.countCols();
+      const minColumnWidth = 50;
+      const totalMinWidth = minColumnWidth * columnCount;
+
+      if (totalMinWidth <= containerWidth) {
+        hot.updateSettings({
+          colWidths: Array.from({ length: columnCount }, () => minColumnWidth),
+        });
+      } else {
+        let newColWidth = Math.floor((containerWidth - 20) / columnCount);
+        newColWidth = Math.max(newColWidth, minColumnWidth);
+        hot.updateSettings({
+          colWidths: Array.from({ length: columnCount }, () => newColWidth),
+        });
+      }
+    }
+
+    adjustColumnWidths();
+
+    setTimeout(() => {
+      setReady(true);
+    }, 20);
+  };
+
+  useEffect(() => {
+    if (floatRowsData) {
+      const hot = hotRef.current.hotInstance;
+      const floatRowsSetting = props.sheet.sheetConfig.floatRowsSetting || [];
+      hot.batch(() => {
+        floatRowsSetting.forEach((infos: XFloatRowsInfo) => {
+          if (infos.isFloatRows && infos.id) {
+            const mergeCells = infos.mergeCells;
+            hot.getCellMeta(mergeCells.xMin, mergeCells.yMin).floatSetting = infos;
+            hot.getCellMeta(mergeCells.xMin, mergeCells.yMin).renderer = customRenderer;
+          }
+        });
+      });
+    }
+  }, [floatRowsData]);
+
+  const customRenderer = async (
+    _instance: Handsontable.Core,
+    TD: HTMLTableCellElement,
+    _row: number,
+    _col: number,
+    _prop: string | number,
+    value: any,
+    cellProperties: Handsontable.CellProperties,
+  ) => {
+    const floatSetting = cellProperties.floatSetting;
+    TD.style.padding = '0';
+    while (TD.firstChild) {
+      TD.removeChild(TD.firstChild);
+    }
+    if (!cellProperties.subTableInstance && floatRowsData) {
+      let floatSet = floatRowsData[floatSetting.id];
+      let subData: any[] = floatSet.data; // 表格数据
+      let tableData: any[] = []; // 展示数据
+      let currentPage: number = floatSet.currentPage || 1;
+      let limit: number = floatSet.limit;
+      let pageNum: number = Math.ceil(subData.length / limit) || 1;
+
+      const getCurrentPageData = () => {
+        const startIndex = (currentPage - 1) * limit;
+        const endIndex = startIndex + limit;
+        return subData.slice(startIndex, endIndex);
+      };
+      if (props.readonly) {
+        const prop = props.fields.filter((field: model.FieldModel) => {
+          return field.info == floatSetting.code;
+        });
+        subData = prop.length > 0 ? props.data[floatSetting.code] : floatSetting.subData;
+        tableData = getCurrentPageData();
+        currentPage = 1;
+        pageNum = Math.ceil(props.data[floatSetting.code].length / limit) || 1;
+      } else {
+        if (subData.length >= 10) {
+          tableData = getCurrentPageData();
+        } else {
+          for (var i = 0; i < 10; i++) {
+            let dataJson: any = {};
+            floatSetting.rowsInfo.forEach((info: XRowsInfo) => {
+              if (info.isLineNumber) {
+                dataJson[info.name] = i + 1;
+              } else if (info.type === '引用型') {
+                dataJson[info.name] = ''; // 值
+                dataJson[info.name + '_code'] = ''; // 值得code
+              } else {
+                dataJson[info.name] = '';
+              }
+            });
+            tableData.push(dataJson);
+            subData.push(dataJson);
+          }
+        }
+      }
+      const columns: any[] = [];
+      floatSetting.rowsInfo.forEach((info: XRowsInfo) => {
+        columns.push({
+          data: info.name,
+          readOnly: info.isOnlyRead,
+          renderer: 'customStylesRenderer',
+        });
+      });
+
+      const prevPage = () => {
+        if (currentPage > 1) {
+          currentPage--;
+          currentPageSpan.textContent = currentPage + '/' + pageNum;
+          const data = getCurrentPageData();
+          value.updateSettings({
+            data: data,
+          });
+        }
+      };
+
+      const nextPage = () => {
+        if (currentPage < pageNum) {
+          currentPage++;
+          currentPageSpan.textContent = currentPage + '/' + pageNum;
+          const data = getCurrentPageData();
+          value.updateSettings({
+            data: data,
+          });
+        }
+      };
+
+      let subContainer = document.createElement('div');
+      subContainer.style.width = '100%';
+      subContainer.style.height = '235px';
+      subContainer.style.overflowY = 'auto';
+
+      let paginationContainer = document.createElement('div');
+      paginationContainer.id = 'paginationContainer';
+      paginationContainer.style.display = 'flex';
+      paginationContainer.style.flexWrap = 'nowrap';
+
+      let prevButton = document.createElement('button');
+      prevButton.textContent = '上一页';
+      prevButton.className = 'ogo-btn ogo-btn-default ogo-btn-sm';
+      prevButton.style.marginRight = '8px';
+      prevButton.onclick = prevPage;
+
+      let nextButton = document.createElement('button');
+      nextButton.textContent = '下一页';
+      nextButton.className = 'ogo-btn ogo-btn-default ogo-btn-sm';
+      nextButton.style.marginRight = '8px';
+      nextButton.onclick = nextPage;
+
+      let currentPageSpan = document.createElement('span');
+      currentPageSpan.id = 'currentPage';
+      currentPageSpan.textContent = currentPage + '/' + pageNum;
+      currentPageSpan.style.marginRight = '8px';
+      let currentPageParagraph = document.createElement('p');
+      currentPageParagraph.textContent = '当前页: ';
+      currentPageParagraph.appendChild(currentPageSpan);
+
+      paginationContainer.appendChild(currentPageParagraph);
+      paginationContainer.appendChild(prevButton);
+      paginationContainer.appendChild(nextButton);
+      TD.appendChild(subContainer);
+      TD.appendChild(paginationContainer);
+
+      value = new Handsontable(subContainer, {
+        data: tableData,
+        readOnly: props.readonly,
+        columns: columns,
+        width: '100%',
+        stretchH: 'all',
+        colWidths: floatSetting.colWidths,
+        licenseKey: 'non-commercial-and-evaluation',
+      });
+      value.batch(async () => {
+        if (!props.readonly) {
+          value.updateSettings({
+            contextMenu: {
+              items: {
+                custom_item: {
+                  name: '增加行',
+                  callback: function (_key: any, _options: any) {
+                    insertRows();
+                  },
+                },
+              },
+            },
+          });
+        }
+      });
+
+      const insertRows = async () => {
+        const subDataLength = subData.length;
+        for (var i = 0; i < 10; i++) {
+          let dataJson: any = {};
+          floatSetting.rowsInfo.forEach((info: XRowsInfo) => {
+            if (info.isLineNumber) {
+              dataJson[info.name] = i + 1 + subDataLength;
+            } else if (info.type === '引用型') {
+              dataJson[info.name] = '';
+              dataJson[info.name + '_code'] = '';
+            } else {
+              dataJson[info.name] = '';
+            }
+          });
+          subData.push(dataJson);
+        }
+        message.success('插入成功');
+        pageNum = Math.ceil(subData.length / limit);
+        currentPageSpan.textContent = currentPage + '/' + pageNum;
+      };
+
+      value.addHook(
+        'afterChange',
+        function (changes: CellChange[] | null, source: ChangeSource) {
+          if (
+            (source === 'edit' ||
+              source === 'CopyPaste.paste' ||
+              source === 'Autofill.fill') &&
+            !props.readonly
+          ) {
+            changes?.forEach((change: CellChange) => {
+              subData[change[0] + (currentPage - 1) * limit][change[1]] = change[3];
+            });
+            const data = convertArrayToObject(subData);
+            onValueChange(floatSetting.code, data);
+            onValueChange('R' + floatSetting.id, data);
+          }
+        },
+      );
+      value.addHook(
+        'afterOnCellMouseDown',
+        function (_event: MouseEvent, coords: Handsontable.CellCoords) {
+          if (!props.readonly) {
+            for (var i = 0; i < floatSetting.rowsInfo.length; i++) {
+              if (i === coords.col) {
+                const cell = floatSetting.rowsInfo[i];
+                if (cell.valueType === '引用型') {
+                  if (
+                    isSelectWidget(getWidget(cell.value.valueType, cell.value.widget))
+                  ) {
+                    const newDataStructure = { ...floatRowsData };
+                    floatSet.data = subData;
+                    floatSet.currentPage = currentPage;
+                    floatSet.pageNum = pageNum;
+                    newDataStructure[floatSetting.id] = floatSet;
+                    setFloatRowsData(newDataStructure);
+                    setCoordinate({
+                      row: floatSetting.mergeCells.xMin,
+                      col: floatSetting.mergeCells.yMin,
+                    });
+                    setFloatInfo({
+                      code: floatSetting.code,
+                      col: coords.col,
+                      row: coords.row + (currentPage - 1) * limit,
+                      name: cell.name,
+                    });
+                    setFieldId(floatSetting.id);
+                    setReportType('floatForm');
+                    setEditMode(true);
+                    setSelectValue(undefined);
+                    props.fields.map((it) => {
+                      if (it.propId == cell.value.propId) {
+                        setField(it);
+                      }
+                    });
+                  }
+                }
+              }
+            }
+          }
+        },
+      );
+      cellProperties.subTable = {
+        instance: value,
+      };
+    }
+  };
+
+  const afterOnCellMouseDown = (_event: MouseEvent, coords: Handsontable.CellCoords) => {
+    if (!props.readonly) {
+      const key = excelCellRef({ row: coords.row, col: coords.col });
+      const cell = cells?.[key];
+      if (cell?.valueType === '属性型') {
+        if (isSelectWidget(getWidget(cell.value.valueType, cell.value.widget))) {
+          setCoordinate({ row: cell.row, col: cell.col });
+          setEditMode(true);
+          setFieldId(props.sheet.attributeId!);
+          setReportType('primary');
+          setSelectValue(undefined);
+          props.fields.map((it) => {
+            if (it.propId == cell.value?.propId) {
+              setField(it);
+            }
+          });
+        }
+      }
+    }
+  };
+
+  function afterSelection(row: number, col: number, _row2: number, _col2: number) {
+    const key = excelCellRef({ row: row, col: col });
+    const cell = cells[key];
+    if (cell) {
+      setCurrentCell(cell);
+    } else {
+      setCurrentCell(null);
+    }
+  }
+
+  const afterChange = (changes: CellChange[] | null, source: ChangeSource) => {
+    if (!ready) {
+      return;
+    }
+    if (
+      (source === 'edit' || source === 'CopyPaste.paste' || source === 'Autofill.fill') &&
+      !props.readonly &&
+      changes
+    ) {
+      const hot = hotRef.current.hotInstance;
+      let [row, col, , label] = changes[0];
+      const key = excelCellRef({ row: row, col: col as number });
+      const cell = cells[key];
+
+      let canChange = false;
+      if (isDirectEditCell(cell) || source === 'edit') {
+        if (cell.valueType == '输入型' && typeof label === 'string') {
+          label = parseFloat(label);
+          if (!isNaN(label)) {
+            canChange = true;
+          }
+        } else {
+          canChange = true;
+        }
+      }
+
+      if (canChange) {
+        const data: cellsDataType = deepClone(cellsData);
+        data[key] = label;
+        onValueChange('R' + props.sheet.attributeId!, data);
+        setCellsData(data);
+      } else {
+        // 阻止粘贴和自动填充分类型与用户型，还原值
+        const key = `${row},${col}`;
+        hot.setDataAtCell(row, col as number, props.formData?.after[0]?.[key]);
+      }
+    }
+  };
+
+  async function propSummaryTree() {
+    if (!currentCell) {
+      message.warning('请先选择有属性的单元格');
+      return;
+    }
+    const attr = attrMap[currentCell.prop.id];
+    if (!attr?.options?.isSummary) {
+      message.warning('当前属性不可汇总');
+      return;
+    }
+
+    if (attr.widget != '数字框') {
+      message.warning('请选择数值型的属性');
+      return;
+    }
+
+    let res: model.ReportSummaryTreeNodeView;
+    try {
+      res = await reception!.propertySummaryTree(attr, props.form);
+    } catch (error) {
+      console.error(error);
+      message.error(error instanceof Error ? error.message : String(error));
+      return;
+    }
+
+    Modal.info({
+      width: 800,
+      title: '属性值汇总穿透',
+      content: (
+        <div style={{ height: '60vh' }}>
+          <Table
+            size="small"
+            bordered
+            pagination={false}
+            scroll={{ y: '50vh' }}
+            columns={[
+              {
+                title: '节点名称',
+                dataIndex: 'name',
+                key: 'name',
+              },
+              {
+                title: '节点类型',
+                dataIndex: 'nodeTypeName',
+                key: 'nodeTypeName',
+                width: 120,
+                render: (value) => <Tag color="success">{value}</Tag>,
+              },
+              {
+                title: attr.name,
+                dataIndex: 'value',
+                key: 'value',
+                width: 200,
+                align: 'right',
+                render: (value) => {
+                  if (value == null) {
+                    return '';
+                  }
+                  return formatNumber(value, attr.options?.accuracy ?? null, true);
+                },
+              },
+            ]}
+            dataSource={[res]}
+          />
+        </div>
+      ),
+    });
+  }
+
+  const buttons: ReactNode[] = [];
+  if (props.allowEdit && props.info?.allowSelect) {
+    buttons.push(
+      <Item
+        location="after"
+        locateInMenu="never"
+        widget="dxButton"
+        visible
+        options={{
+          text: '数据选择',
+          type: 'default',
+          stylingMode: 'outlined',
+          onClick: () => {
+            EditModal.showFormSelect({
+              form: props.form,
+              fields: props.fields,
+              belong: props.info?.selectBelong
+                ? props.service.target.space
+                : props.service.target,
+              multiple: false,
+              onSave: (values) => {
+                if (values.length > 0) {
+                  const form = values[0];
+                }
+              },
+            });
+          },
+        }}
+      />,
+    );
+  }
+  if (isSummary) {
+    buttons.push(
+      <Item
+        location="after"
+        locateInMenu="never"
+        widget="dxButton"
+        visible
+        options={{
+          text: '属性值穿透',
+          type: 'default',
+          stylingMode: 'outlined',
+          onClick: propSummaryTree,
+        }}
+      />,
+    );
+  }
+
+  return (
+    <div className="report-form-viewer">
+      <Toolbar height={60} visible={buttons.length > 0}>
+        {buttons}
+      </Toolbar>
+      <HotTable
+        ref={hotRef as any}
+        readOnly={true}
+        customBorders={true}
+        rowHeaders={true}
+        colHeaders={true}
+        manualColumnResize={true}
+        manualRowResize={true}
+        height={props?.height ?? '100%'}
+        language={zhCN.languageCode}
+        persistentState={true}
+        stretchH="all"
+        outsideClickDeselects={false}
+        renderAllRows={true}
+        afterChange={afterChange}
+        licenseKey="non-commercial-and-evaluation"
+        afterOnCellMouseDown={afterOnCellMouseDown}
+        afterSelection={afterSelection}
+      />
+      {editMode && (
+        <CellItem
+          data={props.data}
+          belong={props.belong}
+          rules={[...(props.formData?.rules ?? []), ...(props?.rules ?? [])].filter(
+            (a) => a.destId == field.id,
+          )}
+          readonly={props.readonly}
+          field={field}
+          type={reportType}
+          onValuesChange={onValueChange}
+          writeData={writeData}
+          selectValue={selectValue}
+          cellsData={cellsData}
+          coordinate={coordinate}
+          fieldId={fieldId}
+          onCancel={() => {
+            setEditMode(false);
+          }}
+        />
+      )}
+    </div>
+  );
+};
+
+export default HotTableView;

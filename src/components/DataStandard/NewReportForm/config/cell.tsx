@@ -1,0 +1,185 @@
+import { Emitter } from '@/ts/base/common';
+import { IReport, IProperty, orgAuth } from '@/ts/core';
+import { Form } from 'devextreme-react';
+import { SimpleItem } from 'devextreme-react/form';
+import React, { useState, useEffect } from 'react';
+import { ValueChangedEvent } from 'devextreme/ui/text_box';
+import useObjectUpdate from '@/hooks/useObjectUpdate';
+import { Button, Popconfirm } from 'antd';
+import OpenFileDialog from '@/components/OpenFileDialog';
+import { XCells } from '@/ts/base/schema';
+import { excelCellRef } from '../Utils';
+import { DeleteOutlined, EditOutlined } from '@ant-design/icons';
+import { model } from '@/ts/base';
+
+interface IRowInfoProps {
+  current: IReport;
+  cell: XCells;
+  notifyEmitter: Emitter;
+}
+
+const CellConfig: React.FC<IRowInfoProps> = ({ current, cell, notifyEmitter }) => {
+  const [key, forceUpdate] = useObjectUpdate(current);
+  const [formData, setFormData] = useState(cell);
+  const [center, setCenter] = useState(<></>);
+  const [select, setSelect] = useState<model.Rule>();
+  const [coords, setCoords] = useState<string>();
+
+  useEffect(() => {
+    const coords = excelCellRef({ row: cell.row, col: cell.col });
+    setCoords(coords);
+    setFormData(cell);
+  }, [cell]);
+
+  const notityAttrChanged = () => {
+    setFormData({ ...formData });
+    notifyEmitter.changCallback('cell', formData);
+  };
+
+  const updateValueType = (e: ValueChangedEvent) => {
+    setFormData((prevFormData) => ({
+      ...prevFormData,
+      valueType: e.value,
+      type: '',
+    }));
+    forceUpdate();
+  };
+
+  return (
+    <>
+      <Form
+        key={key}
+        height={'calc(100vh - 130px)'}
+        scrollingEnabled
+        formData={formData}
+        onFieldDataChanged={notityAttrChanged}>
+        <SimpleItem>
+          <span>坐标：{coords}</span>
+        </SimpleItem>
+        <SimpleItem
+          dataField="valueType"
+          editorType="dxSelectBox"
+          label={{ text: '数据类型' }}
+          editorOptions={{
+            items: [
+              { key: '输入型', text: '输入型' },
+              { key: '固定型', text: '固定型' },
+              { key: '函数型', text: '函数型' },
+              { key: '属性型', text: '属性型' },
+              { key: '引用型', text: '取数型' },
+            ],
+            displayExpr: 'text',
+            valueExpr: 'text',
+            value: formData?.valueType || '输入型',
+            onValueChanged: (e: ValueChangedEvent) => updateValueType(e),
+          }}
+        />
+        {formData?.valueType !== '属性型' &&
+          formData?.valueType !== '输入型' &&
+          formData?.valueType !== '' && (
+            <SimpleItem dataField="value" label={{ text: '数据值' }} />
+          )}
+        {formData?.valueType === '属性型' && (
+          <SimpleItem label={{ text: '引用其他属性' }}>
+            <Button
+              size="small"
+              style={{ marginRight: '5px' }}
+              onClick={() =>
+                setCenter(
+                  <OpenFileDialog
+                    title={`选择属性`}
+                    accepts={['属性']}
+                    rootKey={current.spaceKey}
+                    excludeIds={[]}
+                    onCancel={() => setCenter(<></>)}
+                    onOk={(files) => {
+                      (files as IProperty[]).forEach((item) => {
+                        formData.value = {
+                          propId: item.id,
+                          property: item.metadata,
+                          ...item.metadata,
+                          id: 'snowId()',
+                          rule: '{}',
+                          queryRule: '',
+                          options: {
+                            visible: true,
+                            isRequired: false,
+                          },
+                          formId: current.id,
+                          authId: orgAuth.SuperAuthId,
+                        };
+                      });
+                      notifyEmitter.changCallback('cell', formData);
+                      setCenter(<></>);
+                    }}
+                  />,
+                )
+              }>
+              配置
+            </Button>
+            {formData.value?.name}
+          </SimpleItem>
+        )}
+        {formData?.valueType !== '属性型' && (
+          <SimpleItem
+            dataField="type"
+            editorType="dxSelectBox"
+            label={{ text: '数据格式' }}
+            editorOptions={{
+              items: [
+                { key: '文本框', text: '文本框' },
+                { key: '数字框', text: '数字框' },
+              ],
+              displayExpr: 'text',
+              valueExpr: 'text',
+              value: formData?.type,
+            }}
+          />
+        )}
+        {formData?.type === '数字框' && (
+          <SimpleItem dataField="accuracy" label={{ text: '精度' }} />
+        )}
+        <SimpleItem
+          dataField="readOnly"
+          editorType="dxCheckBox"
+          label={{ text: '是否只读' }}
+        />
+        {(formData?.valueType === '输入型' || formData?.valueType === '属性型') && (
+          <SimpleItem
+            label={{ text: '校验规则', visible: true }}
+            render={() =>
+              select?.id ? (
+                <span>
+                  <Button type="link" icon={<EditOutlined />} onClick={() => {}}>
+                    编辑校验规则
+                  </Button>
+                  <Popconfirm
+                    key={'delete'}
+                    title="确定删除吗？"
+                    onConfirm={() => {
+                      setSelect(undefined);
+                    }}>
+                    <Button type="link" icon={<DeleteOutlined />} danger>
+                      删除校验规则
+                    </Button>
+                  </Popconfirm>
+                </span>
+              ) : (
+                <Button
+                  type="link"
+                  onClick={() => {
+                    setSelect(undefined);
+                  }}>
+                  添加校验规则
+                </Button>
+              )
+            }
+          />
+        )}
+      </Form>
+      {center}
+    </>
+  );
+};
+
+export default CellConfig;

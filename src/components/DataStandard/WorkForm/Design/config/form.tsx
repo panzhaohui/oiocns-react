@@ -1,5 +1,5 @@
 import { deepClone, Emitter } from '@/ts/base/common';
-import { ICompany, IForm, TargetType } from '@/ts/core';
+import { ICompany, IForm, IReport, TargetType } from '@/ts/core';
 import { Form } from 'devextreme-react';
 import { GroupItem, SimpleItem } from 'devextreme-react/form';
 import React, { useEffect, useState } from 'react';
@@ -13,7 +13,7 @@ import { FieldModel } from '@/ts/base/model';
 import SearchTargetItem from '@/components/DataStandard/ReportForm/Viewer/components/searchTarget';
 
 interface IAttributeProps {
-  current: IForm;
+  current: IForm | IReport;
   notifyEmitter: Emitter;
   extraFields?: JSX.Element[];
 }

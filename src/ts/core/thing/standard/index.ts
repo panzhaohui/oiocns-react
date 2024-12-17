@@ -17,12 +17,15 @@ import { DashboardTemplate } from './page/dashboardTemplate';
 import { DocumentTemplate, IDocumentTemplate } from './document';
 import { IBaseView } from './view/baseView';
 import { ViewFactory } from './view/viewFactory';
+import { IReport, Report } from './report';
 
 export class StandardFiles {
   /** 目录对象 */
   directory: IDirectory;
   /** 表单 */
   forms: IForm[] = [];
+  /** 报表 */
+  reports: IReport[] = [];
   /** 视图 */
   views: IBaseView[] = [];
   //这里增加一个打印模板的类型和初始值
@@ -88,6 +91,7 @@ export class StandardFiles {
   get standardFiles(): IStandard[] {
     return [
       ...this.forms,
+      ...this.reports,
       ...this.views,
       ...this.print,
       ...this.transfers,
@@ -104,6 +108,7 @@ export class StandardFiles {
   async loadStandardFiles(reload: boolean = false): Promise<IStandard[]> {
     await Promise.all([
       this.loadForms(reload),
+      this.loadReports(reload),
       this.loadViews(reload),
       this.loadApplications(reload),
       this.loadPropertys(reload),
@@ -136,6 +141,23 @@ export class StandardFiles {
       });
     }
     return this.forms;
+  }
+  async loadReports(reload: boolean = false): Promise<IReport[]> {
+    if (this.formLoaded === false || reload) {
+      this.formLoaded = true;
+      const data = await this.resource.reportColl.loadSpace({
+        options: [
+          { match: { directoryId: this.id, applicationId: { _exists_: false } } },
+          {
+            project: {
+              attributes: 0,
+            },
+          },
+        ],
+      });
+      this.reports = data.map((i) => new Report(i, this.directory));
+    }
+    return this.reports;
   }
   async loadViews(reload: boolean = false): Promise<any[]> {
     if (this.viewLoaded === false || reload) {
@@ -286,6 +308,21 @@ export class StandardFiles {
         next: result,
       });
       await this.resource.formColl.notity({ data: result, operate: 'insert' });
+      return result;
+    }
+  }
+  async createReport(data: schema.XReport): Promise<schema.XReport | undefined> {
+    const result = await this.resource.reportColl.insert({
+      ...data,
+      attributes: [],
+      directoryId: this.id,
+    });
+    if (result) {
+      await this.directory.recorder.creating({
+        coll: this.resource.reportColl,
+        next: result,
+      });
+      await this.resource.reportColl.notity({ data: result, operate: 'insert' });
       return result;
     }
   }
@@ -528,6 +565,9 @@ const subscribeNotity = (directory: IDirectory) => {
   directory.resource.formColl.subscribe([directory.key], (data) => {
     subscribeCallback<schema.XForm>(directory, '表单', data);
   });
+  directory.resource.reportColl.subscribe([directory.key], (data) => {
+    subscribeCallback<schema.XReport>(directory, '报表', data);
+  });
   directory.resource.viewColl.subscribe([directory.key], (data) => {
     subscribeCallback<schema.XView>(directory, '视图', data);
   });
@@ -638,6 +678,14 @@ function standardFilesChanged(
         operate,
         data,
         () => new Form(data, directory),
+      );
+      break;
+    case '报表':
+      directory.standard.reports = ArrayChanged(
+        directory.standard.reports,
+        operate,
+        data,
+        () => new Report(data, directory),
       );
       break;
     case '视图':

@@ -12,6 +12,7 @@ import { Recorder } from '../recorder';
 import { Container, IContainer } from '../container';
 import { ISpecies, Species } from './species';
 import { DocumentTemplate, IDocumentTemplate } from './document';
+import { IReport, Report } from './report';
 
 /** 应用/模块接口类 */
 export interface IApplication extends IContainer<schema.XApplication> {
@@ -27,6 +28,8 @@ export interface IApplication extends IContainer<schema.XApplication> {
   works: IWork[];
   /** 表单 */
   forms: IForm[];
+  /** 表单 */
+  reports: IReport[];
   /** 打印模板 */
   prints: IPrint[];
   /** 序列 */
@@ -49,8 +52,12 @@ export interface IApplication extends IContainer<schema.XApplication> {
   createWork(data: model.WorkDefineModel): Promise<IWork | undefined>;
   /** 加载表单 */
   loadForms(reload?: boolean): Promise<IForm[]>;
+  /** 加载报表 */
+  loadReports(reload?: boolean): Promise<IReport[]>;
   /** 加载所有表单 */
   loadAllForms(reload?: boolean): Promise<IForm[]>;
+  /** 加载所有报表 */
+  loadAllReports(reload?: boolean): Promise<IReport[]>;
   /** 加载打印模板 */
   loadPrint(reload?: boolean): Promise<IPrint[]>;
   /** 加载所有打印模板 */
@@ -61,6 +68,8 @@ export interface IApplication extends IContainer<schema.XApplication> {
   loadAllDocuments(reload?: boolean): Promise<IDocumentTemplate[]>;
   /**新建表单 */
   createForm(data: schema.XForm): Promise<schema.XForm | undefined>;
+  /**新建报表 */
+  createReport(data: schema.XReport): Promise<schema.XReport | undefined>;
   /** 新建模块 */
   createModule(data: schema.XApplication): Promise<schema.XApplication | undefined>;
   /** 搜索文件 */
@@ -100,6 +109,7 @@ export class Application extends Container<schema.XApplication> implements IAppl
   }
   /** 表单 */
   forms: IForm[] = [];
+  reports: IReport[] = [];
   prints: IPrint[] = [];
   documents: IDocumentTemplate[] = [];
   works: IWork[] = [];
@@ -110,6 +120,7 @@ export class Application extends Container<schema.XApplication> implements IAppl
   private _worksLoaded: boolean = false;
   private _sequencesLoaded: boolean = false;
   private _formsLoaded: boolean = false;
+  private _reportsLoaded: boolean = false;
   private _printsLoaded: boolean = false;
   private _docsLoaded: boolean = false;
   accepts: string[] = ['办事', '模块', '表单', '序列', '报表', '打印模板', '文档模板'];
@@ -160,6 +171,7 @@ export class Application extends Container<schema.XApplication> implements IAppl
       ...this.children,
       ...this.works,
       ...this.forms,
+      ...this.reports,
       ...this.sequences,
       ...this.prints,
       ...this.documents,
@@ -437,12 +449,14 @@ export class Application extends Container<schema.XApplication> implements IAppl
     }
     var works = await app.loadWorks();
     var forms = await app.loadForms();
+    var reports = await app.loadReports();
     var prints = await app.loadPrint();
     var documents = await app.loadDocuments();
     var sequences = await app.loadSequences();
     if (spanBelong) {
       var existWorks = await dest.loadWorks(true);
       var existForms = await dest.loadForms(true);
+      var existReports = await dest.loadReports(true);
       var existPrints = await dest.loadPrint(true);
       var existDocuments = await dest.loadDocuments(true);
       var existSequences = await dest.loadSequences(true);
@@ -451,6 +465,9 @@ export class Application extends Container<schema.XApplication> implements IAppl
       );
       forms = forms.filter((a) =>
         existForms.every((s) => s.metadata.sourceId != a.metadata.sourceId),
+      );
+      reports = reports.filter((a) =>
+        existReports.every((s) => s.metadata.sourceId != a.metadata.sourceId),
       );
       prints = prints.filter((a) =>
         existPrints.every((s) => s.metadata.sourceId != a.metadata.sourceId),
@@ -475,6 +492,9 @@ export class Application extends Container<schema.XApplication> implements IAppl
     for (const form of forms.filter((a) => a.metadata.isDeleted !== true)) {
       await form.copy(dest as unknown as IDirectory);
     }
+    for (const report of reports.filter((a) => a.metadata.isDeleted !== true)) {
+      await report.copy(dest as unknown as IDirectory);
+    }
     for (const print of prints.filter((a) => a.metadata.isDeleted !== true)) {
       await print.copy(dest as unknown as IDirectory);
     }
@@ -497,9 +517,11 @@ export class Application extends Container<schema.XApplication> implements IAppl
     await Promise.all([
       this.loadAllWorks(true),
       this.loadForms(true),
+      this.loadReports(true),
       this.loadSequences(true),
     ]);
     await Promise.all(this.forms.map((form) => form.hardDelete()));
+    await Promise.all(this.reports.map((report) => report.hardDelete()));
     await Promise.all(this.sequences.map((sequence) => sequence.hardDelete()));
     await Promise.all(this.works.map((work) => work.hardDelete()));
     await super.hardDelete(notify);
@@ -630,6 +652,37 @@ export class Application extends Container<schema.XApplication> implements IAppl
     }
     return this.forms;
   }
+  async createReport(data: schema.XReport): Promise<schema.XReport | undefined> {
+    const result = await this.resource.reportColl.insert({
+      ...data,
+      attributes: [],
+      applicationId: this.id,
+      directoryId: this.directory.id,
+    });
+    if (result) {
+      await this.recorder.creating({ coll: this.resource.reportColl, next: result });
+      await this.resource.reportColl.notity({ data: result, operate: 'insert' });
+      return result;
+    }
+  }
+  async loadReports(reload?: boolean | undefined): Promise<IReport[]> {
+    if (this._reportsLoaded === false || reload) {
+      this._reportsLoaded = true;
+      const data = await this.resource.reportColl.loadSpace({
+        options: { match: { applicationId: this.id } },
+      });
+      this.reports = data.map((i) => new Report(i, this.directory, this));
+    }
+    return this.reports;
+  }
+  async loadAllReports(reload?: boolean | undefined): Promise<IReport[]> {
+    await this.loadReports(reload);
+    var allReports = [...this.reports];
+    for (const child of this.children) {
+      allReports.push(...(await child.loadAllReports(reload)));
+    }
+    return allReports;
+  }
   async loadAllForms(reload?: boolean | undefined): Promise<IForm[]> {
     await this.loadForms(reload);
     var allForms = [...this.forms];
@@ -677,6 +730,7 @@ export class Application extends Container<schema.XApplication> implements IAppl
   async loadContent(reload: boolean = false): Promise<boolean> {
     await this.loadWorks(reload);
     await this.loadForms(reload);
+    await this.loadReports(reload);
     await this.loadPrint(reload);
     await this.loadDocuments(reload);
     await this.loadSequences(reload);

@@ -24,6 +24,7 @@ import {
   XWorkInstance,
   XWorkDefine,
   XValidation,
+  XReport,
 } from './schema';
 import { NodeType as ReportTreeNodeType } from './enum';
 import { IIdentity } from '../core';
@@ -1066,7 +1067,7 @@ export type WorkNodeModel = {
   // 关联表单信息
   forms: FormInfo[];
   // 主表
-  primaryForms: XForm[];
+  primaryForms: (XForm | XReport)[];
   // 子表
   detailForms: XForm[];
   // 编码
