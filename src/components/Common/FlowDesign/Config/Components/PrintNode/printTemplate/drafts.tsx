@@ -215,7 +215,7 @@ const Template1: FC<IProps> = ({
                         }
                         if (item3 != sumInfo && item3 != 1 && item3 != 3) {
                           sumObjArr.push({
-                            [item3]: item2[item3],
+                            [item3]: item2[item3] ?? 0,
                           });
                         }
                         if (item3 == sumInfo) {

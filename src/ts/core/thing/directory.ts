@@ -55,7 +55,7 @@ export interface IDirectory extends IContainer<schema.XDirectory> {
   loadAllTemplate(): Promise<IPageTemplate[]>;
   /** 加载全部应用 */
   loadAllApplication(): Promise<IApplication[]>;
-  /** 加载全部应用 */
+  /** 加载全部打印模板 */
   loadAllPrints(): Promise<IPrint[]>;
   /** 加载全部文档模板 */
   loadAllDocument(): Promise<IDocumentTemplate[]>;
