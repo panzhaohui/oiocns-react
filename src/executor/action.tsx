@@ -523,6 +523,7 @@ const uploadFile = (
         type={'drag'}
         maxCount={100}
         showUploadList={false}
+        accept='.img,.jpeg,.png,.svg,.pdf,.doc,.docx,.xls,.xlsx,.zip,.rar'
         style={{ width: 550, height: 300 }}
         customRequest={async (options) => {
           modal.destroy();
