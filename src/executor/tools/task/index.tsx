@@ -98,19 +98,14 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
     return svc;
   });
 
-  const loadMembers = async (
-    task: schema.XWorkTask,
-  ): Promise<schema.XTarget[] | []> => {
-    const company = orgCtrl.user.companys.filter(
-      (company) => company.id === current.metadata.belongId,
-    )[0];
-    if (task.title.includes('发起人')) {
-      return [{ id: task.instance?.createUser || task.identityId }] as schema.XTarget[];
-    }
-    if (!company) return [];
-    const _members = await current.loadMembers(task.identityId)
-    if (_members) {
-      return _members;
+  const loadMembers = async (task: schema.XWorkTask): Promise<schema.XTarget[] | []> => {
+    if (task.destType === '人员') {
+      return [{ id: task.identityId }] as schema.XTarget[];
+    } else {
+      const _members = await current.loadMembers(task.identityId);
+      if (_members) {
+        return _members;
+      }
     }
     return [];
   };
