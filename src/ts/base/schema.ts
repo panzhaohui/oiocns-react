@@ -1270,6 +1270,8 @@ export interface XReportTreeNode extends XEntity {
   children?: XReportTreeNode[];
   // 是否叶子节点
   isLeaf?: boolean;
+  //节点路径
+  nodePath?: string;
 }
 
 /** 报表任务树节点 */

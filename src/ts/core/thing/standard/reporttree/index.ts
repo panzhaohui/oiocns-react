@@ -388,11 +388,51 @@ export abstract class ReportTreeBase<T extends XReportTree, N extends XReportTre
   }
 
   async loadChildren(parentId: string): Promise<N[]> {
-    return await this.nodeColl.loadSpace({
-      options: {
-        match: { parentId },
-      },
+    // 动态加载父节点数据
+    const getParentNode = async (nodeId: string): Promise<N | undefined> => {
+      let parentNode = this.nodes.find((n) => n.id === nodeId);
+
+      // 如果父节点不存在，动态加载它
+      if (!parentNode) {
+        const loadedParents = await this.nodeColl.loadSpace({
+          options: { match: { id: nodeId } },
+        } as model.LoadOptions<XReportTreeNode>);
+
+        if (loadedParents.length > 0) {
+          parentNode = loadedParents[0];
+          this.nodes.push(parentNode); // 将父节点添加到缓存
+        }
+      }
+
+      return parentNode;
+    };
+    // 递归获取父节点路径
+    const getFullPath = async (nodeId: string): Promise<string> => {
+      const parentNode = await getParentNode(nodeId);
+      if (!parentNode) return ''; // 父节点未找到，返回空路径
+      // 如果父节点有路径，直接返回
+      if (parentNode.nodePath) return parentNode.nodePath;
+      // 向上递归获取父节点路径
+      const parentPath = await getFullPath(parentNode.parentId || '');
+      parentNode.nodePath = parentPath ? `${parentPath}/${parentNode.id}` : parentNode.id;
+      return parentNode.nodePath;
+    };
+    // 获取当前父节点路径
+    const fullPath = await getFullPath(parentId);
+    // 从后端加载子节点
+    const children = await this.nodeColl.loadSpace({
+      options: { match: { parentId } },
     } as model.LoadOptions<XReportTreeNode>);
+    // 更新子节点的路径
+    const updatedChildren = children.map((child) => ({
+      ...child,
+      nodePath: `${fullPath}/${child.id}`,
+    }));
+    // 更新本地 nodes 缓存
+    this.nodes = this.nodes.map((node) =>
+      node.id === parentId ? { ...node, children: updatedChildren } : node,
+    );
+    return updatedChildren;
   }
 
   async hasChildren(node: N): Promise<boolean> {
