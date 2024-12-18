@@ -57,6 +57,8 @@ export interface IReportTree extends IStandardFileInfo<XReportTree> {
   loadChildren(parentId: string): Promise<XReportTreeNode[]>;
   /** 判断有没有下级 */
   hasChildren(node: XReportTreeNode): Promise<boolean>;
+  /** 按需加载节点路径 */
+  loadChildrenSelect(parentId: string): Promise<XReportTreeNode[]>;
 }
 
 export abstract class ReportTreeBase<T extends XReportTree, N extends XReportTreeNode>
@@ -157,7 +159,6 @@ export abstract class ReportTreeBase<T extends XReportTree, N extends XReportTre
       this._itemLoaded = true;
       this.nodes = res || [];
     }
-    return this.nodes;
   }
   async createNode(data: N): Promise<N | undefined> {
     data = _.omit(data, ['parent', 'children']) as any;
@@ -387,7 +388,7 @@ export abstract class ReportTreeBase<T extends XReportTree, N extends XReportTre
     return await super.hardDelete(notify);
   }
 
-  async loadChildren(parentId: string): Promise<N[]> {
+  async loadChildrenSelect(parentId: string): Promise<N[]> {
     // 动态加载父节点数据
     const getParentNode = async (nodeId: string): Promise<N | undefined> => {
       let parentNode = this.nodes.find((n) => n.id === nodeId);
@@ -406,6 +407,7 @@ export abstract class ReportTreeBase<T extends XReportTree, N extends XReportTre
 
       return parentNode;
     };
+
     // 递归获取父节点路径
     const getFullPath = async (nodeId: string): Promise<string> => {
       const parentNode = await getParentNode(nodeId);
@@ -428,12 +430,26 @@ export abstract class ReportTreeBase<T extends XReportTree, N extends XReportTre
       ...child,
       nodePath: `${fullPath}/${child.id}`,
     }));
+    //将 nodePath 更新到数据库中**
+    await Promise.all(
+      updatedChildren.map(async (child) => {
+        await this.nodeColl.replace({ ...child }); // 更新到数据库
+      }),
+    );
     // 更新本地 nodes 缓存
     this.nodes = this.nodes.map((node) =>
       node.id === parentId ? { ...node, children: updatedChildren } : node,
     );
     return updatedChildren;
   }
+  async loadChildren(parentId: string): Promise<N[]> {
+    return await this.nodeColl.loadSpace({
+      options: {
+        match: { parentId },
+      },
+    } as model.LoadOptions<XReportTreeNode>);
+  }
+
 
   async hasChildren(node: N): Promise<boolean> {
     const count = await this.nodeColl.count({
