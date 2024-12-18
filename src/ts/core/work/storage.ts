@@ -1,4 +1,4 @@
-import { IForm, XCollection } from '..';
+import { IForm, XCollection, IReport } from '..';
 import { model, schema } from './../../base';
 
 // 暂存箱
@@ -6,7 +6,7 @@ export interface ITemporaryStorage {
   // 键
   key: string;
   // 表单
-  form: IForm;
+  form: IForm | IReport;
   // 集合
   coll: XCollection<schema.XThing>;
   /** 加载内容 */
@@ -24,7 +24,7 @@ export interface ITemporaryStorage {
 }
 
 export class TemporaryStorage implements ITemporaryStorage {
-  constructor(form: IForm) {
+  constructor(form: IForm | IReport) {
     this.form = form;
     this.coll = this.form.directory.target.user.directory.resource.genColl(this.key);
   }
@@ -34,7 +34,7 @@ export class TemporaryStorage implements ITemporaryStorage {
   }
 
   coll: XCollection<schema.XThing>;
-  form: IForm;
+  form: IForm | IReport;
 
   async create(data: schema.XThing[]): Promise<schema.XThing[]> {
     return await this.coll.replaceMany(data);

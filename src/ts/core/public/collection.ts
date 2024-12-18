@@ -71,7 +71,7 @@ export class XCollection<T extends schema.Xbase> {
     options.userData = options.userData || [];
     options.options = options.options || {};
     options.options.match = options.options.match || {};
-    let _targetId = this._target.id;
+    let _targetId = options?.clusterId ?? this._target.id;
     let _belongId = this._target.belongId;
     let _relations = [...this._relations];
     if (options?.extraReations) {

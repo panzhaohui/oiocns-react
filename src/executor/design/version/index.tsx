@@ -9,6 +9,7 @@ import { command } from '@/ts/base';
 import VersionLayout from './versionLayout';
 import useTimeoutHanlder from '@/hooks/useTimeoutHanlder';
 import FullScreenModal from '@/components/Common/fullScreen';
+import useStorage from '@/hooks/useStorage';
 
 interface IVersionBrower {
   current: IVersion;
@@ -16,24 +17,27 @@ interface IVersionBrower {
 }
 const VersionBrower: React.FC<IVersionBrower> = ({ current, finished }) => {
   if (!('loadAllVersion' in current)) return <></>;
+  const [showList, setShowList] = useStorage('showVersionList', 'false');
   const [submitHanlder] = useTimeoutHanlder();
   const [loaded, setLoaded] = useState<boolean>(true);
   const [versionData, setVersionData] = useState<IDEntity[]>([]);
   const [focusFile, setFocusFile] = useState<IDEntity>();
 
   useEffect(() => {
-    setLoaded(false);
-    const id = current.directory.subscribe((_key, flag) => {
+    loadAllVersion(showList === 'true').then(() => setLoaded(true));
+    const id = current.directory.subscribe((_key, flag, cmd, ...args) => {
       if (flag === 'versionChange') loadAllVersion();
+      if (flag === 'versionlayout' && cmd == 'showList') {
+        if (args[0] === 'true') loadAllVersion(true);
+        setShowList(args[0]);
+      }
     });
-    loadAllVersion();
     return () => current.directory.unsubscribe(id);
   }, []);
   //  获取版本列表
-  const loadAllVersion = async () => {
-    const res = await current.loadAllVersion();
+  const loadAllVersion = async (reload = false) => {
+    const res = await current.loadAllVersion(reload);
     setVersionData([...res]);
-    setLoaded(true);
     if (res.length > 0) setFocusFile(res[0]);
   };
   // 设置选中版本
@@ -61,15 +65,19 @@ const VersionBrower: React.FC<IVersionBrower> = ({ current, finished }) => {
       width="80vw"
       okText="发布"
       cancelText="取消"
+      slot={<div id="modal-save"></div>}
       title={`事项[${current.name}]设计`}
       onCancel={() => finished()}>
-      <VersionLayout previewFlag={'version'} finished={finished}>
+      <VersionLayout
+        previewFlag={'version'}
+        showList={showList === 'true'}
+        finished={finished}>
         <DirectoryViewer
           extraTags
           initTags={['全部']}
           selectFiles={[]}
           focusFile={focusFile}
-          content={versionData ?? []}
+          content={versionData}
           currentTag={'全部'}
           directory={current.directory}
           fileOpen={(entity) => submitHanlder(() => focusHanlder(entity), 300)}

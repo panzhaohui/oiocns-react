@@ -81,25 +81,44 @@ class IndexController extends Controller {
   async loadPrint(): Promise<XPrint[]> {
     const apps: XPrint[] = [];
     for (const directory of this.targets
-      .filter((i) => i.session.isMyChat && i.typeName != TargetType.Group)
+      .filter((i) => i.session.isMyChat)
       .map((a) => a.directory)) {
       apps.push(...(await directory.directory.resource.printColl.all()));
     }
     return apps;
   }
-  async loadAllIPrint(): Promise<IPrint[]> {
+  async loadFindPrint(id: string): Promise<XPrint | boolean> {
+    let app;
+    for (const directory of this.targets
+      .filter((i) => i.session.isMyChat)
+      .map((a) => a.directory)) {
+      app = (await directory.directory.resource.printColl.all()).find(
+        (item) => item.id == id,
+      );
+      if (app) {
+        break;
+      }
+    }
+    return app ?? false;
+  }
+  /** 加载当前单位下的全部打印模板文件用做更新当前办事所绑定的列表 */
+  async loadAllFindIPrint(belongId: string): Promise<IPrint[]> {
     const apps: IPrint[] = [];
     for (const directory of this.targets
-      .filter((i) => i.session.isMyChat && i.typeName != TargetType.Group)
+      .filter((i) => i.session.isMyChat)
       .map((a) => a.directory)) {
-      apps.push(...(await directory.loadAllPrints()));
+      if (directory.belongId == belongId) {
+        apps.push(...(await directory.loadAllPrints()));
+        break;
+      }
     }
     return apps;
   }
+  /** 加载当前单位下的预算一体化=>打印模板（目录）=>打印模板文件 */
   async loadAllDefaultIPrint(belongId: string): Promise<string[]> {
     const ids = [];
     for (const directory of this.targets
-      .filter((i) => i.session.isMyChat && i.typeName != TargetType.Group)
+      .filter((i) => i.session.isMyChat)
       .map((a) => a.directory)) {
       if (directory.belongId == belongId) {
         const defaultPrint = directory.children.filter(
@@ -113,6 +132,7 @@ class IndexController extends Controller {
           defaultPrintContent.length > 0 &&
             ids.push(defaultPrint[0].id, defaultPrintContent[0].id);
         }
+        break;
       }
     }
     return ids && ids;
@@ -122,10 +142,10 @@ class IndexController extends Controller {
     if (this.home) {
       const files = await Promise.all(
         this.home.spaces.map((belong) => {
-          return this.home.loadCommons(belong)
-        })
-      )
-      return files.flat()
+          return this.home.loadCommons(belong);
+        }),
+      );
+      return files.flat();
     }
     return [];
   }

@@ -27,9 +27,12 @@ const FormBinding: React.FC<IProps> = (props) => {
   useEffect(() => {
     setForms(props.current.forms.filter((a) => a.typeName == props.formType));
   }, [props.current]);
-  const [formLoaded, allForms] = useAsyncLoad(async () => {
-    return await props.work.application.loadAllForms();
+  const [loaded, allFiles] = useAsyncLoad(async () => {
+    const reports = await props.work.application.loadAllReports();
+    const forms = await props.work.application.loadAllForms();
+    return [...reports, ...forms];
   });
+
   const formViewer = React.useCallback((form: schema.XForm) => {
     command.emitter(
       'executor',
@@ -84,13 +87,13 @@ const FormBinding: React.FC<IProps> = (props) => {
         )}
       </Card>
       <>
-        {open && formLoaded && (
+        {open && loaded && (
           <OpenFileDialog
             multiple
             title={`选择${props.formType}表单`}
             rootKey={props.work.application.key}
             accepts={['表单', '报表']}
-            fileContents={allForms}
+            fileContents={allFiles}
             excludeIds={props.xforms.map((i) => i.id)}
             leftShow={false}
             rightShow={false}

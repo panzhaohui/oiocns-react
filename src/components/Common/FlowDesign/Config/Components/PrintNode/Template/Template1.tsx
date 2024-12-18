@@ -26,7 +26,7 @@ interface IProps {
   printType: string;
   fields: any;
   forms: schema.XForm[];
-  print: IPrint;
+  print: schema.XPrint;
   resource: any;
 }
 const Template1: FC<IProps> = ({ fields, forms, printType, print, resource }) => {
@@ -296,7 +296,7 @@ const Template1: FC<IProps> = ({ fields, forms, printType, print, resource }) =>
   useEffect(() => {
     setTitle(printType);
     if (print && print.id === printType) {
-      setItems(print.table);
+      setItems(print.table!);
     }
   }, [print]);
   return (

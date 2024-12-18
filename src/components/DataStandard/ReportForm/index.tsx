@@ -10,12 +10,12 @@ import { XFloatRowsInfo } from './types';
 
 import './register';
 
-interface IFormDesignProps {
+interface IReportDesignProps {
   current: IForm;
 }
 
 /** 办事报表设计器 */
-const WorkFormDesign: React.FC<IFormDesignProps> = ({ current }) => {
+const WorkFormDesign: React.FC<IReportDesignProps> = ({ current }) => {
   const [key] = useCtrlUpdate(current);
   const [selectIndex, setSelectIndex] = React.useState<number>(-1);
   const [selectRow, setSelectRow] = React.useState<XFloatRowsInfo | undefined>();

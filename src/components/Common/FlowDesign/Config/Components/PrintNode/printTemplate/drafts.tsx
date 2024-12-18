@@ -215,7 +215,7 @@ const Template1: FC<IProps> = ({
                         }
                         if (item3 != sumInfo && item3 != 1 && item3 != 3) {
                           sumObjArr.push({
-                            [item3]: item2[item3],
+                            [item3]: item2[item3] ?? 0,
                           });
                         }
                         if (item3 == sumInfo) {
@@ -307,9 +307,17 @@ const Template1: FC<IProps> = ({
     const type = attrsObj['valueType'];
     const curData = instanceData?.data || [];
     const attrXfieldId: string = attrsObj['xfield']?.name.split('-')[0];
-    const fieldAfter = curData[attrXfieldId]
-      ? curData[attrXfieldId].filter((i) => i.nodeId == instanceData?.node.id)[0]?.after
-      : [];
+    let fieldAfter = [];
+    if (curData[attrXfieldId]) {
+      if (attrXfieldId == instanceData?.node.primaryForms[0].id) {
+        //主表
+        fieldAfter = curData[attrXfieldId][0]?.after;
+      } else {
+        fieldAfter = curData[attrXfieldId].filter(
+          (i) => i.nodeId == instanceData?.node.id,
+        )[0];
+      }
+    }
     const fieldValue = fieldAfter[0]?.[attrsObj['id']] ?? newPrimary[attrsObj['id']];
     useEffect(() => {
       if (type === '用户型') {

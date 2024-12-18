@@ -27,6 +27,7 @@ import {
   XProduct,
   XDocumentTemplate,
   XView,
+  XReport,
 } from '../../base/schema';
 import { BucketOpreates, ChatMessageType, Transfer } from '@/ts/base/model';
 import { kernel, model } from '@/ts/base';
@@ -44,6 +45,7 @@ export class DataResource {
     this.target = target;
     this.relations = relations;
     this.formColl = this.genTargetColl<XForm>('standard-form');
+    this.reportColl = this.genTargetColl<XReport>('standard-report');
     this.viewColl = this.genTargetColl<XView>('standard-view');
     this.printColl = this.genTargetColl<XPrint>('standard-print');
     this.transferColl = this.genTargetColl<Transfer>('standard-transfer');
@@ -77,6 +79,8 @@ export class DataResource {
   }
   /** 表单集合 */
   formColl: XCollection<XForm>;
+  /** 报表集合 */
+  reportColl: XCollection<XReport>;
   /** 视图集合 */
   viewColl: XCollection<XView>;
   /** 打印模板集合 */
@@ -215,6 +219,9 @@ export class DataResource {
   ): Promise<T | undefined> {
     let res: XEntity[] = [];
     switch (typeName) {
+      case '报表':
+        res = await this.reportColl.find([id]);
+        break;
       case '视图':
         res = await this.viewColl.find([id]);
         break;

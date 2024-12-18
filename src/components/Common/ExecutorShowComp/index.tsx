@@ -4,18 +4,33 @@ import SchemaForm from '@/components/SchemaForm';
 import { CollectionTable } from '@/executor/operate/entityForm/collectionForm';
 import { model, schema } from '@/ts/base';
 import { deepClone } from '@/ts/base/common';
-import { AcquireExecutor, FieldModel, WebhookExecutor } from '@/ts/base/model';
+import {
+  AcquireExecutor,
+  FieldModel,
+  WebhookExecutor
+} from '@/ts/base/model';
 import { IWork } from '@/ts/core';
 import { ShareIdSet } from '@/ts/core/public/entity';
 import { ProFormInstance } from '@ant-design/pro-form';
 import ProTable from '@ant-design/pro-table';
-import { Button, Card, Checkbox, Empty, Input, message, Modal, Space, Table } from 'antd';
+import {
+  Button,
+  Card,
+  Checkbox,
+  Empty,
+  Input,
+  message,
+  Modal,
+  Space,
+  Table
+} from 'antd';
 import { SelectBox } from 'devextreme-react';
 import React, { ReactNode, useEffect, useRef, useState } from 'react';
 import { AiOutlineCloseCircle } from 'react-icons/ai';
-import EntityIcon from '../GlobalComps/entityIcon';
-import cls from './index.module.less';
 import FullScreenModal from '../fullScreen';
+import EntityIcon from '../GlobalComps/entityIcon';
+import MallOrderSync from './components/MallOrderSync';
+import cls from './index.module.less';
 
 interface IProps {
   work: IWork;
@@ -74,6 +89,17 @@ const ExecutorShowComp: React.FC<IProps> = (props) => {
                   deleteFuc={props.deleteFuc}
                 />
               );
+
+            case '商城订单同步':
+              return (
+                <MallOrderSync
+                  key={item.id}
+                  work={props.work}
+                  executor={item}
+                  deleteFuc={props.deleteFuc}
+                />
+              );
+
             default:
               return <></>;
           }
@@ -93,7 +119,7 @@ interface ExecutorProps extends CommonProps {
   extra?: ReactNode[];
 }
 
-const Common: React.FC<ExecutorProps> = (props) => {
+export const Common: React.FC<ExecutorProps> = (props) => {
   return (
     <Card
       title={props.executor.funcName}

@@ -1,7 +1,7 @@
 import { kernel, model, schema } from '../../base';
 import { XCollection } from '../public/collection';
 import { IForm } from '../thing/standard/form';
-import { IPrint, ITarget } from '..';
+import { IPrint, IReport, ITarget } from '..';
 import { XWorkInstance } from '@/ts/base/schema';
 
 export type InvalidItem = {
@@ -17,7 +17,7 @@ export interface IWorkApply {
   /** 打印模板 */
   primaryPrints: IPrint[];
   /** 主表 */
-  primaryForms: IForm[];
+  primaryForms: (IForm | IReport)[];
   /** 子表 */
   detailForms: IForm[];
   /** 发起样式类型 */
@@ -55,7 +55,7 @@ export class WorkApply implements IWorkApply {
     _data: model.InstanceDataModel,
     _target: ITarget,
     _primaryPrints: IPrint[],
-    _primaryForms: IForm[],
+    _primaryForms: (IForm | IReport)[],
     _detailForms: IForm[],
     _applyType: string,
     _define: schema.XWorkDefine,
@@ -75,7 +75,7 @@ export class WorkApply implements IWorkApply {
     return this.define.typeName;
   }
   primaryPrints: IPrint[];
-  primaryForms: IForm[];
+  primaryForms: (IForm | IReport)[];
   detailForms: IForm[];
   applyType: string;
   target: ITarget;

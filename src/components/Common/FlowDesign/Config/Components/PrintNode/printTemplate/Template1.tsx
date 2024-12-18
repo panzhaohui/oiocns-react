@@ -220,7 +220,6 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
                     if (item2[sumInfo]) {
                       let sumObjArr: any = [];
                       sumIDS.forEach((item3: any) => {
-                        console.log(item3);
                         if (item3 == 3) {
                           sumObjArr.push({
                             num: 1,
@@ -228,7 +227,7 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
                         }
                         if (item3 != sumInfo && item3 != 1 && item3 != 3) {
                           sumObjArr.push({
-                            [item3]: item2[item3],
+                            [item3]: item2[item3] ?? 0,
                           });
                         }
                         if (item3 == sumInfo) {
@@ -319,10 +318,17 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
     const type = attrsObj['valueType'];
     const curData = current.instanceData?.data || [];
     const attrXfieldId: string = attrsObj['xfield']?.name.split('-')[0];
-    const fieldAfter = curData[attrXfieldId]
-      ? curData[attrXfieldId].filter((i) => i.nodeId == current.instanceData?.node.id)[0]
-          ?.after
-      : [];
+    let fieldAfter = [];
+    if (curData[attrXfieldId]) {
+      if (attrXfieldId == current.instanceData?.node.primaryForms[0].id) {
+        //主表
+        fieldAfter = curData[attrXfieldId][0]?.after;
+      } else {
+        fieldAfter = curData[attrXfieldId].filter(
+          (i) => i.nodeId == current.instanceData?.node.id,
+        )[0];
+      }
+    }
     const fieldValue = fieldAfter[0]?.[attrsObj['id']];
     useEffect(() => {
       if (type === '用户型') {

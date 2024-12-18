@@ -14,16 +14,18 @@ import _ from 'lodash';
 import { FormInfo } from '@/ts/base/model';
 import { setDefaultField } from '@/ts/scripting/core/services/FormService';
 import { Version, IVersion } from '../thing/standard/version';
+import { IReport, Report } from '../thing/standard/report';
+import { XForm, XReport } from '@/ts/base/schema';
 
 export interface IWork extends IVersion<schema.XWorkDefine, IWork> {
   /** 我的办事 */
   isAuth: boolean;
   /** 主表 */
-  primaryForms: IForm[];
+  primaryForms: (IForm | IReport)[];
   /** 打印模板 */
   primaryPrints: IPrint[];
   /** 所有表单 */
-  readonly forms: IForm[];
+  readonly forms: (IForm | IReport)[];
   /** 子表 */
   detailForms: IForm[];
   /** 应用 */
@@ -80,10 +82,12 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
     super(_metadata, _application.directory);
     this.application = _application;
     this.flag = _flag ?? '';
+    // 默认不加载额外版本
+    this._versions = [_metadata];
   }
   flag: string;
   canDesign: boolean = true;
-  primaryForms: IForm[] = [];
+  primaryForms: (IForm | IReport)[] = [];
   primaryPrints: IPrint[] = [];
   detailForms: IForm[] = [];
   application: IApplication;
@@ -103,7 +107,7 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
   get cacheFlag(): string {
     return 'works';
   }
-  get forms(): IForm[] {
+  get forms(): (IForm | IReport)[] {
     return [...this.primaryForms, ...this.detailForms];
   }
   get prints(): IPrint[] {
@@ -113,12 +117,12 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
     return this.application;
   }
   get groupTags(): string[] {
+    if (this.flag === '版本') {
+      return [...super.groupTags, this.isUsed ? '在用版本' : ''].filter(Boolean);
+    }
     const tags = [this.target.space.name];
     if (this.target.id != this.target.spaceId) {
       tags.push(this.target.name);
-    }
-    if (this.flag === '版本') {
-      return [...super.groupTags, this.isUsed ? '在用版本' : ''];
     }
     return [...tags, ...super.groupTags];
   }
@@ -374,23 +378,20 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
 
   /** 加载所有版本 */
   async loadAllVersion(reload = false): Promise<Work[]> {
-    if (reload || this.versionsLoaded == false) {
+    if (reload) {
       const versions = await this.application.resource.workDefineColl.loadSpace({
+        take: 20,
+        skip: 0,
         options: {
-          project: {
-            resource: 0,
-          },
+          project: { resource: 0 },
           match: {
             primaryId: this.metadata.primaryId,
             shareId: this.metadata.shareId,
             isDeleted: false,
           },
-          sort: {
-            updateTime: -1,
-          },
+          sort: { updateTime: -1 },
         },
       });
-      this.versionsLoaded = true;
       this._versions = versions;
     }
     return this._versions.map((m) => new Work(m, this.application, '版本'));
@@ -650,11 +651,17 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
               .filter((a: schema.XForm) => 'typeName' in a && a.typeName == '子表')
               .map((s: schema.XForm) => s.id),
           );
-          node.primaryForms = await this.directory.resource.formColl.find(
+          const formsList = await this.directory.resource.formColl.find(
             resource.forms
               .filter((a: schema.XForm) => 'typeName' in a && a.typeName == '主表')
               .map((s: schema.XForm) => s.id),
           );
+          const reportsList = await this.directory.resource.reportColl.find(
+            resource.forms
+              .filter((a: schema.XReport) => 'typeName' in a && a.typeName == '主表')
+              .map((s: schema.XReport) => s.id),
+          );
+          node.primaryForms = [...formsList, ...reportsList];
         } else {
           resource.primaryForms && node.forms.push(...resource.primaryForms);
           resource.detailForms && node.forms.push(...resource.detailForms);
@@ -663,7 +670,10 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
     }
     const formMap =
       node.forms.reduce<Dictionary<FormInfo>>((a, v) => {
-        a[v.id] = v;
+        if (!a[v.id]) {
+          // 检查id是否已经存在于a中
+          a[v.id] = v; // 如果不存在，添加到a中
+        }
         return a;
       }, {}) ?? {};
     node.detailForms = _.orderBy(node.detailForms, (a) => formMap[a.id].order);
@@ -678,9 +688,15 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
     }
 
     for (const a of node.primaryForms) {
-      const form = new Form({ ...a, id: a.id + '_' }, this.directory);
-      await form.loadFields();
-      this.primaryForms.push(form);
+      if (a.typeName === '表单') {
+        const form = new Form({ ...(a as XForm), id: a.id + '_' }, this.directory);
+        await form.loadFields();
+        this.primaryForms.push(form);
+      } else {
+        const report = new Report({ ...(a as XReport), id: a.id + '_' }, this.directory);
+        await report.loadFields();
+        this.primaryForms.push(report);
+      }
     }
     for (const a of node.detailForms) {
       const form = new Form({ ...a, id: a.id + '_' }, this.directory);

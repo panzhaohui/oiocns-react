@@ -106,7 +106,6 @@ const DirectoryView: React.FC<IProps> = (props) => {
   );
 
   const renderMode = () => {
-
     return segmented === 'icon' ? (
       <IconMode
         selectFiles={props.selectFiles}

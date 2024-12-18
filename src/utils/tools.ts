@@ -13,7 +13,7 @@ import {
 import { pinyin } from 'pinyin-pro';
 import { TargetType } from '@/ts/core/public/enums';
 import { cloneDeep } from 'lodash';
-import type { IForm } from '@/ts/core';
+import type { IForm, IView } from '@/ts/core';
 
 const dateFormat: string = 'YYYY-MM-DD';
 
@@ -528,7 +528,7 @@ const extractPreviewData = (html: string) => {
 };
 
 /** 表单用户型筛选转换成id */
-const userFormatFilter = async (filter: any, form: IForm) => {
+const userFormatFilter = async (filter: any, form: IForm | IView) => {
   if (!filter) return;
   let filters = Array.isArray(filter[0]) ? filter : [filter];
   const extraFilters: any = [];
@@ -561,7 +561,7 @@ const userFormatFilter = async (filter: any, form: IForm) => {
         ids.forEach((i: any, idx: number) => {
           if (i.name === item[2]) {
             if (idx > 0) {
-              const filter = cloneDeep(item);
+              const filter: any = cloneDeep(item);
               filter[2] = i.id;
               filter.filterValue = i.id;
               filters.splice(index, 0, filter);
@@ -720,6 +720,7 @@ export {
   findNodeByKey,
   formatZhDate,
   generateCodeByInitials,
+  getDefaultImg,
   getNewKeyWithString,
   getPlatFormName,
   getUuid,
@@ -739,5 +740,4 @@ export {
   tryParseJson,
   userFormatFilter,
   validIsSocialCreditCode,
-  getDefaultImg
 };
