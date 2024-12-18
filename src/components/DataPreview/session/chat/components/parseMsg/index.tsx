@@ -56,7 +56,11 @@ export const parseMsg = (item: IMessage): any => {
               onClick={() => {
                 command.emitter('executor', 'open', img);
               }}>
-              <Image width={300} src={img.thumbnail} preview={false} />
+              {img?.thumbnail ? (
+                <Image width={300} src={img.thumbnail} preview={false} />
+              ) : (
+                <div style={{ color: '#154ad8' }}>{img.name}</div>
+              )}
             </div>
           </>
         );
