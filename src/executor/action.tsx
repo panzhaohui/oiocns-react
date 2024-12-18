@@ -511,6 +511,7 @@ const uploadFile = (
   dir: ISysDirectoryInfo,
   uploaded?: (file: IFile | undefined) => void,
 ) => {
+  const acceptFiles = '.img,.jpeg,.png,.svg,.pdf,.doc,.docx,.xls,.xlsx,.zip,.rar';
   const modal = Modal.info({
     icon: <></>,
     okText: '关闭',
@@ -523,9 +524,14 @@ const uploadFile = (
         type={'drag'}
         maxCount={100}
         showUploadList={false}
-        accept='.img,.jpeg,.png,.svg,.pdf,.doc,.docx,.xls,.xlsx,.zip,.rar'
+        accept={acceptFiles}
         style={{ width: 550, height: 300 }}
         customRequest={async (options) => {
+          const fileNameArr = options.file.name.split('.');
+          const uploadFileType = fileNameArr[fileNameArr.length - 1];
+          if (uploadFileType && !acceptFiles.includes(uploadFileType)) {
+            return message.error('不支持上传该文件');
+          }
           modal.destroy();
           command.emitter('executor', 'taskList', dir);
           const file = options.file as File;
