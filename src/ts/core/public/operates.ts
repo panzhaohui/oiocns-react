@@ -330,7 +330,7 @@ export const directoryOperates = {
   NewReport: {
     sort: 8,
     cmd: 'newReport',
-    label: '新建报表',
+    label: '新建表格',
     iconType: 'newForm',
   },
   NewView: {

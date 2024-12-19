@@ -225,7 +225,7 @@ const HotTableView: React.FC<IProps> = ({
           arr.push(cell.class[k]);
         }
         hot.setCellMeta(cell.row, cell.col, 'className', arr.join(' '));
-        if (cell.valueType === '固定型') {
+        if (cell.dataType === '固定型') {
           hot.setDataAtCell(cell.row, cell.col, cell.value);
         }
       });
@@ -515,7 +515,7 @@ const HotTableView: React.FC<IProps> = ({
       if (cells[key]) {
         cellInfo = cells[key];
       } else {
-        cellInfo = { row: coords.row, col: coords.col, valueType: '固定型' };
+        cellInfo = { row: coords.row, col: coords.col, dataType: '固定型' };
       }
       selectRow(undefined);
       selectCellItem(cellInfo);
@@ -539,7 +539,7 @@ const HotTableView: React.FC<IProps> = ({
     Object.keys(cells).forEach((key) => {
       const meta = hot.getCellMeta(cells[key].row, cells[key].col);
       setCellRender(meta, cells[key]);
-      if (cells[key].valueType === '固定型') {
+      if (cells[key].dataType === '固定型') {
         hot.setDataAtCell(cells[key].row, cells[key].col, cells[key].value);
       }
     });
@@ -744,7 +744,7 @@ const HotTableView: React.FC<IProps> = ({
     if (changes && source === 'edit') {
       const [row, col, , label]: any[] = changes[0];
       const key = excelCellRef({ row: row, col: col });
-      const cell = cells[key] ?? { row: row, col: col };
+      const cell = cells[key] ?? { row: row, col: col, dataType: '固定型' };
       const newCells = {
         ...cells,
         [key]: { ...cell, value: label },

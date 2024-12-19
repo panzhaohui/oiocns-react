@@ -156,7 +156,7 @@ export const Form: React.FC<IExistTypeProps<SEntity>> = (props) => {
   return (
     <BaseFile
       {...props}
-      accepts={['表单', '报表']}
+      accepts={['表单', '报表', '表格']}
       showName={
         props.value?.length > 0
           ? `已选择${props.value!.length}个`

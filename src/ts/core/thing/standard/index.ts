@@ -24,7 +24,7 @@ export class StandardFiles {
   directory: IDirectory;
   /** 表单 */
   forms: IForm[] = [];
-  /** 报表 */
+  /** 表格 */
   reports: IReport[] = [];
   /** 视图 */
   views: IBaseView[] = [];
@@ -54,6 +54,8 @@ export class StandardFiles {
   directoryLoaded: boolean = false;
   /** 表单加载完成标志 */
   formLoaded: boolean = false;
+  /** 表格加载完成标志 */
+  reportLoaded: boolean = false;
   /** 视图加载完成标识 */
   viewLoaded: boolean = false;
   /** 打印模板加载完成标志 */
@@ -143,8 +145,8 @@ export class StandardFiles {
     return this.forms;
   }
   async loadReports(reload: boolean = false): Promise<IReport[]> {
-    if (this.formLoaded === false || reload) {
-      this.formLoaded = true;
+    if (this.reportLoaded === false || reload) {
+      this.reportLoaded = true;
       const data = await this.resource.reportColl.loadSpace({
         options: [
           { match: { directoryId: this.id, applicationId: { _exists_: false } } },
@@ -492,6 +494,7 @@ export class StandardFiles {
   async moveStandradFile(resource: DataResource): Promise<void> {
     await this.loadStandardFiles();
     await resource.formColl.replaceMany(this.forms.map((a) => a.metadata));
+    await resource.reportColl.replaceMany(this.reports.map((a) => a.metadata));
     await resource.printColl.replaceMany(this.print.map((a) => a.metadata));
     await resource.transferColl.replaceMany(this.transfers.map((a) => a.metadata));
     await resource.speciesColl.replaceMany(this.specieses.map((a) => a.metadata));
@@ -566,7 +569,7 @@ const subscribeNotity = (directory: IDirectory) => {
     subscribeCallback<schema.XForm>(directory, '表单', data);
   });
   directory.resource.reportColl.subscribe([directory.key], (data) => {
-    subscribeCallback<schema.XReport>(directory, '报表', data);
+    subscribeCallback<schema.XReport>(directory, '表格', data);
   });
   directory.resource.viewColl.subscribe([directory.key], (data) => {
     subscribeCallback<schema.XView>(directory, '视图', data);
@@ -680,7 +683,7 @@ function standardFilesChanged(
         () => new Form(data, directory),
       );
       break;
-    case '报表':
+    case '表格':
       directory.standard.reports = ArrayChanged(
         directory.standard.reports,
         operate,

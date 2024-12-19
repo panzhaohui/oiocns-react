@@ -28,7 +28,7 @@ export interface IApplication extends IContainer<schema.XApplication> {
   works: IWork[];
   /** 表单 */
   forms: IForm[];
-  /** 表单 */
+  /** 表格 */
   reports: IReport[];
   /** 打印模板 */
   prints: IPrint[];
@@ -852,6 +852,9 @@ export class Application extends Container<schema.XApplication> implements IAppl
           case '报表':
             this.formReceive(operate, data as unknown as schema.XForm);
             break;
+          case '表格':
+            this.reportReceive(operate, data as unknown as schema.XReport);
+            break;
           case '序列':
             this.sequenceReceive(operate, data as unknown as schema.XSequence);
             break;
@@ -912,6 +915,33 @@ export class Application extends Container<schema.XApplication> implements IAppl
         if (data && form) {
           if (operate === 'delete') {
             data = { ...data, isDeleted: true } as unknown as schema.XForm;
+          }
+          form.setMetadata(data);
+        }
+        break;
+      default:
+        break;
+    }
+    return true;
+  }
+  reportReceive(operate: string, data: schema.XReport): boolean {
+    switch (operate) {
+      case 'insert':
+        {
+          this.resource.reportColl.cache.push(data);
+          this.reports.push(new Report(data, this.directory, this));
+        }
+        break;
+      case 'remove':
+        this.resource.reportColl.removeCache((i) => i.id !== data.id);
+        this.reports = this.reports.filter((a) => a.id !== data.id);
+        break;
+      case 'delete':
+      case 'replace':
+        var form = this.reports.find((a) => a.id === data.id);
+        if (data && form) {
+          if (operate === 'delete') {
+            data = { ...data, isDeleted: true } as unknown as schema.XReport;
           }
           form.setMetadata(data);
         }

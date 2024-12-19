@@ -79,43 +79,41 @@ export const PrimaryForm: React.FC<PrimaryFormType> = (props) => {
         />
       );
     case '报表':
-      if (props.form.reportDatas) { // 兼容月报任务打开
-        return (
-          <WorkReportViewer
-            allowEdit={props.allowEdit}
-            form={props.form}
-            info={props.info}
-            fields={service.current.fields}
-            data={data.current}
-            formData={service.current.formData}
-            rules={props.service.model.rules}
-            belong={service.current.belong}
-            readonly={!props.allowEdit}
-            service={props.service}
-            onValuesChange={(field, value) => {
-              service.current.onValueChange(field, value, data.current);
-            }}
-          />
-        );
-      } else {
-        return (
-          <NewWorkReportViewer
-            allowEdit={props.allowEdit}
-            form={props.form}
-            info={props.info}
-            fields={service.current.fields}
-            data={data.current}
-            formData={service.current.formData}
-            rules={props.service.model.rules}
-            belong={service.current.belong}
-            readonly={!props.allowEdit}
-            service={props.service}
-            onValuesChange={(field, value) => {
-              service.current.onValueChange(field, value, data.current);
-            }}
-          />
-        );
-      }
+      return (
+        <WorkReportViewer
+          allowEdit={props.allowEdit}
+          form={props.form}
+          info={props.info}
+          fields={service.current.fields}
+          data={data.current}
+          formData={service.current.formData}
+          rules={props.service.model.rules}
+          belong={service.current.belong}
+          readonly={!props.allowEdit}
+          service={props.service}
+          onValuesChange={(field, value) => {
+            service.current.onValueChange(field, value, data.current);
+          }}
+        />
+      );
+    case '表格':
+      return (
+        <NewWorkReportViewer
+          allowEdit={props.allowEdit}
+          form={props.form}
+          info={props.info}
+          fields={service.current.fields}
+          data={data.current}
+          formData={service.current.formData}
+          rules={props.service.model.rules}
+          belong={service.current.belong}
+          readonly={!props.allowEdit}
+          service={props.service}
+          onValuesChange={(field, value) => {
+            service.current.onValueChange(field, value, data.current);
+          }}
+        />
+      );
     default:
       return <>未维护该类型表单打开方式</>;
   }

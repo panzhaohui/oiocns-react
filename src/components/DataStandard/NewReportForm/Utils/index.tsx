@@ -217,7 +217,7 @@ export const updataCells = (
       }
       cell.className = arr.join(' ');
     }
-    if (sheetCell[key].valueType !== '输入型') {
+    if (sheetCell[key].dataType !== '输入型') {
       cell.readOnly = true;
     } else {
       if (!readonly) {
@@ -247,7 +247,7 @@ export const refreshFormData = async (
           if (cells[cellKey]) {
             const cell = cells[cellKey];
             let value = formData.after[0][key][cellKey];
-            if (cell.valueType === '属性型') {
+            if (cell.dataType === '属性型') {
               switch (getWidget(cell.value.valueType, cell.value.widget)) {
                 case '操作人':
                 case '操作组织':

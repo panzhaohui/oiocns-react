@@ -367,7 +367,7 @@ export type XCells = {
   // 单元格值
   value?: any;
   // 单元格值获取类型
-  valueType: string;
+  dataType: string;
   // 校验规则
   rule?: string;
   // 属性类型
