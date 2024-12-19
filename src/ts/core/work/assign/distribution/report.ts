@@ -70,19 +70,22 @@ export class ReportDistribution
       limit(async () => {
         let autoUserId: string = '';
         try {
-          const person = personMap.get(node.belongId); // 从缓存中获取对应的 Person 实例
-
-          if (person) {
-            const superAuth = await person.loadSuperAuth();
-            if (superAuth) {
-              let find = superAuth?.children.find((auth) => auth.code === 'YBSB');
-              if (find) {
-                const res = await kernel.queryAuthorityTargets({
-                  id: find.id,
-                  subId: node.belongId,
-                });
-                if (res.success && res.data.result) {
-                  autoUserId = res.data.result[0].id;
+          if (this.metadata.content.autoDistributionAuthCode) {
+            const person = personMap.get(node.belongId); // 从缓存中获取对应的 Person 实例
+            if (person) {
+              const superAuth = await person.loadSuperAuth();
+              if (superAuth) {
+                let find = superAuth?.children.find(
+                  (auth) => auth.code === this.metadata.content.autoDistributionAuthCode,
+                );
+                if (find) {
+                  const res = await kernel.queryAuthorityTargets({
+                    id: find.id,
+                    subId: node.belongId,
+                  });
+                  if (res.success && res.data.result) {
+                    autoUserId = res.data.result[0].id;
+                  }
                 }
               }
             }

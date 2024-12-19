@@ -31,6 +31,9 @@ const DistributionModalContent = ({ metadata }: DistributionContentProps) => {
             <Descriptions.Item label="填报结束时间">
               {metadata.content.endDate}
             </Descriptions.Item>
+            <Descriptions.Item label="自动下发权限编码">
+              {metadata.content.autoDistributionAuthCode}
+            </Descriptions.Item>
           </Descriptions>
         </div>
       );
