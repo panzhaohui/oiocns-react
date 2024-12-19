@@ -368,6 +368,40 @@ const ReportTreeModal: React.FC<IProps> = ({ current, finished, readonly }) => {
         <Button type="link" onClick={() => setActiveModel('add')}>
           新增节点
         </Button>
+        <Button
+          type="link"
+          onClick={async () => {
+            let modalInstance: any;
+            try {
+              // 显示显眼的提示信息
+              modalInstance = Modal.info({
+                title: '加载中',
+                content: (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+                    <Spin />
+                    <span>正在加载所有节点路径，请稍后...</span>
+                  </div>
+                ),
+                okButtonProps: { style: { display: 'none' } }, // 隐藏确定按钮
+                closable: false, // 不可关闭
+                maskClosable: false, // 禁止点击遮罩关闭
+              });
+              // 调用 updateAllNodePaths 方法
+              await current.updateAllNodePaths();
+              // 提示成功信息
+              message.success('所有节点路径已成功更新');
+            } catch (error) {
+              console.error('加载所有节点路径失败:', error);
+              message.error('加载节点路径失败，请检查日志');
+            } finally {
+              // 无论成功或失败，都关闭提示信息
+              if (modalInstance) {
+                modalInstance.destroy();
+              }
+            }
+          }}>
+          加载所有节点路径
+        </Button>
       </>
     );
   };

@@ -59,6 +59,8 @@ export interface IReportTree extends IStandardFileInfo<XReportTree> {
   hasChildren(node: XReportTreeNode): Promise<boolean>;
   /** 按需加载节点路径 */
   loadChildrenSelect(parentId: string): Promise<XReportTreeNode[]>;
+  /** 遍历所有节点并更新路径 */
+  updateAllNodePaths(): Promise<void>;
 }
 
 export abstract class ReportTreeBase<T extends XReportTree, N extends XReportTreeNode>
@@ -449,7 +451,56 @@ export abstract class ReportTreeBase<T extends XReportTree, N extends XReportTre
       },
     } as model.LoadOptions<XReportTreeNode>);
   }
+  async updateAllNodePaths(): Promise<void> {
+    // 加载所有节点
+    await this.loadNodes(true);
+    // 构建节点映射，便于快速查找每个节点
+    const nodeMap = this.nodes.reduce<Dictionary<N>>((acc, node) => {
+      acc[node.id] = node;
+      return acc;
+    }, {});
 
+    const rootNodes: N[] = [];
+    const updatedNodes: N[] = [];
+
+    // 找到所有根节点
+    for (const node of this.nodes) {
+      if (!node.parentId || !nodeMap[node.parentId]) {
+        node.nodePath = node.id; // 根节点路径为自身ID
+        rootNodes.push(node);
+      }
+    }
+
+    // 批量处理路径更新
+    const processBatch = async (batchNodes: N[]) => {
+      // 每次更新批量节点的路径
+      if (batchNodes.length > 0) {
+        await this.nodeColl.replaceMany(batchNodes);
+      }
+    };
+
+    // 深度优先遍历
+    const stack: N[] = [...rootNodes];
+    while (stack.length > 0) {
+      const currentNode = stack.pop()!;
+      updatedNodes.push(currentNode); // 添加到更新列表
+
+      // 查找子节点并更新路径
+      const children = this.nodes.filter((n) => n.parentId === currentNode.id);
+      for (const child of children) {
+        child.nodePath = `${currentNode.nodePath}/${child.id}`; // 更新路径
+        stack.push(child); // 将子节点推入栈
+      }
+
+      // 更新的节点800，写入数据库
+      if (updatedNodes.length >= 800) {
+        await processBatch(updatedNodes); // 批量写入
+        updatedNodes.length = 0; // 清空更新列表
+      }
+    }
+    await processBatch(updatedNodes);
+    console.log('所有节点路径已成功更新');
+  }
 
   async hasChildren(node: N): Promise<boolean> {
     const count = await this.nodeColl.count({
