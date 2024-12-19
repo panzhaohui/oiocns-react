@@ -21,6 +21,7 @@ import {
   Spin,
   Typography,
   message,
+  Breadcrumb,
 } from 'antd';
 import React, { useMemo, useRef, useState } from 'react';
 import cls from './index.module.less';
@@ -64,7 +65,7 @@ export const ReportTreeNodeColumn = (
     {
       title: '序号',
       valueType: 'index',
-      width: 50,
+      width: 60,
     },
     {
       title: '编号',
@@ -173,7 +174,13 @@ const ReportTreeModal: React.FC<IProps> = ({ current, finished, readonly }) => {
   const [collapsed, setCollapsed] = useState(false);
   const [filterNodes, setFilterNodes] = useState<schema.XReportTreeNode[]>(current.nodes);
   const [treeNodes, setTreeNodes] = useState<schema.XReportTreeNode[]>([]);
-
+  const [adjustmentTreeNodes, setAdjustmentTreeNodes] = useState<
+    schema.XReportTreeNode[]
+  >([]);
+  const [adjustmentNodeMap, setAdjustmentNodeMap] = useState<
+    Dictionary<schema.XReportTreeNode>
+  >({});
+  const [adjustmentLoaded, setAdjustmentLoaded] = useState<boolean>(false);
   const excel = useRef<el.Excel>(null!);
   const [uploadOpen, setUploadOpen] = useState(false);
 
@@ -200,6 +207,107 @@ const ReportTreeModal: React.FC<IProps> = ({ current, finished, readonly }) => {
     const reportTreeNodes = await current.loadChildren(parentId);
     setFilterNodes(reportTreeNodes);
     return reportTreeNodes;
+  };
+
+  const loadAdjustmentNodes = async () => {
+    try {
+      await current.loadNodeById([current.metadata.rootNodeId]);
+      // 假设 current.nodes 是扁平化的数组
+      const nestedNodes = buildTree(current.nodes, current.metadata.rootNodeId);
+      setAdjustmentTreeNodes(nestedNodes);
+      setAdjustmentNodeMap(
+        current.nodes.reduce<Dictionary<schema.XReportTreeNode>>((acc, node) => {
+          acc[node.id] = node;
+          return acc;
+        }, {}),
+      );
+      setAdjustmentLoaded(true);
+    } catch (error) {
+      message.error('加载调整树节点失败');
+    }
+  };
+
+  // 辅助函数：将扁平化数组转换为嵌套的树结构
+  const buildTree = (
+    nodes: schema.XReportTreeNode[],
+    rootId: string,
+  ): schema.XReportTreeNode[] => {
+    const map: Dictionary<
+      schema.XReportTreeNode & { children?: schema.XReportTreeNode[] }
+    > = {};
+    const roots: schema.XReportTreeNode[] = [];
+
+    nodes.forEach((node) => {
+      map[node.id] = { ...node, children: [] };
+    });
+
+    nodes.forEach((node) => {
+      if (node.parentId === rootId || !node.parentId) {
+        roots.push(map[node.id]);
+      } else if (map[node.parentId]) {
+        map[node.parentId].children = map[node.parentId].children || [];
+        map[node.parentId].children!.push(map[node.id]);
+      }
+    });
+
+    return roots;
+  };
+  const loadAdjustmentChildren = async (parentId: string) => {
+    try {
+      const children = await current.loadChildren(parentId);
+      const newChildren = children.filter((child) => !adjustmentNodeMap[child.id]);
+
+      if (newChildren.length > 0) {
+        setAdjustmentTreeNodes((prev) => addChildrenToTree(prev, parentId, newChildren));
+        setAdjustmentNodeMap((prev) => {
+          const newMap = { ...prev };
+          newChildren.forEach((node) => {
+            newMap[node.id] = node;
+          });
+          return newMap;
+        });
+      }
+
+      return newChildren;
+    } catch (error) {
+      message.error('加载子节点失败');
+      return [];
+    }
+  };
+
+  // 辅助函数：将子节点添加到对应的父节点下
+  const addChildrenToTree = (
+    tree: schema.XReportTreeNode[],
+    parentId: string,
+    children: schema.XReportTreeNode[],
+  ): schema.XReportTreeNode[] => {
+    return tree.map((node) => {
+      if (node.id === parentId) {
+        return {
+          ...node,
+          children: node.children ? [...node.children, ...children] : children,
+        };
+      } else if (node.children) {
+        return {
+          ...node,
+          children: addChildrenToTree(node.children, parentId, children),
+        };
+      }
+      return node;
+    });
+  };
+  const getBreadcrumbPath = (currentId: string): schema.XReportTreeNode[] => {
+    const path: schema.XReportTreeNode[] = [];
+    let currentNode = adjustmentNodeMap[currentId];
+    while (currentNode) {
+      path.unshift(currentNode);
+      if (!currentNode.parentId) break;
+      currentNode = adjustmentNodeMap[currentNode.parentId];
+    }
+    return path;
+  };
+  const handleBreadcrumbClick = (id: string) => {
+    setParentId(id);
   };
 
   async function generateReportTree(target: ITarget) {
@@ -260,6 +368,40 @@ const ReportTreeModal: React.FC<IProps> = ({ current, finished, readonly }) => {
         <Button type="link" onClick={() => setActiveModel('add')}>
           新增节点
         </Button>
+        <Button
+          type="link"
+          onClick={async () => {
+            let modalInstance: any;
+            try {
+              // 显示显眼的提示信息
+              modalInstance = Modal.info({
+                title: '加载中',
+                content: (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+                    <Spin />
+                    <span>正在加载所有节点路径，请稍后...</span>
+                  </div>
+                ),
+                okButtonProps: { style: { display: 'none' } }, // 隐藏确定按钮
+                closable: false, // 不可关闭
+                maskClosable: false, // 禁止点击遮罩关闭
+              });
+              // 调用 updateAllNodePaths 方法
+              await current.updateAllNodePaths();
+              // 提示成功信息
+              message.success('所有节点路径已成功更新');
+            } catch (error) {
+              console.error('加载所有节点路径失败:', error);
+              message.error('加载节点路径失败，请检查日志');
+            } finally {
+              // 无论成功或失败，都关闭提示信息
+              if (modalInstance) {
+                modalInstance.destroy();
+              }
+            }
+          }}>
+          加载所有节点路径
+        </Button>
       </>
     );
   };
@@ -289,10 +431,12 @@ const ReportTreeModal: React.FC<IProps> = ({ current, finished, readonly }) => {
       {
         key: `调整上下级`,
         label: `调整上下级`,
-        onClick: () => {
+        onClick: async () => {
           setItem(item);
           setParentId('');
           setActiveModel('parent');
+          // 初始化调整树
+          await loadAdjustmentNodes();
         },
       },
       {
@@ -311,6 +455,23 @@ const ReportTreeModal: React.FC<IProps> = ({ current, finished, readonly }) => {
           setItem(item);
           setCurrentTarget(item.belongId);
           setActiveModel('belong');
+        },
+      },
+      {
+        key: `加载节点路径`,
+        label: `加载节点路径`,
+        onClick: async () => {
+          try {
+            // 调用按需加载路径的方法
+            const childrenWithPaths = await current.loadChildrenSelect(item.parentId);
+            message.success('节点路径已加载并存储到数据库');
+            // 更新前端数据
+            setFilterNodes(childrenWithPaths);
+            // loadNodes();
+          } catch (error) {
+            message.error('加载节点路径失败');
+            console.error(error);
+          }
         },
       },
       {
@@ -534,47 +695,87 @@ const ReportTreeModal: React.FC<IProps> = ({ current, finished, readonly }) => {
           open
           title="选择上级"
           onOk={async () => {
-            const newParent = nodeMap[parentId];
+            try {
+              let newParent = adjustmentNodeMap[parentId];
+              if (!newParent) {
+                // 加载父节点
+                const loadedNodes = await current.loadNodeById([parentId]);
 
-            if (!newParent) {
-              return;
-            }
+                if (!loadedNodes || loadedNodes.length === 0) {
+                  message.error('选择的父节点不存在或未加载');
+                  return;
+                }
+                // 获取新加载的父节点
+                newParent = loadedNodes.find((node) => node.id === parentId);
+                if (!newParent) {
+                  console.error('Invalid parentId after loading:', parentId);
+                  message.error('选择的父节点不存在或未加载');
+                  return;
+                }
 
-            let parent = newParent;
-            do {
-              if (parent.id == item!.id) {
-                message.error('所选节点及其下级不能是当前节点');
-                return;
+                // 更新 adjustmentTreeNodes 和 adjustmentNodeMap
+                setAdjustmentTreeNodes((prev) => [...prev, newParent]);
+                setAdjustmentNodeMap((prev) => ({ ...prev, [newParent.id]: newParent }));
               }
-              parent = nodeMap[parent.parentId!];
-            } while (parent);
 
-            let newItem = _.cloneDeep(item!);
-            newItem.parentId = newParent.id;
-            await current.updateNode(item!, newItem);
+              // 检查是否循环引用
+              let parent = newParent;
+              while (parent) {
+                if (parent.id === item!.id) {
+                  message.error('所选节点及其下级不能是当前节点');
+                  return;
+                }
+                parent = adjustmentNodeMap[parent.parentId!];
+              }
 
-            message.success('操作成功');
-            setActiveModel('');
-            setParentId('');
-            setItem(undefined);
-            loadNodes();
+              // 更新节点的 parentId
+              let newItem = _.cloneDeep(item!);
+              newItem.parentId = newParent.id;
+              await current.updateNode(item!, newItem);
+
+              // 调用 loadChildrenSelect 方法更新路径
+              const updatedNodes = await current.loadChildrenSelect(newParent.id);
+              if (updatedNodes) {
+                message.success('节点位置修改成功，路径已更新');
+              }
+
+              // 重载节点列表
+              setActiveModel('');
+              setParentId('');
+              setItem(undefined);
+              loadNodes();
+            } catch (error) {
+              message.error('操作失败，请重试');
+            }
           }}
           onCancel={() => {
             setActiveModel('');
             setItem(undefined);
-          }}>
+          }}
+          okButtonProps={{ disabled: !parentId }}>
           <Row style={{ marginBottom: '16px' }}>
             <div>
               节点：<span>{item!.name}</span>
             </div>
           </Row>
+          <Row>
+            {/* Breadcrumb 显示导航路径 */}
+            <Breadcrumb style={{ marginBottom: '16px' }}>
+              {getBreadcrumbPath(parentId).map((crumb, index) => (
+                <Breadcrumb.Item key={index}>
+                  <a onClick={() => handleBreadcrumbClick(crumb.id)}>{crumb.name}</a>
+                </Breadcrumb.Item>
+              ))}
+            </Breadcrumb>
+          </Row>
           <Row style={{ height: '50vh', overflowY: 'auto' }}>
             <ReportTree
-              nodes={treeNodes}
-              loadChildren={loadChildren}
+              nodes={adjustmentTreeNodes}
+              loadChildren={loadAdjustmentChildren}
               onSelect={(_, info) => {
                 setParentId(info.node.id);
-              }}></ReportTree>
+              }}
+            />
           </Row>
         </Modal>
       );
@@ -606,7 +807,6 @@ const ReportTreeModal: React.FC<IProps> = ({ current, finished, readonly }) => {
           <ReportTree
             key={tkey}
             nodes={treeNodes}
-            checkable
             loadChildren={loadChildren}></ReportTree>
         </div>
         <div className={cls['right-content']} style={rightContentStyle}>

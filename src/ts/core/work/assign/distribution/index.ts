@@ -1,11 +1,10 @@
-import {IApplication, ISession, ITarget, IWork} from '../../..';
-import { kernel, model, schema } from '@/ts/base';
+import { model, schema } from '@/ts/base';
 import { PeriodType } from '@/ts/base/enum';
-import { IDistributionTask } from '../../../thing/standard/distributiontask';
-import { PageAll } from '@/ts/core/public';
 import { formatDate } from '@/utils';
-import { Work } from '@/ts/core/work';
+import { IWork, Work } from '@/ts/core/work';
 import message from '@/utils/message';
+import { IApplication, ISession, ITarget } from '@/ts/core';
+import { IDistributionTask } from '@/ts/core/thing/standard/distributiontask';
 
 type Base = model.TaskContentBase<model.TaskContentType>;
 
@@ -28,6 +27,8 @@ export interface IDistribution<C extends Base = Base> {
   task: IDistributionTask;
   /** 内容 */
   data: C;
+  /** 查找办事 */
+  findWorkAuto(session: ISession): Promise<IWork>;
   /** 返回已发起的任务数量 */
   existsReceptionCount(): Promise<number>;
   /** 计算任务接收对应的往期任务时期 */
@@ -35,7 +36,7 @@ export interface IDistribution<C extends Base = Base> {
 }
 
 export abstract class Distribution<C extends Base> implements IDistribution<C> {
-  constructor(task: IDistributionTask, metadata: schema.XDistribution) {
+  protected constructor(task: IDistributionTask, metadata: schema.XDistribution) {
     this.task = task;
     this.metadata = metadata;
   }
@@ -67,11 +68,8 @@ export abstract class Distribution<C extends Base> implements IDistribution<C> {
   get treeId() {
     return this.metadata.content.treeId;
   }
-  get nodeColl() {
-    return this.task.directory.resource.reportTreeNodeColl;
-  }
 
-  protected async findWorkAuto(session: ISession): Promise<IWork> {
+  async findWorkAuto(session: ISession): Promise<IWork> {
     const res = await this.target.resource.workDefineColl.loadResult({
       options: {
         match: {
@@ -95,42 +93,8 @@ export abstract class Distribution<C extends Base> implements IDistribution<C> {
     throw new Error('未获取到相关办事信息!');
   }
 
-  protected async findWork(session: ISession): Promise<IWork> {
-    const res = await this.target.resource.workDefineColl.loadResult({
-      options: {
-        match: {
-          primaryId: this.workId,
-          shareId: session.target.metadata.id,
-          isDeleted: false,
-          applicationId: {
-            _gt_: '0',
-          },
-        },
-      },
-    });
-    if (res.success && res.data && res.data.length > 0) {
-      var define = res.data[0];
-      const target = session.target.space.targets.find((i) => i.id === define.shareId);
-      if (target) {
-        for (var app of await target.directory.loadAllApplication()) {
-          if (app.id == res.data[0].applicationId) {
-            const work = await app.findWork(res.data[0].id, res.data[0].applicationId);
-            if (work) {
-              console.log(work);
-              return work as IWork;
-            }
-          }
-        }
-        return new Work(res.data[0], { directory: target.directory } as IApplication);
-      } else {
-        message.warn('未找到该关联办事!');
-      }
-    }
-    throw new Error('未获取到相关办事信息!');
-  }
-
   async existsReceptionCount(): Promise<number> {
-    const count = await this.target.resource.receptionColl.count({
+    return await this.target.resource.publicTaskReceptionColl.count({
       options: {
         match: {
           taskId: this.task.id,
@@ -144,7 +108,6 @@ export abstract class Distribution<C extends Base> implements IDistribution<C> {
         },
       },
     });
-    return count;
   }
 
   getHistoryPeriod(timeSpan = -1) {
@@ -156,27 +119,23 @@ export abstract class Distribution<C extends Base> implements IDistribution<C> {
 
     switch (this.metadata.periodType) {
       case PeriodType.Year:
-        return (year + timeSpan) + '';
-      case PeriodType.Quarter:
-        {
-          const newDate = new Date(year, month + timeSpan * 3, 1);
-          return formatDate(newDate, 'yyyy-MM');
-        }
-      case PeriodType.Month:
-        {
-          const newDate = new Date(year, month + timeSpan, 1);
-          return formatDate(newDate, 'yyyy-MM');
-        }
-      case PeriodType.Day:
-        {
-          const newDate = new Date(year, month, day + timeSpan);
-          return formatDate(newDate, 'yyyy-MM-dd');
-        }
-      case PeriodType.Week:
-        {
-          const newDate = new Date(year, month, day + 7 * timeSpan);
-          return formatDate(newDate, 'yyyy-MM-dd');
-        }
+        return year + timeSpan + '';
+      case PeriodType.Quarter: {
+        const newDate = new Date(year, month + timeSpan * 3, 1);
+        return formatDate(newDate, 'yyyy-MM');
+      }
+      case PeriodType.Month: {
+        const newDate = new Date(year, month + timeSpan, 1);
+        return formatDate(newDate, 'yyyy-MM');
+      }
+      case PeriodType.Day: {
+        const newDate = new Date(year, month, day + timeSpan);
+        return formatDate(newDate, 'yyyy-MM-dd');
+      }
+      case PeriodType.Week: {
+        const newDate = new Date(year, month, day + 7 * timeSpan);
+        return formatDate(newDate, 'yyyy-MM-dd');
+      }
       case PeriodType.Once:
       case PeriodType.Any:
       default:

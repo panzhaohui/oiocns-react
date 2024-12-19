@@ -264,8 +264,7 @@ export function FillDataModal(props: Props) {
               err.push(nodeInfo + `保存 ${form.name} 表单数据失败`);
               continue;
             }
-          }  
-          
+          }
           reception.thingId = thingId;
           reception.isAutoFill = true;
           let res = await r.publicReceptionColl!.replace(reception);
@@ -310,10 +309,7 @@ export function FillDataModal(props: Props) {
           <div>耗时极长，请在系统空闲时进行，一旦开始操作不可撤销！</div>
           <div>完成后根据错误提示检查未成功的节点，如遇网络问题可以重试</div>
           <div style={{ marginTop: '16px' }}>
-            <Switch 
-              checked={skipSubmitted} 
-              onChange={setSkipSubmitted}
-            />
+            <Switch checked={skipSubmitted} onChange={setSkipSubmitted} />
             <span> 跳过审核中单位，直接取上期数</span>
           </div>
         </div>
@@ -346,7 +342,7 @@ export function FillDataModal(props: Props) {
               setIsStart(true);
               setErrors([]);
               setMsg('');
-              if (!props.treeNode.taskStatus || props.treeNode.taskStatus == "empty") {
+              if (!props.treeNode.taskStatus || props.treeNode.taskStatus == 'empty') {
                 message.warning('当前节点未接收');
                 return;
               }

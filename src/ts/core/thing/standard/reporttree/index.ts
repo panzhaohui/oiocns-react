@@ -19,11 +19,10 @@ export interface IReportTree extends IStandardFileInfo<XReportTree> {
   readonly nodeColl: XCollection<XReportTreeNode>;
   /** 加载节点 */
   loadNodes(reload?: boolean): Promise<XReportTreeNode[]>;
-
   /** 加载特定节点 */
   loadNodeById(nodeIds: string[]): Promise<XReportTreeNode[]>;
+  /** 根据归属加载节点 */
   loadNodeByBelongId(belongId: string): Promise<XReportTreeNode[]>;
-
   /** 新增节点 */
   createNode(data: XReportTreeNode): Promise<XReportTreeNode | undefined>;
   /** 删除节点 */
@@ -57,6 +56,10 @@ export interface IReportTree extends IStandardFileInfo<XReportTree> {
   loadChildren(parentId: string): Promise<XReportTreeNode[]>;
   /** 判断有没有下级 */
   hasChildren(node: XReportTreeNode): Promise<boolean>;
+  /** 按需加载节点路径 */
+  loadChildrenSelect(parentId: string): Promise<XReportTreeNode[]>;
+  /** 遍历所有节点并更新路径 */
+  updateAllNodePaths(): Promise<void>;
 }
 
 export abstract class ReportTreeBase<T extends XReportTree, N extends XReportTreeNode>
@@ -387,12 +390,116 @@ export abstract class ReportTreeBase<T extends XReportTree, N extends XReportTre
     return await super.hardDelete(notify);
   }
 
+  async loadChildrenSelect(parentId: string): Promise<N[]> {
+    // 动态加载父节点数据
+    const getParentNode = async (nodeId: string): Promise<N | undefined> => {
+      let parentNode = this.nodes.find((n) => n.id === nodeId);
+
+      // 如果父节点不存在，动态加载它
+      if (!parentNode) {
+        const loadedParents = await this.nodeColl.loadSpace({
+          options: { match: { id: nodeId } },
+        } as model.LoadOptions<XReportTreeNode>);
+
+        if (loadedParents.length > 0) {
+          parentNode = loadedParents[0];
+          this.nodes.push(parentNode); // 将父节点添加到缓存
+        }
+      }
+
+      return parentNode;
+    };
+
+    // 递归获取父节点路径
+    const getFullPath = async (nodeId: string): Promise<string> => {
+      const parentNode = await getParentNode(nodeId);
+      if (!parentNode) return ''; // 父节点未找到，返回空路径
+      // 如果父节点有路径，直接返回
+      if (parentNode.nodePath) return parentNode.nodePath;
+      // 向上递归获取父节点路径
+      const parentPath = await getFullPath(parentNode.parentId || '');
+      parentNode.nodePath = parentPath ? `${parentPath}/${parentNode.id}` : parentNode.id;
+      return parentNode.nodePath;
+    };
+    // 获取当前父节点路径
+    const fullPath = await getFullPath(parentId);
+    // 从后端加载子节点
+    const children = await this.nodeColl.loadSpace({
+      options: { match: { parentId } },
+    } as model.LoadOptions<XReportTreeNode>);
+    // 更新子节点的路径
+    const updatedChildren = children.map((child) => ({
+      ...child,
+      nodePath: `${fullPath}/${child.id}`,
+    }));
+    //将 nodePath 更新到数据库中**
+    await Promise.all(
+      updatedChildren.map(async (child) => {
+        await this.nodeColl.replace({ ...child }); // 更新到数据库
+      }),
+    );
+    // 更新本地 nodes 缓存
+    this.nodes = this.nodes.map((node) =>
+      node.id === parentId ? { ...node, children: updatedChildren } : node,
+    );
+    return updatedChildren;
+  }
   async loadChildren(parentId: string): Promise<N[]> {
     return await this.nodeColl.loadSpace({
       options: {
         match: { parentId },
       },
     } as model.LoadOptions<XReportTreeNode>);
+  }
+  async updateAllNodePaths(): Promise<void> {
+    // 加载所有节点
+    await this.loadNodes(true);
+    // 构建节点映射，便于快速查找每个节点
+    const nodeMap = this.nodes.reduce<Dictionary<N>>((acc, node) => {
+      acc[node.id] = node;
+      return acc;
+    }, {});
+
+    const rootNodes: N[] = [];
+    const updatedNodes: N[] = [];
+
+    // 找到所有根节点
+    for (const node of this.nodes) {
+      if (!node.parentId || !nodeMap[node.parentId]) {
+        node.nodePath = node.id; // 根节点路径为自身ID
+        rootNodes.push(node);
+      }
+    }
+
+    // 批量处理路径更新
+    const processBatch = async (batchNodes: N[]) => {
+      // 每次更新批量节点的路径
+      if (batchNodes.length > 0) {
+        await this.nodeColl.replaceMany(batchNodes);
+      }
+    };
+
+    // 深度优先遍历
+    const stack: N[] = [...rootNodes];
+    while (stack.length > 0) {
+      const currentNode = stack.pop()!;
+      updatedNodes.push(currentNode); // 添加到更新列表
+
+      // 查找子节点并更新路径
+      const children = this.nodes.filter((n) => n.parentId === currentNode.id);
+      for (const child of children) {
+        child.nodePath = `${currentNode.nodePath}/${child.id}`; // 更新路径
+        stack.push(child); // 将子节点推入栈
+      }
+
+      // 更新的节点800，写入数据库
+      if (updatedNodes.length >= 800) {
+        await processBatch(updatedNodes); // 批量写入
+        updatedNodes.length = 0; // 清空更新列表
+      }
+    }
+    await processBatch(updatedNodes);
+    console.log('所有节点路径已成功更新');
   }
 
   async hasChildren(node: N): Promise<boolean> {

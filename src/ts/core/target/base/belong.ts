@@ -252,7 +252,7 @@ export abstract class Belong extends Target implements IBelong {
     this.tasks = this.convert(result);
     return this.tasks;
   }
-  private convert(result: schema.XReception[]) {
+  protected convert(result: schema.XReception[]) {
     const data: IReception[] = [];
     for (const item of result) {
       switch (item.content.type) {

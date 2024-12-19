@@ -48,7 +48,7 @@ const ReceptionTask: React.FC<IProps> = (props) => {
         [tree] = await t.loadDistributionTree(
           props.reception.metadata.content.treeNode,
           props.reception.getPublicProvider(),
-          true,// 只查下面一级，减少查全树形接口量
+          true, // 只查下面一级，减少查全树形接口量
         );
       } else {
         tree = [
@@ -87,19 +87,18 @@ const ReceptionTask: React.FC<IProps> = (props) => {
           node.reception,
           props.reception.target,
           props.reception.holder,
-          // 群里点开的，不能操作单位空间
-          false,
         ),
       );
     } else if (node.taskStatus) {
-      const receptionMap = await props.reception.getCacheProvider().findReportReceptions([node.id]);
+      const receptionMap = await props.reception
+        .getPublicProvider()
+        .findReportReceptions([node.id]);
       if (receptionMap[node.id]) {
         setCurrent(
           new ReportReception(
             receptionMap[node.id]!,
             props.reception.target,
             props.reception.holder,
-            false,
           ),
         );
       } else {
@@ -180,7 +179,16 @@ const ReceptionTask: React.FC<IProps> = (props) => {
         )}
         <div className={cls['work-wrap']}>
           {current ? (
-            current.metadata.instanceId ? (
+            current.metadata.isReject ? (
+              <ReceptionStart
+                reception={current}
+                curTreeNode={treeNode as ReportTaskTreeNodeView}
+                finished={() => {
+                  handleNodeSelect(treeNode!);
+                }}>
+                {tags}
+              </ReceptionStart>
+            ) : current.metadata.instanceId ? (
               <ReceptionView reception={current}>{tags}</ReceptionView>
             ) : current.metadata.isAutoFill ? (
               <ReceptionDataView reception={current}>{tags}</ReceptionDataView>

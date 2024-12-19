@@ -1,10 +1,11 @@
 import { XWorkInstance } from '@/ts/base/schema';
-import { IApplication, IGroup, ITarget, IWork, XCollection } from '../../..';
-import { kernel, model, schema } from '../../../../base';
-import { entityOperates } from '../../../public';
-import { FileInfo, IFileInfo } from '../../../thing/fileinfo';
-import { ReceptionStatus, getStatus } from './status';
-import { Work } from '@/ts/core/work';
+import { IWork, Work } from '@/ts/core/work';
+import { IApplication, IFileInfo, IGroup, ITarget, XCollection } from '@/ts/core';
+import { model, schema } from '@/utils/excel';
+import { getStatus, ReceptionStatus } from '@/ts/core/work/assign/reception/status';
+import { FileInfo } from '@/ts/core/thing/fileinfo';
+import { entityOperates } from '@/ts/core/public';
+import { kernel } from '@/ts/base';
 
 type Base = model.ReceptionContentBase<model.TaskContentType>;
 
@@ -25,8 +26,6 @@ export interface IReception<C extends Base = Base> extends IFileInfo<schema.XRec
   data: C;
   /** 办事对象 */
   work: IWork | undefined;
-  /** 接收集合 */
-  coll: XCollection<schema.XReception>;
   /** 状态 */
   status: ReceptionStatus;
   /** 加载办事信息 */
@@ -35,47 +34,43 @@ export interface IReception<C extends Base = Base> extends IFileInfo<schema.XRec
   loadInstanceDetail(instanceId: string): Promise<XWorkInstance | undefined>;
   /** 提交（更新流程实例ID） */
   submit(instanceId: string): Promise<boolean>;
-  /** 完成（更新数据ID） */
-  complete(thingId: Dictionary<string[]>): Promise<boolean>;
-  /** 驳回 */
-  reject(): Promise<boolean>;
-  /**
-   * 移交任务
-   * @param userId 用户Id，不传则移交给自己
-   */
-  transfer(userId?: string): Promise<boolean>;
   /** 变更（重新发起） */
   change(): Promise<boolean>;
   /** 保存草稿 ID */
-  draft(id: string): Promise<schema.XReception | undefined>;
+  draft(id: string): Promise<schema.XReception | undefined> | undefined;
 }
 
 export class Reception<C extends Base = Base>
   extends FileInfo<schema.XReception>
   implements IReception<C>
 {
-  constructor(_metadata: schema.XReception, target: ITarget, isMySpace = true) {
+  group: IGroup;
+  work: IWork | undefined;
+  private _workLoaded = false;
+  publicReceptionColl: XCollection<schema.XReception> | null = null;
+
+  constructor(_metadata: schema.XReception, target: ITarget) {
     super(_metadata, target.directory);
-    this.isMySpace = isMySpace;
     this.group = target.targets.find((t) => t.id == this.metadata.sessionId) as IGroup;
     if (this.group) {
-      this.publicReceptionColl = this.group.directory.resource.genTargetColl(
-        '-' + this.coll.collName,
-      );
+      this.publicReceptionColl = this.group.resource.publicTaskReceptionColl;
     } else {
       console.warn('找不到接收任务的群聊');
     }
   }
+
+  override operates(): model.OperateModel[] {
+    return [
+      entityOperates.Open,
+      entityOperates.Remark,
+      entityOperates.QrCode,
+      entityOperates.CancelReceptionTask,
+    ];
+  }
+
   get data() {
     return this.metadata.content as C;
   }
-  group: IGroup;
-
-  publicReceptionColl: XCollection<schema.XReception> | null = null;
-  /** 是否从我的单位空间中加载 */
-  readonly isMySpace: boolean;
-  work: IWork | undefined;
-  private _workLoaded = false;
   get cacheFlag() {
     return 'work-reception';
   }
@@ -95,10 +90,6 @@ export class Reception<C extends Base = Base>
   get status() {
     return getStatus(this.metadata);
   }
-
-  get coll() {
-    return this.target.resource.receptionColl;
-  }
   get groupTags() {
     const tags: string[] = [this.metadata.content.type];
     if (this.metadata.belongId != this.userId) {
@@ -117,14 +108,6 @@ export class Reception<C extends Base = Base>
     }
     return tags;
   }
-  override operates(): model.OperateModel[] {
-    return [
-      entityOperates.Open,
-      entityOperates.Remark,
-      entityOperates.QrCode,
-      entityOperates.HardDelete,
-    ];
-  }
   async loadWork(reload?: boolean | undefined): Promise<IWork | undefined> {
     if (reload || !this._workLoaded) {
       this._workLoaded = true;
@@ -132,7 +115,7 @@ export class Reception<C extends Base = Base>
         console.warn('找不到接收任务群聊的会话，无法加载办事');
         return;
       }
-      var res = await this.group.resource.workDefineColl.loadResult({
+      const res = await this.group.resource.workDefineColl.loadResult({
         options: {
           match: {
             primaryId: this.workId,
@@ -156,17 +139,6 @@ export class Reception<C extends Base = Base>
     }
     return this.work;
   }
-  async delete(): Promise<boolean> {
-    return await this.hardDelete();
-  }
-  async hardDelete(): Promise<boolean> {
-    const success = await this.coll.remove(this.metadata);
-    if (success) {
-      await this.publicReceptionColl?.remove(this.metadata);
-      await this.coll.notity({ data: this.metadata, operate: 'remove' });
-    }
-    return success;
-  }
 
   async loadInstanceDetail(instanceId: string): Promise<XWorkInstance | undefined> {
     const belongId = this.metadata.content.treeNode.belongId;
@@ -186,66 +158,27 @@ export class Reception<C extends Base = Base>
   async submit(instanceId: string) {
     this.metadata.instanceId = instanceId;
     this.metadata.isReject = false;
-    const data = this.isMySpace ? await this.coll.replace(this.metadata) : this.metadata;
-    if (data) {
-      await this.publicReceptionColl?.replace(data);
-      return await this.coll.notity({ data, operate: 'update' }, true);
-    }
-    return false;
-  }
-
-  async complete(thingId: Dictionary<string[]>): Promise<boolean> {
-    this.metadata.thingId = thingId;
-    this.metadata.isReject = false;
-    delete this.metadata.previousInstanceId;
-    const data = this.isMySpace ? await this.coll.replace(this.metadata) : this.metadata;
-    if (data) {
-      await this.publicReceptionColl?.replace(data);
-      return await this.coll.notity({ data, operate: 'update' }, true);
-    }
-    return false;
-  }
-
-  async reject(): Promise<boolean> {
-    this.metadata.isReject = true;
-    const data = this.isMySpace ? await this.coll.replace(this.metadata) : this.metadata;
-    if (data) {
-      await this.publicReceptionColl?.replace(data);
-      return await this.coll.notity({ data, operate: 'update' }, true);
-    }
-    return false;
+    const data = await this.publicReceptionColl?.replace(this.metadata);
+    return !!data;
   }
 
   async change(): Promise<boolean> {
     if (!this.metadata.thingId) {
       return false;
     }
-
     this.metadata.receiveUserId = this.userId;
     this.metadata.previousInstanceId = this.metadata.instanceId;
     this.metadata.isReject = false;
     delete this.metadata.instanceId;
-    // delete this.metadata.thingId;
-
-    const data = this.isMySpace ? await this.coll.replace(this.metadata) : this.metadata;
-    if (data) {
-      await this.publicReceptionColl?.replace(data);
-      return await this.coll.notity({ data, operate: 'update' }, true);
-    }
-    return false;
+    const data = await this.publicReceptionColl?.replace(this.metadata);
+    return !!data;
   }
 
-  async transfer(userId?: string): Promise<boolean> {
-    this.metadata.receiveUserId = userId || this.userId;
-    const data = this.isMySpace ? await this.coll.replace(this.metadata) : this.metadata;
-    if (data) {
-      await this.publicReceptionColl?.replace(data);
-      return await this.coll.notity({ data, operate: 'update' }, true);
-    }
-    return false;
+  draft(id: string): Promise<schema.XReception | undefined> | undefined {
+    return this.publicReceptionColl?.update(this.metadata.id, { _set_: { draftId: id } });
   }
 
-  draft(id: string): Promise<schema.XReception | undefined> {
-    return this.coll.update(this.metadata.id, { _set_: { draftId: id } });
+  delete(): Promise<boolean> {
+    return Promise.resolve(false);
   }
 }

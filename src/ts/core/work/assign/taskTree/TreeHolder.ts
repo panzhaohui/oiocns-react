@@ -1,13 +1,16 @@
-import { IReportTaskTree, ReportTaskTree } from './ReportTaskTree';
 import { IDirectory, XCollection } from '@/ts/core';
 import { XReportTaskTree, XReportTree } from '@/ts/base/schema';
 import { TaskSnapshotInfo } from '@/ts/base/model';
+import {
+  IReportTaskTree,
+  ReportTaskTree,
+} from '@/ts/core/work/assign/taskTree/ReportTaskTree';
 
 export interface ITreeHolder {
   /** 树主键 */
   id: string;
   /** 空间 */
-  directory: IDirectory
+  directory: IDirectory;
   /** 树对象 */
   tree: IReportTaskTree | undefined;
   /** 从空间搜索加载树形 */
@@ -21,25 +24,25 @@ export class TreeHolder implements ITreeHolder {
     this.directory = directory;
     this.reportTreeColl = this.directory.resource.reportTreeColl;
     this.reportTaskTreeColl = this.directory.resource.genTargetColl(
-      ReportTaskTree.getCollName('报表树')
+      ReportTaskTree.getCollName('报表树'),
     );
   }
   id: string;
+  directory: IDirectory;
+  tree: IReportTaskTree | undefined;
   info: TaskSnapshotInfo;
-  directory: IDirectory
-
   reportTreeColl: XCollection<XReportTree>;
   reportTaskTreeColl: XCollection<XReportTaskTree>;
 
-  tree: IReportTaskTree | undefined;
   private _treeLoaded: boolean = false;
+
   async loadTree(reload?: boolean | undefined): Promise<IReportTaskTree | undefined> {
     if (reload || !this._treeLoaded) {
       this._treeLoaded = true;
 
       let taskTree = await this.reportTaskTreeColl.loadSpace({
         options: {
-          match: { 
+          match: {
             taskId: this.info.taskId,
             period: this.info.period,
           },
@@ -52,16 +55,8 @@ export class TreeHolder implements ITreeHolder {
         this.tree = new ReportTaskTree(taskTree[0], this.directory);
         return this.tree;
       }
-
-      // 找不到查最新的
-      // let tree = await this.reportTreeColl.find([this.id]);
-      // if (tree.length > 0) {
-      //   this.tree = new ReportTree(tree[0], this.directory);
-      //   return this.tree;
-      // }
       return;
     }
     return this.tree;
   }
-  
 }

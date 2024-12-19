@@ -32,6 +32,7 @@ import { CheckOutlined, LoadingOutlined } from '@ant-design/icons';
 import MemberBox from '@/components/DataStandard/WorkForm/Viewer/customItem/memberBox';
 import { IVersion } from '@/ts/core/thing/standard/version';
 import { $confirm } from '@/utils/react/antd';
+import { IReception } from '@/ts/core/work/assign/reception';
 /** 执行非页面命令 */
 export const executeCmd = (cmd: string, entity: any) => {
   switch (cmd) {
@@ -121,6 +122,8 @@ export const executeCmd = (cmd: string, entity: any) => {
       return withDrawWorkTask(entity);
     case 'correctWorkTask':
       return correctWorkTask(entity);
+    case 'cancelReceptionTask':
+      return cancelReceptionTask(entity);
   }
   return false;
 };
@@ -863,6 +866,38 @@ const correctWorkTask = (entity: IWorkTask) => {
           }
         } else {
           message.warn('流程实例ID为空');
+        }
+      } catch (error) {
+        message.error(error instanceof Error ? error.message : String(error));
+      }
+    },
+  });
+};
+
+/** 取消任务接收 */
+const cancelReceptionTask = (entity: IReception) => {
+  Modal.confirm({
+    okText: '确认',
+    cancelText: '取消',
+    title: '取消任务接收',
+    content: (
+      <div style={{ fontSize: 16 }}>
+        确认要取消{entity.typeName}[{entity.name}]吗?
+      </div>
+    ),
+    onOk: async () => {
+      try {
+        if (entity.metadata.receiveUserId === orgCtrl.user.id) {
+          entity.metadata.receiveUserId = '';
+          const res = await entity.group.resource.publicTaskReceptionColl.update(
+            entity.metadata.id,
+            entity.metadata,
+          );
+          if (res) {
+            orgCtrl.changCallback();
+          }
+        } else {
+          message.warn('取消任务接收失败');
         }
       } catch (error) {
         message.error(error instanceof Error ? error.message : String(error));
