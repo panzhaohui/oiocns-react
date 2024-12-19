@@ -91,17 +91,16 @@ const ReportDesign: React.FC<IProps> = ({
   };
 
   const handleDataUpdata = async (index: number, data: XSheet) => {
-    const newSheetList = [...sheetList];
-    newSheetList[index] = data;
+    sheetList[index] = data;
 
     if (index + 1 === sheetList.length) {
-      const res = await createAttr(newSheetList);
+      const res = await createAttr(sheetList);
       await onSave(res);
     }
   };
 
-  const createAttr = async (newSheetList: XSheet[]) => {
-    for (const sheet of newSheetList) {
+  const createAttr = async (sheetList: XSheet[]) => {
+    for (const sheet of sheetList) {
       if (!sheet.attributeId) {
         const item: any = await current.createReportAttribute({
           code: sheet.code,
@@ -145,7 +144,7 @@ const ReportDesign: React.FC<IProps> = ({
         });
       });
     }
-    return newSheetList;
+    return sheetList;
   };
 
   const onSave = async (sheets: XSheet[]) => {
