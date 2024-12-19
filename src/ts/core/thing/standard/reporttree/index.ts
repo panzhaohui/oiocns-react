@@ -160,6 +160,7 @@ export abstract class ReportTreeBase<T extends XReportTree, N extends XReportTre
       this._itemLoaded = true;
       this.nodes = res || [];
     }
+    return this.nodes;
   }
   async createNode(data: N): Promise<N | undefined> {
     data = _.omit(data, ['parent', 'children']) as any;
