@@ -81,6 +81,24 @@ const ReportTreeNodeModal = ({
       },
     },
     {
+      title: '上级节点',
+      dataIndex: 'parentId', // 设置为父节点 ID
+      valueType: 'treeSelect', // 使用 TreeSelect 类型
+      fieldProps: {
+        treeDefaultExpandAll: true, // 默认展开树节点
+        treeData: current.nodes.map((node) => ({
+          title: node.name,
+          value: node.id,
+          key: node.id,
+          children: [],
+        })),
+        placeholder: '请选择上级节点', // 提示文本
+      },
+      formItemProps: {
+        rules: [{ required: true, message: '上级节点为必填项' }],
+      },
+    },
+    {
       title: '备注',
       dataIndex: 'remark',
       valueType: 'textarea',
