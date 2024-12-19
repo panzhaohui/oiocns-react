@@ -2284,6 +2284,8 @@ export interface ReportContent extends TaskContentBase<TaskContentType.Report> {
   workId?: string;
   /** 办事名称 */
   workName?: string;
+  /** 自动下发权限 */
+  autoDistributionAuthCode?: string;
 }
 
 export interface NoticeContent extends TaskContentBase<TaskContentType.Notice> {

@@ -114,6 +114,12 @@ export const entityOperates = {
     label: '校准办事',
     iconType: 'update',
   },
+  CancelReceptionTask: {
+    cmd: 'cancelReceptionTask',
+    sort: 105,
+    label: '取消接收',
+    iconType: 'restore',
+  },
 };
 export const versionOperates = {
   Used: {

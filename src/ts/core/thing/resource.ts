@@ -75,6 +75,8 @@ export class DataResource {
     this.subscriptionColl = this.genTargetColl<XSubscription>('standard-subscribe');
     this.distributionColl = this.genTargetColl<XDistribution>('work-distribution');
     this.receptionColl = this.genTargetColl<XReception>('work-reception');
+    this.taskReceptionColl = this.genTargetColl<XReception>('task-work-reception');
+    this.publicTaskReceptionColl = this.genTargetColl<XReception>('-work-reception');
     this.shoppingCarColl = this.genTargetColl<XProduct>('transaction-shopping-car');
   }
   /** 表单集合 */
@@ -131,6 +133,10 @@ export class DataResource {
   distributionColl: XCollection<XDistribution>;
   /** 接收任务集合 */
   receptionColl: XCollection<XReception>;
+  /** 新-接收任务集合 */
+  taskReceptionColl: XCollection<XReception>;
+  /** 新-接收任务公共集合 */
+  publicTaskReceptionColl: XCollection<XReception>;
   /** 购物车集合 */
   shoppingCarColl: XCollection<XProduct>;
   /** 资源对应的用户信息 */

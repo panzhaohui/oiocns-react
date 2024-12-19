@@ -1,13 +1,8 @@
-import {
-  ReportTaskTreeNodeView,
-  TaskContentType,
-  ValidateErrorInfo,
-} from '@/ts/base/model';
-import { XDistribution, XReportTreeNode } from '@/ts/base/schema';
+import { ReportTaskTreeNodeView, TaskContentType } from '@/ts/base/model';
+import { XDistribution } from '@/ts/base/schema';
 import { Checkbox, Descriptions, Modal, Spin, Tag, message } from 'antd';
-import React, { useContext, useMemo, useState } from 'react';
+import React, { useContext, useState } from 'react';
 import cls from './index.module.less';
-import { ValidateMessagePanel } from '@/components/Common/Validate/ValidateMessagePanel';
 import { SessionContext } from '..';
 import { DistributionTask } from '@/ts/core/thing/standard/distributiontask';
 import { ReportDistribution } from '@/ts/core/work/assign/distribution/report';
@@ -36,6 +31,9 @@ const DistributionModalContent = ({ metadata }: DistributionContentProps) => {
             <Descriptions.Item label="填报结束时间">
               {metadata.content.endDate}
             </Descriptions.Item>
+            <Descriptions.Item label="自动下发权限编码">
+              {metadata.content.autoDistributionAuthCode}
+            </Descriptions.Item>
           </Descriptions>
         </div>
       );
@@ -58,11 +56,6 @@ export function DistributionModal(props: Props) {
   const [confirmLoading, setConfirmLoading] = useState(false);
   const [startReceive, setStartReceive] = useState(false);
   const [msg, setMsg] = useState('');
-  const [errors, setErrors] = useState<ValidateErrorInfo[]>([]);
-
-  const hasError = useMemo(() => {
-    return errors.length > 0;
-  }, [errors]);
 
   const handleOk = async () => {
     setConfirmLoading(true);
@@ -74,18 +67,12 @@ export function DistributionModal(props: Props) {
       if (parent.length > 0) {
         let task = new DistributionTask(parent[0], target.directory);
         let distribution = new ReportDistribution(task, metadata);
-
-        // setMsg('接收报表应用内容');
-        // await distribution.acquire(session);
-
         setMsg('查找可接收的节点');
-
         await distribution.holder.loadTree();
         if (!distribution.holder.tree) {
           setMsg('加载树形失败');
           return;
         }
-
         const nodes = (await distribution.holder.tree.nodeColl.loadSpace({
           options: {
             match: {
@@ -120,13 +107,12 @@ export function DistributionModal(props: Props) {
                     onChange={(e) => (nodeIds = e as string[])}
                     className="flex flex-col">
                     {nodes.map((n) => (
-                      <Checkbox
-                        value={n.id}
-                        key={n.id}
-                        style={{ marginLeft: '0' }}>
+                      <Checkbox value={n.id} key={n.id} style={{ marginLeft: '0' }}>
                         <span>
                           <span style={{ marginRight: '16px' }}>{n.name}</span>
-                          <Tag color="success" style={{ marginRight: '16px' }}>{n.nodeTypeName}</Tag>
+                          <Tag color="success" style={{ marginRight: '16px' }}>
+                            {n.nodeTypeName}
+                          </Tag>
                           {n.reception?.receiveUserId && (
                             <>
                               <EntityIcon entityId={n.reception.receiveUserId} showName />
@@ -154,16 +140,9 @@ export function DistributionModal(props: Props) {
 
           setMsg(`创建任务接收`);
           const selectedNodes = nodes.filter((n) => nodeIds.includes(n.id));
-          const [receptions, errors] = await distribution.receive(
-            session,
-            selectedNodes,
-            false,
-          );
-          setErrors(errors);
+          const receptions = await distribution.receive(session, selectedNodes);
           if (receptions.length == 0) {
             setMsg(`接收失败`);
-          } else if (errors.length > 0) {
-            setMsg(`已接收 ${receptions.length} 个任务，但存在以下问题`);
           } else {
             setMsg(`已成功接收 ${receptions.length} 个任务`);
           }
@@ -200,24 +179,12 @@ export function DistributionModal(props: Props) {
         <div className="flex flex-col flex-auto justify-center items-center">
           <div
             style={{
-              color: hasError ? 'red' : '',
               whiteSpace: 'pre-wrap',
               marginBottom: '16px',
             }}>
             {msg}
           </div>
           <Spin spinning={confirmLoading} />
-          {hasError && (
-            <div style={{ height: '40vh', width: '100%', alignSelf: 'flex-start' }}>
-              <ValidateMessagePanel
-                width="600px"
-                visible={hasError}
-                onVisibleChange={() => {}}
-                validateErrors={errors}
-                closable={false}
-              />
-            </div>
-          )}
         </div>
       ) : (
         <div className={`${cls['tm-wrapper']} ${cls['in-model']}`}>

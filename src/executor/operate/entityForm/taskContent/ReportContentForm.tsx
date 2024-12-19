@@ -6,9 +6,10 @@ import { ReportContent } from '@/ts/base/model';
 import { PeriodType } from '@/ts/base/enum';
 import { IDirectory, IFile, IWork } from '@/ts/core';
 import { IDistributionTask } from '@/ts/core/thing/standard/distributiontask';
-import { Form, Tag, message } from 'antd';
+import {Form, Tag, message, Input} from 'antd';
 import React, { useEffect, useState } from 'react';
 import { EntityInput as _EntityInput } from '../../../../components/Common/EntityInput';
+import {AuthoritySessionIdSet} from "@/ts/core/target/authority/authority";
 
 const EntityInput: any = _EntityInput;
 
@@ -49,6 +50,8 @@ export function ReportContentForm(props: Props) {
     setValue(vClone);
     props.onChange(vClone);
   }
+
+
 
   function createPeriodType() {
     const attrs: DatePickerProps = {
@@ -137,6 +140,9 @@ export function ReportContentForm(props: Props) {
             </Form.Item>
             <Form.Item name="endDate" label="填报结束时间">
               <DatePicker picker="date" format="YYYY-MM-DD 23:59:59" />
+            </Form.Item>
+            <Form.Item name="autoDistributionAuthCode" label="自动下发权限编码" required>
+              <Input />
             </Form.Item>
           </>
         ) : (

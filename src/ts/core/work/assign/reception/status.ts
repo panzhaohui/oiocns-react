@@ -29,22 +29,24 @@ export const statusList: ReceptionStatusInfo[] = [
   { status: 'changed', label: '已变更', color: 'warning' },
 ];
 
-const antdColorMap: Dictionary<string>  = {
-  'processing': '#4984e4',
-  'success': '#389e0d',
-  'error': '#f76c6f',
-  'info': '',
-  'warning': '#d46b08',
-}
+const antdColorMap: Dictionary<string> = {
+  processing: '#4984e4',
+  success: '#389e0d',
+  error: '#f76c6f',
+  info: '',
+  warning: '#d46b08',
+};
 export function getColorName(color: string | undefined) {
   return antdColorMap[color || ''] || color;
 }
 
-export const statusMap: Record<ReceptionStatus, ReceptionStatusInfo> =
-  statusList.reduce((a, v) => {
+export const statusMap: Record<ReceptionStatus, ReceptionStatusInfo> = statusList.reduce(
+  (a, v) => {
     a[v.status] = v;
     return a;
-  }, {} as Record<AllReceptionStatus, ReceptionStatusInfo>);
+  },
+  {} as Record<AllReceptionStatus, ReceptionStatusInfo>,
+);
 
 export function getEmptySummary(): ReportTaskTreeSummary {
   return {
