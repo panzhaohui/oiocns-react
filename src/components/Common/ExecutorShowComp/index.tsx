@@ -944,6 +944,16 @@ export const ExecutorForm: React.FC<FieldChangeFormProps> = (props) => {
             },
           },
           {
+            title: '使用规则计算变动值',
+            dataIndex: 'switch',
+            valueType: 'switch',
+            width: 'md',
+            colProps: {
+              xs: 12,
+              md: 20,
+            },
+          },
+          {
             title: '变动后值',
             dataIndex: 'after',
             colProps: { span: 24 },
@@ -952,7 +962,11 @@ export const ExecutorForm: React.FC<FieldChangeFormProps> = (props) => {
             },
             renderFormItem: (schema: any) => {
               const id = formRef.current?.getFieldValue('id');
+              const isRule = formRef.current?.getFieldValue('switch');
               const field = fields.find((item) => item.id == id);
+              if (isRule && field) {
+                field.valueType = '描述型';
+              }
               if (field) {
                 const clone = cloneField(field);
                 if (schema?.formItemProps) {
