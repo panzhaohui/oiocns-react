@@ -23,12 +23,10 @@ const CellConfig: React.FC<IRowInfoProps> = ({ current, cell, notifyEmitter }) =
   const [formData, setFormData] = useState(cell);
   const [center, setCenter] = useState(<></>);
   const [select, setSelect] = useState<model.Rule>();
-  const [coords, setCoords] = useState<string>();
 
   useEffect(() => {
-    const coords = excelCellRef({ row: cell.row, col: cell.col });
-    setCoords(coords);
     setFormData(cell);
+    forceUpdate();
   }, [cell]);
 
   const notityAttrChanged = () => {
@@ -45,6 +43,10 @@ const CellConfig: React.FC<IRowInfoProps> = ({ current, cell, notifyEmitter }) =
     forceUpdate();
   };
 
+  const getcoords = () => {
+    return excelCellRef({ row: cell.row, col: cell.col });
+  };
+
   return (
     <>
       <Form
@@ -54,7 +56,7 @@ const CellConfig: React.FC<IRowInfoProps> = ({ current, cell, notifyEmitter }) =
         formData={formData}
         onFieldDataChanged={notityAttrChanged}>
         <SimpleItem>
-          <span>坐标：{coords}</span>
+          <span>坐标：{getcoords()}</span>
         </SimpleItem>
         <SimpleItem
           dataField="valueType"
@@ -62,15 +64,15 @@ const CellConfig: React.FC<IRowInfoProps> = ({ current, cell, notifyEmitter }) =
           label={{ text: '数据类型' }}
           editorOptions={{
             items: [
-              { key: '输入型', text: '输入型' },
               { key: '固定型', text: '固定型' },
+              { key: '输入型', text: '输入型' },
               { key: '函数型', text: '函数型' },
               { key: '属性型', text: '属性型' },
               { key: '引用型', text: '取数型' },
             ],
             displayExpr: 'text',
             valueExpr: 'text',
-            value: formData?.valueType || '输入型',
+            value: formData?.valueType || '固定型',
             onValueChanged: (e: ValueChangedEvent) => updateValueType(e),
           }}
         />
@@ -109,6 +111,7 @@ const CellConfig: React.FC<IRowInfoProps> = ({ current, cell, notifyEmitter }) =
                           authId: orgAuth.SuperAuthId,
                         };
                       });
+                      formData.valueType = '属性型';
                       notifyEmitter.changCallback('cell', formData);
                       setCenter(<></>);
                     }}

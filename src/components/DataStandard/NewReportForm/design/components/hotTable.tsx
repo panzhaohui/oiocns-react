@@ -511,9 +511,11 @@ const HotTableView: React.FC<IProps> = ({
   const afterOnCellMouseDown = (event: MouseEvent, coords: Handsontable.CellCoords) => {
     if (event && coords.row > -1) {
       const key = excelCellRef(coords);
-      let cellInfo: XCells = { row: coords.row, col: coords.col, valueType: '输入型' };
-      if (key in cells) {
+      let cellInfo: XCells;
+      if (cells[key]) {
         cellInfo = cells[key];
+      } else {
+        cellInfo = { row: coords.row, col: coords.col, valueType: '固定型' };
       }
       selectRow(undefined);
       selectCellItem(cellInfo);
@@ -532,18 +534,16 @@ const HotTableView: React.FC<IProps> = ({
   /** 更新单元格属性 */
   const updateCells = (data: XCells) => {
     const key = excelCellRef({ row: data.row, col: data.col });
-    const newCells = deepClone(cells);
-    newCells[key] = data;
+    cells[key] = data;
     const hot = hotRef.current.hotInstance;
-    Object.keys(newCells).forEach((key) => {
-      const meta = hot.getCellMeta(newCells[key].row, newCells[key].col);
-      setCellRender(meta, newCells[key]);
-      if (newCells[key].valueType === '固定型') {
-        hot.setDataAtCell(newCells[key].row, newCells[key].col, newCells[key].value);
+    Object.keys(cells).forEach((key) => {
+      const meta = hot.getCellMeta(cells[key].row, cells[key].col);
+      setCellRender(meta, cells[key]);
+      if (cells[key].valueType === '固定型') {
+        hot.setDataAtCell(cells[key].row, cells[key].col, cells[key].value);
       }
     });
-
-    setCells(newCells);
+    selectCellItem(data);
   };
 
   const updateFloatRow = async (floatRowsInfo: XFloatRowsInfo) => {
@@ -666,6 +666,24 @@ const HotTableView: React.FC<IProps> = ({
     };
   };
 
+  // 函数来判断单元格是否被合并
+  const isCellMerged = (row: number, col: number) => {
+    const hot = hotRef.current.hotInstance;
+    const mergedCells = hot.getPlugin('mergeCells').mergedCellsCollection.mergedCells;
+    for (var i = 0; i < mergedCells.length; i++) {
+      const mergedCell = mergedCells[i];
+      if (
+        mergedCell.row <= row &&
+        mergedCell.row + mergedCell.rowspan - 1 >= row &&
+        mergedCell.col <= col &&
+        mergedCell.col + mergedCell.colspan - 1 >= col
+      ) {
+        return true;
+      }
+    }
+    return false;
+  };
+
   const afterSelectionEnd = (
     row: number,
     column: number,
@@ -673,7 +691,8 @@ const HotTableView: React.FC<IProps> = ({
     column2: number,
     _selectionLayerLevel: number,
   ) => {
-    if (row === row2 && column2 - column >= 1) {
+    const isMerge = isCellMerged(row, column);
+    if (!isMerge && row === row2 && column2 - column >= 1) {
       const hot = hotRef.current.hotInstance;
       const newRow = row + 1;
       let newColumn = column == -1 ? 0 : column;
@@ -726,7 +745,10 @@ const HotTableView: React.FC<IProps> = ({
       const [row, col, , label]: any[] = changes[0];
       const key = excelCellRef({ row: row, col: col });
       const cell = cells[key] ?? { row: row, col: col };
-      const newCells = { ...cells, [key]: { ...cell, label } };
+      const newCells = {
+        ...cells,
+        [key]: { ...cell, value: label },
+      };
       setCells(newCells);
     }
   };
