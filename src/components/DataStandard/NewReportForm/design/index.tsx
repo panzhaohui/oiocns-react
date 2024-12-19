@@ -91,6 +91,7 @@ const ReportDesign: React.FC<IProps> = ({
   };
 
   const handleDataUpdata = async (index: number, data: XSheet) => {
+    console.log(data, 'data===>');
     sheetList[index] = data;
 
     if (index + 1 === sheetList.length) {

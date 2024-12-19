@@ -184,14 +184,14 @@ const HotTableView: React.FC<{
 
   const updateHot = async (setting: XSheetConfig, sheetCell: XSheetCells) => {
     const hot = hotRef.current.hotInstance;
-    const result = updataCells(sheetCell, props.readonly, reportStatus);
 
-    //  浮动表合并单元格
+    const changes = await refreshFormData(props.formData, props.sheet.cells, 'primary');
+
     let mergeCells = setting.mergeCells ? [...setting.mergeCells] : [];
     setting?.floatRowsSetting?.forEach((infos) => {
       if (infos.isFloatRows && infos.id) {
         const mergeCell = infos.mergeCells;
-        mergeCells?.push({
+        mergeCells.push({
           row: mergeCell.xMin,
           col: mergeCell.yMin,
           rowspan: 1,
@@ -202,7 +202,6 @@ const HotTableView: React.FC<{
       }
     });
 
-    /** 渲染单元格 */
     hot.batch(() => {
       Object.keys(sheetCell).forEach((key) => {
         const cell = sheetCell[key];
@@ -210,40 +209,23 @@ const HotTableView: React.FC<{
           hot.setDataAtCell(cell.row, cell.col, cell.value);
         }
       });
-    });
 
-    hot.updateSettings({
-      minCols: setting.col_w ? setting.col_w.length : 5,
-      minRows: setting.row_h ? setting.row_h.length : 5,
-      mergeCells: mergeCells || [],
-      rowHeights: setting.row_h,
-      colWidths: setting.col_w,
-    });
-
-    const changes = await refreshFormData(props.formData, props.sheet.cells, 'primary');
-
-    hot.batch(() => {
       for (const change of changes) {
         hot.setDataAtCell(...change);
       }
+
+      hot.updateSettings({
+        minCols: setting.col_w ? setting.col_w.length : 5,
+        minRows: setting.row_h ? setting.row_h.length : 5,
+        rowHeights: setting.row_h,
+        colWidths: setting.col_w,
+        cell: updataCells(sheetCell, props.readonly, reportStatus),
+      });
     });
 
     hot.updateSettings({
-      cell: result,
+      mergeCells: mergeCells,
     });
-
-    const floatRowsDatas = setting.floatRowsSetting?.reduce((acc: any, item: any) => {
-      if (item.id) {
-        acc[item.id] = {
-          data: [],
-          currentPage: 1,
-          limit: 10,
-          pageNum: 1,
-        };
-      }
-      return acc;
-    }, {});
-    setFloatRowsData(floatRowsDatas);
 
     function adjustColumnWidths() {
       const containerWidth = document.getElementById('hot-container')?.offsetWidth || 0;
@@ -264,8 +246,10 @@ const HotTableView: React.FC<{
       }
     }
 
+    // 调整列宽
     adjustColumnWidths();
 
+    // 设置准备状态
     setTimeout(() => {
       setReady(true);
     }, 20);
@@ -565,13 +549,17 @@ const HotTableView: React.FC<{
       changes
     ) {
       const hot = hotRef.current.hotInstance;
-      let [row, col, , label] = changes[0];
+      let [row, col, _value, label] = changes[0];
       const key = excelCellRef({ row: row, col: col as number });
       const cell = cells[key];
 
       let canChange = false;
       if (isDirectEditCell(cell) || source === 'edit') {
-        if (cell.dataType == '输入型' && typeof label === 'string') {
+        if (
+          cell.dataType == '输入型' &&
+          typeof label === 'string' &&
+          !label.includes('-')
+        ) {
           label = parseFloat(label);
           if (!isNaN(label)) {
             canChange = true;

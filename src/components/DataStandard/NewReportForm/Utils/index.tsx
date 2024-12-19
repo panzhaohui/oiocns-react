@@ -1,5 +1,5 @@
 import { CellSettings } from 'handsontable/settings';
-import { kernel, model, schema } from '@/ts/base';
+import { kernel, model } from '@/ts/base';
 import Handsontable from 'handsontable';
 import { textRenderer } from 'handsontable/renderers';
 import { NodeType } from '@/ts/base/enum';
@@ -209,6 +209,7 @@ export const updataCells = (
           }
         }
       };
+      cells.push(cell);
     }
     if (sheetCell[key].class) {
       let arr = [];
@@ -216,16 +217,49 @@ export const updataCells = (
         arr.push(sheetCell[key].class[k]);
       }
       cell.className = arr.join(' ');
+      cells.push(cell);
     }
-    if (sheetCell[key].dataType !== '输入型') {
-      cell.readOnly = true;
-    } else {
-      if (!readonly) {
-        cell.readOnly = readonly;
+    if (sheetCell[key].dataType) {
+      switch (sheetCell[key].dataType) {
+        case '输入型':
+          switch (sheetCell[key].type) {
+            case '数字框':
+              cell.renderType = 'input';
+              cell.type = 'numeric';
+              cell.numericFormat = {
+                pattern: {
+                  thousandSeparated: true,
+                  mantissa: Number(sheetCell[key]?.accuracy),
+                },
+                culture: 'zh-CN',
+              };
+              break;
+            case '日期型':
+              cell.type = 'date';
+              cell.dateFormat = 'YYYY-MM-DD';
+              break;
+            default:
+              break;
+          }
+          cell.renderer = 'customStylesRenderer';
+          if (!readonly) {
+            cell.readOnly = readonly;
+          }
+          break;
+        case '属性型':
+          cell.renderer = 'customStylesRenderer';
+          if (['货币型', '数值型', '描述型'].includes(sheetCell[key].value.valueType)) {
+            if (!readonly) {
+              cell.readOnly = readonly;
+            }
+          }
+          break;
+        default:
+          break;
       }
+      const isSummary = reportStatus?.treeNode.nodeType == NodeType.Summary;
+      cells.push(cell);
     }
-    const isSummary = reportStatus?.treeNode.nodeType == NodeType.Summary;
-    cells.push(cell);
   });
   return cells;
 };
@@ -260,6 +294,10 @@ export const refreshFormData = async (
                       }
                     }
                   }
+                  break;
+                case '文本框':
+                case '数字框':
+                  value = formData.after[0][key][cellKey];
                   break;
                 default:
                   value = formData.after[0][cell.row + ',' + cell.col];

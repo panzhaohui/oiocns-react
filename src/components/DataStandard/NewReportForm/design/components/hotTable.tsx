@@ -206,7 +206,6 @@ const HotTableView: React.FC<IProps> = ({
     hot.updateSettings({
       minCols: setting?.col_w ? setting?.col_w.length : initColCount,
       minRows: setting?.row_h ? setting?.row_h.length : initRowCount,
-      mergeCells: mergeCells,
       rowHeights: setting?.row_h || row_h,
       colWidths: setting?.col_w || col_w,
     });
@@ -214,6 +213,9 @@ const HotTableView: React.FC<IProps> = ({
     // updateBorder(setting?.customBorders || []);
     /** 渲染单元格 */
     hot.batch(() => {
+      hot.updateSettings({
+        mergeCells: mergeCells,
+      });
       Object.keys(sheetCell).forEach((key) => {
         const cell = sheetCell[key];
         const meta = hot.getCellMeta(cell.row, cell.col);
