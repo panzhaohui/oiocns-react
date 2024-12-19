@@ -125,11 +125,15 @@ export class BaseView extends StandardFileInfo<schema.XView> implements IBaseVie
     return attrs;
   }
   async load(): Promise<schema.XView> {
-    const data = await this.directory.resource.viewColl.find([this.id]);
+    let data = await this.directory.resource.viewColl.find([this.id]);
+    // 兼容历史 表单视图 查看
+    if (data.length === 0) {
+      data = (await this.directory.resource.formColl.find([this.id])) as any;
+    }
     if (data.length > 0) {
       this._metadata = data[0];
     }
-    return data[0];
+    return this._metadata;
   }
   async save(): Promise<boolean> {
     resetFormRule(this.metadata as any);
