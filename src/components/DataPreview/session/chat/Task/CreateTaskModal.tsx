@@ -70,13 +70,15 @@ export function CreateTaskModal(props: Props) {
         if (distribution.content.type == TaskContentType.Report) {
           setMsg('正在创建任务树形');
 
-          const [metadata] = await props.task.directory.resource.reportTreeColl.loadSpace({
-            options: {
-              match: {
-                id: d.content.treeId,
+          const [metadata] = await props.task.directory.resource.reportTreeColl.loadSpace(
+            {
+              options: {
+                match: {
+                  id: d.content.treeId,
+                },
               },
             },
-          });
+          );
           if (!metadata) {
             setMsg('找不到报表树形');
             return;
@@ -114,7 +116,7 @@ export function CreateTaskModal(props: Props) {
               skip: processedCount,
               take: 500,
             })) as ReportTaskTreeNodeView[];
-            await reportDistribution.autoReceive(session, nodes);
+            await reportDistribution.autoDistribution(session, nodes);
             if (nodes.length === 0) {
               break;
             }

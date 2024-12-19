@@ -1,35 +1,29 @@
-import { Distribution, IDistribution } from '.';
-import { ITreeHolder, TreeHolder } from '../reporttree/TreeHolder';
-import { kernel, model, schema } from '../../../../base';
-import { IDistributionTask } from '../../../thing/standard/distributiontask';
-import {
-  IReceptionProvider,
-  IReceptionStatus,
-  ReportReceptionInfo,
-} from '../reception/IReceptionProvider';
+import { ITreeHolder, TreeHolder } from '@/ts/core/work/assign/taskTree/TreeHolder';
 import { Workbook } from 'exceljs';
 import _ from 'lodash';
-import { ISession, XCollection } from '@/ts/core';
-import { getStatus, statusMap } from '../reception/status';
-import { NodeType } from '@/ts/base/enum';
-import { nextTick } from '@/ts/base/common/timer';
+import { ISession } from '@/ts/core';
+import { NodeType, ReceptionType } from '@/ts/base/enum';
 import { PageAll } from '@/ts/core/public';
 import { Person } from '@/ts/core/target/person';
 import pLimit from 'p-limit';
-import { XReception } from '@/ts/base/schema';
+import { Distribution, IDistribution } from '@/ts/core/work/assign/distribution/index';
+import { IReceptionProvider } from '@/ts/core/work/assign/IReceptionProvider';
+import { kernel, model, schema } from '@/ts/base';
+import { IDistributionTask } from '@/ts/core/thing/standard/distributiontask';
+import { getStatus, statusMap } from '@/ts/core/work/assign/reception/status';
 
 export interface IReportDistribution
   extends IDistribution<model.ReportDistributionContent>,
-    IReceptionProvider,
-    IReceptionStatus {
+    IReceptionProvider {
   /** 持有树 */
   holder: ITreeHolder;
-  /** 通过会话接收任务 */
+  /** 接收任务 */
   receive(
     session: ISession,
     nodes: schema.XReportTreeNode[],
-    isAuto: Boolean,
-  ): Promise<[schema.XReception[], model.ValidateErrorInfo[]]>;
+  ): Promise<schema.XReception[]>;
+  /** 自动下发任务 */
+  autoDistribution(session: ISession, nodes: schema.XReportTreeNode[]): void;
   /**
    * 获取根节点
    * @param belongId 当前单位id，不传查完整树
@@ -37,8 +31,6 @@ export interface IReportDistribution
   findReportRootNode(belongId?: string): Promise<schema.XReportTreeNode[]>;
   /** 导出上报状态 */
   exportReceptionStatus(): Promise<File>;
-  /** 返回一个查群私有集合的`IReceptionProvider` */
-  getPrivateProvider(): IReceptionProvider;
 }
 
 export class ReportDistribution
@@ -54,13 +46,10 @@ export class ReportDistribution
     return this.metadata.content as model.ReportDistributionContent;
   }
 
-  async autoReceive(session: ISession, nodes: schema.XReportTreeNode[]) {
+  async autoDistribution(session: ISession, nodes: schema.XReportTreeNode[]) {
     const work = await this.findWorkAuto(session);
     const limit = pLimit(20);
-    const receptionColl = this.target.space.resource.receptionColl;
-    const publicColl = this.target.resource.genTargetColl<schema.XReception>(
-      '-' + this.target.resource.receptionColl.collName,
-    );
+    const publicColl = this.target.resource.publicTaskReceptionColl;
     // 批量查询 belongId
     const belongIds = nodes.map((node) => node.belongId);
     const uniqueBelongIds = Array.from(new Set(belongIds)); // 去重
@@ -98,21 +87,20 @@ export class ReportDistribution
               }
             }
           }
-          if (autoUserId === '') return;
           // 准备任务匹配信息
           const match = {
             taskId: this.task.id,
             period: this.period,
           } as schema.XReception;
-          let reception = await receptionColl.insert({
+          await publicColl.insert({
             ...match,
             sessionId: work.metadata.shareId,
-            belongId: this.task.spaceId,
+            belongId: node.belongId,
             periodType: this.periodType,
             distId: this.id,
-            typeName: '接收任务',
+            typeName: ReceptionType.FillOut,
             name: `[${node.name}] - ${this.metadata.name}`,
-            receiveUserId: autoUserId === '' ? this.target.userId : autoUserId,
+            receiveUserId: autoUserId,
             content: {
               type: model.TaskContentType.Report,
               directoryId: work.application.directory.directoryId,
@@ -121,52 +109,29 @@ export class ReportDistribution
                 id: node.id,
                 treeId: node.treeId,
                 nodeType: node.nodeType,
-                targetId: this.target.id,
+                targetId: node.targetId,
+                belongId: node.belongId,
               },
             },
           });
-          if (reception) {
-            await publicColl.replace(reception);
-          }
         } catch (error) {
           console.error('Error during async operation for node', node.id, error);
         }
       }),
     );
-
     // 等待所有操作完成
     await Promise.all(promises);
   }
 
-  async receive(session: ISession, nodes: schema.XReportTreeNode[], isAuto: Boolean) {
-    const work = await this.findWork(session);
+  async receive(session: ISession, nodes: schema.XReportTreeNode[]) {
     const receptions: schema.XReception[] = [];
-    const errors: Error[] = [];
-    let autoUserId: string = '';
+    const work = await this.findWorkAuto(session);
     for (const node of nodes) {
-      if (isAuto) {
-        // 节点所属单位
-        const result = await kernel.queryTargetById({
-          ids: [node.belongId],
-          page: PageAll,
-        });
-        if (result.success && Array.isArray(result.data?.result)) {
-          let person = new Person(result.data.result[0]);
-          await person?.loadSuperAuth().then(async (superAuth) => {
-            // 根据超级管理员权限找到用户
-            superAuth?.loadMembers().then((adminAuth) => {
-              autoUserId = adminAuth[0].id;
-            });
-          });
-        } else {
-          break;
-        }
-      }
       let match = {
         taskId: this.task.id,
         period: this.period,
       } as schema.XReception;
-      const receptionColl = this.target.space.resource.receptionColl;
+      const receptionColl = this.target.resource.publicTaskReceptionColl;
       const result = await receptionColl.loadSpace({
         options: { match: { ...match, 'content.treeNode.id': node.id } },
       });
@@ -175,52 +140,40 @@ export class ReportDistribution
         if (userId != this.target.userId) {
           const user = this.target.user.user!.findShareById(userId)?.name || userId;
           console.warn(`节点 ${node.name} 的任务已被用户 ${user} 接收`);
+          result[0].receiveUserId = this.target.userId;
+          const newVar = await receptionColl.replace(result[0]);
+          if (newVar) {
+            receptions.push(newVar);
+          }
         } else {
           console.warn(`任务接收 ${this.task.name} ${this.period} 已存在`);
         }
-      }
-      const application = work.application.metadata;
-      let reception = await receptionColl.replace({
-        ...(result.length > 0 && result[0]),
-        ...match,
-        sessionId: work.metadata.shareId,
-        belongId: this.task.spaceId,
-        periodType: this.periodType,
-        distId: this.id,
-        typeName: '接收任务',
-        name: `[${node.name}] - ${this.metadata.name}`,
-        receiveUserId: autoUserId === '' ? this.target.userId : autoUserId,
-        content: {
-          type: model.TaskContentType.Report,
-          directoryId: application.directoryId,
-          workId: work.metadata.primaryId ?? work.metadata.id,
-          treeNode: {
-            id: node.id,
-            treeId: node.treeId,
-            nodeType: node.nodeType,
-            targetId: this.target.id,
+      } else {
+        await receptionColl.replace({
+          ...match,
+          sessionId: work.metadata.shareId,
+          belongId: node.belongId,
+          periodType: this.periodType,
+          distId: this.id,
+          typeName: ReceptionType.FillOut,
+          name: `[${node.name}] - ${this.metadata.name}`,
+          receiveUserId: this.target.userId,
+          content: {
+            type: model.TaskContentType.Report,
+            directoryId: work.application.directory.directoryId,
+            workId: work.metadata.primaryId ?? work.metadata.id,
+            treeNode: {
+              id: node.id,
+              treeId: node.treeId,
+              nodeType: node.nodeType,
+              targetId: node.targetId,
+              belongId: node.belongId,
+            },
           },
-        },
-      });
-      if (reception) {
-        receptions.push(reception);
-        await receptionColl.notity({ data: reception, operate: 'replace' });
-
-        const publicColl = this.target.resource.genTargetColl<schema.XReception>(
-          '-' + this.target.resource.receptionColl.collName,
-        );
-        await publicColl.replace(reception);
+        });
       }
     }
-
-    const validateInfo = errors.map((e) => {
-      return {
-        errorCode: 'ERROR',
-        message: e.message,
-        errorLevel: 'error',
-      } as model.ValidateErrorInfo;
-    });
-    return [receptions, validateInfo] as [schema.XReception[], model.ValidateErrorInfo[]];
+    return receptions as schema.XReception[];
   }
 
   async findReportRootNode(belongId?: string): Promise<schema.XReportTreeNode[]> {
@@ -228,7 +181,6 @@ export class ReportDistribution
     if (!allows.includes(this.metadata.content.type)) {
       return [];
     }
-
     const options: model.LoadOptions<schema.XReportTreeNode> = {
       options: {
         match: {
@@ -236,7 +188,6 @@ export class ReportDistribution
         },
       },
     };
-
     if (!belongId) {
       Object.assign(options.options!.match!, {
         _or_: [
@@ -251,7 +202,6 @@ export class ReportDistribution
         belongId,
       });
     }
-
     await this.holder.loadTree();
     if (!this.holder.tree) {
       return [];
@@ -261,7 +211,6 @@ export class ReportDistribution
       console.warn(`${belongId} 不在当前树形中`);
       return [];
     }
-
     // 尝试找出最顶级的那个汇总节点（如果有汇总）
     let root = roots[0];
     let summaryNodes = roots.filter((n) => n.nodeType == NodeType.Summary);
@@ -287,150 +236,79 @@ export class ReportDistribution
 
   async findReportReceptions(
     nodeIds: string[],
-    fromPrivate = false,
   ): Promise<Dictionary<schema.XReception | null>> {
-    if (this.metadata.content.type != model.TaskContentType.Report) {
+    if (this.metadata.content.type !== model.TaskContentType.Report) {
       return {};
     }
-
     const ret: Dictionary<schema.XReception | null> = {};
-
-    const coll = fromPrivate
-      ? this.target.resource.receptionColl
-      : this.target.resource.genTargetColl<schema.XReception>(
-          '-' + this.target.resource.receptionColl.collName,
-        );
-
-    let res: schema.XReception[] = [];
+    const coll = this.target.resource.publicTaskReceptionColl;
+    // 将nodeIds分成批次进行查询
     const chunks = _.chunk(nodeIds, 5000);
-    for (const chunk of chunks) {
-      res = res.concat(
-        await coll.loadSpace({
-          options: {
-            match: {
-              'content.treeNode.id': {
-                _in_: chunk,
-              },
-              period: this.metadata.period,
-              taskId: this.metadata.taskId,
-              status: 1,
+    const receptionPromises = chunks.map((chunk) =>
+      coll.loadSpace({
+        options: {
+          match: {
+            'content.treeNode.id': {
+              _in_: chunk,
             },
+            period: this.metadata.period,
+            taskId: this.metadata.taskId,
+            status: 1,
           },
-        }),
-      );
-      // 该接口请求非常非常慢，等待浏览器空闲
-      await nextTick();
-    }
-
-    let ids = [...nodeIds];
-    for (const reception of res) {
-      const nodeId = (reception.content as model.ReportStatus).treeNode.id;
-      ids.splice(ids.indexOf(nodeId), 1);
-      ret[nodeId] = reception;
-    }
-    for (const nodeId of ids) {
-      ret[nodeId] = null;
-    }
-    return ret;
-  }
-
-  async findReportReceptionInfo(
-    nodeIds: string[],
-  ): Promise<Dictionary<ReportReceptionInfo | null>> {
-    if (this.metadata.content.type != model.TaskContentType.Report) {
-      return {};
-    }
-
-    const ret: Dictionary<ReportReceptionInfo | null> = {};
-
-    const coll = this.target.resource.genTargetColl<schema.XReception>(
-      '-' + this.target.resource.receptionColl.collName,
-    );
-
-    let res: ReportReceptionInfo[] = [];
-    const chunks = _.chunk(nodeIds, 2000);
-    const result = await Promise.all(
-      chunks.map(async (chunk) => {
-        const data = await coll.loadSpace<ReportReceptionInfo>({
-          options: {
-            match: {
-              'content.treeNode.id': {
-                _in_: chunk,
-              },
-              period: this.metadata.period,
-              taskId: this.metadata.taskId,
-            },
-            project: {
-              receiveUserId: 1,
-              instanceId: 1,
-              previousInstanceId: 1,
-              isReject: 1,
-              thingId: 1,
-              isAutoFill: 1,
-
-              // 简化返回内容，丢掉不需要的信息
-              nodeId: '$content.treeNode.id',
-            },
-          },
-        });
-        return data;
+        },
       }),
     );
-    res = result.flat(1);
-
-    let ids = [...nodeIds];
+    // 等待所有请求完成
+    const results = await Promise.all(receptionPromises);
+    // 将所有查询结果合并
+    const res = results.flat();
+    // 创建一个 Map 来存储已找到的节点 ID，避免多次查找
+    const foundNodeIds = new Set<string>();
+    // 处理每个接收对象
     for (const reception of res) {
-      const nodeId = reception.nodeId;
-      ids.splice(ids.indexOf(nodeId), 1);
+      const nodeId = (reception.content as model.ReportStatus).treeNode.id;
       ret[nodeId] = reception;
+      foundNodeIds.add(nodeId);
     }
-    for (const nodeId of ids) {
-      ret[nodeId] = null;
+    // 对于未找到的节点，填充 null
+    for (const nodeId of nodeIds) {
+      if (!foundNodeIds.has(nodeId)) {
+        ret[nodeId] = null;
+      }
     }
     return ret;
-  }
-
-  getPrivateProvider(): IReceptionProvider {
-    return {
-      findReportReceptions: (nodeIds) => {
-        return this.findReportReceptions(nodeIds, true);
-      },
-    };
   }
 
   async exportReceptionStatus(belongId?: string): Promise<File> {
     const roots = await this.findReportRootNode(belongId);
-    if (roots.length == 0) {
+    if (roots.length === 0) {
       throw new Error('找不到树根节点！');
     }
-
-    let workbook = new Workbook();
+    const workbook = new Workbook();
     const sheet = workbook.addWorksheet('上报状态');
     sheet.addRow(['节点名称', '节点类型', '上报状态']);
-
+    // 批量加载树结构并进行遍历
     const t = await this.holder.loadTree();
     if (t) {
-      let [tree] = await t.loadDistributionTree(roots[0], this);
-
-      function dfs(node: model.ReportTaskTreeNodeView, level = 0) {
+      const [tree] = await t.loadDistributionTree(roots[0], this);
+      const stack: { node: model.ReportTaskTreeNodeView; level: number }[] = tree.map(
+        (node) => ({ node, level: 0 }),
+      );
+      const rows: (string | number)[][] = [];
+      while (stack.length > 0) {
+        const { node, level } = stack.pop()!;
         const indent = level > 0 ? _.repeat('　', level) : '';
         let row = [indent + node.name, node.nodeTypeName, '未接收'];
-
-        let status = node.taskStatus || getStatus(node.reception);
+        const status = node.taskStatus || getStatus(node.reception);
         row[2] = statusMap[status].label;
-
-        sheet.addRow(row);
-
-        for (const child of node.children) {
-          dfs(child, level + 1);
+        rows.push(row);
+        for (const child of node.children.reverse()) {
+          stack.push({ node: child, level: level + 1 });
         }
       }
-
-      for (const node of tree) {
-        dfs(node);
-      }
+      sheet.addRows(rows);
     }
-
+    // 生成并返回文件
     const buffer = await workbook.xlsx.writeBuffer();
     const fileName = `${this.metadata.period} ${this.task.name}上报状态.xlsx`;
     return new File([buffer], fileName, { type: 'application/octet-stream' });

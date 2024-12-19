@@ -7,16 +7,14 @@ import {
   ITarget,
   TargetType,
   DataProvider,
-  IGroup,
 } from '@/ts/core';
-import {common, schema} from '@/ts/base';
+import { common, schema } from '@/ts/base';
 import { IWorkProvider } from '../core/work/provider';
 import { IPageTemplate } from '../core/thing/standard/page';
 import { AuthProvider } from '../core/provider/auth';
 import { IReception } from '../core/work/assign/reception';
 import { HomeProvider } from '../core/provider/home';
 import { XPrint } from '@/ts/base/schema';
-import {IReportReception, ReportReception} from "@/ts/core/work/assign/reception/report";
 /** 控制器基类 */
 export class Controller extends common.Emitter {
   public currentKey: string;
@@ -172,6 +170,7 @@ class IndexController extends Controller {
   /** 加载所有接收任务 */
   async loadReceptions(): Promise<IReception[]> {
     const tasks: IReception[] = [];
+    // 兼容旧数据
     for (const belong of [this.user, ...this.user.companys]) {
       let belongTasks = await belong.loadTasks(true);
       for (const task of belongTasks) {
@@ -189,6 +188,10 @@ class IndexController extends Controller {
           tasks.push(task);
         }
       }
+    }
+    for (const belong of [...this.user.companys]) {
+      const newVar = await belong.loadPublicTasks(true);
+      tasks.push(...newVar);
     }
     return tasks;
   }

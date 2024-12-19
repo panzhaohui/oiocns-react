@@ -64,7 +64,7 @@ export const ReportTreeNodeColumn = (
     {
       title: '序号',
       valueType: 'index',
-      width: 50,
+      width: 60,
     },
     {
       title: '编号',
@@ -606,7 +606,6 @@ const ReportTreeModal: React.FC<IProps> = ({ current, finished, readonly }) => {
           <ReportTree
             key={tkey}
             nodes={treeNodes}
-            checkable
             loadChildren={loadChildren}></ReportTree>
         </div>
         <div className={cls['right-content']} style={rightContentStyle}>

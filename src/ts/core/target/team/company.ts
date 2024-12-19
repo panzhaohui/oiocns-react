@@ -14,6 +14,7 @@ import { Cohort } from '../outTeam/cohort';
 import { ISession } from '../../chat/session';
 import { IFile } from '../../thing/fileinfo';
 import { IActivity } from '../../chat/activity';
+import { IReception } from '@/ts/core/work/assign/reception';
 
 /** 单位类型接口 */
 export interface ICompany extends IBelong {
@@ -23,18 +24,29 @@ export interface ICompany extends IBelong {
   stations: IStation[];
   /** 设立的部门 */
   departments: IDepartment[];
+  /** 集群任务 */
+  groupTask: IReception[];
+
   /** 退出单位 */
   exit(): Promise<boolean>;
+
   /** 加载组织集群 */
   loadGroups(reload?: boolean): Promise<IGroup[]>;
+
   /** 加载单位的部门 */
   loadDepartments(reload?: boolean): Promise<IDepartment[]>;
+
   /** 设立岗位 */
   createStation(data: model.TargetModel): Promise<IStation | undefined>;
+
   /** 设立组织集群 */
   createGroup(data: model.TargetModel): Promise<IGroup | undefined>;
+
   /** 设立内部机构 */
   createDepartment(data: model.TargetModel): Promise<IDepartment | undefined>;
+
+  /** 加载接收任务 */
+  loadPublicTasks(reload?: boolean): Promise<IReception[]>;
 }
 
 /** 单位类型实现 */
@@ -42,11 +54,14 @@ export class Company extends Belong implements ICompany {
   constructor(_metadata: schema.XTarget, _user: IPerson) {
     super(_metadata, [_metadata.id], _user);
   }
+
   groups: IGroup[] = [];
   stations: IStation[] = [];
   departments: IDepartment[] = [];
+  groupTask: IReception[] = [];
   private _groupLoaded: boolean = false;
   private _departmentLoaded: boolean = false;
+
   async loadGroups(reload: boolean = false): Promise<IGroup[]> {
     if (!this._groupLoaded || reload) {
       const res = await kernel.queryJoinedTargetById({
@@ -72,6 +87,7 @@ export class Company extends Belong implements ICompany {
     }
     return this.groups;
   }
+
   async loadDepartments(reload?: boolean | undefined): Promise<IDepartment[]> {
     if (!this._departmentLoaded || reload) {
       const res = await kernel.querySubTargetById({
@@ -100,6 +116,7 @@ export class Company extends Belong implements ICompany {
     }
     return this.departments;
   }
+
   async createGroup(data: model.TargetModel): Promise<IGroup | undefined> {
     data.typeName = TargetType.Group;
     const metadata = await this.create(data);
@@ -111,6 +128,7 @@ export class Company extends Belong implements ICompany {
       return group;
     }
   }
+
   async createDepartment(data: model.TargetModel): Promise<IDepartment | undefined> {
     if (!departmentTypes.includes(data.typeName as TargetType)) {
       data.typeName = TargetType.Department;
@@ -126,6 +144,7 @@ export class Company extends Belong implements ICompany {
       }
     }
   }
+
   async createStation(data: model.TargetModel): Promise<IStation | undefined> {
     data.public = false;
     data.typeName = TargetType.Station;
@@ -138,6 +157,7 @@ export class Company extends Belong implements ICompany {
       }
     }
   }
+
   async createTarget(data: model.TargetModel): Promise<ITeam | undefined> {
     switch (data.typeName) {
       case TargetType.Cohort:
@@ -150,6 +170,7 @@ export class Company extends Belong implements ICompany {
         return this.createDepartment(data);
     }
   }
+
   async applyJoin(members: schema.XTarget[]): Promise<boolean> {
     for (const member of members) {
       if (
@@ -170,6 +191,7 @@ export class Company extends Belong implements ICompany {
     }
     return true;
   }
+
   async exit(): Promise<boolean> {
     if (await this.removeMembers([this.user.metadata])) {
       this.user.companys = this.user.companys.filter((i) => i.key != this.key);
@@ -178,6 +200,7 @@ export class Company extends Belong implements ICompany {
     }
     return false;
   }
+
   override async delete(notity: boolean = false): Promise<boolean> {
     const success = await super.delete(notity);
     if (success) {
@@ -186,15 +209,19 @@ export class Company extends Belong implements ICompany {
     }
     return success;
   }
+
   get subTarget(): ITarget[] {
     return [...this.departments, ...this.cohorts];
   }
+
   get shareTarget(): ITarget[] {
     return [this, ...this.groups, ...this.storages];
   }
+
   get parentTarget(): ITarget[] {
     return this.groups;
   }
+
   get chats(): ISession[] {
     const chats: ISession[] = [this.session];
     for (const item of this.departments) {
@@ -206,6 +233,7 @@ export class Company extends Belong implements ICompany {
     chats.push(...this.memberChats);
     return chats;
   }
+
   get activitys(): IActivity[] {
     const activitys: IActivity[] = [this.session.activity];
     for (const item of this.cohorts) {
@@ -236,6 +264,7 @@ export class Company extends Belong implements ICompany {
     }
     return targets;
   }
+
   async deepLoad(reload: boolean = false): Promise<void> {
     await this.cacheObj.all();
     await this._loadCommons();
@@ -353,5 +382,24 @@ export class Company extends Belong implements ICompany {
         break;
     }
     return '';
+  }
+
+  async loadPublicTasks(reload?: boolean): Promise<IReception[]> {
+    if (reload || !this._taskLoaded) {
+      this._taskLoaded = true;
+      const GroupTasks: IReception[] = [];
+      let res = await this.resource.publicTaskReceptionColl.loadSpace({
+        options: {
+          match: {
+            isDeleted: false,
+            receiveUserId: this.userId,
+            'content.treeNode.belongId': this.id,
+          },
+        },
+      });
+      GroupTasks.push(...this.convert(res));
+      this.groupTask = GroupTasks;
+    }
+    return this.groupTask;
   }
 }

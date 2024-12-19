@@ -69,3 +69,9 @@ export enum ReportType {
   // 汇总表
   'Summary',
 }
+
+/** 任务接收类型 */
+export enum ReceptionType {
+  Distribution = '分发任务',
+  FillOut = '接收任务',
+}

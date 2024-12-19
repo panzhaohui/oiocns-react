@@ -4,16 +4,16 @@ import { XReportTreeNode } from '@/ts/base/schema';
 import { ReportTaskTreeNodeView } from '@/ts/base/model';
 import {
   AllReceptionStatus,
+  getColorName,
+  getStatus,
   ReceptionStatus,
   ReportTaskTreeSummary,
-  getColorName,
   statusMap,
 } from '@/ts/core/work/assign/reception/status';
 import ReportTree from '@/executor/design/reportTreeModal/ReportTree';
 import { Resizable } from 'devextreme-react';
 import { Button, Input, Tag, Tooltip } from 'antd';
 import { NodeType } from '@/ts/base/enum';
-import { getStatus } from '@/ts/core/work/assign/reception/status';
 import _ from 'lodash';
 import { SyncOutlined } from '@ant-design/icons';
 
@@ -53,7 +53,7 @@ export function ReportTaskTree(props: {
     const result: ReportTaskTreeNodeView[] = [];
     for (const item of data) {
       const newItem = { ...item };
-      let s = item.taskStatus || getStatus(item.reception);
+      let s = getStatus(item.reception);
 
       let exsit = isMatchStatus(s, currentTag);
       if (exsit && item.reception?.instanceId) {
@@ -80,9 +80,7 @@ export function ReportTaskTree(props: {
 
   const filterTree = useMemo(() => {
     const ids: string[] = [];
-    const tree = loopFilterTree(props.tree, ids);
-    // console.log(ids);
-    return tree;
+    return loopFilterTree(props.tree, ids);
   }, [currentTag, searchText]);
 
   useEffect(() => {
@@ -94,7 +92,7 @@ export function ReportTaskTree(props: {
   }
 
   function renderNode(node: ReportTaskTreeNodeView) {
-    let status = node.taskStatus || getStatus(node.reception);
+    let status = getStatus(node.reception);
     let color = getColorName(statusMap[status]?.color);
     return (
       <>
@@ -134,7 +132,7 @@ export function ReportTaskTree(props: {
                 <Button
                   type={info.status === currentTag ? 'default' : 'primary'}
                   shape="circle"
-                  size='small'
+                  size="small"
                   onClick={(e) => {
                     e.stopPropagation();
                     props.onSyncStatus?.();

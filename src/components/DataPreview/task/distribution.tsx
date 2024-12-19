@@ -84,19 +84,16 @@ const DistributionPreview: React.FC<IProps> = (props) => {
           node.reception,
           props.distribution.target,
           props.distribution.holder,
-          // 群里点开的，不能操作单位空间
-          false,
         ),
       );
     } else if (node.taskStatus) {
-      const receptionMap = await props.distribution.getPrivateProvider().findReportReceptions([node.id]);
+      const receptionMap = await props.distribution.findReportReceptions([node.id]);
       if (receptionMap[node.id]) {
         setCurrentReception(
           new ReportReception(
             receptionMap[node.id]!,
             props.distribution.target,
             props.distribution.holder,
-            false,
           ),
         );
       } else {

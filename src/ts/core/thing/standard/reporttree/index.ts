@@ -19,11 +19,10 @@ export interface IReportTree extends IStandardFileInfo<XReportTree> {
   readonly nodeColl: XCollection<XReportTreeNode>;
   /** 加载节点 */
   loadNodes(reload?: boolean): Promise<XReportTreeNode[]>;
-
   /** 加载特定节点 */
   loadNodeById(nodeIds: string[]): Promise<XReportTreeNode[]>;
+  /** 根据归属加载节点 */
   loadNodeByBelongId(belongId: string): Promise<XReportTreeNode[]>;
-
   /** 新增节点 */
   createNode(data: XReportTreeNode): Promise<XReportTreeNode | undefined>;
   /** 删除节点 */

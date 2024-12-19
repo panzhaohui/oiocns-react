@@ -6,6 +6,7 @@ import {
 import {
   NodeType,
   PeriodType,
+  ReceptionType,
   ReportTreeNodeTypes,
   ReportTreeTypes,
   ViewType,
@@ -1317,7 +1318,7 @@ export interface XDistribution extends XEntity {
 
 // 接收
 export interface XReception extends XEntity, ReceptionStatusModel {
-  typeName: '接收任务';
+  typeName: ReceptionType;
   /** 储存任务文件的群，不一定是接收的群 */
   sessionId: string;
   /** 任务 */
@@ -1332,6 +1333,8 @@ export interface XReception extends XEntity, ReceptionStatusModel {
   content: model.ReceptionContentBase<model.TaskContentType>;
   /** 草稿 */
   draftId?: string;
+  /** 分发树当前根节点ID */
+  taskTreeCurRootNodeId?: string;
 }
 
 /** 卡片快照 */

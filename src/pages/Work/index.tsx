@@ -59,7 +59,7 @@ const WorkContent: React.FC = () => {
       message.info(msg),
     );
   }, [autoApproval, viewContent]);
-  
+
   useEffect(() => {
     if(['已办','抄送','已发起', '已完结'].includes(currentTag.current)) {
       loadContent(currentTag.current);
@@ -190,8 +190,8 @@ const WorkContent: React.FC = () => {
   const loadReceptions = () => {
     setLoaded(false);
     orgCtrl.loadReceptions().then((value) => {
-      setLoaded(true);
       setContent(value);
+      setLoaded(true);
     });
   };
 
