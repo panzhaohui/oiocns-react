@@ -10,6 +10,7 @@ import TemplateModal from './templateModal';
 import MallTemplateModal from './mallTemplateModal';
 import DashboardTemplateModal from './dashboardTemplateModal';
 import ReportModal from './reportModal';
+import TableModal from './tableModal';
 import ReportTreeModal from './reportTreeModal';
 import DocumentModal from './documentModal';
 import DataAnalysisModal from './dataAnalysisModal';
@@ -31,6 +32,8 @@ const OperateModal: React.FC<IProps> = ({ cmd, entity, finished }) => {
         return <ReportModal finished={finished} current={entity as any} />;
       }
       return <FormModal finished={finished} current={entity as any} />;
+    case '表格':
+      return <TableModal finished={finished} current={entity as any} />;
     case '报表':
       return <ReportModal finished={finished} current={entity as any} />;
     case '迁移配置':

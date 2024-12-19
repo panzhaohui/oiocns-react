@@ -127,7 +127,7 @@ const ReportDesign: React.FC<IProps> = ({
         current.metadata.attributes.push(attr);
       }
       Object.values(sheet.cells).forEach((cell) => {
-        if (cell.valueType === '属性型') {
+        if (cell.dataType === '属性型') {
           current.metadata.attributes = [...current.metadata.attributes, cell.value];
         }
       });
@@ -217,7 +217,7 @@ const ReportDesign: React.FC<IProps> = ({
       </div>
       {loadContent()}
       <Modal
-        title="新建报表"
+        title="新建表格"
         open={open}
         onOk={handleAdd}
         onCancel={() => setOpen(false)}>

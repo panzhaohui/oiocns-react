@@ -79,7 +79,7 @@ export class DataResource {
   }
   /** 表单集合 */
   formColl: XCollection<XForm>;
-  /** 报表集合 */
+  /** 表格集合 */
   reportColl: XCollection<XReport>;
   /** 视图集合 */
   viewColl: XCollection<XView>;
@@ -219,7 +219,7 @@ export class DataResource {
   ): Promise<T | undefined> {
     let res: XEntity[] = [];
     switch (typeName) {
-      case '报表':
+      case '表格':
         res = await this.reportColl.find([id]);
         break;
       case '视图':

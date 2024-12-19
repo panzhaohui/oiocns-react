@@ -92,7 +92,7 @@ const FormBinding: React.FC<IProps> = (props) => {
             multiple
             title={`选择${props.formType}表单`}
             rootKey={props.work.application.key}
-            accepts={['表单', '报表']}
+            accepts={['表单', '报表', '表格']}
             fileContents={allFiles}
             excludeIds={props.xforms.map((i) => i.id)}
             leftShow={false}

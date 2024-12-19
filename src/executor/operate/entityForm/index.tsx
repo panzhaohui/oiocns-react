@@ -86,7 +86,7 @@ const EntityForm: React.FC<IProps> = ({ cmd, entity, finished }) => {
       return (
         <ReportForm
           formType={cmd.replace('Report', '')}
-          typeName={'报表'}
+          typeName={'表格'}
           current={entity as any}
           finished={reloadFinish}
         />

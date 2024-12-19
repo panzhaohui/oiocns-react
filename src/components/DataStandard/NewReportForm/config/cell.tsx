@@ -34,10 +34,10 @@ const CellConfig: React.FC<IRowInfoProps> = ({ current, cell, notifyEmitter }) =
     notifyEmitter.changCallback('cell', formData);
   };
 
-  const updateValueType = (e: ValueChangedEvent) => {
+  const updatedataType = (e: ValueChangedEvent) => {
     setFormData((prevFormData) => ({
       ...prevFormData,
-      valueType: e.value,
+      dataType: e.value,
       type: '',
     }));
     forceUpdate();
@@ -59,7 +59,7 @@ const CellConfig: React.FC<IRowInfoProps> = ({ current, cell, notifyEmitter }) =
           <span>坐标：{getcoords()}</span>
         </SimpleItem>
         <SimpleItem
-          dataField="valueType"
+          dataField="dataType"
           editorType="dxSelectBox"
           label={{ text: '数据类型' }}
           editorOptions={{
@@ -72,16 +72,16 @@ const CellConfig: React.FC<IRowInfoProps> = ({ current, cell, notifyEmitter }) =
             ],
             displayExpr: 'text',
             valueExpr: 'text',
-            value: formData?.valueType || '固定型',
-            onValueChanged: (e: ValueChangedEvent) => updateValueType(e),
+            value: formData?.dataType || '固定型',
+            onValueChanged: (e: ValueChangedEvent) => updatedataType(e),
           }}
         />
-        {formData?.valueType !== '属性型' &&
-          formData?.valueType !== '输入型' &&
-          formData?.valueType !== '' && (
+        {formData?.dataType !== '属性型' &&
+          formData?.dataType !== '输入型' &&
+          formData?.dataType !== '' && (
             <SimpleItem dataField="value" label={{ text: '数据值' }} />
           )}
-        {formData?.valueType === '属性型' && (
+        {formData?.dataType === '属性型' && (
           <SimpleItem label={{ text: '引用其他属性' }}>
             <Button
               size="small"
@@ -111,7 +111,7 @@ const CellConfig: React.FC<IRowInfoProps> = ({ current, cell, notifyEmitter }) =
                           authId: orgAuth.SuperAuthId,
                         };
                       });
-                      formData.valueType = '属性型';
+                      formData.dataType = '属性型';
                       notifyEmitter.changCallback('cell', formData);
                       setCenter(<></>);
                     }}
@@ -123,7 +123,7 @@ const CellConfig: React.FC<IRowInfoProps> = ({ current, cell, notifyEmitter }) =
             {formData.value?.name}
           </SimpleItem>
         )}
-        {formData?.valueType !== '属性型' && (
+        {formData?.dataType !== '属性型' && (
           <SimpleItem
             dataField="type"
             editorType="dxSelectBox"
@@ -132,6 +132,7 @@ const CellConfig: React.FC<IRowInfoProps> = ({ current, cell, notifyEmitter }) =
               items: [
                 { key: '文本框', text: '文本框' },
                 { key: '数字框', text: '数字框' },
+                { key: '日期型', text: '日期型' },
               ],
               displayExpr: 'text',
               valueExpr: 'text',
@@ -147,7 +148,7 @@ const CellConfig: React.FC<IRowInfoProps> = ({ current, cell, notifyEmitter }) =
           editorType="dxCheckBox"
           label={{ text: '是否只读' }}
         />
-        {(formData?.valueType === '输入型' || formData?.valueType === '属性型') && (
+        {(formData?.dataType === '输入型' || formData?.dataType === '属性型') && (
           <SimpleItem
             label={{ text: '校验规则', visible: true }}
             render={() =>

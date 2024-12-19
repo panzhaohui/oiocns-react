@@ -31,7 +31,7 @@ const Config: React.FC<IAttributeProps> = (props) => {
     const items = [
       {
         key: 'report',
-        label: '报表设置',
+        label: '表格设置',
         forceRender: true,
         children: (
           <FormConfig

@@ -688,11 +688,11 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
     }
 
     for (const a of node.primaryForms) {
-      if (a.typeName === '表单') {
+      if (a.typeName === '表单' || a.typeName === '报表') {
         const form = new Form({ ...(a as XForm), id: a.id + '_' }, this.directory);
         await form.loadFields();
         this.primaryForms.push(form);
-      } else {
+      } else if (a.typeName === '表格') {
         const report = new Report({ ...(a as XReport), id: a.id + '_' }, this.directory);
         await report.loadFields();
         this.primaryForms.push(report);
