@@ -388,16 +388,19 @@ export class Company extends Belong implements ICompany {
     if (reload || !this._taskLoaded) {
       this._taskLoaded = true;
       const GroupTasks: IReception[] = [];
-      let res = await this.resource.publicTaskReceptionColl.loadSpace({
-        options: {
-          match: {
-            isDeleted: false,
-            receiveUserId: this.userId,
-            'content.treeNode.belongId': this.id,
+      for (const group of this.groups) {
+        const res = await group.resource.publicTaskReceptionColl.loadSpace({
+          options: {
+            match: {
+              isDeleted: false,
+              receiveUserId: this.userId,
+              'content.treeNode.belongId': this.id,
+              sessionId: group.id,
+            },
           },
-        },
-      });
-      GroupTasks.push(...this.convert(res));
+        });
+        GroupTasks.push(...this.convert(res));
+      }
       this.groupTask = GroupTasks;
     }
     return this.groupTask;
