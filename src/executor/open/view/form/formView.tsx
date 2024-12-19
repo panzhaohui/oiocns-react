@@ -131,7 +131,7 @@ const DictFormView: React.FC<IProps> = (props) => {
         async load(loadOptions: any) {
           loadOptions.filter = await userFormatFilter(loadOptions.filter, metaForm);
           loadOptions.options ??= { match: {} };
-          loadOptions.userData ??= [];
+          loadOptions.userData = [];
           if (form.options?.organizationTree && !selectSpecies.length) {
             return { data: [], totalCount: 0 };
           }
