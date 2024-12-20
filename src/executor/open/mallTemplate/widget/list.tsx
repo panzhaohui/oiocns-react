@@ -15,22 +15,15 @@ interface IMallList {
   current: IMallTemplate;
   fields: FieldModel[];
   form: IForm;
+  works?: IWork[]
   onBatchAddCar: (products: schema.XProduct[], staging?: boolean) => void;
   onPurchase: (selectedRows: schema.XProduct[], work: IWork) => void;
 }
 
-const MallList = ({ current, onBatchAddCar, onPurchase, fields, form }: IMallList) => {
+const MallList = ({ current, onBatchAddCar, onPurchase, fields, form, works }: IMallList) => {
   const [selectedRows, setSelectedRows] = useState([]);
   const [center, setCenter] = useState(<></>);
-  const [works, setWorks] = useState<IWork[]>();
   let ref = useRef<DataGrid<schema.XThing, string>>(null);
-
-  const loadWork = async () => {
-    setWorks(await current.findWork());
-  };
-  useEffect(() => {
-    loadWork();
-  }, []);
   const onSelectionChanged = (e: any) => {
     setSelectedRows(e.selectedRowsData);
   };

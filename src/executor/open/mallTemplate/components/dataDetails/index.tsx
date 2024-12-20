@@ -11,6 +11,7 @@ interface IDataDetails {
   data: schema.XProduct;
   current: IMallTemplate;
   form?: IForm;
+  works?: IWork[]
   onCancel: () => void;
   onAddCar: () => void;
   onPurchase: (selectedRows: schema.XProduct[], work: IWork) => void;
@@ -20,11 +21,11 @@ const DataDetails = ({
   current,
   data,
   form,
+  works,
   onCancel,
   onAddCar,
   onPurchase,
 }: IDataDetails) => {
-  const [works, setWorks] = useState<IWork[]>();
   const getImage = useCallback((type: string, num?: number) => {
     let images: model.FileItemShare[] = [];
     images = JSON.parse(data[type] || '[]');
@@ -96,12 +97,6 @@ const DataDetails = ({
   ];
   const loadMoreData = useCallback(() => {
     console.log(loadMoreData, 'loadMoreData');
-  }, []);
-  const loadWorks = async () => {
-    setWorks(await current.findWork());
-  };
-  useEffect(() => {
-    loadWorks();
   }, []);
 
   const tabs = [

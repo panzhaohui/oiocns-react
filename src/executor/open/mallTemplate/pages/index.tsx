@@ -20,7 +20,7 @@ import {
 } from 'antd';
 import { Content, Header } from 'antd/lib/layout/layout';
 import { ScrollView, TreeView } from 'devextreme-react';
-import React, { ReactNode, useEffect, useRef, useState } from 'react';
+import React, { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Product } from '../widget/product';
 import { Virtually } from '../widget/virtually';
 import List from '../widget/list';
@@ -38,6 +38,9 @@ interface IProps {
 
 export const MallTemplate: React.FC<IProps> = ({ current }) => {
   const [center, setCenter] = useState(<></>);
+  const [works, setWorks] = useState<IWork[]>();
+  const [form, setForm] = useState<IForm>();
+  const [loading, setLoading] = useState(true);
   // 加入购物车
   const onAddCar = async (product: schema.XProduct, staging: boolean) => {
     if (product.isMultiple) {
@@ -143,6 +146,37 @@ export const MallTemplate: React.FC<IProps> = ({ current }) => {
     }
     return;
   };
+
+  // 加载办事
+  const loadContent = async () => {
+    setLoading(true);
+    setWorks(await current.findWork());
+    setForm(await current.loadForm());
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    loadContent();
+  }, []);
+
+  if (!current.params?.form) {
+    return (
+      <Empty>
+        <span>未绑定商品表单</span>
+      </Empty>
+    );
+  }
+  if (!form) {
+    if (!loading) {
+      return (
+        <Empty>
+          <span>未绑定商品表单</span>
+        </Empty>
+      );
+    } else {
+      return <Empty image={<Spin spinning={loading}></Spin>} description=""></Empty>;
+    }
+  }
   return (
     <Layout className={cls.physical}>
       <Header>
@@ -154,9 +188,17 @@ export const MallTemplate: React.FC<IProps> = ({ current }) => {
           bannerkey={current.id}
         />
       </Header>
-      <HotBody current={current} onPurchase={onPurchase} onAddCar={onAddCar} />
+      <HotBody
+        current={current}
+        form={form}
+        works={works}
+        onPurchase={onPurchase}
+        onAddCar={onAddCar}
+      />
       <ContentBody
         current={current}
+        form={form}
+        works={works}
         onPurchase={onPurchase}
         onAddCar={onAddCar}
         onBatchAddCar={onBatchAddCar}
@@ -168,11 +210,13 @@ export const MallTemplate: React.FC<IProps> = ({ current }) => {
 
 interface IHotGroup {
   current: IMallTemplate;
+  form: IForm;
+  works?: IWork[];
   onAddCar: (product: schema.XProduct, staging: boolean) => void;
   onPurchase: (selectedRows: schema.XProduct[], work: IWork) => void;
 }
 
-const HotBody: React.FC<IHotGroup> = ({ current, onPurchase, onAddCar }) => {
+const HotBody: React.FC<IHotGroup> = ({ current, form, works, onPurchase, onAddCar }) => {
   const [hot, setHot] = useState<IForm>();
   useEffect(() => {
     const id = current.subscribe(async () => setHot(await current.loadHot()));
@@ -180,6 +224,13 @@ const HotBody: React.FC<IHotGroup> = ({ current, onPurchase, onAddCar }) => {
   }, []);
   if (!hot) {
     return <></>;
+  }
+  if (!current.params?.form) {
+    return (
+      <Empty>
+        <span>未绑定商品表单</span>
+      </Empty>
+    );
   }
   return (
     <div className={cls.cardInfo}>
@@ -198,6 +249,8 @@ const HotBody: React.FC<IHotGroup> = ({ current, onPurchase, onAddCar }) => {
                     <Product
                       key={item.id}
                       current={current}
+                      form={form}
+                      works={works}
                       product={item}
                       onAddCar={onAddCar}
                       onPurchase={onPurchase}
@@ -217,6 +270,8 @@ interface DataProps extends IProps {
   form: IForm;
 }
 interface IContentBody extends IProps {
+  works?: IWork[];
+  form: IForm;
   onPurchase: (selectedRows: schema.XProduct[], work: IWork) => void;
   onAddCar: (product: schema.XProduct, staging: boolean) => void;
   onBatchAddCar: (products: schema.XProduct[]) => void;
@@ -224,31 +279,19 @@ interface IContentBody extends IProps {
 
 const ContentBody: React.FC<IContentBody> = ({
   current,
+  works,
+  form,
   onPurchase,
   onAddCar,
   onBatchAddCar,
 }) => {
-  const [loading, setLoading] = useState(true);
-  const [form, setForm] = useState<IForm>();
   const [openMode, setOpenMode] = useState<schema.IOpenMode>(
     current.metadata.openMode || 'horiz',
   );
   const toggleView = (mapV: schema.IOpenMode) => {
     setOpenMode(mapV);
   };
-  const loadContent = async () => {
-    setLoading(true);
-    setForm(await current.loadForm());
-    setLoading(false);
-  };
-  useEffect(() => {
-    const id = current.subscribe(() => loadContent());
-    return () => current.unsubscribe(id);
-  }, []);
-  if (loading) {
-    return <Spin />;
-  }
-  if (!form) {
+  if (!current.params?.form) {
     return (
       <Empty>
         <span>未绑定商品表单</span>
@@ -270,6 +313,7 @@ const ContentBody: React.FC<IContentBody> = ({
                       current={current}
                       product={item}
                       form={form}
+                      works={works}
                       onAddCar={onAddCar}
                       onPurchase={onPurchase}
                     />
@@ -277,6 +321,7 @@ const ContentBody: React.FC<IContentBody> = ({
                     <Virtually
                       current={current}
                       product={item}
+                      works={works}
                       onAddCar={onAddCar}
                       onPurchase={onPurchase}
                     />
@@ -300,62 +345,62 @@ const ContentBody: React.FC<IContentBody> = ({
     return el;
   };
   return (
-    <Spin spinning={loading}>
-      <Content className={cls.content}>
-        {openMode !== 'vertical' && <Filter current={current} form={form} />}
-        <Layout className={cls.productList}>
-          <div className={cls.cardInfo}>
-            <Group
-              openMode={openMode}
-              onPurchase={onPurchase}
-              toggleView={toggleView}
-              current={current}
-              form={form}
-            />
-            <Provider
-              current={current}
-              form={form}
-              renderBody={(products, loader) => {
-                return (
-                  <Space direction="vertical" align="center" className={cls.space}>
-                    {openMode !== 'vertical' ? (
-                      renderProducts(products)
-                    ) : (
-                      <Row gutter={[16, 24]}>
-                        <List
-                          current={current}
-                          fields={form.fields}
-                          form={form}
-                          onBatchAddCar={onBatchAddCar}
-                          onPurchase={onPurchase}
-                        />
-                      </Row>
-                    )}
-                    {openMode === 'horiz' ? (
-                      <Pagination
-                        current={loader.page}
-                        pageSize={loader.size}
-                        total={loader.total}
-                        showTotal={(total) => `共 ${total} 条`}
-                        showSizeChanger
-                        pageSizeOptions={['12', '24', '48', '96']}
-                        onChange={(current, size) => {
-                          loader.setPage(current);
-                          loader.setSize(size);
-                          loader.loadData(current, size);
-                        }}
+    <Content className={cls.content}>
+      {openMode !== 'vertical' && <Filter current={current} form={form} />}
+      <Layout className={cls.productList}>
+        <div className={cls.cardInfo}>
+          <Group
+            openMode={openMode}
+            onPurchase={onPurchase}
+            toggleView={toggleView}
+            current={current}
+            form={form}
+            works={works}
+          />
+          <Provider
+            current={current}
+            form={form}
+            renderBody={(products, loader) => {
+              return (
+                <Space direction="vertical" align="center" className={cls.space}>
+                  {openMode !== 'vertical' ? (
+                    renderProducts(products)
+                  ) : (
+                    <Row gutter={[16, 24]}>
+                      <List
+                        current={current}
+                        fields={form.fields}
+                        form={form}
+                        works={works}
+                        onBatchAddCar={onBatchAddCar}
+                        onPurchase={onPurchase}
                       />
-                    ) : (
-                      <></>
-                    )}
-                  </Space>
-                );
-              }}
-            />
-          </div>
-        </Layout>
-      </Content>
-    </Spin>
+                    </Row>
+                  )}
+                  {openMode === 'horiz' ? (
+                    <Pagination
+                      current={loader.page}
+                      pageSize={loader.size}
+                      total={loader.total}
+                      showTotal={(total) => `共 ${total} 条`}
+                      showSizeChanger
+                      pageSizeOptions={['12', '24', '48', '96']}
+                      onChange={(current, size) => {
+                        loader.setPage(current);
+                        loader.setSize(size);
+                        loader.loadData(current, size);
+                      }}
+                    />
+                  ) : (
+                    <></>
+                  )}
+                </Space>
+              );
+            }}
+          />
+        </div>
+      </Layout>
+    </Content>
   );
 };
 
@@ -363,9 +408,17 @@ interface IGroup extends DataProps {
   onPurchase: (selectedRows: schema.XProduct[], work: IWork) => void;
   toggleView: (mapV: 'horiz' | 'vertical' | 'map') => void;
   openMode: 'horiz' | 'vertical' | 'map';
+  works?: IWork[];
 }
 
-const Group: React.FC<IGroup> = ({ current, form, onPurchase, toggleView, openMode }) => {
+const Group: React.FC<IGroup> = ({
+  current,
+  form,
+  onPurchase,
+  toggleView,
+  openMode,
+  works,
+}) => {
   const [visible, setVisible] = useState(false);
   const [length, setLength] = useState(current.shoppingCar.products.length);
   useEffect(() => {
@@ -415,7 +468,7 @@ const Group: React.FC<IGroup> = ({ current, form, onPurchase, toggleView, openMo
             size={'large'}
             onClose={() => setVisible(false)}
             open={visible}>
-            <RightCar page={current} form={form} onPurchase={onPurchase} />
+            <RightCar page={current} form={form} works={works} onPurchase={onPurchase} />
           </Drawer>
         </Badge>
         <Segmented
