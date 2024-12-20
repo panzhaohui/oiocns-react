@@ -997,7 +997,7 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
                                                               ] &&
                                                               attributes[
                                                                 `attr${index}_${index2}_sum`
-                                                              ].attributes[curIndex2]
+                                                              ].attributes[curIndex2 + 2]
                                                                 .width
                                                             }%`,
                                                             height: `${
@@ -1006,15 +1006,16 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
                                                               ] &&
                                                               attributes[
                                                                 `attr${index}_${index2}_sum`
-                                                              ].attributes[curIndex2]
+                                                              ].attributes[curIndex2 + 2]
                                                                 .height
                                                                 ? attributes[
                                                                     `attr${index}_${index2}_sum`
                                                                   ] &&
                                                                   attributes[
                                                                     `attr${index}_${index2}_sum`
-                                                                  ].attributes[curIndex2]
-                                                                    .height
+                                                                  ].attributes[
+                                                                    curIndex2 + 2
+                                                                  ].height
                                                                 : 50
                                                             }px`,
                                                             textAlign: 'center',
