@@ -44,7 +44,7 @@ interface IProps {
   classType: any | undefined;
   notityEmitter: Emitter;
   handEcho: (cellStyle: any) => void;
-  selectCellItem: (cell: XCells | undefined) => void;
+  selectCellItem: (cellInfo: XCells | undefined) => void;
   selectRow: (rowInfo: XFloatRowsInfo | undefined) => void;
   onUpdate: (sheet: XSheet) => void;
 }
@@ -88,12 +88,14 @@ const HotTableView: React.FC<IProps> = ({
   useEffect(() => {
     /** 属性监听 */
     const id = notityEmitter.subscribe((_, type, data) => {
-      if (type === 'cell') {
-        updateCells(data);
-      } else if (type === 'row') {
-        updateFloatRow(data);
-      } else if (type === 'isFloatRows') {
-        whetherFloatRows(data);
+      if (data && data.code === sheet.code) {
+        if (type === 'cell') {
+          updateCells(data);
+        } else if (type === 'row') {
+          updateFloatRow(data);
+        } else if (type === 'isFloatRows') {
+          whetherFloatRows(data);
+        }
       }
     });
     return () => {
@@ -520,7 +522,7 @@ const HotTableView: React.FC<IProps> = ({
       };
 
       selectRow(undefined);
-      selectCellItem(cellInfo);
+      selectCellItem({ ...cellInfo, code: sheet.code });
 
       for (const floatRowInfo of floatRowsInfos) {
         if (isPointInRange(coords, floatRowInfo.mergeCells)) {
@@ -546,7 +548,7 @@ const HotTableView: React.FC<IProps> = ({
         hot.setDataAtCell(cells[key].row, cells[key].col, cells[key].value);
       }
     });
-    selectCellItem(data);
+    selectCellItem({ ...data, code: sheet.code });
   };
 
   const updateFloatRow = async (floatRowsInfo: XFloatRowsInfo) => {
@@ -730,7 +732,7 @@ const HotTableView: React.FC<IProps> = ({
         colWidths: colWidths,
         subData: [],
       };
-      selectRow(floatRowsInfo);
+      selectRow({ ...floatRowsInfo, code: sheet.code });
       selectCellItem(undefined);
     } else {
       console.log('选中了多行或者没有选中任何行');

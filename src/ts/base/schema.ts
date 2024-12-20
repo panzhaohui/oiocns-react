@@ -378,6 +378,8 @@ export type XCells = {
   class?: { [key: string]: string };
   // style样式
   style?: { [key: string]: string };
+  // sheet表的code
+  code?: string;
 };
 
 //报表sheet配置定义
