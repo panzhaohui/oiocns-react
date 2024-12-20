@@ -117,14 +117,13 @@ const ReceptionTask: React.FC<IProps> = (props) => {
   }
 
   const tags: ReactNode[] = [];
-  tags.push(
-    <Tag key="processing" color="processing">
-      {treeNode?.name || metadata.content.treeNode.name}
-    </Tag>,
-    <Tag key="green" color="green">
-      {treeNode?.nodeTypeName || metadata.content.treeNode.nodeTypeName}
-    </Tag>,
-  );
+  if (treeNode?.nodeTypeName || metadata.content.treeNode.nodeTypeName) {
+    tags.push(
+      <Tag key="green" color="green">
+        {treeNode?.nodeTypeName || metadata.content.treeNode.nodeTypeName}
+      </Tag>,
+    );
+  }
   if (current && current.metadata.isAutoFill) {
     tags.push(<Tag color="green">自动补全</Tag>);
   }

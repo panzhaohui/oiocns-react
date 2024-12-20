@@ -26,12 +26,12 @@ export function ReportContentForm(props: Props) {
     let work = file[0] as IWork;
     await work.loadNode();
     let flag = work.primaryForms.some((value) => {
-      return value.typeName === '报表';
+      return value.typeName === '报表' || '表格';
     });
     if (!flag) {
       message.warning('办事主表中未存在报表类型数据');
     }
-    return flag;
+    return true;
   };
 
   const periodType = props.task.metadata.periodType;
@@ -50,8 +50,6 @@ export function ReportContentForm(props: Props) {
     setValue(vClone);
     props.onChange(vClone);
   }
-
-
 
   function createPeriodType() {
     const attrs: DatePickerProps = {
