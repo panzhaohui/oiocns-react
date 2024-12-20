@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useReducer, useRef, useState } from 'react';
 import { HotTable } from '@handsontable/react';
 import { textRenderer, registerRenderer } from 'handsontable/renderers';
 import { registerLanguageDictionary, zhCN } from 'handsontable/i18n';
@@ -49,6 +49,21 @@ interface IProps {
   onUpdate: (sheet: XSheet) => void;
 }
 
+function reducer(state: any, action: any) {
+  switch (action.type) {
+    case 'updateCell':
+      return {
+        ...state,
+        [action.payload.key]: {
+          ...state[action.payload.key],
+          ...action.payload.cell,
+        },
+      };
+    default:
+      return state;
+  }
+}
+
 const HotTableView: React.FC<IProps> = ({
   current,
   sheet,
@@ -62,7 +77,7 @@ const HotTableView: React.FC<IProps> = ({
   selectRow,
   onUpdate,
 }) => {
-  const [cells, setCells] = useState<XSheetCells>({});
+  const [cells, dispatch] = useReducer(reducer, sheet.cells);
   const [customBorders, setCustomBorders] = useState<any>([]);
   const [copySelected, setCopySelected] = useState<XCells>();
   const [floatRowsInfos, setFloatRowsInfos] = useState<XFloatRowsInfo[]>([]);
@@ -77,7 +92,6 @@ const HotTableView: React.FC<IProps> = ({
 
   useEffect(() => {
     const setting = sheet.sheetConfig ?? {};
-    setCells(sheet.cells);
     setFloatRowsInfos(setting?.floatRowsSetting || []);
     if (reportFormView.current) {
       setDefaultColWidth(Math.floor(reportFormView.current?.offsetWidth / 5));
@@ -337,11 +351,16 @@ const HotTableView: React.FC<IProps> = ({
             }
             hot.setCellMeta(cell.row, cell.col, 'className', arr.join(' '));
           });
-          newCells[key] = cell;
+          dispatch({
+            type: 'updateCell',
+            payload: {
+              key,
+              cell: cell,
+            },
+          });
         }
       }
     }
-    setCells(newCells);
   };
 
   /** 设置边框 */
@@ -478,11 +497,16 @@ const HotTableView: React.FC<IProps> = ({
             hot.getCellMeta(rowIndex, columnIndex).styles = cell.style;
             hot.getCellMeta(rowIndex, columnIndex).renderer = 'cellStylesRenderer';
           }
-          newCells[key] = cell;
+          dispatch({
+            type: 'updateCell',
+            payload: {
+              key,
+              cell: cell,
+            },
+          });
         }
       }
     }
-    setCells(newCells);
   };
 
   /** 保存 保存数据结构 */
@@ -750,15 +774,19 @@ const HotTableView: React.FC<IProps> = ({
       changes &&
       (source === 'edit' || source === 'CopyPaste.paste' || source === 'Autofill.fill')
     ) {
-      let newCells = deepClone(cells);
       for (const change of changes) {
         const [row, col, , label]: any[] = change;
         const key = excelCellRef({ row: row, col: col });
-        let cell = newCells[key] || { row, col, dataType: '固定型' };
+        let cell = cells[key] || { row, col, dataType: '固定型' };
         cell.value = label;
-        newCells[key] = cell;
+        dispatch({
+          type: 'updateCell',
+          payload: {
+            key,
+            cell: cell,
+          },
+        });
       }
-      setCells(newCells);
     }
   };
 
