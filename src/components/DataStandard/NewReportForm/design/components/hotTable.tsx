@@ -565,13 +565,9 @@ const HotTableView: React.FC<IProps> = ({
     const key = excelCellRef({ row: data.row, col: data.col });
     cells[key] = data;
     const hot = hotRef.current.hotInstance;
-    Object.keys(cells).forEach((key) => {
-      const meta = hot.getCellMeta(cells[key].row, cells[key].col);
-      setCellRender(meta, cells[key]);
-      if (cells[key].dataType === '固定型') {
-        hot.setDataAtCell(cells[key].row, cells[key].col, cells[key].value);
-      }
-    });
+    if (cells[key].dataType === '固定型') {
+      hot.setDataAtCell(cells[key].row, cells[key].col, cells[key].value);
+    }
     selectCellItem({ ...data, code: sheet.code });
   };
 
