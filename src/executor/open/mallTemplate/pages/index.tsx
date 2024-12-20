@@ -463,7 +463,7 @@ const Filter: React.FC<DataProps> = ({ current, form }) => {
         parentIdExpr="parentId"
         selectionMode="multiple"
         showCheckBoxesMode="normal"
-        selectNodesRecursive={false}
+        selectNodesRecursive={true}
         selectByClick={true}
         onSelectionChanged={(e) => {
           const match: any = {};

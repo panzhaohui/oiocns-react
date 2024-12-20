@@ -115,6 +115,7 @@ const MallList = ({ current, onBatchAddCar, onPurchase, fields, form }: IMallLis
         focusedRowEnabled
         columnFixing={{ enabled: true }}
         onSelectionChanged={onSelectionChanged}
+        selectToOrigin={true}
         onRowDblClick={(e) => {
           setCenter(
             <DataDetails

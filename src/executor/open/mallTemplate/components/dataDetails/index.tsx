@@ -16,7 +16,14 @@ interface IDataDetails {
   onPurchase: (selectedRows: schema.XProduct[], work: IWork) => void;
 }
 
-const DataDetails = ({ current, data, form, onCancel, onAddCar, onPurchase }: IDataDetails) => {
+const DataDetails = ({
+  current,
+  data,
+  form,
+  onCancel,
+  onAddCar,
+  onPurchase,
+}: IDataDetails) => {
   const [works, setWorks] = useState<IWork[]>();
   const getImage = useCallback((type: string, num?: number) => {
     let images: model.FileItemShare[] = [];
@@ -196,7 +203,12 @@ const DataDetails = ({ current, data, form, onCancel, onAddCar, onPurchase }: ID
   ];
   const onChange = useCallback(() => {}, []);
   return (
-    <Modal width={800} open={true} title={data.title} footer={null} onCancel={onCancel}>
+    <Modal
+      width={800}
+      open={true}
+      title={data.title || '[未设置名称]'}
+      footer={null}
+      onCancel={onCancel}>
       <div className={cls.header}>
         {current.metadata.template === 'dataTemplate' ? (
           <Image
