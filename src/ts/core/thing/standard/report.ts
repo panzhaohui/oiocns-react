@@ -86,52 +86,52 @@ const getString = (datas: any[]) => {
 // 提取属性内的规则汇总到表单规则，统一解析
 export const resetFormRule = <T extends schema.XReport>(data: T) => {
   let allAttrRule: any[] = [];
-  data.attributes?.forEach((attr) => {
-    if (attr.rule && attr.rule != '{}') {
-      let attrCalcRule = JSON.parse(attr.rule);
-      allAttrRule.push(attrCalcRule);
-    }
+  // data.attributes?.forEach((attr) => {
+  //   if (attr.rule && attr.rule != '{}') {
+  //     let attrCalcRule = JSON.parse(attr.rule);
+  //     allAttrRule.push(attrCalcRule);
+  //   }
 
-    if (attr.options) {
-      if (attr.options.readOnlyConditions) {
-        allAttrRule.push({
-          ...attr.options.readOnlyConditions,
-          name: '只读',
-          remark: '',
-          target: attr.id,
-          showType: 'readOnly',
-          value: null,
-          type: 'condition',
-          trigger: getString(JSON.parse(attr.options.readOnlyConditions.condition)),
-        });
-      }
-      if (attr.options.hideFieldConditions) {
-        allAttrRule.push({
-          ...attr.options.hideFieldConditions,
-          name: '隐藏',
-          remark: '',
-          target: attr.id,
-          showType: 'visible',
-          value: null,
-          type: 'condition',
-          trigger: getString(JSON.parse(attr.options.hideFieldConditions.condition)),
-        });
-      }
-      if (attr.options.isRequiredConditions) {
-        allAttrRule.push({
-          ...attr.options.isRequiredConditions,
-          name: '必填',
-          remark: '',
-          target: attr.id,
-          showType: 'isRequired',
-          value: null,
-          type: 'condition',
-          trigger: getString(JSON.parse(attr.options.isRequiredConditions.condition)),
-        });
-      }
-    }
-  });
-  data.rule = allAttrRule;
+  //   if (attr.options) {
+  //     if (attr.options.readOnlyConditions) {
+  //       allAttrRule.push({
+  //         ...attr.options.readOnlyConditions,
+  //         name: '只读',
+  //         remark: '',
+  //         target: attr.id,
+  //         showType: 'readOnly',
+  //         value: null,
+  //         type: 'condition',
+  //         trigger: getString(JSON.parse(attr.options.readOnlyConditions.condition)),
+  //       });
+  //     }
+  //     if (attr.options.hideFieldConditions) {
+  //       allAttrRule.push({
+  //         ...attr.options.hideFieldConditions,
+  //         name: '隐藏',
+  //         remark: '',
+  //         target: attr.id,
+  //         showType: 'visible',
+  //         value: null,
+  //         type: 'condition',
+  //         trigger: getString(JSON.parse(attr.options.hideFieldConditions.condition)),
+  //       });
+  //     }
+  //     if (attr.options.isRequiredConditions) {
+  //       allAttrRule.push({
+  //         ...attr.options.isRequiredConditions,
+  //         name: '必填',
+  //         remark: '',
+  //         target: attr.id,
+  //         showType: 'isRequired',
+  //         value: null,
+  //         type: 'condition',
+  //         trigger: getString(JSON.parse(attr.options.isRequiredConditions.condition)),
+  //       });
+  //     }
+  //   }
+  // });
+  // data.rule = allAttrRule;
   return data;
 };
 

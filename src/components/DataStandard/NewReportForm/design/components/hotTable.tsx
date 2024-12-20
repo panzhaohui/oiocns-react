@@ -513,22 +513,23 @@ const HotTableView: React.FC<IProps> = ({
   const afterOnCellMouseDown = (event: MouseEvent, coords: Handsontable.CellCoords) => {
     if (event && coords.row > -1) {
       const key = excelCellRef(coords);
-      let cellInfo: XCells;
-      if (cells[key]) {
-        cellInfo = cells[key];
-      } else {
-        cellInfo = { row: coords.row, col: coords.col, dataType: '固定型' };
-      }
+      const cellInfo = cells[key] || {
+        row: coords.row,
+        col: coords.col,
+        dataType: '固定型',
+      };
+
       selectRow(undefined);
       selectCellItem(cellInfo);
 
-      for (var i = 0; i < floatRowsInfos.length; i++) {
-        if (isPointInRange(coords, floatRowsInfos[i].mergeCells)) {
-          selectRow(floatRowsInfos[i]);
+      for (const floatRowInfo of floatRowsInfos) {
+        if (isPointInRange(coords, floatRowInfo.mergeCells)) {
+          selectRow(floatRowInfo);
           selectCellItem(undefined);
           return;
         }
       }
+
       handEcho({ styles: cellInfo.style ?? {}, class: cellInfo.class ?? {} });
     }
   };
@@ -743,7 +744,10 @@ const HotTableView: React.FC<IProps> = ({
     if (!ready) {
       return;
     }
-    if (changes && source === 'edit') {
+    if (
+      changes &&
+      (source === 'edit' || source === 'CopyPaste.paste' || source === 'Autofill.fill')
+    ) {
       const [row, col, , label]: any[] = changes[0];
       const key = excelCellRef({ row: row, col: col });
       const cell = cells[key] ?? { row: row, col: col, dataType: '固定型' };
