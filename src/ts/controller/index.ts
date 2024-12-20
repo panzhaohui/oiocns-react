@@ -168,7 +168,7 @@ class IndexController extends Controller {
     return pages;
   }
   /** 加载所有接收任务 */
-  async loadReceptions(): Promise<IReception[]> {
+  async loadReceptions(reload?: boolean): Promise<IReception[]> {
     const tasks: IReception[] = [];
     // 兼容旧数据
     for (const belong of [this.user, ...this.user.companys]) {
@@ -190,9 +190,14 @@ class IndexController extends Controller {
       }
     }
     for (const belong of [...this.user.companys]) {
-      const newVar = await belong.loadPublicTasks(true);
+      const newVar = await belong.loadPublicTasks(reload);
       tasks.push(...newVar);
     }
+    tasks.sort((a, b) => {
+      return (
+        new Date(b.metadata.period).getTime() - new Date(a.metadata.period).getTime()
+      );
+    });
     return tasks;
   }
 }
