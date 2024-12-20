@@ -42,6 +42,7 @@ import { $confirm } from '@/utils/react/antd';
 import { XValidation } from '@/ts/base/schema';
 import { ValidationModal } from '@/components/Common/Validate/ValidationModal';
 import type { MutableRefObject } from 'react';
+import { IPressedParams } from '@/ts/core/work/task';
 
 export interface TaskDetailType {
   task: IWorkTask;
@@ -75,10 +76,10 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
   const [validateVisible, setValidateVisible] = useState(false);
   const [members, setMembers] = useState<Members>();
   const membersRef: MutableRefObject<Map<string, schema.XTarget[]>> = useRef(new Map());
-  const pressedRef: MutableRefObject<string[]> = useRef([]);
   const [isPrivate, setIsPrivate] = useState(false);
   const [passModal, setPassModal] = useState(false);
   const [pressedMembers, setPressedMembers] = useState<string[] | schema.XTarget[]>([]);
+  const pressedParams: MutableRefObject<IPressedParams> = useRef({});
 
   const getCommonLanguage = async () => {
     await orgCtrl.user.cacheObj.all(true);
@@ -171,7 +172,11 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
               ) {
                 customNodes.push(a);
               }
-              if ([AddNodeType.APPROVAL].includes(a.nodeType as AddNodeType)) {
+              if (
+                [AddNodeType.APPROVAL, AddNodeType.END].includes(
+                  a.nodeType as AddNodeType,
+                )
+              ) {
                 approvalNodes.push(a);
               }
             });
@@ -781,8 +786,21 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
             open={passModal}
             onOk={async () => {
               await approvalTask(TaskStatus.ApprovalStart);
-              if (pressedRef.current.length > 0) {
-                await task.sendTaskInfo(pressedRef.current);
+              if (isPrivate) {
+                // 催办有选择人员的短信
+                if (pressedParams.current.targetIds) {
+                  await task.sendTaskInfo(pressedParams.current);
+                }
+                // 处理催办节点的或者未选择催办人员
+                nextApprovalNodes.forEach(async (node) => {
+                  if (node.destType === '发起人' || node.nodeType === '归档') {
+                    pressedParams.current.instanceId = node.id;
+                    await task.sendTaskInfo(pressedParams.current);
+                  }
+                  if (!pressedParams.current.targetIds) {
+                    await task.sendTaskInfo(pressedParams.current);
+                  }
+                });
               }
             }}
             onCancel={() => setPassModal(false)}>
@@ -802,35 +820,53 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
                   <Radio value={false}>否</Radio>
                 </Radio.Group>
               </Form.Item>
-              {isPrivate && passModal && (
+              {isPrivate && (
                 <>
-                  <Form.Item label="催办人员">
-                    <Select
-                      mode="multiple"
-                      style={{ width: '100%' }}
-                      placeholder="选填：选择审核人员"
-                      onChange={(data) => {
-                        pressedRef.current = data;
-                      }}
-                      allowClear={true}
-                      tagRender={(item) => {
-                        return <EntityIcon showName entityId={item.value} />;
-                      }}>
-                      {pressedMembers &&
-                        pressedMembers.map((i) => {
-                          const id = isString(i) ? i : i.id;
-                          return (
-                            <Select.Option key={id} value={id}>
-                              <EntityIcon showName entityId={id} />
-                            </Select.Option>
-                          );
-                        })}
-                    </Select>
-                  </Form.Item>
+                  {
+                    <>
+                      {pressedMembers.length ? (
+                        <Form.Item label="催办人员">
+                          <Select
+                            mode="multiple"
+                            style={{ width: '100%' }}
+                            placeholder="选填：选择审核人员"
+                            onChange={(data) => {
+                              pressedParams.current = {
+                                ...pressedParams.current,
+                                targetIds: data,
+                              };
+                            }}
+                            allowClear={true}
+                            tagRender={(item) => {
+                              return <EntityIcon showName entityId={item.value} />;
+                            }}>
+                            {pressedMembers &&
+                              pressedMembers.map((i) => {
+                                const id = isString(i) ? i : i.id;
+                                return (
+                                  <Select.Option key={id} value={id}>
+                                    <EntityIcon showName entityId={id} />
+                                  </Select.Option>
+                                );
+                              })}
+                          </Select>
+                        </Form.Item>
+                      ) : (
+                        <></>
+                      )}
+                    </>
+                  }
                   <Form.Item label="催办方式">
                     <Radio.Group defaultValue="note">
                       <Radio value="note">短信</Radio>
                     </Radio.Group>
+                  </Form.Item>
+                  <Form.Item label="短信内容">
+                    <Input.TextArea
+                      defaultValue={pressedParams.current.message}
+                      onChange={(e) => {
+                        pressedParams.current.message = e.currentTarget.value;
+                      }}></Input.TextArea>
                   </Form.Item>
                 </>
               )}

@@ -15,7 +15,7 @@ import {
 } from 'antd';
 import React, { useEffect, useRef, useState } from 'react';
 import cls from './index.module.less';
-import { ICompany, IIdentity, IWorkTask, TaskStatus } from '@/ts/core';
+import { IWorkTask, TaskStatus } from '@/ts/core';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
 import WorkForm from '@/executor/tools/workForm';
 import { WorkNodeDisplayModel, loadWorkStatus } from '@/utils/work';
