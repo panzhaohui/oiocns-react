@@ -748,13 +748,14 @@ const HotTableView: React.FC<IProps> = ({
       changes &&
       (source === 'edit' || source === 'CopyPaste.paste' || source === 'Autofill.fill')
     ) {
-      const [row, col, , label]: any[] = changes[0];
-      const key = excelCellRef({ row: row, col: col });
-      const cell = cells[key] ?? { row: row, col: col, dataType: '固定型' };
-      const newCells = {
-        ...cells,
-        [key]: { ...cell, value: label },
-      };
+      let newCells = deepClone(cells);
+      for (const change of changes) {
+        const [row, col, , label]: any[] = change;
+        const key = excelCellRef({ row: row, col: col });
+        let cell = newCells[key] || { row, col, dataType: '固定型' };
+        cell.value = label;
+        newCells[key] = cell;
+      }
       setCells(newCells);
     }
   };
