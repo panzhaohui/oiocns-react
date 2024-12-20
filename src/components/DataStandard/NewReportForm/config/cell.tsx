@@ -153,6 +153,11 @@ const CellConfig: React.FC<IRowInfoProps> = ({ current, cell, notifyEmitter }) =
           editorType="dxCheckBox"
           label={{ text: '是否只读' }}
         />
+        <SimpleItem
+          dataField="isRequired"
+          editorType="dxCheckBox"
+          label={{ text: '是否必填' }}
+        />
         {(formData?.dataType === '输入型' || formData?.dataType === '属性型') && (
           <SimpleItem
             label={{ text: '校验规则', visible: true }}

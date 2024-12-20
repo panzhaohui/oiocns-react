@@ -15,6 +15,8 @@ import ValidateHandler from '../rule/ValidateHandler';
 import RenderHandler from '../rule/RenderHandler';
 import SplitHandler from '../rule/SplitHandler';
 import { Form } from '@/ts/core/thing/standard/form';
+import _ from 'lodash';
+import { isReport } from '../util/report';
 
 export default abstract class FormServiceBase
   extends ScriptEnv
@@ -53,7 +55,7 @@ export default abstract class FormServiceBase
     return [this.executable, this.validate, this.render];
   }
   get hasReport() {
-    return this.model.node.primaryForms.some((f) => f.typeName === '报表');
+    return this.model.node.primaryForms.some((f) => f.typeName === '报表' || f.typeName === '表格');
   }
 
   constructor(
@@ -258,6 +260,10 @@ export default abstract class FormServiceBase
     const formMeta = this.formInfo[this.formCodeMap[formCode]]?.form;
     if (!formMeta) {
       throw new Error(`找不到表单 ${formCode}`);
+    }
+
+    if (isReport(formMeta)) {
+      throw new Error(`暂不支持报表`);
     }
 
     const form = new Form(formMeta, this.target.directory);
