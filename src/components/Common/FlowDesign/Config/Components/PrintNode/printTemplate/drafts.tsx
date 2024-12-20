@@ -783,39 +783,41 @@ const Template1: FC<IProps> = ({
                                           {attributes[`attr${index}_${index2}_sum`] &&
                                             attributes[
                                               `attr${index}_${index2}_sum`
-                                            ].attributes.map(
-                                              (
-                                                subdataitem: any,
-                                                subdataindex: number,
-                                              ) => (
-                                                <th
-                                                  key={subdataindex + 100000}
-                                                  style={{
-                                                    fontSize: '14px',
-                                                    width: `${subdataitem.width}%`,
-                                                    height: `${
-                                                      subdataitem.height
-                                                        ? subdataitem.height
-                                                        : 50
-                                                    }px`,
-                                                    textAlign: 'center',
-                                                    borderLeft:
-                                                      subdataindex == 0
-                                                        ? 'none'
-                                                        : '1px solid black',
-                                                    borderTop:
-                                                      index2 != 0 &&
-                                                      item.data[index2 - 1].data.type ==
-                                                        'table'
-                                                        ? '1px solid black'
-                                                        : 'none',
-                                                  }}>
-                                                  {subdataitem.name}
-                                                  {subdataitem.addonAfter &&
-                                                    subdataitem.addonAfter}
-                                                </th>
-                                              ),
-                                            )}
+                                            ].attributes
+                                              .sort((a, b) => a.sort - b.sort)
+                                              .map(
+                                                (
+                                                  subdataitem: any,
+                                                  subdataindex: number,
+                                                ) => (
+                                                  <th
+                                                    key={subdataindex + 100000}
+                                                    style={{
+                                                      fontSize: '14px',
+                                                      width: `${subdataitem.width}%`,
+                                                      height: `${
+                                                        subdataitem.height
+                                                          ? subdataitem.height
+                                                          : 50
+                                                      }px`,
+                                                      textAlign: 'center',
+                                                      borderLeft:
+                                                        subdataindex == 0
+                                                          ? 'none'
+                                                          : '1px solid black',
+                                                      borderTop:
+                                                        index2 != 0 &&
+                                                        item.data[index2 - 1].data.type ==
+                                                          'table'
+                                                          ? '1px solid black'
+                                                          : 'none',
+                                                    }}>
+                                                    {subdataitem.name}
+                                                    {subdataitem.addonAfter &&
+                                                      subdataitem.addonAfter}
+                                                  </th>
+                                                ),
+                                              )}
                                         </tr>
                                         {sumAttributes &&
                                           sumAttributes.length > 0 &&
@@ -875,6 +877,7 @@ const Template1: FC<IProps> = ({
                                                     `attr${index}_${index2}_sum`
                                                   ].attributes
                                                     .slice(2)
+                                                    .sort((a, b) => a.sort - b.sort)
                                                     .map(
                                                       (cur2: any, curIndex2: number) => (
                                                         <td
