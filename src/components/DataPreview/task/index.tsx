@@ -17,6 +17,7 @@ import { $confirm } from '@/utils/react/antd';
 import _ from 'lodash';
 import { delay } from '@/ts/base/common/timer';
 import { ReceptionDataView } from './ReceptionDataView';
+import { getStatus } from '@/ts/core/work/assign/reception/status';
 
 export interface IProps {
   reception: IReportReception;
@@ -72,6 +73,17 @@ const ReceptionTask: React.FC<IProps> = (props) => {
     setTreeNode(tree[0]);
     setTree(tree);
     setLoaded(true);
+    // 判断汇总节点下级节点状态
+    if (tree[0].children.length > 0) {
+      for (let i = 1; i < tree[0].children.length; i++) {
+        const status = getStatus(tree[0].children[i].reception);
+        if ('changed' !== status && 'finished' !== status) {
+          tree[0].directionChildrenComplete = false;
+          setTreeNode(tree[0]);
+          break;
+        }
+      }
+    }
   }
 
   async function handleNodeSelect(node: ReportTaskTreeNodeView) {
