@@ -16,11 +16,21 @@ export interface IReportTaskTree extends IReportTree {
     dist: IReceptionProvider,
     onlyDirectChildren?: boolean,
   ): Promise<[model.ReportTaskTreeNodeView[], ReportTaskTreeSummary]>;
+  /** 加载任务分发树根节点 */
+  loadDistributionRootNode(
+    rootNode: ReportStatus['treeNode'],
+    dist: IReceptionProvider,
+  ): Promise<[model.ReportTaskTreeNodeView[], ReportTaskTreeSummary]>;
   /** 加载完整的任务分发树 */
   loadFullDistributionTree(
     rootNode: ReportStatus['treeNode'],
     dist: IReportDistribution,
   ): Promise<[model.ReportTaskTreeNodeView[], ReportTaskTreeSummary]>;
+  /** 加载子节点 */
+  loadDistributionChildren(
+    parentNodeId: string,
+    dist: IReceptionProvider,
+  ): Promise<model.ReportTaskTreeNodeView[]>;
 }
 
 export class ReportTaskTree
@@ -116,6 +126,70 @@ export class ReportTaskTree
       summary[status]++;
     }
     return [[root], summary];
+  }
+
+  async loadDistributionRootNode(
+    parentNode: ReportStatus['treeNode'],
+    dist: IReceptionProvider,
+  ): Promise<[model.ReportTaskTreeNodeView[], ReportTaskTreeSummary]> {
+    const summary: ReportTaskTreeSummary = getEmptySummary();
+    const nodes = [parentNode as model.ReportTaskTreeNodeView];
+    const nodeMap = nodes.reduce<Dictionary<model.ReportTaskTreeNodeView>>((a, v) => {
+      a[v.id] = {
+        ...v,
+        children: [],
+        count: 0,
+        isLeaf: false,
+      };
+      return a;
+    }, {});
+
+    const root = nodeMap[parentNode.id];
+    const nodeIds = nodes.map((n) => n.id);
+    const receptionMap = await dist.findReportReceptions(nodeIds);
+
+    const pool = Object.values(nodeMap);
+    for (const node of pool) {
+      node.reception = receptionMap[node.id];
+      const parent = nodeMap[node.parentId!];
+      if (!parent) {
+        continue;
+      }
+      parent.children.push(node);
+    }
+    await nextTick();
+    return [[root], root.summary ?? summary];
+  }
+
+  async loadDistributionChildren(
+    parentId: string,
+    dist: IReceptionProvider,
+  ): Promise<model.ReportTaskTreeNodeView[]> {
+    let childrenNodes: model.ReportTaskTreeNodeView[] = [];
+    let nodes: XReportTaskTreeNode[] = await this.nodeColl.loadSpace({
+      options: {
+        match: { parentId: parentId },
+      },
+    } as model.LoadOptions<XReportTreeNode>);
+    const nodeMap = nodes.reduce<Dictionary<model.ReportTaskTreeNodeView>>((a, v) => {
+      a[v.id] = {
+        ...v,
+        children: [],
+        count: 0,
+        isLeaf: false,
+      };
+      return a;
+    }, {});
+    const nodeIds = nodes.map((n) => n.id);
+    const receptionMap = await dist.findReportReceptions(nodeIds);
+
+    const pool = Object.values(nodeMap);
+    for (const node of pool) {
+      node.reception = receptionMap[node.id];
+      childrenNodes.push(node);
+    }
+    await nextTick();
+    return childrenNodes;
   }
 
   loadFullDistributionTree(

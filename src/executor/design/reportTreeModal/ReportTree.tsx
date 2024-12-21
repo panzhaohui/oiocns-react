@@ -1,9 +1,12 @@
-import React, { ReactNode, useCallback, useReducer, useEffect } from 'react';
+import React, { ReactNode, useCallback, useReducer, useEffect, useMemo } from 'react';
 import { AiOutlineAppstore, AiOutlineBorder } from 'react-icons/ai';
 import cls from './ReportTree.module.less';
 import { NodeType } from '@/ts/base/enum';
 import { schema } from '@/utils/excel';
 import { Tree } from 'antd';
+import { ReportTaskTreeNodeView } from '@/ts/base/model';
+import { getStatus, ReceptionStatus } from '@/ts/core/work/assign/reception/status';
+import _ from 'lodash';
 interface IProps<T extends schema.XReportTreeNode> {
   nodes: T[];
   onCheck?: (
@@ -17,18 +20,22 @@ interface IProps<T extends schema.XReportTreeNode> {
   checkable?: boolean;
   renderNode?: (node: T) => ReactNode;
   loadChildren?: (parentNodeId: string) => Promise<T[]>;
+  currentTag?: string;
+  searchText?: string;
 }
 
 interface TreeState<T> {
   selectedKeys: React.Key[];
   expandedKeys: React.Key[];
   treeData: T[];
+  filterTreeData: T[];
 }
 
 const initialState: TreeState<schema.XReportTreeNode> = {
   selectedKeys: [],
   expandedKeys: [],
   treeData: [],
+  filterTreeData: [],
 };
 
 const treeReducer = <T extends schema.XReportTreeNode>(
@@ -42,16 +49,73 @@ const treeReducer = <T extends schema.XReportTreeNode>(
       return { ...state, expandedKeys: action.payload };
     case 'SET_TREE_DATA':
       return { ...state, treeData: action.payload };
+    case 'SET_FILTER_TREE_DATA':
+      return { ...state, filterTreeData: action.payload };
     default:
       return state;
   }
 };
 
+function isMatchStatus(s: ReceptionStatus, currentTag: string | undefined) {
+  if (currentTag === 'total') {
+    return true;
+  } else {
+    if (currentTag == 'approving') {
+      return s == 'submitted' || s == 'changed';
+    } else if (currentTag == 'approved') {
+      return s == 'finished' || s == 'rejected';
+    } else {
+      return s == currentTag;
+    }
+  }
+}
+
 const ReportTree = <T extends schema.XReportTreeNode = schema.XReportTreeNode>(
   props: IProps<T>,
 ) => {
   const [state, dispatch] = useReducer(treeReducer, initialState);
-  const { selectedKeys, expandedKeys, treeData } = state;
+  const { selectedKeys, expandedKeys, treeData, filterTreeData } = state;
+
+  const loopFilterTree = (data: ReportTaskTreeNodeView[], ids: string[]) => {
+    const result: ReportTaskTreeNodeView[] = [];
+    for (const item of data) {
+      const newItem = { ...item };
+      let s = getStatus(item.reception);
+
+      let exsit = isMatchStatus(s, props.currentTag);
+      if (exsit && item.reception?.instanceId) {
+        ids.push(item.reception.instanceId);
+      }
+      if (!item.isLeaf) {
+        const find = loopFilterTree(newItem.children ?? [], ids);
+        newItem.count = (exsit ? 1 : 0) + _.sumBy(find, (i) => i.count);
+        if (props.searchText != null) {
+          exsit = exsit && newItem.name.includes(props.searchText);
+        }
+        exsit = exsit || find.length > 0;
+        newItem.children = find;
+      } else {
+        newItem.count = 1;
+        newItem.children = [];
+        if (props.searchText != null) {
+          exsit = exsit && newItem.name.includes(props.searchText);
+        }
+      }
+
+      if (exsit) {
+        result.push(newItem);
+      }
+    }
+    return result;
+  };
+
+  useMemo(() => {
+    const ids: string[] = [];
+    // 分发树筛选
+    // @ts-ignore
+    dispatch({ type: 'SET_FILTER_TREE_DATA', payload: loopFilterTree(treeData, ids) });
+  }, [props.currentTag, props.searchText, treeData]);
+
   // 更新树数据，避免树形结构被覆盖
   const updateTreeData = (nodes: T[], parentId: string, children: T[]): T[] => {
     return nodes.map((node) => {
@@ -136,7 +200,7 @@ const ReportTree = <T extends schema.XReportTreeNode = schema.XReportTreeNode>(
   return (
     <Tree<T>
       fieldNames={{ title: 'name', key: 'id', children: 'children' }}
-      treeData={treeData as T[]}
+      treeData={filterTreeData.length > 0 ? (filterTreeData as T[]) : (treeData as T[])}
       titleRender={treeTitleRender}
       expandedKeys={expandedKeys}
       onExpand={handleExpand}

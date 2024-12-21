@@ -41,7 +41,12 @@ export function RefreshStatusModal(props: Props) {
 
   async function startSync() {
     try {
-      const nodes = getAllNodes([props.treeNode]);
+      let allNodes: ReportTaskTreeNodeView[] = [];
+      const t = await props.distribution.holder.loadTree();
+      if (t) {
+        [allNodes] = await t.loadDistributionTree(props.treeNode, props.distribution);
+      }
+      const nodes = getAllNodes(allNodes);
       const total = nodes.length;
       let current = 0;
 
