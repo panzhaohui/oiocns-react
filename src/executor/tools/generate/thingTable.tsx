@@ -33,6 +33,7 @@ interface IProps extends IDataGridOptions {
   differences?: any[];
   reference?: MutableRefObject<DataGrid<schema.XThing, string> | null>;
   metadata?: schema.XForm;
+  selectToOrigin?: boolean;
   onLockCell?: (params: any) => ReactNode;
 }
 
@@ -265,6 +266,8 @@ const GenerateThingTable = (props: IProps) => {
       showBorders={true}
       {...props}
       onSelectionChanged={(e) => {
+        if (props.selectToOrigin && props.onSelectionChanged)
+          return props.onSelectionChanged(e);
         const info = { ...e };
         info.selectedRowsData = e.selectedRowsData.map((data) => {
           const newData: any = {};

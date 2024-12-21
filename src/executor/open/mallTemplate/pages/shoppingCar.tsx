@@ -14,6 +14,7 @@ import { getDefaultImg } from '@/utils/tools';
 interface IProps {
   page: IMallTemplate;
   form: IForm;
+  works?: IWork[];
   onPurchase: (selectedRows: schema.XProduct[], work: IWork) => void;
 }
 
@@ -26,10 +27,9 @@ type IChecked = {
   [key: string]: boolean | null;
 };
 
-export const RightCar: React.FC<IProps> = ({ page, form, onPurchase }) => {
+export const RightCar: React.FC<IProps> = ({ page, form, works, onPurchase }) => {
   const [products, setProducts] = useState<schema.XProduct[]>([]);
   const [selectedRows, setSelectedRows] = useState<schema.XProduct[]>([]);
-  const [works, setWorks] = useState<IWork[]>();
   const [checked, setChecked] = useState<IChecked>();
   const [center, setCenter] = useState(<></>);
   const [borrow, setBorrow] = useState<IWork>();
@@ -42,7 +42,6 @@ export const RightCar: React.FC<IProps> = ({ page, form, onPurchase }) => {
   }, [products]);
   const loadContent = async () => {
     setLoading(true);
-    setWorks(await page.findWork());
     setBorrow(await page.findBorrow());
     setProducts([...(await page.shoppingCar.loadProducts())]);
     setLoading(false);

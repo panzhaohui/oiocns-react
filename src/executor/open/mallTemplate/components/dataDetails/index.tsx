@@ -11,13 +11,21 @@ interface IDataDetails {
   data: schema.XProduct;
   current: IMallTemplate;
   form?: IForm;
+  works?: IWork[]
   onCancel: () => void;
   onAddCar: () => void;
   onPurchase: (selectedRows: schema.XProduct[], work: IWork) => void;
 }
 
-const DataDetails = ({ current, data, form, onCancel, onAddCar, onPurchase }: IDataDetails) => {
-  const [works, setWorks] = useState<IWork[]>();
+const DataDetails = ({
+  current,
+  data,
+  form,
+  works,
+  onCancel,
+  onAddCar,
+  onPurchase,
+}: IDataDetails) => {
   const getImage = useCallback((type: string, num?: number) => {
     let images: model.FileItemShare[] = [];
     images = JSON.parse(data[type] || '[]');
@@ -89,12 +97,6 @@ const DataDetails = ({ current, data, form, onCancel, onAddCar, onPurchase }: ID
   ];
   const loadMoreData = useCallback(() => {
     console.log(loadMoreData, 'loadMoreData');
-  }, []);
-  const loadWorks = async () => {
-    setWorks(await current.findWork());
-  };
-  useEffect(() => {
-    loadWorks();
   }, []);
 
   const tabs = [
@@ -196,7 +198,12 @@ const DataDetails = ({ current, data, form, onCancel, onAddCar, onPurchase }: ID
   ];
   const onChange = useCallback(() => {}, []);
   return (
-    <Modal width={800} open={true} title={data.title} footer={null} onCancel={onCancel}>
+    <Modal
+      width={800}
+      open={true}
+      title={data.title || '[未设置名称]'}
+      footer={null}
+      onCancel={onCancel}>
       <div className={cls.header}>
         {current.metadata.template === 'dataTemplate' ? (
           <Image
