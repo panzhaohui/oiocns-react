@@ -100,16 +100,7 @@ export function ReceptionView({ reception, children }: IProps) {
 
   /** 渲染表单 */
   const renderWorkTasks = () => {
-    const instanceList = [
-      {
-        title: '开始',
-        belongId: combine.instance.id,
-        createTime: combine.instance.createTime,
-        createUser: combine.instance.createUser,
-        comment: '提交',
-        status: 100,
-      },
-    ];
+    const instanceList = [];
     const tasks = combine.instance.tasks || [];
     const notApprovalTasks: any[] = [];
     tasks.forEach((tItem) => {

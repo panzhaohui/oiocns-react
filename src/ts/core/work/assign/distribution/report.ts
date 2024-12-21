@@ -109,6 +109,7 @@ export class ReportDistribution
               directoryId: work.application.directory.directoryId,
               workId: work.metadata.primaryId ?? work.metadata.id,
               treeNode: {
+                name: node.name,
                 id: node.id,
                 treeId: node.treeId,
                 nodeType: node.nodeType,
@@ -162,6 +163,7 @@ export class ReportDistribution
           directoryId: work.application.directory.directoryId,
           workId: work.metadata.primaryId ?? work.metadata.id,
           treeNode: {
+            name: node.name,
             id: node.id,
             treeId: node.treeId,
             nodeType: node.nodeType,

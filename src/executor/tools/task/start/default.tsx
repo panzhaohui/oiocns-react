@@ -93,7 +93,7 @@ const DefaultWayStart: React.FC<IProps> = ({
   const membersRef: MutableRefObject<Map<string, schema.XTarget[]>> = useRef(new Map());
   const memberData: MutableRefObject<Map<string, string[]>> = useRef(new Map());
   const hasReport = useMemo(
-    () => apply.primaryForms.some((f) => f.typeName === '报表'),
+    () => apply.primaryForms.some((f) => f.typeName === '报表' || '表格'),
     [apply.instanceData.node],
   );
   // 是否为资产合并办事
@@ -815,6 +815,10 @@ const DefaultWayStart: React.FC<IProps> = ({
           open={isModalOpen}
           onCancel={() => setIsModalOpen(false)}
           onOk={async () => {
+            if (!curTreeNode?.directionChildrenComplete) {
+              message.warn('直属下级节点存在未完结节点！');
+              return null;
+            }
             if (saveStatus.current) {
               message.warn('请勿重复提交单据！');
               return null;
