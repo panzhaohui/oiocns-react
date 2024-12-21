@@ -124,12 +124,17 @@ const Template1: FC<IProps> = ({ fields, forms, printType, print, resource }) =>
     index2: number,
     subindex: number,
     key: string,
+    sort?: number,
+    name?: string,
   ) => {
+    let sortIndex: number = templateMap[
+      `attr${index}_${index2}_sum`
+    ].attributes.findIndex((attr: any) => attr.sort === sort && attr.name === name);
     setSumNameDialog(true);
     setTableListIndex({
       index,
       index2,
-      subindex,
+      subindex: sortIndex != -1 ? sortIndex : subindex,
     });
     setFormKey(key);
   };
@@ -504,7 +509,7 @@ const Template1: FC<IProps> = ({ fields, forms, printType, print, resource }) =>
                     {item2.data.type == 'sum' &&
                       templateMap[`attr${index}_${index2}_sum`] &&
                       templateMap[`attr${index}_${index2}_sum`].attributes.length > 0 && (
-                        //子表区域
+                        //合计区域
                         <tr style={{ width: '100%' }}>
                           <td
                             style={{ width: '100%', padding: '0' }}
@@ -520,10 +525,12 @@ const Template1: FC<IProps> = ({ fields, forms, printType, print, resource }) =>
                                   templateMap[`attr${index}_${index2}_sum`].attributes
                                     .length > 0 && (
                                     <tr key={index2 + 29823}>
-                                      {templateMap[
-                                        `attr${index}_${index2}_sum`
-                                      ].attributes.map(
-                                        (subdataitem: any, subdataindex: number) => (
+                                      {[
+                                        ...templateMap[`attr${index}_${index2}_sum`]
+                                          .attributes,
+                                      ]
+                                        .sort((a, b) => a.sort - b.sort)
+                                        .map((subdataitem: any, subdataindex: number) => (
                                           <th
                                             onClick={() =>
                                               showSumNameDialog(
@@ -531,6 +538,8 @@ const Template1: FC<IProps> = ({ fields, forms, printType, print, resource }) =>
                                                 index2,
                                                 subdataindex,
                                                 `attr${index}_${index2}_sum`,
+                                                subdataitem.sort,
+                                                subdataitem.name,
                                               )
                                             }
                                             key={subdataindex + 100000}
@@ -553,8 +562,7 @@ const Template1: FC<IProps> = ({ fields, forms, printType, print, resource }) =>
                                             {subdataitem.addonAfter &&
                                               subdataitem.addonAfter}
                                           </th>
-                                        ),
-                                      )}
+                                        ))}
                                     </tr>
                                   )}
                                 {templateMap[`attr${index}_${index2}_sum`] &&
@@ -1225,6 +1233,22 @@ const Template1: FC<IProps> = ({ fields, forms, printType, print, resource }) =>
                   addonAfter="px"
                 />
               </div>
+
+              <div className="page-element-props-item">
+                <div
+                  className={'item-label'}
+                  style={{ width: '150px', textAlign: 'center' }}>
+                  副键数值排序
+                </div>
+                <InputNumber
+                  style={{ width: '100px', flex: 'none' }}
+                  min={1}
+                  max={100}
+                  value={templateMap[formKey].attributes[tableListIndex.subindex].sort}
+                  onChange={(e) => onChangeNumber(e, 'sort')}
+                />
+              </div>
+
               {Object.prototype.hasOwnProperty.call(
                 templateMap[formKey].attributes[tableListIndex.subindex],
                 'addonAfter',
@@ -1301,8 +1325,9 @@ const Template1: FC<IProps> = ({ fields, forms, printType, print, resource }) =>
           ];
           const index = nowkey.substring(4);
           const indexArr = index.split('_');
-          sumFilter.forEach((item) => {
+          sumFilter.forEach((item, index) => {
             item.width = 100 / sumFilter.length;
+            item.sort = index + 1;
           });
           const parintCurrentData = resource.printData.attributes.filter((cur: any) => {
             return cur.title == title;
