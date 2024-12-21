@@ -371,13 +371,24 @@ export type XCells = {
   // 精度
   accuracy?: number;
   // 校验规则
-  rule?: string;
+  rule: XCellRule;
   // 属性类型
   type?: string;
   // class样式
   class?: { [key: string]: string };
   // style样式
   style?: { [key: string]: string };
+  // sheet表的code
+  code?: string;
+};
+
+export type XCellRule = {
+  // 是否必填
+  isRequired?: boolean;
+  // 是否计算汇总
+  isSummary?: boolean;
+  // 校验规则
+  ruleString?: string;
 };
 
 //报表sheet配置定义

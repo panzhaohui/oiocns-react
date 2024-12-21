@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useReducer, useRef, useState } from 'react';
 import { HotTable } from '@handsontable/react';
 import { textRenderer, registerRenderer } from 'handsontable/renderers';
 import { registerLanguageDictionary, zhCN } from 'handsontable/i18n';
@@ -44,9 +44,24 @@ interface IProps {
   classType: any | undefined;
   notityEmitter: Emitter;
   handEcho: (cellStyle: any) => void;
-  selectCellItem: (cell: XCells | undefined) => void;
+  selectCellItem: (cellInfo: XCells | undefined) => void;
   selectRow: (rowInfo: XFloatRowsInfo | undefined) => void;
   onUpdate: (sheet: XSheet) => void;
+}
+
+function reducer(state: any, action: any) {
+  switch (action.type) {
+    case 'updateCell':
+      return {
+        ...state,
+        [action.payload.key]: {
+          ...state[action.payload.key],
+          ...action.payload.cell,
+        },
+      };
+    default:
+      return state;
+  }
 }
 
 const HotTableView: React.FC<IProps> = ({
@@ -62,7 +77,7 @@ const HotTableView: React.FC<IProps> = ({
   selectRow,
   onUpdate,
 }) => {
-  const [cells, setCells] = useState<XSheetCells>({});
+  const [cells, dispatch] = useReducer(reducer, sheet.cells);
   const [customBorders, setCustomBorders] = useState<any>([]);
   const [copySelected, setCopySelected] = useState<XCells>();
   const [floatRowsInfos, setFloatRowsInfos] = useState<XFloatRowsInfo[]>([]);
@@ -77,7 +92,6 @@ const HotTableView: React.FC<IProps> = ({
 
   useEffect(() => {
     const setting = sheet.sheetConfig ?? {};
-    setCells(sheet.cells);
     setFloatRowsInfos(setting?.floatRowsSetting || []);
     if (reportFormView.current) {
       setDefaultColWidth(Math.floor(reportFormView.current?.offsetWidth / 5));
@@ -88,12 +102,14 @@ const HotTableView: React.FC<IProps> = ({
   useEffect(() => {
     /** 属性监听 */
     const id = notityEmitter.subscribe((_, type, data) => {
-      if (type === 'cell') {
-        updateCells(data);
-      } else if (type === 'row') {
-        updateFloatRow(data);
-      } else if (type === 'isFloatRows') {
-        whetherFloatRows(data);
+      if (data && data.code === sheet.code) {
+        if (type === 'cell') {
+          updateCells(data);
+        } else if (type === 'row') {
+          updateFloatRow(data);
+        } else if (type === 'isFloatRows') {
+          whetherFloatRows(data);
+        }
       }
     });
     return () => {
@@ -335,11 +351,16 @@ const HotTableView: React.FC<IProps> = ({
             }
             hot.setCellMeta(cell.row, cell.col, 'className', arr.join(' '));
           });
-          newCells[key] = cell;
+          dispatch({
+            type: 'updateCell',
+            payload: {
+              key,
+              cell: cell,
+            },
+          });
         }
       }
     }
-    setCells(newCells);
   };
 
   /** 设置边框 */
@@ -476,11 +497,16 @@ const HotTableView: React.FC<IProps> = ({
             hot.getCellMeta(rowIndex, columnIndex).styles = cell.style;
             hot.getCellMeta(rowIndex, columnIndex).renderer = 'cellStylesRenderer';
           }
-          newCells[key] = cell;
+          dispatch({
+            type: 'updateCell',
+            payload: {
+              key,
+              cell: cell,
+            },
+          });
         }
       }
     }
-    setCells(newCells);
   };
 
   /** 保存 保存数据结构 */
@@ -513,22 +539,23 @@ const HotTableView: React.FC<IProps> = ({
   const afterOnCellMouseDown = (event: MouseEvent, coords: Handsontable.CellCoords) => {
     if (event && coords.row > -1) {
       const key = excelCellRef(coords);
-      let cellInfo: XCells;
-      if (cells[key]) {
-        cellInfo = cells[key];
-      } else {
-        cellInfo = { row: coords.row, col: coords.col, dataType: '固定型' };
-      }
-      selectRow(undefined);
-      selectCellItem(cellInfo);
+      const cellInfo = cells[key] || {
+        row: coords.row,
+        col: coords.col,
+        dataType: '固定型',
+      };
 
-      for (var i = 0; i < floatRowsInfos.length; i++) {
-        if (isPointInRange(coords, floatRowsInfos[i].mergeCells)) {
-          selectRow(floatRowsInfos[i]);
+      selectRow(undefined);
+      selectCellItem({ ...cellInfo, code: sheet.code });
+
+      for (const floatRowInfo of floatRowsInfos) {
+        if (isPointInRange(coords, floatRowInfo.mergeCells)) {
+          selectRow(floatRowInfo);
           selectCellItem(undefined);
           return;
         }
       }
+
       handEcho({ styles: cellInfo.style ?? {}, class: cellInfo.class ?? {} });
     }
   };
@@ -538,14 +565,10 @@ const HotTableView: React.FC<IProps> = ({
     const key = excelCellRef({ row: data.row, col: data.col });
     cells[key] = data;
     const hot = hotRef.current.hotInstance;
-    Object.keys(cells).forEach((key) => {
-      const meta = hot.getCellMeta(cells[key].row, cells[key].col);
-      setCellRender(meta, cells[key]);
-      if (cells[key].dataType === '固定型') {
-        hot.setDataAtCell(cells[key].row, cells[key].col, cells[key].value);
-      }
-    });
-    selectCellItem(data);
+    if (cells[key].dataType === '固定型') {
+      hot.setDataAtCell(cells[key].row, cells[key].col, cells[key].value);
+    }
+    selectCellItem({ ...data, code: sheet.code });
   };
 
   const updateFloatRow = async (floatRowsInfo: XFloatRowsInfo) => {
@@ -729,7 +752,7 @@ const HotTableView: React.FC<IProps> = ({
         colWidths: colWidths,
         subData: [],
       };
-      selectRow(floatRowsInfo);
+      selectRow({ ...floatRowsInfo, code: sheet.code });
       selectCellItem(undefined);
     } else {
       console.log('选中了多行或者没有选中任何行');
@@ -743,15 +766,23 @@ const HotTableView: React.FC<IProps> = ({
     if (!ready) {
       return;
     }
-    if (changes && source === 'edit') {
-      const [row, col, , label]: any[] = changes[0];
-      const key = excelCellRef({ row: row, col: col });
-      const cell = cells[key] ?? { row: row, col: col, dataType: '固定型' };
-      const newCells = {
-        ...cells,
-        [key]: { ...cell, value: label },
-      };
-      setCells(newCells);
+    if (
+      changes &&
+      (source === 'edit' || source === 'CopyPaste.paste' || source === 'Autofill.fill')
+    ) {
+      for (const change of changes) {
+        const [row, col, , label]: any[] = change;
+        const key = excelCellRef({ row: row, col: col });
+        let cell = cells[key] || { row, col, dataType: '固定型' };
+        cell.value = label;
+        dispatch({
+          type: 'updateCell',
+          payload: {
+            key,
+            cell: cell,
+          },
+        });
+      }
     }
   };
 

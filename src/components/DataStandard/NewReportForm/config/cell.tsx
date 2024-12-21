@@ -11,6 +11,7 @@ import { XCells } from '@/ts/base/schema';
 import { excelCellRef } from '../Utils';
 import { DeleteOutlined, EditOutlined } from '@ant-design/icons';
 import { model } from '@/ts/base';
+import ValidateRule from './reportRule/modal/validateRule';
 
 interface IRowInfoProps {
   current: IReport;
@@ -20,9 +21,13 @@ interface IRowInfoProps {
 
 const CellConfig: React.FC<IRowInfoProps> = ({ current, cell, notifyEmitter }) => {
   const [key, forceUpdate] = useObjectUpdate(current);
-  const [formData, setFormData] = useState(cell);
+  const [formData, setFormData] = useState<XCells>({
+    ...cell,
+    rule: cell.rule || {},
+  });
   const [center, setCenter] = useState(<></>);
   const [select, setSelect] = useState<model.Rule>();
+  const [openType, setOpenType] = useState(0);
 
   useEffect(() => {
     setFormData(cell);
@@ -154,7 +159,13 @@ const CellConfig: React.FC<IRowInfoProps> = ({ current, cell, notifyEmitter }) =
             render={() =>
               select?.id ? (
                 <span>
-                  <Button type="link" icon={<EditOutlined />} onClick={() => {}}>
+                  <Button
+                    type="link"
+                    icon={<EditOutlined />}
+                    onClick={() => {
+                      setSelect(JSON.parse(formData.rule?.ruleString ?? '{}'));
+                      setOpenType(1);
+                    }}>
                     编辑校验规则
                   </Button>
                   <Popconfirm
@@ -172,12 +183,40 @@ const CellConfig: React.FC<IRowInfoProps> = ({ current, cell, notifyEmitter }) =
                 <Button
                   type="link"
                   onClick={() => {
+                    setOpenType(1);
                     setSelect(undefined);
                   }}>
                   添加校验规则
                 </Button>
               )
             }
+          />
+        )}
+        <SimpleItem
+          dataField="rule.isRequired"
+          editorType="dxCheckBox"
+          label={{ text: '是否必填' }}
+        />
+        <SimpleItem
+          dataField="rule.isSummary"
+          editorType="dxCheckBox"
+          label={{ text: '是否计算汇总' }}
+        />
+        {openType == 1 && (
+          <ValidateRule
+            report={current.metadata}
+            onCancel={() => setOpenType(0)}
+            current={select as model.NodeValidateRule}
+            targetId={getcoords()}
+            onOk={(rule) => {
+              setSelect(rule);
+              if (!formData.rule) {
+                formData.rule = {};
+              }
+              formData.rule.ruleString = JSON.stringify(rule);
+              notifyEmitter.changCallback('cell', formData);
+              setOpenType(0);
+            }}
           />
         )}
       </Form>

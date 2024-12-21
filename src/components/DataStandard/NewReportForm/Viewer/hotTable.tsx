@@ -509,21 +509,20 @@ const HotTableView: React.FC<{
   };
 
   const afterOnCellMouseDown = (_event: MouseEvent, coords: Handsontable.CellCoords) => {
-    if (!props.readonly) {
-      const key = excelCellRef({ row: coords.row, col: coords.col });
-      const cell = cells?.[key];
-      if (cell?.dataType === '属性型') {
-        if (isSelectWidget(getWidget(cell.value.valueType, cell.value.widget))) {
+    if (props.readonly) return;
+    const key = excelCellRef({ row: coords.row, col: coords.col });
+    const cell = cells?.[key];
+    if (cell && cell.dataType === '属性型') {
+      const widget = getWidget(cell.value.valueType, cell.value.widget);
+      if (isSelectWidget(widget)) {
+        const field = props.fields.find((it) => it.propId === cell.value?.propId);
+        if (field) {
           setCoordinate({ row: cell.row, col: cell.col });
           setEditMode(true);
           setFieldId(props.sheet.attributeId!);
           setReportType('primary');
           setSelectValue(undefined);
-          props.fields.map((it) => {
-            if (it.propId == cell.value?.propId) {
-              setField(it);
-            }
-          });
+          setField(field);
         }
       }
     }
@@ -557,8 +556,8 @@ const HotTableView: React.FC<{
       if (isDirectEditCell(cell) || source === 'edit') {
         if (
           cell.dataType == '输入型' &&
-          typeof label === 'string' &&
-          !label.includes('-')
+          cell.type == '数字框' &&
+          typeof label === 'string'
         ) {
           label = parseFloat(label);
           if (!isNaN(label)) {
