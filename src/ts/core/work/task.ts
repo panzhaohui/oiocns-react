@@ -21,6 +21,15 @@ import { getNodeByNodeId } from '@/utils/work';
 import { PageAll } from '@/ts/core/public/consts';
 export type TaskTypeName = '待办' | '已办' | '抄送' | '已发起' | '已完结' | '草稿';
 
+export interface IPressedParams {
+  // 实例id
+  instanceId?: string
+  // 催办人员id
+  targetIds?: string[]
+  // 催办短信内容
+  message?: string
+}
+
 export interface IWorkTask extends IFile {
   /** 审核意见 */
   approvalRemark: string;
@@ -74,7 +83,7 @@ export interface IWorkTask extends IFile {
   /** 根据审核查询关联的流程实例 */
   loadAllNodes(id: string, shareId?: string): Promise<model.RelationInstanceModel>;
   /** 发送任务审核催办 */
-  sendTaskInfo(targetIds: string[]): Promise<model.ResultType<model.RelationInstanceModel>>;
+  sendTaskInfo(pressedParams: IPressedParams): Promise<model.ResultType<model.RelationInstanceModel>>;
   /** 递归存储流程数据 */
   loadTasksData(): Promise<model.AllTask[]>;
   /** 按照时间线排序展示 */
@@ -488,10 +497,12 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
     return res.data;
   }
   // 发送催办短信信息
-  async sendTaskInfo(targetIds: string[]): Promise<model.ResultType<model.RelationInstanceModel>> {
-    const instanceId = this.instance?.id || '';
+  async sendTaskInfo(pressedParams: IPressedParams): Promise<model.ResultType<model.RelationInstanceModel>> {
+    const instanceId = pressedParams.instanceId || this.instance?.id || ''
+    const targetIds = pressedParams.targetIds || [];
+    const message = pressedParams.message || '';
     const platName = getPlatFormName();
-    return await kernel.urgeApproval({ platName, instanceId, targetIds });
+    return await kernel.urgeApproval({ platName, instanceId, targetIds, message });
   }
 
   // 判断是否有子流程

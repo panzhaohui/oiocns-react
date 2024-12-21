@@ -1108,6 +1108,8 @@ export type UrgeApprovalModel = {
   platName: string;
   // 催办人员id
   targetIds: string[]
+  // 催办短信内容
+  message: string
 };
 
 export interface DocumentPropertyMapping {
@@ -2293,7 +2295,7 @@ export interface NoticeContent extends TaskContentBase<TaskContentType.Notice> {
   message: string;
 }
 
-export interface ClosingContent extends TaskContentBase<TaskContentType.Closing> {}
+export interface ClosingContent extends TaskContentBase<TaskContentType.Closing> { }
 
 export type TaskContent = ReportContent | NoticeContent | ClosingContent;
 
@@ -2332,7 +2334,7 @@ export interface ReportStatus extends ReceptionContentBase<TaskContentType.Repor
 }
 
 export interface FinancialContent
-  extends ReceptionContentBase<TaskContentType.Financial> {}
+  extends ReceptionContentBase<TaskContentType.Financial> { }
 
 export type ReceptionContent = ReportStatus | FinancialContent;
 
