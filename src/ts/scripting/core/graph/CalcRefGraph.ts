@@ -7,6 +7,7 @@ import { GLOBAL_FORM_ID } from './consts';
 import { GraphNode } from './node';
 import CalcRuleNode from './node/CalcRuleNode';
 import CodeRuleNode from './node/CodeRuleNode';
+import { isReport } from '../util/report';
 
 function filterRule(rule: Rule): rule is ExecutableRule {
   return rule.type == 'calc' || (rule.type == 'code' && !(rule as NodeCodeRule).isManual);
@@ -33,6 +34,11 @@ export default class CalcRefGraph extends RefGraphBase<'calc'> {
       this.rules.primary[form.id] = form.rule?.filter((r) =>
         filterRule(r),
       ) as ExecutableRule[];
+      if (isReport(form)) {
+        for (const sheet of Object.values(form.sheets)) {
+
+        }
+      }
     }
 
     for (const form of this.service.model.node.detailForms) {

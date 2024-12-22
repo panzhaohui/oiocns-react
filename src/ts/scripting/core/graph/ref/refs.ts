@@ -27,8 +27,8 @@ export interface PropertyRef extends NodeRefBase<'property'> {
 }
 
 export interface ReportCellRef extends NodeRefBase<'report-cell'> {
-  col: number;
-  row: number;
+  cell: string;
+  sheet: string;
 }
 
 export interface FormRef extends NodeRefBase<'form'> {

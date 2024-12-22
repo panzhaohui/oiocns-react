@@ -16,7 +16,7 @@ import RenderHandler from '../rule/RenderHandler';
 import SplitHandler from '../rule/SplitHandler';
 import { Form } from '@/ts/core/thing/standard/form';
 import _ from 'lodash';
-import { isReport } from '../util/report';
+import { isReport, sheetToForm } from '../util/report';
 
 export default abstract class FormServiceBase
   extends ScriptEnv
@@ -117,7 +117,22 @@ export default abstract class FormServiceBase
         typeName: form.typeName,
         isPrimaryForm: true,
         form,
-      };
+      };    
+
+      if (isReport(form)) {
+        for (const [code, _sheet] of Object.entries(form.sheets)) {
+          const sheet = sheetToForm(_sheet, form.id);
+          this.formCodeMap[sheet.code] = sheet.id;
+          this.formInfo[sheet.id] = {
+            id: sheet.id,
+            code: sheet.code,
+            typeName: '工作表',
+            isPrimaryForm: true,
+            reportId: form.id,
+            form: sheet,
+          }; 
+        }
+      }
     }
 
     for (const form of this.model.node.detailForms) {
@@ -147,6 +162,7 @@ export default abstract class FormServiceBase
     }
 
     this._isInit = true;
+    console.warn(this)
     return errors.length > 0;
   }
 
