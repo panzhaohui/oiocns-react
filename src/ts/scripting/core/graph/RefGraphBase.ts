@@ -7,6 +7,7 @@ import { RefGraph } from '.';
 import FormRefNode from './node/FormRefNode';
 import _ from 'lodash';
 import { GLOBAL_FORM_ID } from './consts';
+import ReportCellRefNode from './node/ReportCellRefNode';
 
 export type GraphType = 'calc' | 'validate';
 export default abstract class RefGraphBase<T extends GraphType> implements Iterable<GraphNode> {
@@ -42,6 +43,16 @@ export default abstract class RefGraphBase<T extends GraphType> implements Itera
         }
         this.nodeList[child.ref.formId][child.name] = child;
         break;
+      case 'report-cell': {
+        child = new ReportCellRefNode(ref, this as any as RefGraph, this.service);
+        // 单元格可能被多次引用
+        if (!this.nodeList[ref.sheet][child.name]) {
+          this.nodeList[ref.sheet][child.name] = child;     
+        } else {
+          child = this.nodeList[ref.sheet][child.name];
+        }
+        break;  
+      } 
       case 'calc-rule':
         child = new CalcRuleNode(ref.rule, ref.formId);
         this.nodeList[ref.formId][child.name] = child;
@@ -63,7 +74,7 @@ export default abstract class RefGraphBase<T extends GraphType> implements Itera
         continue;
       }
 
-      if (child.type === 'form') {
+      if (child.type === 'form' || child.type === 'report-cell') {
         this.buildNodeChildren(child);
       }
     }

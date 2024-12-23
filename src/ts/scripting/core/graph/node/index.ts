@@ -2,6 +2,7 @@ import AttributeRefNode from './AttributeRefNode';
 import CalcRuleNode from './CalcRuleNode';
 import CodeRuleNode from './CodeRuleNode';
 import FormRefNode from './FormRefNode';
+import ReportCellRefNode from './ReportCellRefNode';
 import ValidateRuleNode from './ValidateRuleNode';
 
 interface TypeMap {
@@ -10,6 +11,7 @@ interface TypeMap {
   code: CodeRuleNode;
   validate: ValidateRuleNode;
   form: FormRefNode;
+  'report-cell': ReportCellRefNode;
 }
 
 export type NodeType = keyof TypeMap;

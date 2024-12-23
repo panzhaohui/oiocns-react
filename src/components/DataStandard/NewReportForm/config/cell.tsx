@@ -83,8 +83,11 @@ const CellConfig: React.FC<IRowInfoProps> = ({ current, cell, notifyEmitter }) =
         />
         {formData?.dataType !== '属性型' &&
           formData?.dataType !== '输入型' &&
-          formData?.dataType !== '' && (
+          formData?.dataType !== '函数型' && (
             <SimpleItem dataField="value" label={{ text: '数据值' }} />
+          )}
+        {formData?.dataType == '函数型' && (
+            <SimpleItem dataField="value" label={{ text: '计算表达式' }} />
           )}
         {formData?.dataType === '属性型' && (
           <SimpleItem label={{ text: '引用其他属性' }}>

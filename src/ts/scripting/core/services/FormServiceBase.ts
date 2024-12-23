@@ -1,12 +1,12 @@
 import { Command, model } from '@/ts/base';
 import { FieldModel, FiledLookup } from '@/ts/base/model';
-import { XForm, XReception, XThing } from '@/ts/base/schema';
+import { XForm, XReception, XReport, XSheet, XThing } from '@/ts/base/schema';
 import { FunctionProvider } from '../FunctionProvider';
 import ScriptEnv from '../ScriptEnv';
 import { RefGraph } from '../graph';
 import { GraphNode } from '../graph/node';
 import { FormContextData } from '../types/rule';
-import { FormInfo, FormType, IFormDataHost, IService } from '../types/service';
+import { FormInfo, FormType, IFormDataHost, IService, XSheetInfo } from '../types/service';
 import { FormDataProxy } from '../util/FormDataProxy';
 import { IBelong, ITarget } from '@/ts/core';
 import { formatDate } from '@/ts/base/common';
@@ -117,14 +117,13 @@ export default abstract class FormServiceBase
         typeName: form.typeName,
         isPrimaryForm: true,
         form,
-      };    
+      } as FormInfo;    
 
       if (isReport(form)) {
-        for (const [code, _sheet] of Object.entries(form.sheets)) {
-          const sheet = sheetToForm(_sheet, form.id);
-          this.formCodeMap[sheet.code] = sheet.id;
-          this.formInfo[sheet.id] = {
-            id: sheet.id,
+        for (const sheet of Object.values(form.sheets)) {
+          this.formCodeMap[sheet.code] = sheet.code;
+          this.formInfo[sheet.code] = {
+            id: sheet.code,
             code: sheet.code,
             typeName: '工作表',
             isPrimaryForm: true,
@@ -143,7 +142,7 @@ export default abstract class FormServiceBase
         typeName: form.typeName,
         isPrimaryForm: false,
         form,
-      };
+      } as FormInfo;
     }
 
     this.initSpecies(Object.values(this.model.fields).flat(1));
@@ -278,11 +277,11 @@ export default abstract class FormServiceBase
       throw new Error(`找不到表单 ${formCode}`);
     }
 
-    if (isReport(formMeta)) {
+    if ((formMeta as XSheet).cells || isReport(formMeta as XReport) ) {
       throw new Error(`暂不支持报表`);
     }
 
-    const form = new Form(formMeta, this.target.directory);
+    const form = new Form(formMeta as XForm, this.target.directory);
     const res = await form.loadThing({
       options: {
         match,

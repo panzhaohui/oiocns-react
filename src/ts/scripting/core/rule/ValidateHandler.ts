@@ -197,7 +197,7 @@ export default class ValidateHandler implements IService {
             if (config.dataType != '输入型') {
               continue;
             }
-            if (config.isRequired && valueIsNull(sheetData[cell])) {
+            if (config.rule?.isRequired && valueIsNull(sheetData[cell])) {
               errors.push({
                 errorLevel: 'error',
                 errorCode: `ERR_REQUIRED_${formId}_${sheet.code}_${cell}`,

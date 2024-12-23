@@ -8,7 +8,7 @@ import { IFormDataHost } from "../../types/service";
 
 export default class ReportCellRefNode extends GraphNodeBase<'report-cell'> {
   get name() {
-    return `${this.currentSheet}.${this.ref.cell}`;
+    return `${this.ref.sheet}.${this.ref.cell}`;
   }
   get label() {
     return '[单元格]' + this.ref.name;
@@ -33,7 +33,7 @@ export default class ReportCellRefNode extends GraphNodeBase<'report-cell'> {
     let sheet = form[this.sheetKey];
     if (!sheet) {
       form[this.sheetKey] = sheet = {};
-      console.warn(`表 ${this.currentSheet} 对应的数据未初始化！`);
+      console.warn(`表 ${this.ref.sheet} 对应的数据未初始化！`);
     }
 
     sheet[this.ref.cell] = this.fixValue(v);
@@ -46,23 +46,23 @@ export default class ReportCellRefNode extends GraphNodeBase<'report-cell'> {
   }
 
   readonly ref: ReportCellRef;
-  readonly currentSheet: string;
   readonly model: IFormDataHost;
 
   readonly sheetKey: string;
   readonly cell: XCells;
   readonly sheet: XSheet;
   readonly formId: string;
+  needCalculate = false;
+  expression = '';
 
-  constructor(ref: ReportCellRef, currentSheet: string, graph: RefGraph, model: IFormDataHost) {
+  constructor(ref: ReportCellRef, graph: RefGraph, model: IFormDataHost) {
     super('report-cell');
     this.ref = ref;
-    this.currentSheet = currentSheet;
     this.model = model;
 
-    const sheet = graph.service.formInfo[currentSheet];
-    if (!sheet || is<XForm | XReport>(sheet.form, sheet.typeName !== '工作表')) {
-      throw new ReferenceError(`表 ${currentSheet} 不存在！`);
+    const sheet = graph.service.formInfo[ref.sheet];
+    if (!sheet || sheet.typeName !== '工作表') {
+      throw new ReferenceError(`表 ${ref.sheet} 不存在！`);
     }
     this.sheetKey = 'R' + sheet.form.attributeId!;
     this.sheet = sheet.form;
@@ -70,28 +70,35 @@ export default class ReportCellRefNode extends GraphNodeBase<'report-cell'> {
 
     this.cell = sheet.form.cells[this.ref.cell];
     if (!this.cell) {
-      throw new ReferenceError(`表 ${currentSheet} 的单元格 ${this.ref.cell} 不存在！`);
+      throw new ReferenceError(`表 ${ref.sheet} 的单元格 ${ref.cell} 不存在！`);
     }
     
     this.parseRef(graph);
   }
 
   protected parseRef(graph: RefGraph) {
-    const refs = RefParser.cellRefs(this.ref.cell);
+    if (this.cell.dataType === '函数型') {
+      this.expression = this.cell.value;
+      this.needCalculate = true;
+    } else {
+      return;
+    }
+
+    const refs = RefParser.cellRefs(this.expression);
 
     for (const ref of refs.cellRefs) {
       this.refs.push({
         type: 'report-cell',
         name: ref,
         formId: this.formId,
-        sheet: this.currentSheet,
+        sheet: this.ref.sheet,
         cell: ref,
       });
     }
 
     for (const [sheet, cells] of Object.entries(refs.otherSheetRefs)) {
       const sheetInfo = graph.service.formInfo[sheet];
-      if (!sheetInfo || is<XForm | XReport>(sheetInfo.form, sheetInfo.typeName !== '工作表')) {
+      if (!sheetInfo || sheetInfo.typeName !== '工作表') {
         console.warn(`单元格引用的表 ${sheet} 不存在！如果该变量不是工作表，请勿将对应属性按照单元格引用格式命名！`);
         continue;
       }

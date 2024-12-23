@@ -389,6 +389,8 @@ export type XCellRule = {
   isSummary?: boolean;
   // 校验规则
   ruleString?: string;
+
+  calcRule?: string;
 };
 
 //报表sheet配置定义

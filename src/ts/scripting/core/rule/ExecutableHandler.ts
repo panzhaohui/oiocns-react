@@ -10,6 +10,7 @@ import { kernel } from '@/ts/base';
 import { TaskContentType } from '@/ts/base/model';
 import { message } from 'antd';
 import { $confirm } from '@/utils/react/antd';
+import ReportCellRefNode from '../graph/node/ReportCellRefNode';
 
 export default class ExecutableHandler implements IService {
   readonly service: FormServiceBase;
@@ -58,35 +59,68 @@ export default class ExecutableHandler implements IService {
     return changes;
   }
 
+
+
   async calculateNode(node: GraphNode) {
     let value: any;
     let changes: FormChangeEvent[] = [];
+
+    const calculateExpression = (
+      expression: string, 
+      targetNode: AttributeRefNode | ReportCellRefNode, 
+      accuracy?: number
+    ) => {
+      const ctx = {
+        ...this.service.createContext(node, this.graph),
+        ...this.service.createFormContext(),
+      };
+      value = this.service.evalExpression(expression, ctx);
+      if (accuracy) {
+        const factor: number = Math.pow(10, accuracy);
+        value = Math.round(value * factor) / factor;
+      }
+      targetNode.value = value;
+
+      changes.push({
+        formId: targetNode.ref.formId,
+        destId: targetNode.type == 'attr' ? targetNode.ref.attrId : targetNode.ref.cell,
+        value,
+      });
+    }
+
     if (node.type == 'calc') {
-      const targetNode = new AttributeRefNode(node.target, this.graph, this.service);
-      const accuracy: number | undefined = targetNode.attribute.options?.accuracy;
-      if (this.isSummary && targetNode.attribute.options?.isSummary) {
+      let targetNode: AttributeRefNode | ReportCellRefNode;
+      let accuracy: number | undefined;
+      let isSummary: boolean | undefined;
+      if (node.target.type == 'attribute') {
+        targetNode = new AttributeRefNode(node.target, this.graph, this.service);
+        accuracy = targetNode.attribute.options?.accuracy;
+        isSummary = targetNode.attribute.options?.isSummary;
+      } else {
+        targetNode = new ReportCellRefNode(node.target, this.graph, this.service);
+        accuracy = targetNode.cell.accuracy;
+        isSummary = targetNode.cell.rule?.isSummary;
+      }
+
+      if (this.isSummary && isSummary) {
         // 汇总时不计算可汇总单元格
         value = node.value;
       } else {
-        const ctx = {
-          ...this.service.createContext(node, this.graph),
-          ...this.service.createFormContext(),
-        };
-        value = this.service.evalExpression(node.rule.formula, ctx);
-        if (accuracy) {
-          const factor: number = Math.pow(10, accuracy);
-          value = Math.round(value * factor) / factor;
-        }
-        targetNode.value = value;
-
-        changes.push({
-          formId: targetNode.ref.formId,
-          destId: targetNode.ref.attrId,
-          value,
-        });
+        calculateExpression(node.rule.formula, targetNode, accuracy);
       }
     } else if (node.type == 'code') {
       value = await this.calculateCodeNode(node, changes);
+    } else if (node.type == 'report-cell') {
+      if (node.cell.dataType == '函数型') {
+        if (this.isSummary && node.cell.rule?.isSummary) {
+          // 汇总时不计算可汇总单元格
+          value = node.value;
+        } else {
+          value = calculateExpression(node.expression, node, node.cell.accuracy);
+        }
+      } else {
+        value = node.value;
+      }
     } else {
       value = node.value;
     }
