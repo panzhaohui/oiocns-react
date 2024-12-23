@@ -1,11 +1,10 @@
 import FullScreenModal from '@/components/Common/fullScreen';
-import { IDashboardTemplate } from '@/ts/core/thing/standard/page/dashboardTemplate';
 import ChartsItems from '../../design/dashboardTemplateModal/components/dashboard';
 import React from 'react';
 import styles from './index.module.less';
 
 interface IProps {
-  current: IDashboardTemplate;
+  current: any;
   finished?: () => void;
 }
 

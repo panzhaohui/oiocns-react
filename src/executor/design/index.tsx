@@ -1,20 +1,21 @@
-import React from 'react';
 import { schema } from '@/ts/base';
 import { IEntity } from '@/ts/core';
 import SpeciesModal from './speciesModal';
 import VersionBrower from './version';
+import React from 'react';
+import DataAnalysisModal from './dataAnalysisModal';
+import DocumentModal from './documentModal';
 import FillWorkModal from './fillWorkModal';
 import FormModal from './formModal';
-import { TransferModal } from './transferModal';
-import TemplateModal from './templateModal';
 import MallTemplateModal from './mallTemplateModal';
-import DashboardTemplateModal from './dashboardTemplateModal';
 import ReportModal from './reportModal';
 import TableModal from './tableModal';
 import ReportTreeModal from './reportTreeModal';
-import DocumentModal from './documentModal';
-import DataAnalysisModal from './dataAnalysisModal';
 import SpaceTemplateModal from './spaceTemplateModal';
+import TemplateModal from './templateModal';
+import { TransferModal } from './transferModal';
+import DashboardTemplateModal from './dashboardTemplateModal';
+
 interface IProps {
   cmd: string;
   entity: IEntity<schema.XEntity>;
@@ -31,6 +32,9 @@ const OperateModal: React.FC<IProps> = ({ cmd, entity, finished }) => {
       if (cmd == 'design' && (entity as any).subTypeName == '报表') {
         return <ReportModal finished={finished} current={entity as any} />;
       }
+      if (entity.groupTags.includes('图表视图')) {
+        return <DashboardTemplateModal finished={finished} current={entity as any} />;
+      }
       return <FormModal finished={finished} current={entity as any} />;
     case '表格':
       return <TableModal finished={finished} current={entity as any} />;
@@ -40,8 +44,6 @@ const OperateModal: React.FC<IProps> = ({ cmd, entity, finished }) => {
       return <TransferModal finished={finished} current={entity as any} />;
     case '页面模板':
       return <TemplateModal finished={finished} current={entity as any} />;
-    case '数据模板':
-      return <DashboardTemplateModal finished={finished} current={entity as any} />;
     case '商城模板':
       return <MallTemplateModal finished={finished} current={entity as any} />;
     case '空间模板':

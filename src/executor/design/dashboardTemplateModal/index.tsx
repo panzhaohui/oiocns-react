@@ -1,5 +1,4 @@
 import FullScreenModal from '@/components/Common/fullScreen';
-import { IDashboardTemplate } from '@/ts/core/thing/standard/page/dashboardTemplate';
 import { Button, Checkbox, Divider, Empty } from 'antd';
 import * as dev from 'devextreme-react';
 import { Resizable as DxResizable } from 'devextreme-react';
@@ -11,8 +10,9 @@ import Dashboard from './components/dashboard';
 import PageConfig from './components/pageConfig';
 import DataAnalysisModal from '../dataAnalysisModal';
 import styles from './index.module.less';
+import { IBaseView } from '@/ts/core/thing/standard/view/baseView';
 interface IProps {
-  current: IDashboardTemplate;
+  current: IBaseView;
   finished: () => void;
 }
 
@@ -103,7 +103,6 @@ const DashboardTemplateModal: React.FC<IProps> = ({ current, finished }) => {
    */
   const handleRemoveView = useCallback(
     (item: any) => {
-      current?.removeChartItem(item);
       setChartList((prevChartList: any) =>
         prevChartList.filter((i: any) => i.id !== item.id),
       );
@@ -120,7 +119,6 @@ const DashboardTemplateModal: React.FC<IProps> = ({ current, finished }) => {
         const updatedChartList = prevChartList.map((item: any) =>
           item.id === row.id ? { ...item, isHide: !item.isHide } : item,
         );
-        current.updateChartList(updatedChartList);
         return updatedChartList;
       });
     },
@@ -158,7 +156,6 @@ const DashboardTemplateModal: React.FC<IProps> = ({ current, finished }) => {
           }
           return item;
         });
-        current.updateChartList(updatedChartList);
         return updatedChartList;
       });
       setVisibleCardConfig(false);
@@ -187,10 +184,10 @@ const DashboardTemplateModal: React.FC<IProps> = ({ current, finished }) => {
       destroyOnClose
       title={'数据模板配置'}
       onSave={async () => {
-        await current?.update({
-          ...current.metadata,
+        await current.update({
+          chartList: chartList,
           config: pageConfig,
-        });
+        } as any);
         finished();
       }}
       onCancel={finished}>

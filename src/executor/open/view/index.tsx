@@ -6,6 +6,7 @@ import { message } from 'antd';
 import { IView } from '@/ts/core';
 import LedgerForm from './ledger/LedgerForm';
 import { IReportView } from '@/ts/core/thing/standard/view/reportView';
+import { DashboardTemplateView } from '../dashboardTemplate';
 
 interface ViewContentType {
   current: IView;
@@ -26,6 +27,8 @@ const ViewContent: React.FC<ViewContentType> = ({ current, cmdType, finished }) 
           finished={finished}
         />
       );
+    case ViewType.Chart:
+      return <DashboardTemplateView current={current as any} finished={finished} />;
     case ViewType.Total:
       return (
         <LedgerForm

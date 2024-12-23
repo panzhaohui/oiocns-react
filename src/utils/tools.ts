@@ -420,6 +420,7 @@ const fieldConvert = (resultFields: model.FieldModel[]) => {
       dataField: item.code,
       caption: item.name,
       propId: item?.propId,
+      speciesId: item?.speciesId,
     };
     switch (item.valueType) {
       case '数值型':

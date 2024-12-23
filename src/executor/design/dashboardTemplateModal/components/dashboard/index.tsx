@@ -1,18 +1,20 @@
+import orgCtrl from '@/ts/controller';
+import { orgAuth } from '@/ts/core/public';
 import { Form } from '@/ts/core/thing/standard/form';
-import { IDashboardTemplate } from '@/ts/core/thing/standard/page/dashboardTemplate';
+import { formatDate } from '@/utils';
+import message from '@/utils/message';
 import { getUuid, shareOpenLink } from '@/utils/tools';
-import { Chart } from '@antv/g2';
-import { Spin, Empty, Button } from 'antd';
 import { SyncOutlined } from '@ant-design/icons';
-import _ from 'lodash';
+import { Chart } from '@antv/g2';
+import { Button, Empty, Spin } from 'antd';
 import React, { useEffect, useState } from 'react';
 import {
-  groupAndSummarizeData,
+  generateAggregationPipeline,
   lookupsFieldUnitById,
   mergeConditions,
+  simplifyNum,
   transformConditions,
   transformDataForDisplay,
-  simplifyNum,
 } from '../../../dataAnalysisModal/utils';
 import {
   renderAreaChart,
@@ -28,14 +30,9 @@ import {
   renderSmallLineChart,
   renderSmallPieChart,
 } from '../../../dataAnalysisModal/utils/chart';
-import { mergeData } from './utils';
-import { formatDate } from '@/utils';
 import styles from './index.module.less';
-import orgCtrl from '@/ts/controller';
-import { orgAuth } from '@/ts/core/public';
-import moment from 'moment';
 interface IProps {
-  current: IDashboardTemplate;
+  current: any;
   pageConfig: any;
   chartList: any;
   reload: boolean;
@@ -54,11 +51,11 @@ const Dashboard: React.FC<IProps> = ({
   pageConfig,
   flag = 'inner',
 }) => {
-  const cachePath = `chart.${current.id}`;
   const [loaded, setLoaded] = useState(false);
   const [loading, setLoading] = useState(false);
   const [cacheUpdateTime, setCacheUpdateTime] = useState(
-    formatDate(Date.now(), 'yyyy-MM-dd HH:mm:ss.S'),
+    current?.metadata?.chartDataUpdateTime ??
+      formatDate(Date.now(), 'yyyy-MM-dd HH:mm:ss.S'),
   );
   const [pageStyles, setPageStyles] = useState<any>({});
   const [newChartList, setNewChartList] = useState<any>([]);
@@ -82,225 +79,237 @@ const Dashboard: React.FC<IProps> = ({
         });
       }
       if (Array.isArray(chartList) && chartList.length > 0) {
-        if (!reload) {
-          const tempChartList = chartList.map((item, index) => ({
-            ...item,
-            key: newChartList[index]['key'] || null,
-            dataSource: newChartList[index]['dataSource'] || [],
-          }));
-          setNewChartList(tempChartList);
+        // 图表均有数据源
+        const hasDataSource = chartList.every(
+          (item) =>
+            item.dataSource &&
+            Array.isArray(item.dataSource) &&
+            item.dataSource.length > 0,
+        );
+        if (hasDataSource || !reload) {
+          chartList.forEach(async (item) => {
+            item.key = getUuid();
+            await calculateTotalCount(item.dataSource, item);
+          });
+          setNewChartList(chartList);
+          setLoaded(true);
           return;
         }
-        const cacheChartData: any = await loadChartCache();
-        if (
-          !cacheChartData ||
-          (typeof cacheChartData === 'object' &&
-            Object.keys(cacheChartData).length === 0) ||
-          cacheChartData?.chartList?.length === 0
-        ) {
-          // 缓存没有数据
-          if (reload) {
-            fetchData(chartList);
-          }
-        } else {
-          setCacheUpdateTime(cacheChartData?.updateTime);
-          setNewChartList(cacheChartData?.chartList || []);
-          setLoaded(true);
-          setLoading(false);
-        }
+        reload && fetchData(chartList);
       } else {
         setLoaded(true);
       }
     })();
   }, [chartList, pageConfig, reload]);
 
-  const loadChartCache = async () => {
-    setLoading(true);
-    const result = await currentCompanys?.cacheObj.get(cachePath);
-    return result;
-  };
-
   const updateChartCache = (chartList: any) => {
     if (Array.isArray(chartList) && chartList.length > 0) {
       const updateTime = formatDate(Date.now(), 'yyyy-MM-dd HH:mm:ss.S');
-      currentCompanys?.cacheObj.set(cachePath, {
-        chartList: chartList,
-        updateTime: updateTime,
-      });
+      current.metadata.chartList = chartList;
+      current.metadata.chartDataUpdateTime = updateTime;
+      current.update();
       setCacheUpdateTime(updateTime);
     }
   };
 
+  const calculateTotalCount = async (data: any[], item: any) => {
+    const { mode, scatterDimensionRaw, aggregateDimension, aggregateDimensionRaw } = item;
+    const fieldType = scatterDimensionRaw?.fieldType;
+
+    const totalCount = data.reduce((accumulator, currentItem) => {
+      try {
+        return (
+          accumulator +
+          (currentItem[
+            mode === '2d' ? 'count' : aggregateDimensionRaw?.caption ?? 'count'
+          ] || 0)
+        );
+      } catch (error) {
+        console.log('error', error);
+      }
+    }, 0);
+    const totalValues = simplifyNum(totalCount ?? 0);
+    if (typeof totalValues === 'object') {
+      item.totalCount = totalValues.num;
+      item.totalUnit = totalValues.unit;
+    } else {
+      item.totalCount = totalValues;
+    }
+
+    let scatterUnitStr = '',
+      aggregateUnitStr = '';
+    if (aggregateDimension === 'count') {
+      aggregateUnitStr = '个';
+    } else {
+      const unitResult1 = await lookupsFieldUnitById(
+        metaForm,
+        aggregateDimensionRaw?.propId || '',
+      );
+      aggregateUnitStr = unitResult1 ?? '';
+    }
+    if (fieldType == '货币型' || fieldType == '数值型') {
+      const unitResult2 = await lookupsFieldUnitById(
+        metaForm,
+        scatterDimensionRaw?.propId || '',
+      );
+      scatterUnitStr = unitResult2 ?? '';
+    }
+    item.unit1 = aggregateUnitStr;
+    item.unit2 = scatterUnitStr;
+  };
+
   // 加载数据源
   const fetchData = async (list: any) => {
-    setLoading(true);
-    if (Array.isArray(list) && list.length > 0) {
-      list.forEach((item) => {
-        item.key = getUuid();
+    try {
+      setLoading(true);
+      list.forEach((item: any) => {
+        item.key = getUuid(); // 保证二次打开页面图表能正常渲染
+        item.dataSource = [];
       });
-      const requestData = mergeData(list);
-      let tempDataSource: any = {};
-      let chartDataSource: any = {};
-      const threads = requestData.map(async (item) => {
-        // 找到表单所在目录
-        const currentCompanys = orgCtrl.user.companys.find(
+
+      const threads = list.map(async (item: any) => {
+        let isCopy = false;
+        let currentCompanys = orgCtrl.user.companys.find(
           (cItem) => cItem.belongId === item.spaceId,
         );
-        if (currentCompanys && currentCompanys?.targets) {
-          const subCompanys = currentCompanys?.targets.find(
-            (dItem) => dItem.id === item.targetId,
+        if (!currentCompanys) {
+          currentCompanys = orgCtrl.user.companys.find(
+            (cItem) => cItem.belongId === current.spaceId,
           );
-          metaForm = new Form((current as any).metadata, subCompanys!.directory);
+          isCopy = true;
+        }
+        if (currentCompanys?.targets) {
+          const targetId = isCopy ? (current as any)?.target?.id : item.targetId;
+          const subCompanys = currentCompanys.targets.find(
+            (dItem) => dItem.id === targetId,
+          );
+          if (subCompanys) {
+            metaForm = new Form((current as any).metadata, subCompanys.directory);
+          }
         }
         const metaData = await metaForm.loadReferenceForm(item.formId);
-        const dirs = await metaForm.directory.loadAllDirectory();
-        const dirItem = dirs.filter((item) => item.id === metaData.directoryId);
-        if (Array.isArray(dirItem) && dirItem.length > 0) {
-          // 实例化图表表单
-          const chartForm = new Form(metaData, dirItem[0]);
-          const filterExpStr = metaData?.options?.dataRange?.filterExp;
-          const authExpStr = metaData?.options?.dataRange?.authExp;
-          let conditionsValues: any = [];
-          if (item?.conditions) {
-            conditionsValues = await transformConditions(item.conditions, metaForm);
-          }
-          if (filterExpStr) {
-            const filterExp =
-              typeof filterExpStr === 'string' ? JSON.parse(filterExpStr) : filterExpStr;
+        if (metaData) {
+          const dirs = await metaForm.directory.loadAllDirectory();
+          const dirItem = dirs.filter((item) => item.id === metaData.directoryId);
+          if (Array.isArray(dirItem) && dirItem.length > 0) {
+            // 实例化图表表单
+            const chartForm = new Form(metaData, dirItem[0]);
+            const filterExpStr = metaData?.options?.dataRange?.filterExp;
+            const authExpStr = metaData?.options?.dataRange?.authExp;
+            let conditionsValues: any = [];
+            if (item?.conditions) {
+              conditionsValues = await transformConditions(item.conditions, metaForm);
+            }
+            if (filterExpStr) {
+              const filterExp =
+                typeof filterExpStr === 'string'
+                  ? JSON.parse(filterExpStr)
+                  : filterExpStr;
 
-            conditionsValues = conditionsValues
-              ? mergeConditions(filterExp, conditionsValues)
-              : filterExp;
-          }
-          if (authExpStr) {
-            const authExpResult = chartForm.parseAuthExp(authExpStr);
-            const authExp =
-              typeof authExpResult === 'string'
-                ? JSON.parse(authExpResult)
-                : authExpResult;
-            conditionsValues = conditionsValues
-              ? mergeConditions(authExp, conditionsValues)
-              : authExp;
-          }
-          const loadOptions = {
-            belongId: current.belongId,
-            filter: conditionsValues,
-            userData: [],
-            options: {
-              match: {
-                isDeleted: false,
+              conditionsValues = conditionsValues
+                ? mergeConditions(filterExp, conditionsValues)
+                : filterExp;
+            }
+            if (authExpStr) {
+              const authExpResult = chartForm.parseAuthExp(authExpStr);
+              const authExp =
+                typeof authExpResult === 'string'
+                  ? JSON.parse(authExpResult)
+                  : authExpResult;
+              conditionsValues = conditionsValues
+                ? mergeConditions(authExp, conditionsValues)
+                : authExp;
+            }
+            const loadOptions: any = {
+              belongId: current.belongId,
+              filter: conditionsValues,
+              userData: [],
+              options: {
+                match: {
+                  isDeleted: false,
+                },
+                project: {
+                  _id: 0,
+                  archives: 0,
+                },
               },
-              project: {
-                archives: 0,
-              },
-            },
+            };
+
+            const {
+              mode,
+              scatterDimension,
+              scatterDimensionRaw,
+              scatterDimensionIndex,
+              flattenDimension,
+              flattenDimensionRaw,
+              aggregateDimension,
+              aggregateDimensionRaw,
+              aggregateDimensionIndex,
+            } = item;
+            const pipeline = generateAggregationPipeline({
+              hashDimension: scatterDimension,
+              summaryDimension: aggregateDimension,
+              tileDimension: flattenDimension,
+              totalIndicators: aggregateDimensionIndex,
+            });
+            loadOptions.group = pipeline;
+
+            const type1Regex = /^T\d{18}$/;
+            if (type1Regex.test(scatterDimension)) {
+              loadOptions.options.match[scatterDimension] = {
+                _ne_: null,
+                _exists_: true,
+              };
+            }
+            if (type1Regex.test(flattenDimension) && mode === '3d') {
+              loadOptions.options.match[flattenDimension] = {
+                _ne_: null,
+                _exists_: true,
+              };
+            }
+            const pipelineResult = await chartForm.loadChartSummary(loadOptions);
+            let speciesIds = [];
+            if (scatterDimensionRaw?.speciesId) {
+              speciesIds.push(scatterDimensionRaw.speciesId);
+            }
+            if (flattenDimensionRaw?.speciesId) {
+              speciesIds.push(flattenDimensionRaw.speciesId);
+            }
+            const lookups = await chartForm.loadItems(speciesIds);
+            const result = await transformDataForDisplay({
+              data: pipelineResult,
+              mode,
+              hashDimension: scatterDimensionRaw,
+              summaryDimension: aggregateDimensionRaw,
+              tileDimension: flattenDimensionRaw,
+              dimensionIndex: scatterDimensionIndex,
+              lookups,
+            });
+            item.dataSource = result;
+            await calculateTotalCount(result, item);
+          } else {
+            throw {
+              message: `未找到表单${item.formId}目录，请检查！`,
+              code: 404,
+            };
+          }
+        } else {
+          throw {
+            message: `未找到引用表单${item.formId}，请检查！`,
+            code: 404,
           };
-          const { data } = await chartForm.loadThing(loadOptions);
-          tempDataSource[item.key] = data;
-          tempDataSource[item.formId] = data;
         }
       });
       await Promise.all(threads);
-      for (const item of list) {
-        const itemData = _.cloneDeep(
-          tempDataSource[
-            tempDataSource.hasOwnProperty(item.key) ? item.key : item.formId
-          ],
-        );
-        const {
-          scatterDimension,
-          aggregateDimension,
-          scatterDimensionIndex,
-          scatterDimensionRaw,
-          flattenDimensionRaw,
-          aggregateDimensionRaw,
-          mode,
-          flattenDimension,
-          aggregateDimensionIndex,
-        } = item;
-        chartDataSource[item.key || item.id] = itemData;
-        const dataLength = itemData?.length || 0;
-        const counts: any = {
-          sum: 0,
-          avg: 0,
-          max: -Infinity,
-          min: Infinity,
-          count: dataLength,
-        };
-        if (typeof itemData === 'object' && Object.keys(itemData).length > 0) {
-          Object.values(itemData).map((item: any) => {
-            const hashField = scatterDimensionRaw
-              ? item[`${scatterDimensionRaw?.dataField}`]
-              : undefined;
-            let summaryField = 0;
-            if (hashField) {
-              summaryField = aggregateDimensionRaw
-                ? item[`${aggregateDimensionRaw?.dataField}`]
-                : 0;
-            }
-            counts.max = Math.max(counts.max, summaryField);
-            counts.min = Math.min(counts.min, summaryField);
-            counts.sum += Number(summaryField);
-            counts.avg = counts.sum / counts.count;
-          });
-        }
-        for (let key in counts) {
-          if (key !== 'count') {
-            const values = simplifyNum(counts[key]);
-            if (typeof values === 'object') {
-              counts[key] = values.num;
-              counts[`${key}_unit`] = values.unit;
-            } else {
-              counts[key] = values;
-            }
-          }
-        }
-        item.counts = counts;
-
-        let chartData;
-
-        const xName = scatterDimensionRaw?.caption;
-        const yName = flattenDimensionRaw?.caption;
-        const zName = aggregateDimensionRaw?.caption;
-        const fieldType = scatterDimensionRaw?.fieldType;
-        const groupedData = await groupAndSummarizeData({
-          data: itemData,
-          hashDimension: scatterDimension,
-          tileDimension: mode == '3d' ? flattenDimension : undefined,
-          summaryDimension: aggregateDimension,
-          fieldType,
-          timeUnit: scatterDimensionIndex,
-          stepSize: scatterDimensionIndex,
-          hashDimensionRaw: scatterDimensionRaw,
-          tileDimensionRaw: flattenDimensionRaw,
-        });
-        chartData = transformDataForDisplay({
-          data: groupedData,
-          field: aggregateDimension,
-          index: aggregateDimensionIndex,
-          mode,
-          xName,
-          yName,
-          zName,
-        });
-        chartData = _.orderBy(chartData, [xName ?? 'letter', 'count'], ['asc', 'desc']);
-        if (
-          scatterDimensionRaw?.fieldType === '时间型' ||
-          scatterDimensionRaw?.dataType === 'datetime' ||
-          scatterDimensionRaw?.fieldType === '日期型' ||
-          scatterDimensionRaw?.dataType === 'date'
-        ) {
-          chartData = _.sortBy(chartData, (item) =>
-            moment(item[scatterDimensionRaw.caption], 'YYYY-MM-DD HH:mm:ss'),
-          );
-        }
-        item.dataSource = chartData;
-      }
       setNewChartList(list);
       updateChartCache(list);
+      setLoaded(true);
+      setLoading(false);
+    } catch (error: any) {
+      error?.message && message.error(error.message);
+      setLoaded(true);
+      setLoading(false);
     }
-    setLoaded(true);
-    setLoading(false);
   };
 
   /**
@@ -312,49 +321,30 @@ const Dashboard: React.FC<IProps> = ({
     if (!obj.dataSource) {
       return null;
     }
-    const {
+    let {
       id,
       key,
       chartType,
-      aggregateDimension,
       scatterDimensionRaw,
       flattenDimensionRaw,
       aggregateDimensionRaw,
       mode,
       cardConfig,
+      unit1,
+      unit2,
     } = obj;
-
     const xName = scatterDimensionRaw?.caption;
     const yName = flattenDimensionRaw?.caption;
     const zName = aggregateDimensionRaw?.caption;
+    unit1 = unit1 ?? '';
+    unit2 = unit2 ?? '';
     try {
       const chartData = obj.dataSource;
-      const fieldType = scatterDimensionRaw?.fieldType;
-      let scatterUnitStr = '',
-        aggregateUnitStr = '';
-      if (aggregateDimension === 'count') {
-        aggregateUnitStr = '个';
-      } else {
-        const unitResult1 = await lookupsFieldUnitById(
-          metaForm,
-          aggregateDimensionRaw?.propId || '',
-        );
-        aggregateUnitStr = unitResult1 ?? '';
-      }
-      if (fieldType == '货币型' || fieldType == '数值型') {
-        const unitResult2 = await lookupsFieldUnitById(
-          metaForm,
-          scatterDimensionRaw?.propId || '',
-        );
-        scatterUnitStr = unitResult2 ?? '';
-      }
-      obj.unit1 = aggregateUnitStr;
-      obj.unit2 = scatterUnitStr;
-
       const chart = new Chart({
         container: key ?? id,
         autoFit: true,
       });
+      chart.animate(false);
       chart.data(chartData);
       if (mode === '3d') {
         chart
@@ -377,28 +367,14 @@ const Dashboard: React.FC<IProps> = ({
             renderSmallDonutChart(chart);
             break;
           case 'LineChart': // 折线图
-            renderSmallLineChart(
-              chart,
-              xName,
-              yName,
-              zName,
-              aggregateUnitStr,
-              scatterUnitStr,
-            );
+            renderSmallLineChart(chart, xName, yName, zName, unit1, unit2);
             break;
           case 'BarChart': // 柱状图
             renderSmallBarChart(chart);
             break;
           case 'ScatterPlot': // 散点图
           case 'AreaChart': // 面积图
-            renderSmallAreaChart(
-              chart,
-              xName,
-              yName,
-              zName,
-              aggregateUnitStr,
-              scatterUnitStr,
-            );
+            renderSmallAreaChart(chart, xName, yName, zName, unit1, unit2);
             break;
           default:
             break;
@@ -407,13 +383,13 @@ const Dashboard: React.FC<IProps> = ({
         switch (chartType) {
           case 'PieChart': // 饼状图
           case 'DonutChart': // 环形图
-            renderPieOrDonutChart(chart, chartType, aggregateUnitStr, cardConfig);
+            renderPieOrDonutChart(chart, chartType, unit1, cardConfig);
             break;
           case 'RoseChart': // 玫瑰图
-            renderRoseChart(chart, aggregateUnitStr, cardConfig);
+            renderRoseChart(chart, unit1, cardConfig);
             break;
           case 'FunnelChart': // 漏斗图
-            renderFunnelChart(chart, aggregateUnitStr, cardConfig);
+            renderFunnelChart(chart, unit1, cardConfig);
             break;
           case 'LineChart': // 折线图
             renderLineChart(
@@ -422,8 +398,8 @@ const Dashboard: React.FC<IProps> = ({
               xName,
               yName,
               zName,
-              aggregateUnitStr,
-              scatterUnitStr,
+              unit1,
+              unit2,
               flag,
               cardConfig,
             );
@@ -435,8 +411,8 @@ const Dashboard: React.FC<IProps> = ({
               xName,
               yName,
               zName,
-              aggregateUnitStr,
-              scatterUnitStr,
+              unit1,
+              unit2,
               flag,
               cardConfig,
             );
@@ -449,8 +425,8 @@ const Dashboard: React.FC<IProps> = ({
               xName,
               yName,
               zName,
-              aggregateUnitStr,
-              scatterUnitStr,
+              unit1,
+              unit2,
               flag,
               cardConfig,
             );
@@ -462,8 +438,8 @@ const Dashboard: React.FC<IProps> = ({
               xName,
               yName,
               zName,
-              aggregateUnitStr,
-              scatterUnitStr,
+              unit1,
+              unit2,
               flag,
               cardConfig,
             );
@@ -527,153 +503,162 @@ const Dashboard: React.FC<IProps> = ({
                 )}
               </div>
 
-              {Array.isArray(newChartList) &&
-                newChartList
-                  .filter((item) => !item.isHide)
-                  .map((item, index) => {
-                    const {
-                      cardConfig,
-                      name,
-                      aggregateDimensionRaw,
-                      aggregateDimensionIndex,
-                      counts,
-                      unit1,
-                    } = item;
-                    const cardStyles = {
-                      background: cardConfig?.bg
-                        ? `url(${shareOpenLink(
-                            JSON.parse(cardConfig.bg)?.shareLink,
-                          )}) no-repeat center / 100% 100%`
-                        : cardConfig?.cardBgColor || '#ffffff',
-                      boxShadow: cardConfig?.bg ? 'none' : '0px 1px 2px 0px #0000001a',
-                      width: `${
-                        cardConfig?.style == 'custom'
-                          ? cardConfig?.widthValue + cardConfig?.widthUnit
-                          : cardConfig?.size === 'large'
-                          ? 'calc(50% - 10px)'
-                          : cardConfig?.size === 'medium' || cardConfig?.size === 'small'
-                          ? 'calc(33.33% - 10px)'
-                          : 'calc(50% - 10px)'
-                      }`,
-                      height: `${
-                        cardConfig?.style == 'custom'
-                          ? cardConfig?.heightValue + cardConfig?.heightUnit
-                          : cardConfig?.size === 'large'
-                          ? '444px'
-                          : cardConfig?.size === 'medium'
-                          ? '176px'
-                          : cardConfig?.size === 'small'
-                          ? '120px'
-                          : '444px'
-                      }`,
-                    };
-                    return (
-                      <>
-                        {cardConfig &&
-                        cardConfig?.style === 'default' &&
-                        (cardConfig?.size === 'medium' ||
-                          cardConfig?.size === 'small') ? (
-                          <div
-                            key={item.key}
-                            className={`${styles.item} ${styles.item_box}`}
-                            style={{
-                              ...cardStyles,
-                              flexDirection:
-                                cardConfig?.size === 'medium' ? 'column' : 'row',
-                            }}>
-                            <div
-                              className={styles.item_box_left}
-                              style={{
-                                padding:
-                                  cardConfig?.size === 'medium' ? '12px 0px 0px' : '24px',
-                                width: cardConfig?.size === 'medium' ? '100%' : '50%',
-                                textAlign:
-                                  cardConfig?.size === 'medium' ? 'center' : 'left',
-                              }}>
-                              <div
-                                className={styles.item_box_left_index}
-                                style={{
-                                  color:
-                                    cardConfig?.indexNameColor || 'rgba(0, 0, 0, 0.6)',
-                                }}>
-                                {cardConfig?.indexName ||
-                                  aggregateDimensionRaw?.caption ||
-                                  '数量'}
-                              </div>
-                              <div className={styles.item_box_left_number}>
-                                {/* 数值 */}
-                                <span
-                                  style={{
-                                    color:
-                                      cardConfig?.indexValueColor || 'rgba(0, 0, 0, 0.9)',
-                                  }}>
-                                  {aggregateDimensionRaw
-                                    ? aggregateDimensionIndex === 'totalValue'
-                                      ? counts.sum
-                                      : aggregateDimensionIndex === 'averageValue'
-                                      ? counts.avg
-                                      : aggregateDimensionIndex === 'maxValue'
-                                      ? counts.max
-                                      : aggregateDimensionIndex === 'minValue'
-                                      ? counts.min
-                                      : 0
-                                    : counts?.count}
-                                </span>
+              {!loading ? (
+                <>
+                  {Array.isArray(newChartList) &&
+                    newChartList
+                      .filter((item) => !item.isHide)
+                      .map((item, index) => {
+                        const {
+                          cardConfig,
+                          name,
+                          aggregateDimensionRaw,
+                          aggregateDimension,
+                          totalCount,
+                          totalUnit,
+                          unit1
+                        } = item;
 
-                                {/* 单位 */}
-                                <span
-                                  className={styles.item_box_left_number_unit}
-                                  style={{
-                                    color:
-                                      cardConfig?.indexValueUnitColor ||
-                                      'rgba(0, 0, 0, 0.9)',
-                                  }}>
-                                  {aggregateDimensionRaw
-                                    ? aggregateDimensionIndex === 'totalValue'
-                                      ? counts.sum_unit
-                                      : aggregateDimensionIndex === 'averageValue'
-                                      ? counts.avg_unit
-                                      : aggregateDimensionIndex === 'maxValue'
-                                      ? counts.max_unit
-                                      : aggregateDimensionIndex === 'minValue'
-                                      ? counts.min_unit
-                                      : 0
-                                    : null}
-                                  {unit1}
-                                </span>
-                              </div>
-                            </div>
-                            <div className={styles.item_box_right}>
-                              <ChartItem renderChart={renderChart} item={item} />
-                            </div>
-                          </div>
-                        ) : (
-                          <div key={item.key} className={styles.item} style={cardStyles}>
-                            <div className={styles.item_head}>
-                              {cardConfig?.icon && (
-                                <img
-                                  className={styles.item_head_icon}
-                                  src={shareOpenLink(
-                                    JSON.parse(cardConfig?.icon)?.shareLink,
-                                  )}
-                                />
-                              )}
-                              <span
-                                className={styles.item_head_title}
+                        const cardStyles = {
+                          background: cardConfig?.bg
+                            ? `url(${shareOpenLink(
+                                JSON.parse(cardConfig.bg)?.shareLink,
+                              )}) no-repeat center / 100% 100%`
+                            : cardConfig?.cardBgColor || '#ffffff',
+                          boxShadow: cardConfig?.bg
+                            ? 'none'
+                            : '0px 1px 2px 0px #0000001a',
+                          width: `${
+                            cardConfig?.style == 'custom'
+                              ? cardConfig?.widthValue + cardConfig?.widthUnit
+                              : cardConfig?.size === 'large'
+                              ? 'calc(50% - 10px)'
+                              : cardConfig?.size === 'medium' ||
+                                cardConfig?.size === 'small'
+                              ? 'calc(33.33% - 10px)'
+                              : 'calc(50% - 10px)'
+                          }`,
+                          height: `${
+                            cardConfig?.style == 'custom'
+                              ? cardConfig?.heightValue + cardConfig?.heightUnit
+                              : cardConfig?.size === 'large'
+                              ? '444px'
+                              : cardConfig?.size === 'medium'
+                              ? '176px'
+                              : cardConfig?.size === 'small'
+                              ? '120px'
+                              : '444px'
+                          }`,
+                        };
+                        return (
+                          <>
+                            {cardConfig &&
+                            cardConfig?.style === 'default' &&
+                            (cardConfig?.size === 'medium' ||
+                              cardConfig?.size === 'small') ? (
+                              <div
+                                key={item.key}
+                                className={`${styles.item} ${styles.item_box}`}
                                 style={{
-                                  color: cardConfig?.nameColor || '#000',
+                                  ...cardStyles,
+                                  flexDirection:
+                                    cardConfig?.size === 'medium' ? 'column' : 'row',
                                 }}>
-                                {cardConfig?.name ?? name}
-                              </span>
-                            </div>
-                            <div className={styles.item_content}>
-                              <ChartItem renderChart={renderChart} item={item} />
-                            </div>
-                          </div>
-                        )}
-                      </>
-                    );
-                  })}
+                                <div
+                                  className={styles.item_box_left}
+                                  style={{
+                                    padding:
+                                      cardConfig?.size === 'medium'
+                                        ? '12px 0px 0px'
+                                        : '24px',
+                                    width: cardConfig?.size === 'medium' ? '100%' : '50%',
+                                    textAlign:
+                                      cardConfig?.size === 'medium' ? 'center' : 'left',
+                                  }}>
+                                  <div
+                                    className={styles.item_box_left_index}
+                                    style={{
+                                      color:
+                                        cardConfig?.indexNameColor ||
+                                        'rgba(0, 0, 0, 0.6)',
+                                    }}>
+                                    {cardConfig?.indexName ||
+                                      aggregateDimensionRaw?.caption ||
+                                      '数量'}
+                                  </div>
+                                  <div className={styles.item_box_left_number}>
+                                    {/* 数值 */}
+                                    <span
+                                      style={{
+                                        color:
+                                          cardConfig?.indexValueColor ||
+                                          'rgba(0, 0, 0, 0.9)',
+                                      }}>
+                                      {totalCount}
+                                    </span>
+
+                                    {/* 单位 */}
+                                    <span
+                                      className={styles.item_box_left_number_unit}
+                                      style={{
+                                        color:
+                                          cardConfig?.indexValueUnitColor ||
+                                          'rgba(0, 0, 0, 0.9)',
+                                      }}>
+                                      {aggregateDimension === 'count'
+                                        ? '个'
+                                        : `${totalUnit ? totalUnit : ''}${
+                                            unit1 ? unit1 : ''
+                                          }`}
+                                    </span>
+                                  </div>
+                                </div>
+                                <div className={styles.item_box_right}>
+                                  <ChartItem renderChart={renderChart} item={item} />
+                                </div>
+                              </div>
+                            ) : (
+                              <div
+                                key={item.key}
+                                className={styles.item}
+                                style={cardStyles}>
+                                <div className={styles.item_head}>
+                                  {cardConfig?.icon && (
+                                    <img
+                                      className={styles.item_head_icon}
+                                      src={shareOpenLink(
+                                        JSON.parse(cardConfig?.icon)?.shareLink,
+                                      )}
+                                    />
+                                  )}
+                                  <span
+                                    className={styles.item_head_title}
+                                    style={{
+                                      color: cardConfig?.nameColor || '#000',
+                                    }}>
+                                    {cardConfig?.name ?? name}
+                                  </span>
+                                </div>
+                                <div className={styles.item_content}>
+                                  <ChartItem renderChart={renderChart} item={item} />
+                                </div>
+                              </div>
+                            )}
+                          </>
+                        );
+                      })}
+                </>
+              ) : (
+                <div
+                  style={{
+                    width: '100%',
+                    textAlign: 'center',
+                    paddingTop: '15%',
+                  }}>
+                  <Spin size="large" />
+                  <p style={{ paddingTop: 14 }}>数据更新中...</p>
+                </div>
+              )}
             </div>
           ) : (
             <Empty
@@ -693,13 +678,14 @@ const Dashboard: React.FC<IProps> = ({
 };
 
 const ChartItem = ({ renderChart, item }) => {
+  const [loading, setLoading] = useState(true);
   useEffect(() => {
     let chartObj: any, timer: any;
-
     timer = setTimeout(() => {
       const renderChartItem = async () => {
         // 使用 renderChart 创建图表实例
         chartObj = await renderChart(item);
+        setLoading(false);
         // 渲染图表
         chartObj && chartObj.render();
       };
@@ -714,13 +700,24 @@ const ChartItem = ({ renderChart, item }) => {
 
     // 清理图表和事件监听器
     return () => {
-      window.removeEventListener('resize', handleResize);
-      chartObj && chartObj.destroy(); // 销毁图表实例
-      clearTimeout(timer);
+      try {
+        window.removeEventListener('resize', handleResize);
+        chartObj && chartObj.destroy(); // 销毁图表实例
+        clearTimeout(timer);
+      } catch (error) {
+        console.log('error', error);
+      }
     };
   }, [renderChart, item.key, item.id]);
-
-  return <div id={item.key ?? item.id} style={{ width: '100%', height: '100%' }}></div>;
+  return (
+    <div id={item.key ?? item.id} style={{ width: '100%', height: '100%' }}>
+      {loading && (
+        <Spin tip={'图表加载中...'}>
+          <div style={{ width: '100%', height: '100%' }}></div>
+        </Spin>
+      )}
+    </div>
+  );
 };
 
 export default React.memo(Dashboard);

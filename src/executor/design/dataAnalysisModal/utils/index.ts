@@ -4,21 +4,30 @@ import { IForm } from '@/ts/core';
 import { fieldConvert } from '@/utils/tools';
 import orgCtrl from '@/ts/controller';
 import _ from 'lodash';
+import moment from 'moment';
 
-type DataItem = {
-  [key: string]: any;
-};
-interface GroupDataParams {
-  data: DataItem[];
-  hashDimension: string;
-  tileDimension?: string;
-  summaryDimension: string;
-  fieldType: string;
-  timeUnit?: 'year' | 'month' | 'day' | 'hour' | 'minute' | 'second';
-  stepSize?: number;
-  hashDimensionRaw?: any;
-  tileDimensionRaw?: any;
-  summaryDimensionRaw?: any;
+type TimeDimension = 'year' | 'month' | 'day' | 'hour' | 'minute' | 'second';
+
+interface GroupOptions {
+  data: any[];
+  step?: number;
+  mode?: string;
+  dimension?: TimeDimension;
+  hashDimension?: {
+    caption?: string;
+  };
+  tileDimension?: {
+    caption?: string;
+  };
+  summaryDimension?: {
+    caption?: string;
+  };
+}
+
+interface GroupedDateItem {
+  item: string;
+  count: number;
+  percent: number;
 }
 
 /**
@@ -260,9 +269,35 @@ export const lookupsFieldUnitById = async (
  * @param id
  * @returns
  */
-export const lookupsFieldNameById = async (id: string, data: any): Promise<string> => {
-  const type1Regex = /^T\d{18}$/;
-  const type2Regex = /^\d{18}$/;
+export const lookupsFieldNameById = async (
+  id: string,
+  data: any,
+  lookups: any,
+): Promise<string> => {
+  if (lookups && Array.isArray(lookups)) {
+    try {
+      // 查找对象数组中键值与传入值相等的对象
+      const findObjectInArray = (array: any, value: string) => {
+        const searchValue = String(value);
+        return array.find((obj: any) => {
+          return Object.values(obj).some((objValue) => {
+            if (String(objValue) === searchValue) return true;
+            if (searchValue.startsWith('S') && String(objValue) === searchValue.slice(1))
+              return true;
+            if (searchValue.startsWith('T') && String(objValue) === searchValue.slice(1))
+              return true;
+            return false;
+          });
+        });
+      };
+
+      const item = findObjectInArray(lookups, id);
+      if (item) {
+        return item?.name;
+      }
+    } catch (error) {}
+  }
+
   if (data) {
     try {
       const lookup = data?.lookup?.dataSource.find((item: any) => item.value === id);
@@ -273,6 +308,10 @@ export const lookupsFieldNameById = async (id: string, data: any): Promise<strin
       console.log('error in lookupsFieldValueById', error);
     }
   }
+
+  const type1Regex = /^T\d{18}$/;
+  const type2Regex = /^\d{18}$/;
+
   // 以 "T" 开头，后面跟随 18 位数字 或仅由 18 位数字组成 才去查找
   if (type1Regex.test(id) || type2Regex.test(id)) {
     const result: any = await orgCtrl.user.findMetadata(id);
@@ -288,204 +327,297 @@ export const lookupsFieldNameById = async (id: string, data: any): Promise<strin
 };
 
 /**
- * 按指定维度对数据进行分组和汇总
- * @param data - 待分组的数据集合
- * @param hashDimension - 用于分组的散列维度
- * @param tileDimension - 用于平铺显示的维度
- * @param summaryDimension - 用于汇总的维度
- * @param fieldType - 字段的类型（如数值型、描述型等）
- * @param timeUnit - 日期的单位（如年、月、日）
- * @param stepSize - 分组的步长
- * @returns 分组后的数据集合
+ * 生成适配特殊查询语法的聚合管道
+ * @param hashDimension - 用于分组的散列维度字段
+ * @param summaryDimension - 用于汇总的字段
+ * @param tileDimension - 用于平铺显示的维度字段（可选）
+ * @returns 转换后的特殊查询语法管道
  */
-export const groupAndSummarizeData = async ({
+export const generateAggregationPipeline = ({
+  hashDimension,
+  summaryDimension,
+  tileDimension,
+  totalIndicators,
+}: {
+  hashDimension: string;
+  summaryDimension: string;
+  tileDimension?: string;
+  totalIndicators: 'totalValue' | 'averageValue' | 'maxValue' | 'minValue';
+}) => {
+  const group: any = {};
+  // 设置分组键
+  group.key = tileDimension ? [hashDimension, tileDimension] : [hashDimension];
+  if (summaryDimension === 'count') {
+    group.count = { $sum: 1 }; // 汇总计数
+  } else {
+    const aggregationOperator: { [key: string]: string } = {
+      totalValue: '_sum_',
+      averageValue: '_avg_',
+      maxValue: '_max_',
+      minValue: '_min_',
+    };
+    if (aggregationOperator[totalIndicators]) {
+      group[summaryDimension] = {
+        [aggregationOperator[totalIndicators]]: `$${summaryDimension}`,
+      };
+    }
+  }
+  return group;
+};
+
+/**
+ * 根据步长分组
+ * @returns
+ */
+const groupByStep = ({
   data,
+  step = 10,
+  mode = '2d',
   hashDimension,
   tileDimension,
   summaryDimension,
-  fieldType,
-  timeUnit = 'year',
-  stepSize = 10,
-  hashDimensionRaw,
-  tileDimensionRaw,
-}: GroupDataParams) => {
-  try {
-    const result: any = {};
-    for (const item of data) {
-      let hashKey: string;
-      const newItem = item[`${hashDimension}`];
-      if (newItem) {
-        switch (fieldType) {
-          case '日期型':
-          case '时间型':
-            const date = new Date(newItem);
-            hashKey = formatDate(date, timeUnit);
-            break;
-          case '数值型':
-          case '货币型': // 按步长进行分组
-            const value = Number(newItem);
-            const lowerBound = Math.floor(value / stepSize) * stepSize;
-            const upperBound = lowerBound + stepSize;
-            hashKey = `${lowerBound}-${upperBound}`;
-            break;
-          case '描述型': // 直接使用值作为键
-            hashKey = newItem.toString();
-            break;
-          default:
-            hashKey = await lookupsFieldNameById(newItem, hashDimensionRaw);
-            break;
-        }
-        // 2D 如果平铺维度为空，直接在散列维度上汇总
-        if (!tileDimension) {
-          if (!result[hashKey]) {
-            result[hashKey] = {
-              sum: 0,
-              avg: 0,
-              max: -Infinity,
-              min: Infinity,
-              count: 0,
-            };
-          }
-          // 更新统计结果
-          const summaryValue = item[`${summaryDimension}`];
-          const group = result[hashKey];
-          group.count += 1;
-          if (summaryValue) {
-            group.sum += summaryValue;
-            group.max = Math.max(group.max, summaryValue);
-            group.min = Math.min(group.min, summaryValue);
-            group.avg = group.sum / group.count;
-          }
-        } else {
-          // 处理平铺维度
-          const tileKey = await lookupsFieldNameById(
-            item[`${tileDimension}`],
-            tileDimensionRaw,
-          );
-          // 初始化分组
-          if (!result[hashKey]) {
-            result[hashKey] = {};
-          }
-          if (!result[hashKey][tileKey]) {
-            result[hashKey][tileKey] = {
-              sum: 0,
-              avg: 0,
-              max: -Infinity,
-              min: Infinity,
-              count: 0,
-            };
-          }
-          // 更新统计结果
-          const summaryValue = item[`${summaryDimension}`];
-          const group = result[hashKey][tileKey];
-          group.count += 1;
-          if (summaryValue) {
-            group.sum += summaryValue;
-            group.max = Math.max(group.max, summaryValue);
-            group.min = Math.min(group.min, summaryValue);
-            group.avg = group.sum / group.count;
-          }
-        }
+}: GroupOptions) => {
+  // 参数校验
+  if (!data || data.length === 0) return [];
+
+  // 通用的分段逻辑
+  const calculateRange = (value: number) => {
+    const rangeStart = Math.floor(value / step) * step;
+    const rangeEnd = rangeStart + step;
+    return `${rangeStart}-${rangeEnd}`;
+  };
+
+  // 2D模式处理
+  if (mode === '2d') {
+    const groupedResult = data.reduce((acc, { item, count, percent }) => {
+      const rangeKey = calculateRange(item);
+      if (!acc[rangeKey]) {
+        acc[rangeKey] = {
+          item: rangeKey,
+          count: 0,
+          percent: 0,
+        };
       }
+      acc[rangeKey].count += count;
+      acc[rangeKey].percent += percent;
+      return acc;
+    }, {} as Record<string, { item: string; count: number; percent: number }>);
+
+    return Object.values(groupedResult).sort((a: any, b: any) => {
+      const startA = parseInt(a.item.split('-')[0], 10);
+      const startB = parseInt(b.item.split('-')[0], 10);
+      return startA - startB;
+    });
+  }
+
+  // 非2D模式处理
+  const hashField = hashDimension?.caption;
+  const tileField = tileDimension?.caption;
+  const summaryField = summaryDimension?.caption ?? 'count';
+
+  if (!hashField || !tileField || !summaryField) {
+    throw new Error('缺少必要的维度配置');
+  }
+
+  const groupedResult = data.reduce((acc, item) => {
+    const rangeKey = calculateRange(item[hashField]);
+
+    const groupItem = {
+      [hashField]: rangeKey,
+      [tileField]: item[tileField] || 'undefined',
+      [summaryField]: item[summaryField] || 0,
+    };
+
+    if (!acc[rangeKey]) {
+      acc[rangeKey] = [];
     }
-    return result;
-  } catch (error) {
-    console.log('error', error);
-    return {};
+
+    acc[rangeKey].push(groupItem);
+    return acc;
+  }, {} as Record<string, any[]>);
+
+  return Object.values(groupedResult)
+    .flat()
+    .sort((a: any, b: any) => {
+      const startA = parseInt(a[hashField].split('-')[0], 10);
+      const startB = parseInt(b[hashField].split('-')[0], 10);
+      return startA - startB;
+    });
+};
+
+/**
+ * 根据日期分组
+ * @param param0
+ * @returns
+ */
+const groupDateByDimension = ({
+  data,
+  dimension = 'year',
+  mode,
+  hashDimension,
+  tileDimension,
+  summaryDimension,
+}: GroupOptions) => {
+  if (mode === '2d') {
+    const groupMap = new Map<string, GroupedDateItem>();
+    const totalCount = data.reduce((sum, item) => sum + item.count, 0);
+    data.forEach((item) => {
+      const date = new Date(item.item);
+      const key = formatDate(date, dimension);
+      if (!groupMap.has(key)) {
+        groupMap.set(key, {
+          item: key,
+          count: 0,
+          percent: 0,
+        });
+      }
+      const groupItem = groupMap.get(key)!;
+      groupItem.count += item.count;
+    });
+    const result = Array.from(groupMap.values()).map((item) => ({
+      ...item,
+      percent: totalCount > 0 ? item.count / totalCount : 0,
+    }));
+    return result.sort((a, b) => a.item.localeCompare(b.item));
+  } else {
+    // 非2D模式处理
+    const hashField: any = hashDimension?.caption;
+    const tileField: any = tileDimension?.caption;
+    const summaryField: any = summaryDimension?.caption ?? 'count';
+
+    if (!hashField || !tileField || !summaryField) {
+      throw new Error('缺少必要的维度配置');
+    }
+    // 创建分组映射
+    const groupMap = new Map<string, any>();
+
+    // 遍历数据进行分组
+    data.forEach((item: any) => {
+      // 解析日期并按指定维度提取键
+      const date = new Date(item[hashField]);
+      const dateKey = formatDate(date, dimension);
+      const tileKey = item[tileField];
+
+      // 创建唯一的分组键
+      const groupKey = `${dateKey}-${tileKey}`;
+
+      // 初始化分组项
+      if (!groupMap.has(groupKey)) {
+        groupMap.set(groupKey, {
+          [hashField]: dateKey,
+          [tileField]: tileKey,
+          [summaryField]: 0,
+        });
+      }
+      // 累加汇总字段
+      const groupItem = groupMap.get(groupKey)!;
+      groupItem[summaryField] += item[summaryField];
+    });
+    // 转换为数组并排序
+    return _.sortBy(Array.from(groupMap.values()), (item) =>
+      moment(item[hashField], 'YYYY-MM-DD HH:mm:ss'),
+    );
   }
 };
 
 /**
  * 将数据转换为适合显示的格式
  * @param data 数据源
- * @param field 需转换的字段
- * @param index 指标
  * @param mode 模式
+ * @param hashDimension 散列纬度
+ * @param tileDimension 平铺纬度
+ * @param summaryDimension 汇总纬度
+ * @param dimensionIndex 汇总指标
  * @returns
  */
-export const transformDataForDisplay = ({
+export const transformDataForDisplay = async ({
   data,
-  field,
-  index,
   mode,
-  xName,
-  yName,
-  zName,
+  hashDimension,
+  tileDimension,
+  summaryDimension,
+  dimensionIndex,
+  lookups,
 }: any) => {
-  const resultArray = [];
-  for (const range in data) {
-    const items = data[range];
-    if (mode === '2d') {
-      // 所有分组数据的总和与总计数，用于计算全局的平均值等统计数据。
-      const overallMetrics: any = Object.values(data).reduce(
-        (acc: any, item: any) => {
-          acc.totalSum += item.sum;
-          acc.totalCount += item.count;
-          return acc;
-        },
-        { totalSum: 0, totalCount: 0 },
-      );
-      let count = null;
-      let percent = items.sum / overallMetrics.totalSum;
-      if (field === 'count') {
-        count = items.count;
-        percent = items.count / overallMetrics.totalCount;
-      } else {
-        switch (index) {
-          case 'totalValue':
-            count = items.sum;
-            break;
-          case 'averageValue':
-            count = items.avg;
-            break;
-          case 'maxValue':
-            count = items.max;
-            break;
-          case 'minValue':
-            count = items.min;
-            break;
-          default:
-            break;
-        }
-      }
-      resultArray.push({
-        item: range,
-        count,
-        percent: isNaN(percent) ? 0 : percent,
-      });
-    } else {
-      // 遍历散列范围内的每个项
-      for (const name in items) {
-        const item = items[name];
-        const obj: any = {
-          [xName ?? 'letter']: range,
-          [yName ?? 'name']: name,
-        };
-        if (field === 'count') {
-          obj[zName ?? 'count'] = item.count;
-        } else {
-          switch (index) {
-            case 'totalValue':
-              obj[zName ?? 'count'] = item.sum;
-              break;
-            case 'averageValue':
-              obj[zName ?? 'count'] = item.avg;
-              break;
-            case 'maxValue':
-              obj[zName ?? 'count'] = item.max;
-              break;
-            case 'minValue':
-              obj[zName ?? 'count'] = item.min;
-              break;
-            default:
-              break;
-          }
-        }
-        resultArray.push(obj);
-      }
+  if (!Array.isArray(data)) return [];
+  const transformItem = async (item: any) => {
+    const obj: any = {};
+    // 处理散列维度
+    const hashField = hashDimension.dataField;
+    const tileField = tileDimension?.dataField;
+    obj[mode === '2d' ? 'item' : hashDimension.caption] =
+      hashField === 'code'
+        ? item[hashField]
+        : await lookupsFieldNameById(item[hashField], hashDimension, lookups);
+
+    // 处理平铺维度
+    if (tileDimension) {
+      obj[tileDimension.caption] =
+        tileField === 'code'
+          ? item[tileField]
+          : await lookupsFieldNameById(
+              item[tileDimension.dataField],
+              tileDimension,
+              lookups,
+            );
     }
+
+    // 处理汇总维度
+    const value = summaryDimension ? item[summaryDimension.dataField] : item.count;
+
+    obj[mode === '2d' ? 'count' : summaryDimension?.caption || 'count'] = value;
+
+    // 在 二维 模式下添加 percent 字段
+    if (mode === '2d') {
+      const overallTotal = data.reduce(
+        (total, item) => total + (item[summaryDimension?.dataField ?? 'count'] || 0),
+        0,
+      );
+      obj['percent'] = value / overallTotal;
+    }
+    return obj;
+  };
+
+  // 转换所有数据
+  let newData = await Promise.all(data.map(transformItem));
+  if (mode === '2d') {
+    newData.sort((a, b) => b.count - a.count);
   }
-  return resultArray;
+  // 根据字段类型分组
+  const groupData = () => {
+    switch (hashDimension.fieldType) {
+      case '日期型':
+      case '时间型':
+        return groupDateByDimension({
+          data: newData,
+          dimension: dimensionIndex,
+          mode,
+          hashDimension,
+          tileDimension,
+          summaryDimension,
+        });
+
+      case '数值型':
+      case '货币型':
+        return groupByStep({
+          data: newData,
+          step: dimensionIndex,
+          mode,
+          hashDimension,
+          tileDimension,
+          summaryDimension,
+        });
+
+      default:
+        newData = _.orderBy(
+          newData,
+          [hashDimension?.caption ?? 'letter', 'count'],
+          ['asc', 'desc'],
+        );
+        return newData;
+    }
+  };
+  return groupData();
 };
 
 export const isArrayWithMinLength = (data: any, size: number = 30) => {
