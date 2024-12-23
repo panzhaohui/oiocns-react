@@ -1034,6 +1034,7 @@ export default class KernelApi {
     relations: string[],
     collName: string,
     options: any,
+    filter?: any,
   ): Promise<model.ResultType<any>> {
     return await this.dataProxy({
       module: 'Collection',
@@ -1041,7 +1042,7 @@ export default class KernelApi {
       belongId,
       targetId,
       relations,
-      params: { collName, options },
+      params: { collName, filter, options },
     });
   }
   /**

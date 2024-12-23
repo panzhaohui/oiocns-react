@@ -3,11 +3,12 @@ import OpenFileDialog from '@/components/OpenFileDialog';
 import { FullEntityColumns } from '@/config/column';
 import useAsyncLoad from '@/hooks/useAsyncLoad';
 import { sleep } from '@/ts/base/common';
-import { FieldModel } from '@/ts/base/model';
+import { FieldModel, LoadOptions } from '@/ts/base/model';
+import orgCtrl from '@/ts/controller';
 import { IForm } from '@/ts/core';
-import { fieldConvert, getUuid, tryParseJson, userFormatFilter } from '@/utils/tools';
-import { Form as UIForm, Input, message, Modal } from 'antd';
 import { Form } from '@/ts/core/thing/standard/form';
+import { fieldConvert, getUuid, tryParseJson, userFormatFilter } from '@/utils/tools';
+import { Input, message, Modal, Form as UIForm } from 'antd';
 import html2canvas from 'html2canvas';
 import _ from 'lodash';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -15,8 +16,14 @@ import { FieldInfo } from 'typings/globelType';
 import Charts from './components/CustomCharts';
 import CustomForm from './components/CustomForm';
 import styles from './index.module.less';
-import orgCtrl from '@/ts/controller';
-import { downloadBase64Image, mergeConditions, transformConditions } from './utils';
+import { formatDate } from '@/utils';
+import {
+  downloadBase64Image,
+  generateAggregationPipeline,
+  mergeConditions,
+  transformConditions,
+  transformDataForDisplay,
+} from './utils';
 
 interface IProps {
   current: IForm;
@@ -34,17 +41,30 @@ const DataAnalysisModal: React.FC<IProps> = ({ current, chart, finished }: IProp
   const [currentChart, setCurrentChart] = useState<IForm>();
   const [fields, setFields] = useState<FieldInfo[]>([]);
   const [loading, setLoading] = useState(false);
+  const [isCaptureContent, setIsCaptureContent] = useState(false);
+  const [dataSource, setDataSource] = useState<any>([]);
+  const chartName = useRef(current?.metadata?.name);
+  const [formData, setFormData] = useState<any>({}); // 图表配置
+
   const [loaded] = useAsyncLoad(async () => {
     let resultFields;
     // 编辑图表
     if (chart) {
       let metaForm: IForm;
-      const currentCompanys = orgCtrl.user.companys.find(
+      let isCopy = false;
+      let currentCompanys = orgCtrl.user.companys.find(
         (cItem) => cItem.belongId == chart.spaceId,
       );
+      if (!currentCompanys) {
+        currentCompanys = orgCtrl.user.companys.find(
+          (cItem) => cItem.belongId === current.spaceId,
+        );
+        isCopy = true;
+      }
       if (currentCompanys && currentCompanys?.targets) {
+        const targetId = isCopy ? (current as any)?.target?.id : chart.targetId;
         const subCompanys = currentCompanys?.targets.find(
-          (dItem) => dItem.id == chart.targetId,
+          (dItem) => dItem.id == targetId,
         );
         metaForm = new Form((current as any).metadata, subCompanys!.directory);
         // 查找引用表单（图表元数据）
@@ -67,13 +87,12 @@ const DataAnalysisModal: React.FC<IProps> = ({ current, chart, finished }: IProp
       const metaForm: IForm = new Form(current.metadata, current.directory);
       resultFields = FullEntityColumns(await metaForm.loadFields());
     }
-    setFields(fieldConvert(resultFields as FieldModel[]));
+    if (resultFields) {
+      resultFields = resultFields?.filter((item) => item.id !== 'id');
+      setFields(fieldConvert(resultFields as FieldModel[]));
+    }
   }, [current]);
-  const [isCaptureContent, setIsCaptureContent] = useState(false);
-  const [dataSource, setDataSource] = useState<any>([]);
-  const chartName = useRef(current?.metadata?.name);
-  // 图表配置
-  const [formData, setFormData] = useState<any>({});
+
   useEffect(() => {
     if (chart) {
       setFormData(chart);
@@ -90,6 +109,7 @@ const DataAnalysisModal: React.FC<IProps> = ({ current, chart, finished }: IProp
         directoryId: current.directory.directoryId,
         targetId: current.directory.target.id,
         spaceId: current.directory.target.spaceId,
+        dataSource: [],
         thumbnail: '/img/dashboardTemplate/pie_chart_img.png',
       });
     }
@@ -106,6 +126,13 @@ const DataAnalysisModal: React.FC<IProps> = ({ current, chart, finished }: IProp
   useEffect(() => {
     // 生成图表
     if (chart && loaded) {
+      const hasDataSource =
+        Array.isArray(chart?.dataSource) && chart?.dataSource.length > 0;
+      if (hasDataSource) {
+        setDataSource(chart.dataSource);
+        setLoading(false);
+        return;
+      }
       handleGenerateChart(chart);
     }
   }, [chart, loaded]);
@@ -203,33 +230,51 @@ const DataAnalysisModal: React.FC<IProps> = ({ current, chart, finished }: IProp
       <OpenFileDialog
         multiple
         title={`选择`}
-        accepts={['数据模板']}
+        accepts={['图表视图']}
         rightShow={false}
         rootKey={current.spaceKey}
         showFile
         onCancel={() => setTemplateCenter(<></>)}
         onOk={async (files) => {
-          if (files.length > 0) {
-            const newChartItem = {
-              ...formData,
-              id: !chart && getUuid(),
-              name: chartName.current ?? formData?.name,
-            };
-            for (const item of files) {
-              if ('chartList' in item.metadata) {
-                if (Array.isArray(item.metadata.chartList)) {
-                  item.metadata.chartList.push(newChartItem);
+          try {
+            if (files.length > 0) {
+              message.loading('推送中...');
+              const chartData = _.cloneDeep(formData);
+              if (chartData?.scatterDimensionRaw?.lookup) {
+                chartData.scatterDimensionRaw.lookup = null;
+              }
+              if (chartData?.flattenDimensionRaw?.lookup) {
+                chartData.flattenDimensionRaw.lookup = null;
+              }
+              const newChartItem = {
+                ...chartData,
+                id: !chart && getUuid(),
+                name: chartName.current ?? chartData?.name,
+              };
+              for (const item of files) {
+                if ('chartList' in item.metadata) {
+                  if (Array.isArray(item.metadata.chartList)) {
+                    item.metadata.chartList.push(newChartItem);
+                  } else {
+                    (item.metadata as any).chartList = [newChartItem];
+                  }
                 } else {
                   (item.metadata as any).chartList = [newChartItem];
                 }
-              } else {
-                (item.metadata as any).chartList = [newChartItem];
+                (item.metadata as any).chartDataUpdateTime = formatDate(
+                  Date.now(),
+                  'yyyy-MM-dd HH:mm:ss.S',
+                );
+                await (item as any).update({});
               }
-              await (item as any).update();
             }
+            message.destroy();
+            message.success('推送成功');
+            setTemplateCenter(<></>);
+          } catch (error) {
+            message.destroy();
+            message.error('推送失败');
           }
-          message.success('推送成功');
-          setTemplateCenter(<></>);
         }}
       />,
     );
@@ -240,7 +285,7 @@ const DataAnalysisModal: React.FC<IProps> = ({ current, chart, finished }: IProp
    * @param value
    * @param text
    */
-  const setFilterCondition = (value: string, text: string) => {
+  const setFilterCondition = (value: string, text: string, filter: any) => {
     const instance = chart ? currentChart : current;
     if (instance) {
       if (!instance.metadata.options?.dataRange) {
@@ -254,41 +299,91 @@ const DataAnalysisModal: React.FC<IProps> = ({ current, chart, finished }: IProp
         instance.metadata.options!.dataRange!.filterDisplay = undefined;
       }
     }
-    loadThing();
+    loadThingSummary(filter);
   };
 
   /**
-   * 加载表单数据
-   * @returns
+   * 加载物统计
    */
-  const loadThing = async () => {
+  const loadThingSummary = async (values: any) => {
     try {
       const instance = chart ? currentChart : current;
       if (instance) {
-        let loadOptions: any = {};
+        const {
+          mode,
+          scatterDimension,
+          scatterDimensionRaw,
+          scatterDimensionIndex,
+          flattenDimension,
+          flattenDimensionRaw,
+          aggregateDimension,
+          aggregateDimensionRaw,
+          aggregateDimensionIndex,
+        } = values;
+
+        const pipeline = generateAggregationPipeline({
+          hashDimension: scatterDimension,
+          summaryDimension: aggregateDimension,
+          tileDimension: flattenDimension,
+          totalIndicators: aggregateDimensionIndex,
+        });
+
+        const loadOptions: LoadOptions = {};
         loadOptions.filter = await userFormatFilter(loadOptions.filter, instance);
         loadOptions.filter = instance.parseFilter(loadOptions.filter);
-        const classify = instance.parseClassify();
-        if (loadOptions.filter.length == 0 && Object.keys(classify).length == 0) {
-          return { data: [], totalCount: 0 };
-        }
         loadOptions.userData = [];
         loadOptions.options = {
           ...loadOptions.options,
+          match: {
+            ...(loadOptions?.options?.match || {}),
+            isDeleted: false,
+          },
           project: {
+            _id: 0,
             archives: 0,
           },
         };
-        const { data } = await instance.loadThing(loadOptions);
-        if (Array.isArray(data) && data.length > 0) {
+        loadOptions.group = pipeline;
+        const type1Regex = /^T\d{18}$/;
+        if (type1Regex.test(scatterDimension)) {
+          loadOptions.options.match[scatterDimension] = {
+            _ne_: null,
+            _exists_: true,
+          };
+        }
+        if (type1Regex.test(flattenDimension) && mode === '3d') {
+          loadOptions.options.match[flattenDimension] = {
+            _ne_: null,
+            _exists_: true,
+          };
+        }
+        const pipelineResult = await instance.loadChartSummary(loadOptions);
+        const result = await transformDataForDisplay({
+          data: pipelineResult,
+          mode,
+          hashDimension: scatterDimensionRaw,
+          summaryDimension: aggregateDimensionRaw,
+          tileDimension: flattenDimensionRaw,
+          dimensionIndex: scatterDimensionIndex,
+        });
+        if (Array.isArray(result) && result.length > 0) {
           setLoading(false);
-          setDataSource(data);
+          setDataSource(result);
+
+          setFormData({
+            ...formData,
+            ...values,
+            dataSource: result,
+          });
         } else {
           message.error('暂无数据源');
           setLoading(false);
         }
+      } else {
+        throw new Error('未找到实例对象');
       }
     } catch (error) {
+      console.log('error', error);
       setLoading(false);
     }
   };
@@ -326,6 +421,14 @@ const DataAnalysisModal: React.FC<IProps> = ({ current, chart, finished }: IProp
         message.error('请选择纬度');
         return;
       }
+      if (
+        scatterDimension === flattenDimension ||
+        flattenDimension === aggregateDimension ||
+        scatterDimension === aggregateDimension
+      ) {
+        message.error('请确保散列维度、汇总维度和平铺维度各不相同');
+        return;
+      }
       const instance = chart ? currentChart : current;
       setLoading(true);
       if (conditions && instance) {
@@ -338,20 +441,17 @@ const DataAnalysisModal: React.FC<IProps> = ({ current, chart, finished }: IProp
           const conditionsValues = JSON.stringify(
             mergeConditions(filterExp, conditionsValue),
           );
-          setFilterCondition(conditionsValues, conditionsValues);
+          setFilterCondition(conditionsValues, conditionsValues, values);
         } else {
           setFilterCondition(
             JSON.stringify(conditionsValue),
             JSON.stringify(conditionsValue),
+            values,
           );
         }
       } else {
-        loadThing();
+        loadThingSummary(values);
       }
-      setFormData({
-        ...formData,
-        ...values,
-      });
     } catch (error) {
       setLoading(true);
       console.log('error', error);
@@ -379,7 +479,7 @@ const DataAnalysisModal: React.FC<IProps> = ({ current, chart, finished }: IProp
       centered
       width={'90vw'}
       destroyOnClose
-      title={`${chart ? chart.name : current.name}(数据分析)`}
+      title={`${chart ? chart?.cardConfig?.name ?? chart.name : current.name}(数据分析)`}
       footer={null}
       bodyStyle={{ padding: 0, margin: 0 }}
       style={{ padding: 0, margin: 0 }}

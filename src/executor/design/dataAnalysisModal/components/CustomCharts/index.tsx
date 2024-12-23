@@ -1,25 +1,22 @@
 import { IForm } from '@/ts/core';
 import { Chart } from '@antv/g2';
 import { Empty, Radio, Space } from 'antd';
-import React, { useCallback, useEffect, useRef, useState } from 'react';
 import _ from 'lodash';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { chartType2D, chartType3D } from '../../config';
 import styles from '../../index.module.less';
 import {
-  groupAndSummarizeData,
-  transformDataForDisplay,
-  lookupsFieldUnitById,
+  lookupsFieldUnitById
 } from '../../utils';
 import {
-  renderPieOrDonutChart,
-  renderRoseChart,
+  renderAreaChart,
+  renderBarChart,
   renderFunnelChart,
   renderLineChart,
-  renderBarChart,
+  renderPieOrDonutChart,
+  renderRoseChart,
   renderScatterPlot,
-  renderAreaChart,
 } from '../../utils/chart';
-import moment from 'moment';
 
 interface IProps {
   current: IForm;
@@ -39,11 +36,7 @@ const Charts: React.FC<IProps> = ({
   hasValidAttributesAndData,
 }) => {
   const {
-    scatterDimension,
-    scatterDimensionIndex,
-    flattenDimension,
     aggregateDimension,
-    aggregateDimensionIndex,
     scatterDimensionRaw,
     flattenDimensionRaw,
     aggregateDimensionRaw,
@@ -112,43 +105,7 @@ const Charts: React.FC<IProps> = ({
             );
             setScatterUnitStr(unitResult2 ?? '');
           }
-          let processedAggregateData;
-          const groupedData = await groupAndSummarizeData({
-            data: dataSource,
-            hashDimension: scatterDimension,
-            tileDimension: mode == '3d' ? flattenDimension : undefined,
-            summaryDimension: aggregateDimension,
-            fieldType,
-            timeUnit: scatterDimensionIndex,
-            stepSize: scatterDimensionIndex,
-            hashDimensionRaw: scatterDimensionRaw,
-            tileDimensionRaw: flattenDimensionRaw,
-          });
-          processedAggregateData = transformDataForDisplay({
-            data: groupedData,
-            field: aggregateDimension,
-            index: aggregateDimensionIndex,
-            mode,
-            xName,
-            yName,
-            zName,
-          });
-          processedAggregateData = _.orderBy(
-            processedAggregateData,
-            [xName ?? 'letter', 'count'],
-            ['asc', 'desc'],
-          );
-          if (
-            scatterDimensionRaw?.fieldType === '时间型' ||
-            scatterDimensionRaw?.dataType === 'datetime' ||
-            scatterDimensionRaw?.fieldType === '日期型' ||
-            scatterDimensionRaw?.dataType === 'date'
-          ) {
-            processedAggregateData = _.sortBy(processedAggregateData, (item) =>
-              moment(item[scatterDimensionRaw.caption], 'YYYY-MM-DD HH:mm:ss'),
-            );
-          }
-          setChartData(processedAggregateData);
+          setChartData(dataSource);
         } catch (error) {
           console.error('Error fetching data:', error);
         }

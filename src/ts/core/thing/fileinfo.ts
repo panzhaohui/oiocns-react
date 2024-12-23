@@ -403,7 +403,6 @@ export abstract class StandardFileInfo<T extends schema.XStandard>
           '任务',
           '打印模板',
           '商城模板',
-          '数据模板',
           '目录',
         ].includes(this.typeName)
       ) {

@@ -2,16 +2,15 @@ import SchemaForm from '@/components/SchemaForm';
 import UploadItem from '@/executor/tools/uploadItem';
 import { schema } from '@/ts/base';
 import { Input, Select } from 'antd';
-import { IDashboardTemplate } from '@/ts/core/thing/standard/page/dashboardTemplate';
 import { IDirectory } from '@/ts/core';
 import { ProFormColumnsType } from '@ant-design/pro-components';
 import { ProFormInstance } from '@ant-design/pro-form';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import _ from 'lodash';
 
 const { Option } = Select;
 interface Iprops {
-  current: IDashboardTemplate;
+  current: any;
   currentCard: any;
   finished: (values?: any) => void;
 }

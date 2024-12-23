@@ -105,8 +105,6 @@ const PageTemplateForm: React.FC<IProps> = ({ formType, current, finished }) => 
                 ? '商城模板-数据'
                 : template === 'realTemplate'
                 ? '商城模板-实体'
-                : template === 'dashboardTemplate'
-                ? '数据模板'
                 : template === 'spaceTemplate'
                 ? '空间模板'
                 : '页面模板'
@@ -152,10 +150,6 @@ const PageTemplateForm: React.FC<IProps> = ({ formType, current, finished }) => 
           {
             label: '实物共享模板',
             value: 'realTemplate',
-          },
-          {
-            label: '数据看板模板',
-            value: 'dashboardTemplate',
           },
           {
             label: '空间共享模板',
@@ -284,7 +278,6 @@ const PageTemplateForm: React.FC<IProps> = ({ formType, current, finished }) => 
               dataTemplate: { hideMode: false, templateName: 'dataTemplate' },
               realTemplate: { hideMode: false, templateName: 'realTemplate' },
               commonTemplate: { hideMode: true, templateName: 'commonTemplate' },
-              dashboardTemplate: { hideMode: true, templateName: 'dashboardTemplate' },
               spaceTemplate: { hideMode: true, templateName: 'spaceTemplate' },
             };
             const templateConfig = templateMappings[template];
@@ -300,11 +293,9 @@ const PageTemplateForm: React.FC<IProps> = ({ formType, current, finished }) => 
               const { template } = values;
               if (
                 template === 'dataTemplate' ||
-                template === 'realTemplate' ||
-                template === 'dashboardTemplate'
+                template === 'realTemplate'
               ) {
-                values.typeName =
-                  template === 'dashboardTemplate' ? '数据模板' : '商城模板';
+                values.typeName = '商城模板';
                 await (current as IDirectory).standard.createTemplate(values);
               } else if (template === 'spaceTemplate') {
                 values.typeName = '空间模板';
