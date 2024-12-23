@@ -715,6 +715,8 @@ export type WorkDefineModel = {
   sourceId: string | undefined;
   // 流程节点
   node: WorkNodeModel | undefined;
+  // 更新时间
+  updateTime: string
 };
 
 export type SwitchWorkDefineModel = {

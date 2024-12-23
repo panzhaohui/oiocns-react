@@ -5,7 +5,7 @@ import { IFile } from '../thing/fileinfo';
 import { IDirectory } from '../thing/directory';
 import { IWorkApply, WorkApply } from './apply';
 import { entityOperates, fileOperates, TargetType } from '../public';
-import { getUuid } from '@/utils/tools';
+import { formatZhDate, getUuid } from '@/utils/tools';
 import { getEndNode, isHasApprovalNode } from '@/utils/work';
 import { deepClone, formatDate } from '@/ts/base/common';
 import { versionOperates, workOperates } from '../public/operates';
@@ -97,9 +97,8 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
     return this.application.key;
   }
   get name(): string {
-    return `${this._metadata.name} ${
-      this.flag === '版本' ? 'v' + this.metadata.version : ''
-    }`;
+    return `${this._metadata.name} ${this.flag === '版本' ? 'v' + this.metadata.version : ''
+      }`;
   }
   get isUsed(): boolean {
     return !!this._metadata.applicationId;
@@ -321,6 +320,7 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
     data.applicationId = this.metadata.applicationId;
     data.shareId = this.directory.target.id;
     data.belongId = this.directory.target.belongId;
+    data.updateTime = formatZhDate(new Date(), 'YYYY-MM-DD HH:mm:ss')
     const res = await kernel.createWorkDefine(data);
     if (res.success && res.data.id) {
       if (res.data.id != this.id) {
