@@ -83,7 +83,7 @@ export interface IWorkTask extends IFile {
   /** 根据审核查询关联的流程实例 */
   loadAllNodes(id: string, shareId?: string): Promise<model.RelationInstanceModel>;
   /** 发送任务审核催办 */
-  sendTaskInfo(pressedParams: IPressedParams): Promise<model.ResultType<model.RelationInstanceModel>>;
+  sendTaskInfo(pressedParams?: IPressedParams): Promise<model.ResultType<model.RelationInstanceModel>>;
   /** 递归存储流程数据 */
   loadTasksData(): Promise<model.AllTask[]>;
   /** 按照时间线排序展示 */
@@ -497,10 +497,10 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
     return res.data;
   }
   // 发送催办短信信息
-  async sendTaskInfo(pressedParams: IPressedParams): Promise<model.ResultType<model.RelationInstanceModel>> {
-    const instanceId = pressedParams.instanceId || this.instance?.id || ''
-    const targetIds = pressedParams.targetIds || [];
-    const message = pressedParams.message || '';
+  async sendTaskInfo(pressedParams?: IPressedParams): Promise<model.ResultType<model.RelationInstanceModel>> {
+    const instanceId = pressedParams?.instanceId || this.instance?.id || ''
+    const targetIds = pressedParams?.targetIds || [];
+    const message = pressedParams?.message || '';
     const platName = getPlatFormName();
     return await kernel.urgeApproval({ platName, instanceId, targetIds, message });
   }
