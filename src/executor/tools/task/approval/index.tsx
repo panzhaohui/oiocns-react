@@ -787,20 +787,9 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
             onOk={async () => {
               await approvalTask(TaskStatus.ApprovalStart);
               if (isPrivate) {
-                // 催办有选择人员的短信
-                if (pressedParams.current.targetIds) {
+                if (pressedParams.current.targetIds || nextApprovalNodes.length) {
                   await task.sendTaskInfo(pressedParams.current);
                 }
-                // 处理催办节点的或者未选择催办人员
-                nextApprovalNodes.forEach(async (node) => {
-                  if (node.destType === '发起人' || node.nodeType === '归档') {
-                    pressedParams.current.instanceId = node.id;
-                    await task.sendTaskInfo(pressedParams.current);
-                  }
-                  if (!pressedParams.current.targetIds) {
-                    await task.sendTaskInfo(pressedParams.current);
-                  }
-                });
               }
             }}
             onCancel={() => setPassModal(false)}>
@@ -820,7 +809,7 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
                   <Radio value={false}>否</Radio>
                 </Radio.Group>
               </Form.Item>
-              {isPrivate && (
+              {isPrivate && !!nextApprovalNodes.length && (
                 <>
                   {
                     <>
@@ -852,7 +841,15 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
                           </Select>
                         </Form.Item>
                       ) : (
-                        <></>
+                        <>
+                          {nextApprovalNodes.map((node) => {
+                            return (
+                              <Form.Item label="催办节点" key={node.id}>
+                                <div>{node.destName || node.name}</div>
+                              </Form.Item>
+                            );
+                          })}
+                        </>
                       )}
                     </>
                   }

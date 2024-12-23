@@ -23,7 +23,7 @@ export class CopyForm extends Executor<CopyFormExecutor> {
           return target.propId === origin.propId;
         });
       });
-      originData[0].after.forEach(async (data) => {
+      originData[0].after.forEach(async (data, index) => {
         if (executor[0].id === executor[1].id) {
           const res = await kernel.createThing(this.task.metadata.belongId, [], targetData[0].formName);
           const _copyData: any = res.data[0]
@@ -32,7 +32,7 @@ export class CopyForm extends Executor<CopyFormExecutor> {
               _copyData[field.id] = data[field.id]
             }
           })
-          targetData[0].after = [_copyData]
+          targetData[0].after[index] = _copyData
         } else {
           const _copyData: any = lodash.cloneDeep(data);
           fields.forEach((field) => {
