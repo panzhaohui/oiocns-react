@@ -93,7 +93,7 @@ const DefaultWayStart: React.FC<IProps> = ({
   const membersRef: MutableRefObject<Map<string, schema.XTarget[]>> = useRef(new Map());
   const memberData: MutableRefObject<Map<string, string[]>> = useRef(new Map());
   const hasReport = useMemo(
-    () => apply.primaryForms.some((f) => f.typeName === '报表' || '表格'),
+    () => apply.primaryForms.some((f) => f.typeName === '报表' || f.typeName === '表格'),
     [apply.instanceData.node],
   );
   // 是否为资产合并办事
