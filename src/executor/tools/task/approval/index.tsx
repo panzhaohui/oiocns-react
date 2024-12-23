@@ -820,7 +820,7 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
                   <Radio value={false}>否</Radio>
                 </Radio.Group>
               </Form.Item>
-              {isPrivate && (
+              {isPrivate && !!nextApprovalNodes.length && (
                 <>
                   {
                     <>
@@ -852,7 +852,15 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
                           </Select>
                         </Form.Item>
                       ) : (
-                        <></>
+                        <>
+                          {nextApprovalNodes.map((node) => {
+                            return (
+                              <Form.Item label="催办节点" key={node.id}>
+                                <div>{node.destName || node.name}</div>
+                              </Form.Item>
+                            );
+                          })}
+                        </>
                       )}
                     </>
                   }
