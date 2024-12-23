@@ -6,7 +6,7 @@ import {
   XReportTree,
   XReportTreeNode,
 } from '@/ts/base/schema';
-import { ReportTaskTree } from '../../../work/assign/reporttree/ReportTaskTree';
+import { ReportTaskTree } from '@/ts/core/work/assign/taskTree/ReportTaskTree';
 import { ReportTreeBase } from '.';
 
 export class ReportTree extends ReportTreeBase<XReportTree, XReportTreeNode> {

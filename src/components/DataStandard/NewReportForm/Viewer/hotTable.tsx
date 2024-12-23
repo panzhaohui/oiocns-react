@@ -184,14 +184,14 @@ const HotTableView: React.FC<{
 
   const updateHot = async (setting: XSheetConfig, sheetCell: XSheetCells) => {
     const hot = hotRef.current.hotInstance;
-    const result = updataCells(sheetCell, props.readonly, reportStatus);
 
-    //  浮动表合并单元格
+    const changes = await refreshFormData(props.formData, props.sheet.cells, 'primary');
+
     let mergeCells = setting.mergeCells ? [...setting.mergeCells] : [];
     setting?.floatRowsSetting?.forEach((infos) => {
       if (infos.isFloatRows && infos.id) {
         const mergeCell = infos.mergeCells;
-        mergeCells?.push({
+        mergeCells.push({
           row: mergeCell.xMin,
           col: mergeCell.yMin,
           rowspan: 1,
@@ -202,48 +202,30 @@ const HotTableView: React.FC<{
       }
     });
 
-    /** 渲染单元格 */
     hot.batch(() => {
       Object.keys(sheetCell).forEach((key) => {
         const cell = sheetCell[key];
-        if (cell.valueType === '固定型') {
+        if (cell.dataType === '固定型') {
           hot.setDataAtCell(cell.row, cell.col, cell.value);
         }
+      });
+
+      for (const change of changes) {
+        hot.setDataAtCell(...change);
+      }
+
+      hot.updateSettings({
+        minCols: setting.col_w ? setting.col_w.length : 5,
+        minRows: setting.row_h ? setting.row_h.length : 5,
+        rowHeights: setting.row_h,
+        colWidths: setting.col_w,
+        cell: updataCells(sheetCell, props.readonly, reportStatus),
       });
     });
 
     hot.updateSettings({
-      minCols: setting.col_w ? setting.col_w.length : 5,
-      minRows: setting.row_h ? setting.row_h.length : 5,
-      mergeCells: mergeCells || [],
-      rowHeights: setting.row_h,
-      colWidths: setting.col_w,
+      mergeCells: mergeCells,
     });
-
-    const changes = await refreshFormData(props.formData, props.sheet.cells, 'primary');
-
-    hot.batch(() => {
-      for (const change of changes) {
-        hot.setDataAtCell(...change);
-      }
-    });
-
-    hot.updateSettings({
-      cell: result,
-    });
-
-    const floatRowsDatas = setting.floatRowsSetting?.reduce((acc: any, item: any) => {
-      if (item.id) {
-        acc[item.id] = {
-          data: [],
-          currentPage: 1,
-          limit: 10,
-          pageNum: 1,
-        };
-      }
-      return acc;
-    }, {});
-    setFloatRowsData(floatRowsDatas);
 
     function adjustColumnWidths() {
       const containerWidth = document.getElementById('hot-container')?.offsetWidth || 0;
@@ -264,8 +246,10 @@ const HotTableView: React.FC<{
       }
     }
 
+    // 调整列宽
     adjustColumnWidths();
 
+    // 设置准备状态
     setTimeout(() => {
       setReady(true);
     }, 20);
@@ -525,21 +509,20 @@ const HotTableView: React.FC<{
   };
 
   const afterOnCellMouseDown = (_event: MouseEvent, coords: Handsontable.CellCoords) => {
-    if (!props.readonly) {
-      const key = excelCellRef({ row: coords.row, col: coords.col });
-      const cell = cells?.[key];
-      if (cell?.valueType === '属性型') {
-        if (isSelectWidget(getWidget(cell.value.valueType, cell.value.widget))) {
+    if (props.readonly) return;
+    const key = excelCellRef({ row: coords.row, col: coords.col });
+    const cell = cells?.[key];
+    if (cell && cell.dataType === '属性型') {
+      const widget = getWidget(cell.value.valueType, cell.value.widget);
+      if (isSelectWidget(widget)) {
+        const field = props.fields.find((it) => it.propId === cell.value?.propId);
+        if (field) {
           setCoordinate({ row: cell.row, col: cell.col });
           setEditMode(true);
           setFieldId(props.sheet.attributeId!);
           setReportType('primary');
           setSelectValue(undefined);
-          props.fields.map((it) => {
-            if (it.propId == cell.value?.propId) {
-              setField(it);
-            }
-          });
+          setField(field);
         }
       }
     }
@@ -565,13 +548,17 @@ const HotTableView: React.FC<{
       changes
     ) {
       const hot = hotRef.current.hotInstance;
-      let [row, col, , label] = changes[0];
+      let [row, col, _value, label] = changes[0];
       const key = excelCellRef({ row: row, col: col as number });
       const cell = cells[key];
 
       let canChange = false;
       if (isDirectEditCell(cell) || source === 'edit') {
-        if (cell.valueType == '输入型' && typeof label === 'string') {
+        if (
+          cell.dataType == '输入型' &&
+          cell.type == '数字框' &&
+          typeof label === 'string'
+        ) {
           label = parseFloat(label);
           if (!isNaN(label)) {
             canChange = true;

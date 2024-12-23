@@ -59,7 +59,7 @@ const WorkContent: React.FC = () => {
       message.info(msg),
     );
   }, [autoApproval, viewContent]);
-  
+
   useEffect(() => {
     if(['已办','抄送','已发起', '已完结'].includes(currentTag.current)) {
       loadContent(currentTag.current);
@@ -115,6 +115,8 @@ const WorkContent: React.FC = () => {
       loadCommons();
     } else if (tag === '任务') {
       loadReceptions();
+    } else if (tag === '重载任务') {
+      loadReceptions(true);
     } else if (tag === '草稿') {
       loadDrafts();
     } else {
@@ -187,11 +189,11 @@ const WorkContent: React.FC = () => {
       });
   };
 
-  const loadReceptions = () => {
+  const loadReceptions = (reload?: boolean) => {
     setLoaded(false);
-    orgCtrl.loadReceptions().then((value) => {
-      setLoaded(true);
+    orgCtrl.loadReceptions(reload).then((value) => {
       setContent(value);
+      setLoaded(true);
     });
   };
 
@@ -236,14 +238,26 @@ const WorkContent: React.FC = () => {
             )}
           </>
         );
+      case '任务':
+        return (
+          <div className="chat-leftBar-search_more">
+            <OrgIcons
+              type="/operate/reload"
+              size={22}
+              notAvatar
+              title="重载任务"
+              onClick={() => loadContent('重载任务')}
+            />
+          </div>
+        );
     }
     return <></>;
   };
   return (
     <AppLayout previewFlag={'work'}>
       <Spin spinning={!loaded} tip={'加载中...'}>
-        <div key={key} style={{ marginLeft: 10, padding: 2, fontSize: 18 }}>
-          <span style={{ paddingLeft: 10 }}>办事</span>
+        <div key={key} style={{marginLeft: 10, padding: 2, fontSize: 18}}>
+          <span style={{paddingLeft: 10}}>办事</span>
         </div>
         <DirectoryViewer
           isMenu

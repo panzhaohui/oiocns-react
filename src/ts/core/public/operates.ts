@@ -114,6 +114,12 @@ export const entityOperates = {
     label: '校准办事',
     iconType: 'update',
   },
+  CancelReceptionTask: {
+    cmd: 'cancelReceptionTask',
+    sort: 105,
+    label: '取消接收',
+    iconType: 'restore',
+  },
 };
 export const versionOperates = {
   Used: {
@@ -324,7 +330,7 @@ export const directoryOperates = {
   NewReport: {
     sort: 8,
     cmd: 'newReport',
-    label: '新建报表',
+    label: '新建表格',
     iconType: 'newForm',
   },
   NewView: {

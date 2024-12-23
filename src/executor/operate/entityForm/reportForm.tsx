@@ -99,7 +99,7 @@ const ReportForm = (props: Iprops) => {
       title: '类型',
       dataIndex: 'typeName',
       valueType: 'select',
-      initialValue: '报表',
+      initialValue: '表格',
       readonly: true,
       formItemProps: {
         rules: [{ required: true, message: '类型为必填项' }],

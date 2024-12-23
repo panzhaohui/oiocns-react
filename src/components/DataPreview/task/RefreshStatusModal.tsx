@@ -1,7 +1,6 @@
 import { nextTick } from '@/ts/base/common/timer';
 import { buildTree, getAllNodes } from '@/ts/base/common/tree';
 import { ReportTaskTreeNodeView } from '@/ts/base/model';
-import { XReception } from '@/ts/base/schema';
 import { IReportDistribution } from '@/ts/core/work/assign/distribution/report';
 import {
   ReceptionStatus,
@@ -42,16 +41,13 @@ export function RefreshStatusModal(props: Props) {
 
   async function startSync() {
     try {
-      const nodes = getAllNodes([props.treeNode]);
+      let allNodes: ReportTaskTreeNodeView[] = [];
+      const t = await props.distribution.holder.loadTree();
+      if (t) {
+        [allNodes] = await t.loadDistributionTree(props.treeNode, props.distribution);
+      }
+      const nodes = getAllNodes(allNodes);
       const total = nodes.length;
-
-      const groupReceptionColl = props.distribution.target.resource.receptionColl;
-      const publicReceptionColl =
-        props.distribution.target.resource.genTargetColl<XReception>(
-          '-' + groupReceptionColl.collName,
-        );
-
-
       let current = 0;
 
       const chunks = _.chunk(nodes, 1000);
@@ -59,14 +55,7 @@ export function RefreshStatusModal(props: Props) {
         const receptionMap = await props.distribution.findReportReceptions(
           chunk.map((node) => node.id),
         );
-
-        const receptions = Object.values(receptionMap).filter((r) => !!r) as XReception[];
-        // 移动reception集合
-        await groupReceptionColl.replaceMany(receptions);
-        await publicReceptionColl.removeMany(receptions);
-
         await nextTick();
-
         // 更新taskStatus
         for (const node of chunk) {
           delete node.reception;
@@ -75,7 +64,6 @@ export function RefreshStatusModal(props: Props) {
             node.taskStatus = getStatus(receptionMap[node.id]);
           }
         }
-
         current += chunk.length;
         setProgress(parseFloat(((current / total) * 75).toFixed(2)));
       }
@@ -128,7 +116,7 @@ export function RefreshStatusModal(props: Props) {
             type="primary"
             onClick={() => {
               setIsStart(true);
-              // startSync();
+              startSync();
             }}>
             开始更新
           </Button>

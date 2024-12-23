@@ -7,16 +7,14 @@ import {
   ITarget,
   TargetType,
   DataProvider,
-  IGroup,
 } from '@/ts/core';
-import {common, schema} from '@/ts/base';
+import { common, schema } from '@/ts/base';
 import { IWorkProvider } from '../core/work/provider';
 import { IPageTemplate } from '../core/thing/standard/page';
 import { AuthProvider } from '../core/provider/auth';
 import { IReception } from '../core/work/assign/reception';
 import { HomeProvider } from '../core/provider/home';
 import { XPrint } from '@/ts/base/schema';
-import {IReportReception, ReportReception} from "@/ts/core/work/assign/reception/report";
 /** 控制器基类 */
 export class Controller extends common.Emitter {
   public currentKey: string;
@@ -170,8 +168,9 @@ class IndexController extends Controller {
     return pages;
   }
   /** 加载所有接收任务 */
-  async loadReceptions(): Promise<IReception[]> {
+  async loadReceptions(reload?: boolean): Promise<IReception[]> {
     const tasks: IReception[] = [];
+    // 兼容旧数据
     for (const belong of [this.user, ...this.user.companys]) {
       let belongTasks = await belong.loadTasks(true);
       for (const task of belongTasks) {
@@ -190,6 +189,15 @@ class IndexController extends Controller {
         }
       }
     }
+    for (const belong of [...this.user.companys]) {
+      const newVar = await belong.loadPublicTasks(reload);
+      tasks.push(...newVar);
+    }
+    tasks.sort((a, b) => {
+      return (
+        new Date(b.metadata.period).getTime() - new Date(a.metadata.period).getTime()
+      );
+    });
     return tasks;
   }
 }

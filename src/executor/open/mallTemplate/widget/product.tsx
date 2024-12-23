@@ -15,6 +15,7 @@ interface IProps {
   current: IMallTemplate;
   product: schema.XProduct;
   form: IForm;
+  works?: IWork[]
   onAddCar: (product: schema.XProduct, staging: boolean) => void;
   onPurchase: (selectedRows: schema.XProduct[], work: IWork) => void;
 }
@@ -22,6 +23,7 @@ interface IProps {
 export const Product: React.FC<IProps> = ({
   current,
   product,
+  works,
   onAddCar,
   onPurchase,
   form,
@@ -32,7 +34,6 @@ export const Product: React.FC<IProps> = ({
   );
   const productClicksCount = product.clicksCount !== undefined ? product.clicksCount : 0;
   const [clicksCount, setClicksCount] = useState<number>(productClicksCount);
-  const [works, setWorks] = useState<IWork[]>();
   const images = (product: schema.XProduct): model.FileItemShare[] => {
     let key = 'images';
     switch (product.mode) {
@@ -49,16 +50,12 @@ export const Product: React.FC<IProps> = ({
     }
     return images;
   };
-  const loadWorks = async () => {
-    setWorks(await current.findWork());
-  };
   useEffect(() => {
     const id = current.shoppingCar.subscribe(() => {
       setStaging(
         current.shoppingCar.products.some((a) => !a.isMultiple && a.id == product.id),
       );
     });
-    loadWorks();
     return () => current.shoppingCar.unsubscribe(id);
   }, []);
   const loadBody = () => {

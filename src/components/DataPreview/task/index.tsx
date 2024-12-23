@@ -17,6 +17,7 @@ import { $confirm } from '@/utils/react/antd';
 import _ from 'lodash';
 import { delay } from '@/ts/base/common/timer';
 import { ReceptionDataView } from './ReceptionDataView';
+import { getStatus } from '@/ts/core/work/assign/reception/status';
 
 export interface IProps {
   reception: IReportReception;
@@ -48,7 +49,7 @@ const ReceptionTask: React.FC<IProps> = (props) => {
         [tree] = await t.loadDistributionTree(
           props.reception.metadata.content.treeNode,
           props.reception.getPublicProvider(),
-          true,// 只查下面一级，减少查全树形接口量
+          true, // 只查下面一级，减少查全树形接口量
         );
       } else {
         tree = [
@@ -72,6 +73,17 @@ const ReceptionTask: React.FC<IProps> = (props) => {
     setTreeNode(tree[0]);
     setTree(tree);
     setLoaded(true);
+    // 判断汇总节点下级节点状态
+    if (tree[0].children.length > 0) {
+      for (let i = 1; i < tree[0].children.length; i++) {
+        const status = getStatus(tree[0].children[i].reception);
+        if ('changed' !== status && 'finished' !== status) {
+          tree[0].directionChildrenComplete = false;
+          setTreeNode(tree[0]);
+          break;
+        }
+      }
+    }
   }
 
   async function handleNodeSelect(node: ReportTaskTreeNodeView) {
@@ -87,19 +99,18 @@ const ReceptionTask: React.FC<IProps> = (props) => {
           node.reception,
           props.reception.target,
           props.reception.holder,
-          // 群里点开的，不能操作单位空间
-          false,
         ),
       );
     } else if (node.taskStatus) {
-      const receptionMap = await props.reception.getCacheProvider().findReportReceptions([node.id]);
+      const receptionMap = await props.reception
+        .getPublicProvider()
+        .findReportReceptions([node.id]);
       if (receptionMap[node.id]) {
         setCurrent(
           new ReportReception(
             receptionMap[node.id]!,
             props.reception.target,
             props.reception.holder,
-            false,
           ),
         );
       } else {
@@ -118,14 +129,13 @@ const ReceptionTask: React.FC<IProps> = (props) => {
   }
 
   const tags: ReactNode[] = [];
-  tags.push(
-    <Tag key="processing" color="processing">
-      {treeNode?.name || metadata.content.treeNode.name}
-    </Tag>,
-    <Tag key="green" color="green">
-      {treeNode?.nodeTypeName || metadata.content.treeNode.nodeTypeName}
-    </Tag>,
-  );
+  if (treeNode?.nodeTypeName || metadata.content.treeNode.nodeTypeName) {
+    tags.push(
+      <Tag key="green" color="green">
+        {treeNode?.nodeTypeName || metadata.content.treeNode.nodeTypeName}
+      </Tag>,
+    );
+  }
   if (current && current.metadata.isAutoFill) {
     tags.push(<Tag color="green">自动补全</Tag>);
   }
@@ -180,7 +190,16 @@ const ReceptionTask: React.FC<IProps> = (props) => {
         )}
         <div className={cls['work-wrap']}>
           {current ? (
-            current.metadata.instanceId ? (
+            current.metadata.isReject ? (
+              <ReceptionStart
+                reception={current}
+                curTreeNode={treeNode as ReportTaskTreeNodeView}
+                finished={() => {
+                  handleNodeSelect(treeNode!);
+                }}>
+                {tags}
+              </ReceptionStart>
+            ) : current.metadata.instanceId ? (
               <ReceptionView reception={current}>{tags}</ReceptionView>
             ) : current.metadata.isAutoFill ? (
               <ReceptionDataView reception={current}>{tags}</ReceptionDataView>

@@ -105,12 +105,12 @@ export function ReceptionStart({ reception, children, finished, curTreeNode }: I
           }
         }}>
         <div className={cls['info']}>
-          <div className={cls['title']}>{metadata.name}</div>
+          {/*<div className={cls['title']}>{metadata.name}</div>*/}
           <div>{metadata.period}</div>
           <Tag color="processing">{metadata.periodType}</Tag>
-          <div>任务类型：</div>
+          {/*<div>任务类型：</div>*/}
           <Tag color="orange">{metadata.content.type}</Tag>
-          {children}
+          {children ? children : <></>}
         </div>
       </DefaultWayStart>
     </ReceptionContext.Provider>

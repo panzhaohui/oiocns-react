@@ -37,10 +37,7 @@ const DistributionPreview: React.FC<IProps> = (props) => {
   const [fillVisible, setFillVisible] = useState(false);
 
   const showTree = useMemo(() => {
-    if (tree.length == 0) {
-      return false;
-    }
-    return tree[0].children.length > 0;
+    return tree.length != 0;
   }, [tree]);
 
   const isSameBelong = useMemo(() => {
@@ -51,27 +48,32 @@ const DistributionPreview: React.FC<IProps> = (props) => {
   async function loadData() {
     let tree: ReportTaskTreeNodeView[] = [];
     let summary: ReportTaskTreeSummary = getEmptySummary();
-
     const space = props.distribution.target.space;
     const roots = await props.distribution.findReportRootNode(space.id);
     if (roots.length == 0) {
       setLoaded(true);
       return;
     }
-
     const t = await props.distribution.holder.loadTree();
     if (t) {
-      [tree, summary] = await t.loadDistributionTree(roots[0], props.distribution);
+      [tree, summary] = await t.loadDistributionRootNode(roots[0], props.distribution);
     }
     setTree(tree);
     setTreeSummary(summary);
     setLoaded(true);
-
     if (tree.length > 0) {
-      handleNodeSelect(tree[0]);
+      await handleNodeSelect(tree[0]);
     }
   }
 
+  async function loadChildrenDate(parentNodeId: string) {
+    let tree: ReportTaskTreeNodeView[] = [];
+    const t = await props.distribution.holder.loadTree();
+    if (t) {
+      tree = await t.loadDistributionChildren(parentNodeId, props.distribution);
+    }
+    return tree;
+  }
   async function handleNodeSelect(node: ReportTaskTreeNodeView) {
     setTreeNode(node);
     setCurrentReception(null);
@@ -84,19 +86,16 @@ const DistributionPreview: React.FC<IProps> = (props) => {
           node.reception,
           props.distribution.target,
           props.distribution.holder,
-          // 群里点开的，不能操作单位空间
-          false,
         ),
       );
     } else if (node.taskStatus) {
-      const receptionMap = await props.distribution.getPrivateProvider().findReportReceptions([node.id]);
+      const receptionMap = await props.distribution.findReportReceptions([node.id]);
       if (receptionMap[node.id]) {
         setCurrentReception(
           new ReportReception(
             receptionMap[node.id]!,
             props.distribution.target,
             props.distribution.holder,
-            false,
           ),
         );
       } else {
@@ -172,6 +171,7 @@ const DistributionPreview: React.FC<IProps> = (props) => {
             tree={tree}
             currentNode={treeNode}
             onNodeSelect={handleNodeSelect}
+            loadChildren={loadChildrenDate}
             summary={treeSummary}
             onSyncStatus={() => setRefreshVisible(true)}
           />

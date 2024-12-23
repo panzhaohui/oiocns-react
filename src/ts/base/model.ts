@@ -1108,6 +1108,8 @@ export type UrgeApprovalModel = {
   platName: string;
   // 催办人员id
   targetIds: string[]
+  // 催办短信内容
+  message: string
 };
 
 export interface DocumentPropertyMapping {
@@ -2284,6 +2286,8 @@ export interface ReportContent extends TaskContentBase<TaskContentType.Report> {
   workId?: string;
   /** 办事名称 */
   workName?: string;
+  /** 自动下发权限 */
+  autoDistributionAuthCode?: string;
 }
 
 export interface NoticeContent extends TaskContentBase<TaskContentType.Notice> {
@@ -2291,7 +2295,7 @@ export interface NoticeContent extends TaskContentBase<TaskContentType.Notice> {
   message: string;
 }
 
-export interface ClosingContent extends TaskContentBase<TaskContentType.Closing> {}
+export interface ClosingContent extends TaskContentBase<TaskContentType.Closing> { }
 
 export type TaskContent = ReportContent | NoticeContent | ClosingContent;
 
@@ -2330,7 +2334,7 @@ export interface ReportStatus extends ReceptionContentBase<TaskContentType.Repor
 }
 
 export interface FinancialContent
-  extends ReceptionContentBase<TaskContentType.Financial> {}
+  extends ReceptionContentBase<TaskContentType.Financial> { }
 
 export type ReceptionContent = ReportStatus | FinancialContent;
 
@@ -2373,6 +2377,7 @@ export interface ReportTaskTreeNodeView extends XReportTaskTreeNode {
   count: number;
   isLeaf: boolean;
   reception?: XReception | null;
+  directionChildrenComplete?: boolean;
 }
 export interface ReportSummaryTreeNodeView extends XReportTreeNode {
   // 子节点

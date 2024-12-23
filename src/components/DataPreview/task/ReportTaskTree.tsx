@@ -1,40 +1,24 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import cls from './index.module.less';
 import { XReportTreeNode } from '@/ts/base/schema';
 import { ReportTaskTreeNodeView } from '@/ts/base/model';
 import {
   AllReceptionStatus,
+  getColorName,
+  getStatus,
   ReceptionStatus,
   ReportTaskTreeSummary,
-  getColorName,
   statusMap,
 } from '@/ts/core/work/assign/reception/status';
 import ReportTree from '@/executor/design/reportTreeModal/ReportTree';
 import { Resizable } from 'devextreme-react';
 import { Button, Input, Tag, Tooltip } from 'antd';
-import { NodeType } from '@/ts/base/enum';
-import { getStatus } from '@/ts/core/work/assign/reception/status';
-import _ from 'lodash';
 import { SyncOutlined } from '@ant-design/icons';
 
 interface SummaryReceptionStatusInfo {
   status: AllReceptionStatus | 'approving' | 'approved';
   label: string;
   color: string;
-}
-
-function isMatchStatus(s: ReceptionStatus, currentTag: string) {
-  if (currentTag === 'total') {
-    return true;
-  } else {
-    if (currentTag == 'approving') {
-      return s == 'submitted' || s == 'changed';
-    } else if (currentTag == 'approved') {
-      return s == 'finished' || s == 'rejected';
-    } else {
-      return s == currentTag;
-    }
-  }
 }
 
 export function ReportTaskTree(props: {
@@ -44,46 +28,12 @@ export function ReportTaskTree(props: {
   summary?: ReportTaskTreeSummary;
   onSyncStatus?: () => any;
   width?: number;
+  loadChildren?: (parentNodeId: string) => Promise<ReportTaskTreeNodeView[]>;
 }) {
-  const [leftWidth, setLeftWidth] = useState(410);
+  const [leftWidth, setLeftWidth] = useState(props.width ?? 410);
   const [nodeId, setNodeId] = useState('');
   const [searchText, setSearchText] = useState('');
   const [currentTag, setCurrentTag] = useState('total');
-  const loopFilterTree = (data: ReportTaskTreeNodeView[], ids: string[]) => {
-    const result: ReportTaskTreeNodeView[] = [];
-    for (const item of data) {
-      const newItem = { ...item };
-      let s = item.taskStatus || getStatus(item.reception);
-
-      let exsit = isMatchStatus(s, currentTag);
-      if (exsit && item.reception?.instanceId) {
-        ids.push(item.reception.instanceId);
-      }
-      if (!item.isLeaf) {
-        const find = loopFilterTree(newItem.children ?? [], ids);
-        newItem.count = (exsit ? 1 : 0) + _.sumBy(find, (i) => i.count);
-        exsit = exsit && newItem.name.includes(searchText);
-        exsit = exsit || find.length > 0;
-        newItem.children = find;
-      } else {
-        newItem.count = 1;
-        newItem.children = [];
-        exsit = exsit && newItem.name.includes(searchText);
-      }
-
-      if (exsit) {
-        result.push(newItem);
-      }
-    }
-    return result;
-  };
-
-  const filterTree = useMemo(() => {
-    const ids: string[] = [];
-    const tree = loopFilterTree(props.tree, ids);
-    // console.log(ids);
-    return tree;
-  }, [currentTag, searchText]);
 
   useEffect(() => {
     setNodeId(props.currentNode?.id || '');
@@ -94,7 +44,7 @@ export function ReportTaskTree(props: {
   }
 
   function renderNode(node: ReportTaskTreeNodeView) {
-    let status = node.taskStatus || getStatus(node.reception);
+    let status = getStatus(node.reception);
     let color = getColorName(statusMap[status]?.color);
     return (
       <>
@@ -102,11 +52,6 @@ export function ReportTaskTree(props: {
         {node.reception?.isAutoFill && (
           <Tag color="green" style={{ marginLeft: 6 }}>
             自动补全
-          </Tag>
-        )}
-        {node.nodeType === NodeType.Summary && (
-          <Tag style={{ marginLeft: 6 }} color="processing">
-            {node.count}
           </Tag>
         )}
       </>
@@ -134,7 +79,7 @@ export function ReportTaskTree(props: {
                 <Button
                   type={info.status === currentTag ? 'default' : 'primary'}
                   shape="circle"
-                  size='small'
+                  size="small"
                   onClick={(e) => {
                     e.stopPropagation();
                     props.onSyncStatus?.();
@@ -212,12 +157,15 @@ export function ReportTaskTree(props: {
         />
         <div className={cls['tree-content']}>
           <ReportTree<ReportTaskTreeNodeView>
-            nodes={filterTree}
+            nodes={props.tree}
             selectedKeys={nodeId ? [nodeId] : []}
             renderNode={renderNode}
             onSelect={(_, n) => {
               selectNode(n.node);
             }}
+            loadChildren={props.loadChildren}
+            currentTag={currentTag}
+            searchText={searchText}
           />
         </div>
       </div>

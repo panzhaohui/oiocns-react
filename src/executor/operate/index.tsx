@@ -70,9 +70,11 @@ const ConfigExecutor: React.FC<IProps> = ({ cmd, args, finished }) => {
           const entity: IEntity<schema.XEntity> = args[0];
           if (
             entity.groupTags &&
-            entity.groupTags.some((item) => ['视图', '表单', '报表'].includes(item))
+            entity.groupTags.some((item) =>
+              ['视图', '表单', '报表', '表格'].includes(item),
+            )
           ) {
-            if (entity.typeName === '报表') {
+            if (entity.typeName === '表格') {
               return (
                 <EntityForm cmd={cmd + 'Report'} entity={args[0]} finished={finished} />
               );

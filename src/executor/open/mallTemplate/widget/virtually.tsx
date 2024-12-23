@@ -13,6 +13,7 @@ import { IWork } from '@/ts/core';
 interface IProps {
   current: IMallTemplate;
   product: schema.XProduct;
+  works?: IWork[];
   onAddCar: (product: schema.XProduct, staging: boolean) => void;
   onPurchase: (selectedRows: schema.XProduct[], work: IWork) => void;
 }
@@ -20,6 +21,7 @@ interface IProps {
 export const Virtually: React.FC<IProps> = ({
   product,
   current,
+  works,
   onAddCar,
   onPurchase,
 }) => {
@@ -27,21 +29,16 @@ export const Virtually: React.FC<IProps> = ({
   const [staging, setStaging] = useState(
     current.shoppingCar.products.some((a) => !a.isMultiple && a.id == product.id),
   );
-  const [works, setWorks] = useState<IWork[]>();
   const icons: model.FileItemShare[] = JSON.parse(product.icons || '[]');
   if (icons.length == 0) {
     icons.push({} as model.FileItemShare);
   }
-  const loadWorks = async () => {
-    setWorks(await current.findWork());
-  };
   useEffect(() => {
     const id = current.shoppingCar.subscribe(() => {
       setStaging(
         current.shoppingCar.products.some((a) => !a.isMultiple && a.id == product.id),
       );
     });
-    loadWorks();
     return () => current.shoppingCar.unsubscribe(id);
   }, []);
   return (

@@ -6,6 +6,7 @@ import {
 import {
   NodeType,
   PeriodType,
+  ReceptionType,
   ReportTreeNodeTypes,
   ReportTreeTypes,
   ViewType,
@@ -366,15 +367,28 @@ export type XCells = {
   // 单元格值
   value?: any;
   // 单元格值获取类型
-  valueType: string;
+  dataType: string;
+  // 精度
+  accuracy?: number;
   // 校验规则
-  rule?: string;
+  rule: XCellRule;
   // 属性类型
   type?: string;
   // class样式
   class?: { [key: string]: string };
   // style样式
   style?: { [key: string]: string };
+  // sheet表的code
+  code?: string;
+};
+
+export type XCellRule = {
+  // 是否必填
+  isRequired?: boolean;
+  // 是否计算汇总
+  isSummary?: boolean;
+  // 校验规则
+  ruleString?: string;
 };
 
 //报表sheet配置定义
@@ -1270,6 +1284,8 @@ export interface XReportTreeNode extends XEntity {
   children?: XReportTreeNode[];
   // 是否叶子节点
   isLeaf?: boolean;
+  //节点路径
+  nodePath?: string;
 }
 
 /** 报表任务树节点 */
@@ -1317,7 +1333,7 @@ export interface XDistribution extends XEntity {
 
 // 接收
 export interface XReception extends XEntity, ReceptionStatusModel {
-  typeName: '接收任务';
+  typeName: ReceptionType;
   /** 储存任务文件的群，不一定是接收的群 */
   sessionId: string;
   /** 任务 */
@@ -1332,6 +1348,8 @@ export interface XReception extends XEntity, ReceptionStatusModel {
   content: model.ReceptionContentBase<model.TaskContentType>;
   /** 草稿 */
   draftId?: string;
+  /** 分发树当前根节点ID */
+  taskTreeCurRootNodeId?: string;
 }
 
 /** 卡片快照 */
