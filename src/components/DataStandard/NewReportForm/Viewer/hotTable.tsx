@@ -171,7 +171,7 @@ const HotTableView: React.FC<{
 
   async function onCellsChange() {
     const hot = hotRef.current.hotInstance;
-    const changes = await refreshFormData(props.formData, cells, 'primary');
+    const changes = await refreshFormData(props.formData, props.sheet, 'primary');
     hot.setDataAtCell(changes);
   }
 
@@ -185,7 +185,7 @@ const HotTableView: React.FC<{
   const updateHot = async (setting: XSheetConfig, sheetCell: XSheetCells) => {
     const hot = hotRef.current.hotInstance;
 
-    const changes = await refreshFormData(props.formData, props.sheet.cells, 'primary');
+    const changes = await refreshFormData(props.formData, props.sheet, 'primary');
 
     let mergeCells = setting.mergeCells ? [...setting.mergeCells] : [];
     setting?.floatRowsSetting?.forEach((infos) => {
