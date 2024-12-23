@@ -4,7 +4,7 @@ import Handsontable from 'handsontable';
 import { textRenderer } from 'handsontable/renderers';
 import { NodeType } from '@/ts/base/enum';
 import { getWidget } from '../../WorkForm/Utils';
-import { XFloatRowsInfo, XSheetCells } from '@/ts/base/schema';
+import { XFloatRowsInfo, XSheet, XSheetCells } from '@/ts/base/schema';
 
 /** 数字转字母 */
 export const numberToLetters = (number: any) => {
@@ -270,42 +270,42 @@ function isAllDigits(str: string) {
 
 export const refreshFormData = async (
   formData: model.FormEditData | undefined,
-  cells: XSheetCells,
+  sheet: XSheet,
   type: string,
 ) => {
   const data: [number, number, any][] = [];
+  const cells = sheet.cells;
   if (formData?.after && type === 'primary') {
-    for (let key in formData.after[0]) {
-      if (key.startsWith('R')) {
-        for (const cellKey in formData.after[0][key]) {
-          if (cells[cellKey]) {
-            const cell = cells[cellKey];
-            let value = formData.after[0][key][cellKey];
-            if (cell.dataType === '属性型') {
-              switch (getWidget(cell.value.valueType, cell.value.widget)) {
-                case '操作人':
-                case '操作组织':
-                case '人员搜索框':
-                  if (value) {
-                    if (isAllDigits(value)) {
-                      let result = await kernel.queryEntityById({ id: value });
-                      if (result.success && result.data) {
-                        value = result.data.name;
-                      }
+    if (formData?.after[0]['R' + sheet.attributeId]) {
+      const dataSource = formData?.after[0]['R' + sheet.attributeId];
+      for (const cellKey in dataSource) {
+        if (cells[cellKey]) {
+          const cell = cells[cellKey];
+          let value = dataSource[cellKey];
+          if (cell.dataType === '属性型') {
+            switch (getWidget(cell.value.valueType, cell.value.widget)) {
+              case '操作人':
+              case '操作组织':
+              case '人员搜索框':
+                if (value) {
+                  if (isAllDigits(value)) {
+                    let result = await kernel.queryEntityById({ id: value });
+                    if (result.success && result.data) {
+                      value = result.data.name;
                     }
                   }
-                  break;
-                case '文本框':
-                case '数字框':
-                  value = formData.after[0][key][cellKey];
-                  break;
-                default:
-                  value = formData.after[0][cell.row + ',' + cell.col];
-                  break;
-              }
+                }
+                break;
+              case '文本框':
+              case '数字框':
+                value = dataSource[cellKey];
+                break;
+              default:
+                value = formData.after[0][cell.row + ',' + cell.col];
+                break;
             }
-            data.push([cell.row, cell.col, value]);
           }
+          data.push([cell.row, cell.col, value]);
         }
       }
     }
