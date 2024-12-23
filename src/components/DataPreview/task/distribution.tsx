@@ -37,7 +37,13 @@ const DistributionPreview: React.FC<IProps> = (props) => {
   const [fillVisible, setFillVisible] = useState(false);
 
   const showTree = useMemo(() => {
-    return tree.length != 0;
+    if (tree.length == 0) {
+      return false;
+    }
+    if (tree.length == 1 && tree[0].nodeType == NodeType.Summary) {
+      return true;
+    }
+    return tree[0].children.length > 0;
   }, [tree]);
 
   const isSameBelong = useMemo(() => {

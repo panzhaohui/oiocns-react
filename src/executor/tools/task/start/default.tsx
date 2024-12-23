@@ -815,7 +815,7 @@ const DefaultWayStart: React.FC<IProps> = ({
           open={isModalOpen}
           onCancel={() => setIsModalOpen(false)}
           onOk={async () => {
-            if (!curTreeNode?.directionChildrenComplete) {
+            if (curTreeNode?.directionChildrenComplete === false) {
               message.warn('直属下级节点存在未完结节点！');
               return null;
             }
