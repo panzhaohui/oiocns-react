@@ -159,10 +159,10 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
               if (curData.lookups.length > 0) {
                 item.before = curData.lookups.filter(
                   (item3: any) => item3.value == item.before,
-                )[0].text;
+                )[0]?.text;
                 item.after = curData.lookups.filter(
                   (item3: any) => item3.value == item.after,
-                )[0].text;
+                )[0]?.text;
               }
             }
           });
