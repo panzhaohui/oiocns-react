@@ -476,6 +476,7 @@ const AttributeConfig: React.FC<IAttributeProps> = ({
                 labelMode="floating"
                 width={300}
                 showClearButton
+                isSelectLastLevel={attribute.options?.isSelectLastLevel}
                 onValueChange={(value) => {
                   attribute.options!['bindNode'] = value.value;
                   // notityAttrChanged();
