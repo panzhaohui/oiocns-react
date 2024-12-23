@@ -678,13 +678,14 @@ const Dashboard: React.FC<IProps> = ({
 };
 
 const ChartItem = ({ renderChart, item }) => {
+  const [loading, setLoading] = useState(true);
   useEffect(() => {
     let chartObj: any, timer: any;
-
     timer = setTimeout(() => {
       const renderChartItem = async () => {
         // 使用 renderChart 创建图表实例
         chartObj = await renderChart(item);
+        setLoading(false);
         // 渲染图表
         chartObj && chartObj.render();
       };
@@ -708,8 +709,15 @@ const ChartItem = ({ renderChart, item }) => {
       }
     };
   }, [renderChart, item.key, item.id]);
-
-  return <div id={item.key ?? item.id} style={{ width: '100%', height: '100%' }}></div>;
+  return (
+    <div id={item.key ?? item.id} style={{ width: '100%', height: '100%' }}>
+      {loading && (
+        <Spin tip={'图表加载中...'}>
+          <div style={{ width: '100%', height: '100%' }}></div>
+        </Spin>
+      )}
+    </div>
+  );
 };
 
 export default React.memo(Dashboard);
