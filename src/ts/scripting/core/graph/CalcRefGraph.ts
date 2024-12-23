@@ -38,11 +38,6 @@ export default class CalcRefGraph extends RefGraphBase<'calc'> {
       this.rules.primary[form.id] = form.rule?.filter((r) =>
         filterRule(r),
       ) as ExecutableRule[];
-      if (isReport(form)) {
-        for (const sheet of Object.values(form.sheets)) {
-
-        }
-      }
     }
 
     for (const form of this.service.model.node.detailForms) {
@@ -111,7 +106,6 @@ export default class CalcRefGraph extends RefGraphBase<'calc'> {
   }
 
   private createReportCellNodes(sheet: XSheet, formId: string) {
-    debugger
     for (const [cell, config] of Object.entries(sheet.cells)) {
       if (config.dataType == '函数型') {
         if (!config.value) {
@@ -119,10 +113,10 @@ export default class CalcRefGraph extends RefGraphBase<'calc'> {
         }
         const ref: ReportCellRef = {
           type: 'report-cell',
-          name: `${sheet.code}.${cell}`,
+          name: cell,
           sheet: sheet.code,
           cell: cell,
-          formId: sheet.code,
+          formId,
         };
 
         const node = new ReportCellRefNode(ref, this, this.service);

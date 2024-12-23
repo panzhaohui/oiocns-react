@@ -8,10 +8,10 @@ import { IFormDataHost } from "../../types/service";
 
 export default class ReportCellRefNode extends GraphNodeBase<'report-cell'> {
   get name() {
-    return `${this.ref.sheet}.${this.ref.cell}`;
+    return this.ref.cell;
   }
   get label() {
-    return '[单元格]' + this.ref.name;
+    return `[单元格] ${this.ref.sheet}.${this.ref.cell}`;
   }
 
   refs: NodeRef[] = [];
@@ -106,7 +106,7 @@ export default class ReportCellRefNode extends GraphNodeBase<'report-cell'> {
       for (const cell of cells) {
         this.refs.push({
           type: 'report-cell',
-          name: `${sheet}.${cell}`,
+          name: cell,
           formId: this.formId,
           sheet,
           cell,

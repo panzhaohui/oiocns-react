@@ -41,6 +41,8 @@ export default class ExecutableHandler implements IService {
       this.graph.init();
       return true;
     } catch (error) {
+      console.error(error);
+      debugger
       (this as any).graph = new CalcRefGraph(this.service);
       return error as Error;
     }
@@ -111,7 +113,7 @@ export default class ExecutableHandler implements IService {
     } else if (node.type == 'code') {
       value = await this.calculateCodeNode(node, changes);
     } else if (node.type == 'report-cell') {
-      if (node.cell.dataType == '函数型') {
+      if (node.needCalculate) {
         if (this.isSummary && node.cell.rule?.isSummary) {
           // 汇总时不计算可汇总单元格
           value = node.value;

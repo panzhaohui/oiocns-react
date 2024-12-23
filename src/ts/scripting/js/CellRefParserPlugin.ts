@@ -1,4 +1,4 @@
-import * as babel from '@babel/standalone';
+import * as Babel from '@babel/standalone';
 import type { PluginObj } from '@babel/core';
 import { CellRefInfo } from '../core/graph/ref/RefParser';
 import _ from 'lodash';
@@ -64,14 +64,16 @@ export function parseCellRefs(expression: string): CellRefInfo {
     otherSheetRefs: {}
   };
 
-  babel.transform(`const __value__ = (${expression})`, {
+  Babel.transform(`const __value__ = (${expression})`, {
     filename: 'function1.ts',
     parserOpts: {
       plugins: ['typescript'],
     },
     plugins: [
-      CellRefParserPlugin,
-      ret,
+      [
+        CellRefParserPlugin,
+        ret,
+      ]
     ]
   });
 

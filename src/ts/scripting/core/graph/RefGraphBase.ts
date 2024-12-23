@@ -28,6 +28,9 @@ export default abstract class RefGraphBase<T extends GraphType> implements Itera
   abstract init(): void;
 
   getNodeByRef(ref: NodeRef): GraphNode {
+    if (ref.type == 'report-cell') {
+      return this.find(ref.cell, ref.sheet)!;
+    }
     return this.find(ref.name, ref.formId)!;
   }
 
@@ -74,7 +77,7 @@ export default abstract class RefGraphBase<T extends GraphType> implements Itera
         continue;
       }
 
-      if (child.type === 'form' || child.type === 'report-cell') {
+      if (child.type === 'form') {
         this.buildNodeChildren(child);
       }
     }
