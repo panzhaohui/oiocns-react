@@ -93,12 +93,12 @@ const JoinDepartment: React.FC<CompanySearchTableProps> = (props) => {
         placeholder={'请输入部门的名称'}
         onChange={async (event) => {
           setSearchValue(event.target.value);
-          console.log('onChange', event.target.value);
           handleItemSelected([]);
           setSelectedKeys([]);
         }}
       />
       <Tree
+        rootClassName={styles['dept-tree']}
         treeData={treeData}
         fieldNames={{ title: 'name', key: 'id', children: 'children' }}
         titleRender={titleRender}
@@ -108,7 +108,6 @@ const JoinDepartment: React.FC<CompanySearchTableProps> = (props) => {
         onExpand={setExpandedKeys}
         selectedKeys={selectedKeys}
         onSelect={(keys, info) => {
-          console.log(info.selectedNodes);
           setSelectedKeys(keys);
           handleItemSelected(info.selectedNodes);
         }}
