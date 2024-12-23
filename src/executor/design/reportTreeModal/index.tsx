@@ -197,9 +197,15 @@ const ReportTreeModal: React.FC<IProps> = ({ current, finished, readonly }) => {
   }, [filterNodes]);
 
   const loadNodes = async () => {
-    await current.loadNodeById([current.metadata.rootNodeId]);
-    setFilterNodes(current.nodes);
-    setTreeNodes(current.nodes);
+    if (!current.metadata.rootNodeId) {
+      const xReportTreeNodes = await current.loadNodes();
+      setFilterNodes(xReportTreeNodes);
+      setTreeNodes(xReportTreeNodes);
+    } else {
+      await current.loadNodeById([current.metadata.rootNodeId]);
+      setFilterNodes(current.nodes);
+      setTreeNodes(current.nodes);
+    }
     tforceUpdate();
   };
 
