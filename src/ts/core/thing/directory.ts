@@ -409,6 +409,8 @@ export class Directory extends Container<schema.XDirectory> implements IDirector
         await this.loadContent();
         return [...this.content(), ...this.files].find((i) => i.id === commont.id);
       } else {
+        // 加载所有应用，解決初次渲染可能找不到对应file
+        await this.standard.loadApplications();
         for (const item of this.standard.applications) {
           const file = await item.searchComment(commont);
           if (file) {
