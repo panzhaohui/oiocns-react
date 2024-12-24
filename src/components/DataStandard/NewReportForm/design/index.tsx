@@ -127,8 +127,11 @@ const ReportDesign: React.FC<IProps> = ({
         current.metadata.attributes.push(attr);
       }
       Object.values(sheet.cells).forEach((cell) => {
-        if (cell.dataType === '属性型') {
-          current.metadata.attributes = [...current.metadata.attributes, cell.value];
+        if (cell.rule.value?.type === '属性型') {
+          current.metadata.attributes = [
+            ...current.metadata.attributes,
+            cell.rule.value?.valueString,
+          ];
         }
       });
       sheet.sheetConfig.floatRowsSetting?.forEach((item) => {

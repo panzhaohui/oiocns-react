@@ -40,11 +40,17 @@ const CellConfig: React.FC<IRowInfoProps> = ({ current, cell, notifyEmitter }) =
   };
 
   const updatedataType = (e: ValueChangedEvent) => {
-    setFormData((prevFormData) => ({
-      ...prevFormData,
-      dataType: e.value,
-      type: '',
-    }));
+    setFormData((prevFormData) => {
+      const newRule = {
+        ...prevFormData.rule,
+        type: e.value,
+      };
+      return {
+        ...prevFormData,
+        rule: newRule,
+        valueType: '',
+      };
+    });
     forceUpdate();
   };
 
@@ -64,7 +70,7 @@ const CellConfig: React.FC<IRowInfoProps> = ({ current, cell, notifyEmitter }) =
           <span>坐标：{getcoords()}</span>
         </SimpleItem>
         <SimpleItem
-          dataField="dataType"
+          dataField="rule.value.type"
           editorType="dxSelectBox"
           label={{ text: '数据类型' }}
           editorOptions={{
@@ -77,16 +83,16 @@ const CellConfig: React.FC<IRowInfoProps> = ({ current, cell, notifyEmitter }) =
             ],
             displayExpr: 'text',
             valueExpr: 'text',
-            value: formData?.dataType || '固定型',
+            value: formData.rule.value?.type || '固定型',
             onValueChanged: (e: ValueChangedEvent) => updatedataType(e),
           }}
         />
-        {formData?.dataType !== '属性型' &&
-          formData?.dataType !== '输入型' &&
-          formData?.dataType !== '' && (
-            <SimpleItem dataField="value" label={{ text: '数据值' }} />
+        {formData?.rule.value?.type !== '属性型' &&
+          formData?.rule.value?.type !== '输入型' &&
+          formData?.rule.value?.type !== '' && (
+            <SimpleItem dataField="rule.value.valueString" label={{ text: '数据值' }} />
           )}
-        {formData?.dataType === '属性型' && (
+        {formData?.rule.value?.type === '属性型' && (
           <SimpleItem label={{ text: '引用其他属性' }}>
             <Button
               size="small"
@@ -100,23 +106,36 @@ const CellConfig: React.FC<IRowInfoProps> = ({ current, cell, notifyEmitter }) =
                     excludeIds={[]}
                     onCancel={() => setCenter(<></>)}
                     onOk={(files) => {
-                      (files as IProperty[]).forEach((item) => {
-                        formData.value = {
-                          propId: item.id,
-                          property: item.metadata,
-                          ...item.metadata,
-                          id: 'snowId()',
-                          rule: '{}',
-                          queryRule: '',
-                          options: {
-                            visible: true,
-                            isRequired: false,
+                      setFormData((prevFormData) => {
+                        let newRuleValue = prevFormData.rule.value || {
+                          type: '',
+                          valueString: null,
+                        };
+                        (files as IProperty[]).forEach((item) => {
+                          newRuleValue.valueString = {
+                            propId: item.id,
+                            property: item.metadata,
+                            ...item.metadata,
+                            id: 'snowId()',
+                            rule: '{}',
+                            queryRule: '',
+                            options: {
+                              visible: true,
+                              isRequired: false,
+                            },
+                            formId: current.id,
+                            authId: orgAuth.SuperAuthId,
+                          };
+                        });
+                        newRuleValue.type = '属性型';
+                        return {
+                          ...prevFormData,
+                          rule: {
+                            ...prevFormData.rule,
+                            value: newRuleValue,
                           },
-                          formId: current.id,
-                          authId: orgAuth.SuperAuthId,
                         };
                       });
-                      formData.dataType = '属性型';
                       notifyEmitter.changCallback('cell', formData);
                       setCenter(<></>);
                     }}
@@ -125,12 +144,12 @@ const CellConfig: React.FC<IRowInfoProps> = ({ current, cell, notifyEmitter }) =
               }>
               配置
             </Button>
-            {formData.value?.name}
+            {formData.rule.value.valueString?.name}
           </SimpleItem>
         )}
-        {formData?.dataType !== '属性型' && (
+        {formData?.rule.value?.type !== '属性型' && (
           <SimpleItem
-            dataField="type"
+            dataField="valueType"
             editorType="dxSelectBox"
             label={{ text: '数据格式' }}
             editorOptions={{
@@ -141,11 +160,11 @@ const CellConfig: React.FC<IRowInfoProps> = ({ current, cell, notifyEmitter }) =
               ],
               displayExpr: 'text',
               valueExpr: 'text',
-              value: formData?.type,
+              value: formData?.valueType,
             }}
           />
         )}
-        {formData?.type === '数字框' && (
+        {formData?.valueType === '数字框' && (
           <SimpleItem dataField="accuracy" label={{ text: '精度' }} />
         )}
         <SimpleItem
@@ -153,7 +172,8 @@ const CellConfig: React.FC<IRowInfoProps> = ({ current, cell, notifyEmitter }) =
           editorType="dxCheckBox"
           label={{ text: '是否只读' }}
         />
-        {(formData?.dataType === '输入型' || formData?.dataType === '属性型') && (
+        {(formData?.rule.value?.type === '输入型' ||
+          formData?.rule.value?.type === '属性型') && (
           <SimpleItem
             label={{ text: '校验规则', visible: true }}
             render={() =>
