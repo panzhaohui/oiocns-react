@@ -370,6 +370,8 @@ export type XCells = {
   rule: XCellRule;
   // 单元格类型
   valueType?: string;
+  // 单元格缓存值
+  cacheValue?: string;
   // class样式
   class?: { [key: string]: string };
   // style样式
