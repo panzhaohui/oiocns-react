@@ -243,8 +243,8 @@ const HotTableView: React.FC<IProps> = ({
           arr.push(cell.class[k]);
         }
         hot.setCellMeta(cell.row, cell.col, 'className', arr.join(' '));
-        if (cell.dataType === '固定型') {
-          hot.setDataAtCell(cell.row, cell.col, cell.value);
+        if (cell.rule.value?.type === '固定型') {
+          hot.setDataAtCell(cell.row, cell.col, cell.rule.value?.valueString);
         }
       });
       setting?.floatRowsSetting?.forEach((setting: XFloatRowsInfo) => {
@@ -542,7 +542,7 @@ const HotTableView: React.FC<IProps> = ({
       const cellInfo = cells[key] || {
         row: coords.row,
         col: coords.col,
-        dataType: '固定型',
+        rule: { value: { type: '固定型' } },
       };
 
       selectRow(undefined);
@@ -565,8 +565,12 @@ const HotTableView: React.FC<IProps> = ({
     const key = excelCellRef({ row: data.row, col: data.col });
     cells[key] = data;
     const hot = hotRef.current.hotInstance;
-    if (cells[key].dataType === '固定型') {
-      hot.setDataAtCell(cells[key].row, cells[key].col, cells[key].value);
+    if (cells[key].rule.value?.type === '固定型') {
+      hot.setDataAtCell(
+        cells[key].row,
+        cells[key].col,
+        cells[key].rule.value?.valueString,
+      );
     }
     selectCellItem({ ...data, code: sheet.code });
   };
@@ -773,8 +777,8 @@ const HotTableView: React.FC<IProps> = ({
       for (const change of changes) {
         const [row, col, , label]: any[] = change;
         const key = excelCellRef({ row: row, col: col });
-        let cell = cells[key] || { row, col, dataType: '固定型' };
-        cell.value = label;
+        let cell = cells[key] || { row, col };
+        cell.rule.value.valueString = label;
         dispatch({
           type: 'updateCell',
           payload: {

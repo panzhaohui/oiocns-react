@@ -205,8 +205,8 @@ const HotTableView: React.FC<{
     hot.batch(() => {
       Object.keys(sheetCell).forEach((key) => {
         const cell = sheetCell[key];
-        if (cell.dataType === '固定型') {
-          hot.setDataAtCell(cell.row, cell.col, cell.value);
+        if (cell.rule.value?.type === '固定型') {
+          hot.setDataAtCell(cell.row, cell.col, cell.rule.value?.valueString);
         }
       });
 
@@ -512,10 +512,15 @@ const HotTableView: React.FC<{
     if (props.readonly) return;
     const key = excelCellRef({ row: coords.row, col: coords.col });
     const cell = cells?.[key];
-    if (cell && cell.dataType === '属性型') {
-      const widget = getWidget(cell.value.valueType, cell.value.widget);
+    if (cell && cell.rule.value?.type === '属性型') {
+      const widget = getWidget(
+        cell.rule.value?.valueString.valueType,
+        cell.rule.value?.valueString.widget,
+      );
       if (isSelectWidget(widget)) {
-        const field = props.fields.find((it) => it.propId === cell.value?.propId);
+        const field = props.fields.find(
+          (it) => it.propId === cell.rule.value?.valueString?.propId,
+        );
         if (field) {
           setCoordinate({ row: cell.row, col: cell.col });
           setEditMode(true);
@@ -555,8 +560,8 @@ const HotTableView: React.FC<{
       let canChange = false;
       if (isDirectEditCell(cell) || source === 'edit') {
         if (
-          cell.dataType == '输入型' &&
-          cell.type == '数字框' &&
+          cell.rule.value?.type == '输入型' &&
+          cell.valueType == '数字框' &&
           typeof label === 'string'
         ) {
           label = parseFloat(label);

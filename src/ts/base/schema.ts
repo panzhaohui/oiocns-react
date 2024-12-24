@@ -364,16 +364,12 @@ export type XCells = {
   row: number;
   // 只读
   readOnly?: boolean;
-  // 单元格值
-  value?: any;
-  // 单元格值获取类型
-  dataType: string;
   // 精度
   accuracy?: number;
   // 校验规则
   rule: XCellRule;
-  // 属性类型
-  type?: string;
+  // 单元格类型
+  valueType?: string;
   // class样式
   class?: { [key: string]: string };
   // style样式
@@ -389,6 +385,13 @@ export type XCellRule = {
   isSummary?: boolean;
   // 校验规则
   ruleString?: string;
+  // 单元格值
+  value?: {
+    // 值类型
+    type: string;
+    // 值
+    valueString: any;
+  };
 };
 
 //报表sheet配置定义

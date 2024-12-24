@@ -219,10 +219,10 @@ export const updataCells = (
       cell.className = arr.join(' ');
       cells.push(cell);
     }
-    if (sheetCell[key].dataType) {
-      switch (sheetCell[key].dataType) {
+    if (sheetCell[key].rule.value?.type) {
+      switch (sheetCell[key].rule.value?.type) {
         case '输入型':
-          switch (sheetCell[key].type) {
+          switch (sheetCell[key].valueType) {
             case '数字框':
               cell.renderType = 'input';
               cell.type = 'numeric';
@@ -248,7 +248,11 @@ export const updataCells = (
           break;
         case '属性型':
           cell.renderer = 'customStylesRenderer';
-          if (['货币型', '数值型', '描述型'].includes(sheetCell[key].value.valueType)) {
+          if (
+            ['货币型', '数值型', '描述型'].includes(
+              sheetCell[key].rule.value?.valueString.valueType,
+            )
+          ) {
             if (!readonly) {
               cell.readOnly = readonly;
             }
@@ -282,8 +286,13 @@ export const refreshFormData = async (
         if (cells[cellKey]) {
           const cell = cells[cellKey];
           let value = dataSource[cellKey];
-          if (cell.dataType === '属性型') {
-            switch (getWidget(cell.value.valueType, cell.value.widget)) {
+          if (cell.rule.value?.type === '属性型') {
+            switch (
+              getWidget(
+                cell.rule.value?.valueString.valueType,
+                cell.rule.value?.valueString.widget,
+              )
+            ) {
               case '操作人':
               case '操作组织':
               case '人员搜索框':
