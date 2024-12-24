@@ -919,7 +919,7 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
           }
         }
         if (authExp) {
-          result = this.combineFilter(result, JSON.parse(this.parseAuthExp(authExp)));
+          result = this.combineFilter(result, [JSON.parse(this.parseAuthExp(authExp))]);
         }
       }
       return result;
