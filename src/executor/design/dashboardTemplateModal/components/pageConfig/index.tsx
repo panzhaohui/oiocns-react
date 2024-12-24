@@ -2,14 +2,13 @@ import SchemaForm from '@/components/SchemaForm';
 import UploadItem from '@/executor/tools/uploadItem';
 import { schema } from '@/ts/base';
 import { IDirectory } from '@/ts/core';
-import { IDashboardTemplate } from '@/ts/core/thing/standard/page/dashboardTemplate';
 import { ProFormColumnsType } from '@ant-design/pro-components';
 import { ProFormInstance } from '@ant-design/pro-form';
 import { Input, Select } from 'antd';
 import React, { useRef } from 'react';
 const { Option } = Select;
 interface Iprops {
-  current: IDashboardTemplate,
+  current: any,
   pageConfig: any,
   onUpdateConfig: (values: any) => void,
   finished: () => void

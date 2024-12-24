@@ -145,35 +145,39 @@ export class ReportDistribution
           const user = this.target.user.user!.findShareById(userId)?.name || userId;
           console.warn(`节点 ${node.name} 的任务已被用户 ${user} 接收`);
           result[0].receiveUserId = this.target.userId;
+          result[0].content.nodeType = node.nodeType;
+          result[0].content.targetId = node.targetId;
+          result[0].content.belongId = node.belongId;
+          const newVar = await receptionColl.replace(result[0]);
+          if (newVar) {
+            receptions.push(newVar);
+          }
         } else {
           console.warn(`任务接收 ${this.task.name} ${this.period} 已存在`);
         }
-      }
-      const reception = await receptionColl.replace({
-        ...match,
-        sessionId: work.metadata.shareId,
-        belongId: node.belongId,
-        periodType: this.periodType,
-        distId: this.id,
-        typeName: ReceptionType.FillOut,
-        name: `[${node.name}] - ${this.metadata.name}`,
-        receiveUserId: this.target.userId,
-        content: {
-          type: model.TaskContentType.Report,
-          directoryId: work.application.directory.directoryId,
-          workId: work.metadata.primaryId ?? work.metadata.id,
-          treeNode: {
-            name: node.name,
-            id: node.id,
-            treeId: node.treeId,
-            nodeType: node.nodeType,
-            targetId: node.targetId,
-            belongId: node.belongId,
+      } else {
+        await receptionColl.replace({
+          ...match,
+          sessionId: work.metadata.shareId,
+          belongId: node.belongId,
+          periodType: this.periodType,
+          distId: this.id,
+          typeName: ReceptionType.FillOut,
+          name: `[${node.name}] - ${this.metadata.name}`,
+          receiveUserId: this.target.userId,
+          content: {
+            type: model.TaskContentType.Report,
+            directoryId: work.application.directory.directoryId,
+            workId: work.metadata.primaryId ?? work.metadata.id,
+            treeNode: {
+              id: node.id,
+              treeId: node.treeId,
+              nodeType: node.nodeType,
+              targetId: node.targetId,
+              belongId: node.belongId,
+            },
           },
-        },
-      });
-      if (reception) {
-        receptions.push(reception);
+        });
       }
     }
     return receptions as schema.XReception[];

@@ -245,7 +245,7 @@ export class BaseView extends StandardFileInfo<schema.XView> implements IBaseVie
   }
 
   override update(data: schema.XView): Promise<boolean> {
-    if (data.attributes) {
+    if (data?.attributes) {
       data.attributes = data.attributes.map((i) => {
         if (i.property?.valueType === '选择型') {
           i.widget = '单选框';
@@ -378,7 +378,11 @@ export class BaseView extends StandardFileInfo<schema.XView> implements IBaseVie
   override operates(): model.OperateModel[] {
     if (this.directory.target.typeName === TargetType.Group && this.typeName === '视图') {
       const operates = super.operates().filter((i) => i !== entityOperates.Open);
-      operates.push(entityOperates.GroupOpen);
+      if (this.subTypeName === '图表') {
+        operates.push(entityOperates.Open);
+      } else {
+        operates.push(entityOperates.GroupOpen);
+      }
       return operates;
     }
     if (this.canDesign) {

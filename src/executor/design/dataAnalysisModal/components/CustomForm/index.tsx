@@ -152,11 +152,14 @@ const CustomForm: React.FC<IProps> = ({
   const CustomFilter = () => {
     // 添加新条件时的处理函数
     const handleAddCondition = (formFields: any, add: Function) => {
-      handleAttributeChange(formFields.length, 'id');
-      add({
-        attribute: 'id',
-        condition: 'contains',
-      });
+      if (Array.isArray(fields) && fields.length > 0) {
+        const item = fields[0];
+        handleAttributeChange(formFields.length, item.id);
+        add({
+          attribute: item.id,
+          condition: 'contains',
+        });
+      }
     };
     // 处理属性选择变化的函数
     const handleAttributeChange = (fieldName: number, value: any) => {
@@ -473,6 +476,31 @@ const CustomForm: React.FC<IProps> = ({
     );
   };
 
+  const handleReset = (mode?: string) => {
+    setScatterDimensionRaw(null);
+    setFlattenDimensionRaw(null);
+    setAggregateDimensionRaw(null);
+    onUpdateFormData({
+      mode: mode ?? '2d',
+      aggregateDimension: null,
+      aggregateDimensionIndex: null,
+      aggregateDimensionRaw: null,
+      chartType: mode ? (mode === '2d' ? 'PieChart' : 'LineChart') : 'PieChart',
+      conditions: null,
+      scatterDimension: null,
+      flattenDimension: null,
+      flattenDimensionRaw: null,
+      scatterDimensionIndex: null,
+      scatterDimensionRaw: 'null',
+      thumbnail: mode
+        ? mode === '2d'
+          ? chartType2D[0]['img']
+          : chartType3D[0]['img']
+        : chartType2D[0]['img'],
+    });
+    form.resetFields();
+  };
+
   return (
     <>
       {loaded ? (
@@ -492,11 +520,7 @@ const CustomForm: React.FC<IProps> = ({
           onValuesChange={(event) => {
             if ('mode' in event) {
               const mode = event['mode'];
-              onUpdateFormData({
-                mode,
-                chartType: mode === '2d' ? 'PieChart' : 'LineChart',
-                thumbnail: mode === '2d' ? chartType2D[0]['img'] : chartType3D[0]['img'],
-              });
+              handleReset(mode);
             }
           }}>
           <Row gutter={24}>
@@ -561,7 +585,7 @@ const CustomForm: React.FC<IProps> = ({
                         scatterDimensionRaw?.fieldType === '日期型') && (
                         <Select
                           style={{ width: '40%' }}
-                          defaultValue={scatterDimensionIndex}
+                          value={scatterDimensionIndex}
                           onChange={(value: any) => {
                             setScatterDimensionIndex(value);
                           }}>
@@ -587,7 +611,7 @@ const CustomForm: React.FC<IProps> = ({
                           style={{ width: '40%' }}
                           min={1}
                           max={100000}
-                          defaultValue={scatterDimensionIndex}
+                          value={scatterDimensionIndex}
                           onChange={(value) => {
                             setScatterDimensionIndex(value);
                           }}
@@ -701,26 +725,9 @@ const CustomForm: React.FC<IProps> = ({
                 <Button
                   style={{ margin: '0 8px' }}
                   onClick={() => {
-                    setScatterDimensionRaw(null);
-                    setFlattenDimensionRaw(null);
-                    setAggregateDimensionRaw(null);
                     setConditionsOptions(null);
                     onResetFormData && onResetFormData();
-
-                    onUpdateFormData &&
-                      onUpdateFormData({
-                        aggregateDimension: null,
-                        aggregateDimensionIndex: null,
-                        aggregateDimensionRaw: null,
-                        chartType: 'PieChart',
-                        conditions: null,
-                        scatterDimension: null,
-                        flattenDimension:null,
-                        scatterDimensionIndex: null,
-                        scatterDimensionRaw: 'null',
-                        thumbnail: '/img/dashboardTemplate/pie_chart_img.png',
-                      });
-                    form.resetFields();
+                    handleReset();
                   }}>
                   重置
                 </Button>

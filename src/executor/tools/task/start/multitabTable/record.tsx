@@ -90,7 +90,7 @@ const TaskRecord: React.FC<IProps> = ({ apply, typeName }) => {
       case '已办结':
         return {
           createUser: orgCtrl.user.id,
-          defineId: apply?.metadata.defineId,
+          defineId: apply?.define.id,
           status: {
             _gte_: 100,
           },
@@ -101,7 +101,7 @@ const TaskRecord: React.FC<IProps> = ({ apply, typeName }) => {
       case '已发起':
         return {
           createUser: orgCtrl.user.id,
-          defineId: apply?.metadata.defineId,
+          defineId: apply?.define.id,
           status: {
             _lt_: 100,
           },

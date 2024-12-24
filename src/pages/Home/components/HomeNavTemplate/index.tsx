@@ -6,8 +6,6 @@ import cls from './index.module.less';
 import { NavigationItem } from '../types';
 import { IMallTemplate } from '@/ts/core/thing/standard/page/mallTemplate';
 import { MallTemplate } from '@/executor/open/mallTemplate/pages';
-import { IDashboardTemplate } from '@/ts/core/thing/standard/page/dashboardTemplate';
-import { DashboardTemplateHomeView } from '@/executor/open/dashboardTemplate';
 import AssetModule from '../Content/AssetModule/index';
 import FormView from '@/executor/open/view/form/formView';
 import { model } from '@/ts/base';
@@ -15,6 +13,7 @@ import { TotalView } from '@/ts/core/thing/standard/view/totalView';
 import LedgerForm from '@/executor/open/view/ledger/LedgerForm';
 import { IView } from '@/ts/core';
 import Directory from '@/components/Directory';
+import { DashboardTemplateHomeView } from '@/executor/open/dashboardTemplate';
 
 const resource = getResouces();
 
@@ -80,11 +79,11 @@ const HomeNavTemplate: React.FC = () => {
       case '商城模板':
         data = <MallTemplate current={entity as IMallTemplate} />;
         break;
-      case '数据模板':
-        data = <DashboardTemplateHomeView current={entity as IDashboardTemplate} />;
-        break;
       case '视图':
-        if (entity instanceof TotalView) {
+        if (entity.groupTags.includes('图表视图')) {
+          data = <DashboardTemplateHomeView current={entity as any} />;
+          break;
+        } else if (entity instanceof TotalView) {
           data = (
             <LedgerForm
               isFull={false}

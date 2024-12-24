@@ -13,7 +13,6 @@ import { DistributionTask, IDistributionTask } from './distributiontask';
 import { IReportTree } from './reporttree';
 import { ReportTree } from './reporttree/ReportTree';
 import { MallTemplate } from './page/mallTemplate';
-import { DashboardTemplate } from './page/dashboardTemplate';
 import { DocumentTemplate, IDocumentTemplate } from './document';
 import { IBaseView } from './view/baseView';
 import { ViewFactory } from './view/viewFactory';
@@ -257,8 +256,6 @@ export class StandardFiles {
         switch (i.typeName) {
           case '商城模板':
             return new MallTemplate(i, this.directory);
-          case '数据模板':
-            return new DashboardTemplate(i, this.directory);
           case '空间模板':
             return new MallTemplate(i, this.directory);
           default:
@@ -749,7 +746,6 @@ function standardFilesChanged(
       break;
     case '模板':
     case '商城模板':
-    case '数据模板':
       directory.standard.templates = ArrayChanged(
         directory.standard.templates,
         operate,
@@ -758,8 +754,6 @@ function standardFilesChanged(
           switch (data.typeName) {
             case '商城模板':
               return new MallTemplate(data, directory);
-            case '数据模板':
-              return new DashboardTemplate(data, directory);
             default:
               return new PageTemplate(data, directory);
           }

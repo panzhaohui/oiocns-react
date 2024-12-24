@@ -1158,8 +1158,6 @@ export type IOpenMode = 'horiz' | 'vertical' | 'map';
 
 // 页面模板
 export interface XPageTemplate<T = any> extends XStandard {
-  // 数据图表
-  chartList?: any;
   // 页面配置
   config?: any;
   // 是否发布至门户
@@ -1177,8 +1175,6 @@ export interface XPageTemplate<T = any> extends XStandard {
   // 打开方式
   openMode: IOpenMode;
 }
-// 数据模板
-export interface XDashboardTemplate extends XPageTemplate<DashboardContent> {}
 // 商城模板
 export interface XMallTemplate extends XPageTemplate<MallContent> {}
 

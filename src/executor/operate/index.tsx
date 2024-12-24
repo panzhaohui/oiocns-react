@@ -29,7 +29,6 @@ const entityMap: any = {
   页面模板: 'PageTemplate',
   空间模板: 'PageTemplate',
   商城模板: 'PageTemplate',
-  数据模板: 'PageTemplate',
   打印模板: 'Print',
   文档模板: 'DocumentTemplate',
   序列: 'Sequence',

@@ -13,6 +13,7 @@ import { ICompany } from '../../target/team/company';
 import { TargetType } from '@/ts/core';
 import { deprecitionForm, validForDepreciation } from '@/ts/core/public/consts';
 import ArrayStore from 'devextreme/data/array_store';
+import { Constants } from '@/ts/base/common';
 import _ from 'lodash';
 
 /** 表单类接口 */
@@ -95,6 +96,8 @@ export interface IForm extends IStandardFileInfo<schema.XForm> {
   ): Promise<{ [key: string]: number }>;
   /** 解锁 */
   unlock(things: schema.XThing[]): Promise<schema.XThing[]>;
+  /** 加载图表统计 */
+  loadChartSummary(loadOptions: LoadOptions<XThing>): Promise<LoadResult<any>>;
 }
 
 const getString = (datas: any[]) => {
@@ -675,6 +678,36 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
     return result.data;
   }
 
+  async loadChartSummary(loadOptions: LoadOptions): Promise<LoadResult<any>> {
+    loadOptions = loadOptions || {};
+    loadOptions.options = loadOptions.options || {};
+    loadOptions.options.match = loadOptions.options.match || {};
+    loadOptions.options.match.isDeleted = false;
+    loadOptions.options.match = {
+      ...loadOptions.options.match,
+      ...this.parseClassify(),
+    };
+    const match = {
+      ...loadOptions.options?.match,
+      ...common.filterConvert(JSON.stringify(loadOptions.filter ?? '[]')),
+    };
+    const options = [
+      { match },
+      { group: loadOptions.group },
+      { project: loadOptions.options.project },
+      { limit: Constants.MAX_INT_32 },
+    ];
+    const result = await kernel.collectionAggregate(
+      this.target.id,
+      this.target.belongId,
+      this.target.relations,
+      this.thingColl.collName,
+      options,
+      loadOptions.filter,
+    );
+    return result.data;
+  }
+
   async loadAssetClassSummary(
     loadOptions: LoadOptions,
     speciesId: string,
@@ -886,7 +919,7 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
           }
         }
         if (authExp) {
-          result = this.combineFilter(result, JSON.parse(this.parseAuthExp(authExp)));
+          result = this.combineFilter(result, [JSON.parse(this.parseAuthExp(authExp))]);
         }
       }
       return result;

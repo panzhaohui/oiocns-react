@@ -9,6 +9,7 @@ import { IReception, Reception } from '@/ts/core/work/assign/reception/index';
 import { ITreeHolder, TreeHolder } from '@/ts/core/work/assign/taskTree/TreeHolder';
 import { model, schema } from '@/utils/excel';
 import { IReceptionProvider } from '@/ts/core/work/assign/IReceptionProvider';
+import { getStatus } from '@/ts/core/work/assign/reception/status';
 
 export interface IReportReception
   extends IReception<model.ReportStatus>,
@@ -154,9 +155,10 @@ export class ReportReception
       const forms = [...this.work.primaryForms, ...this.work.detailForms];
       for (const form of forms) {
         const ids = children.flatMap((item) => {
+          const status = getStatus(item.reception);
           let id = item.reception?.thingId?.[form.id] || [];
           // 跳过未完结的任务
-          if (item.taskStatus != 'finished') {
+          if (status != 'finished' && status != 'changed') {
             id = [];
           }
           return id;
