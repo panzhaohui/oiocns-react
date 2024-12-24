@@ -74,7 +74,7 @@ export function getStatus(reception?: ReceptionStatusModel | null): ReceptionSta
       } else {
         return 'submitted';
       }
-    } else if (reception.receiveUserId) {
+    } else if (reception.receiveUserId && reception.receiveUserId !== '') {
       return 'received';
     }
   }

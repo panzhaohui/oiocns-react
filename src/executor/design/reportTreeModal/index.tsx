@@ -630,6 +630,7 @@ const ReportTreeModal: React.FC<IProps> = ({ current, finished, readonly }) => {
                 value={selectType}
                 onChange={(e) => setSelectType(e.target.value)}>
                 <Radio value={1}>单位</Radio>
+                <Radio value={3}>集群</Radio>
                 <Radio value={2}>分类</Radio>
               </Radio.Group>
             </Row>
@@ -640,6 +641,15 @@ const ReportTreeModal: React.FC<IProps> = ({ current, finished, readonly }) => {
                   style={{ width: '100%' }}
                   value={currentTarget}
                   typeName={TargetType.Company}
+                  onValueChanged={(e) => setCurrentTarget(e.value)}
+                />
+              </Row>
+            ) : selectType == 3 ? (
+              <Row>
+                <SearchTargetItem
+                  style={{ width: '100%' }}
+                  value={currentTarget}
+                  typeName={TargetType.Group}
                   onValueChanged={(e) => setCurrentTarget(e.value)}
                 />
               </Row>
