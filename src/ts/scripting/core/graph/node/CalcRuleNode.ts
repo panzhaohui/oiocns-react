@@ -1,8 +1,6 @@
 import { NodeCalcRule } from '@/ts/base/model';
 import { AttributeRef, NodeRef, ReportCellRef } from '../ref/refs';
 import { GraphNodeBase } from './GraphNodeBase';
-import { RefGraph } from '..';
-import RefParser from '../ref/RefParser';
 
 export default class CalcRuleNode extends GraphNodeBase<'calc'> {
   // 计算规则本身没有编码

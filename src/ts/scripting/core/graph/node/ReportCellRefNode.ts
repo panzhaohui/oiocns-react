@@ -3,7 +3,6 @@ import { RefGraph } from "..";
 import { NodeRef, ReportCellRef } from "../ref/refs";
 import { GraphNodeBase } from "./GraphNodeBase";
 import RefParser from "../ref/RefParser";
-import { is } from "@/ts/base/common/lang/type";
 import { IFormDataHost } from "../../types/service";
 
 export default class ReportCellRefNode extends GraphNodeBase<'report-cell'> {
@@ -41,7 +40,11 @@ export default class ReportCellRefNode extends GraphNodeBase<'report-cell'> {
 
 
   fixValue(value: any): any {
-    // TODO: 检查单元格类型，如果是数值型，且值为空，则返回0
+    if (value == null || value == '') {
+      if (this.cell.type == '数字框') {
+        return 0;
+      }
+    }
     return value;
   }
 

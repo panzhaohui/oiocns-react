@@ -79,7 +79,7 @@ export default class ValidateHandler implements IService {
   }
 
   validateNode(node: GraphNode) {
-    if (node.type != 'validate') {
+    if (node.type != 'validate' && node.type != 'cell-validate') {
       return [];
     }
 
