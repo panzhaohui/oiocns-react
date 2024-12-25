@@ -24,7 +24,7 @@ const ConfigModal: FC<IProps> = (props) => {
   useEffect(() => {
     const fetchData = async () => {
       setLoaded(false);
-      const IPrints = await orgCtrl.loadFindPrint(props.printType);
+      const IPrints = await orgCtrl.loadFindPrint(props.printType, props.work?.spaceId);
       if (IPrints) {
         setPrint2(IPrints as schema.XPrint);
       }

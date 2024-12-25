@@ -85,10 +85,12 @@ class IndexController extends Controller {
     }
     return apps;
   }
-  async loadFindPrint(id: string): Promise<XPrint | boolean> {
+  async loadFindPrint(id: string, spaceId?: string): Promise<XPrint | boolean> {
     let app;
     for (const directory of this.targets
-      .filter((i) => i.session.isMyChat)
+      .filter((i) =>
+        spaceId ? i.id === spaceId && i.session.isMyChat : i.session.isMyChat,
+      )
       .map((a) => a.directory)) {
       app = (await directory.directory.resource.printColl.all()).find(
         (item) => item.id == id,
