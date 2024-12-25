@@ -7,6 +7,11 @@ import { GLOBAL_FORM_ID } from './consts';
 import { GraphNode } from './node';
 import CalcRuleNode from './node/CalcRuleNode';
 import CodeRuleNode from './node/CodeRuleNode';
+import { isReport } from '../util/report';
+import { XSheet } from '@/ts/base/schema';
+import { XSheetInfo } from '../types/service';
+import ReportCellRefNode from './node/ReportCellRefNode';
+import { ReportCellRef } from './ref/refs';
 
 function filterRule(rule: Rule): rule is ExecutableRule {
   return rule.type == 'calc' || (rule.type == 'code' && !(rule as NodeCodeRule).isManual);
@@ -72,6 +77,12 @@ export default class CalcRefGraph extends RefGraphBase<'calc'> {
     }
 
     this.createNodeByRules(allRules.code || [], GLOBAL_FORM_ID);
+
+    const sheetInfos = Object.values(this.service.formInfo).filter((f) => f.typeName == '工作表');
+    for (const sheetInfo of sheetInfos) {
+      this.createReportCellNodes(sheetInfo.form, sheetInfo.reportId);
+    }
+    
   }
 
   private createNodeByRules(rules: ExecutableRule[], formId: string) {
@@ -90,6 +101,31 @@ export default class CalcRefGraph extends RefGraphBase<'calc'> {
       } else {
         this.nodeList[formId][node.name] = node;
         this.buildNodeChildren(node);
+      }
+    }
+  }
+
+  private createReportCellNodes(sheet: XSheet, formId: string) {
+    for (const [cell, config] of Object.entries(sheet.cells)) {
+      if (config.rule.value?.type == '函数型') {
+        if (!config.rule.value.valueString) {
+          continue;
+        }
+        const ref: ReportCellRef = {
+          type: 'report-cell',
+          name: cell,
+          sheet: sheet.code,
+          cell: cell,
+          formId,
+        };
+
+        const node = new ReportCellRefNode(ref, this, this.service);
+        if (this.nodeList[sheet.code][node.name]) {
+          console.log(`单元格 ${node.name}(${node.label}) 已创建`);
+        } else {
+          this.nodeList[sheet.code][node.name] = node;
+          this.buildNodeChildren(node);
+        } 
       }
     }
   }

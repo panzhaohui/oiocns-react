@@ -1,5 +1,5 @@
 import { NodeCalcRule } from '@/ts/base/model';
-import { AttributeRef, NodeRef } from '../ref/refs';
+import { AttributeRef, NodeRef, ReportCellRef } from '../ref/refs';
 import { GraphNodeBase } from './GraphNodeBase';
 
 export default class CalcRuleNode extends GraphNodeBase<'calc'> {
@@ -12,18 +12,20 @@ export default class CalcRuleNode extends GraphNodeBase<'calc'> {
   }
 
   refs: NodeRef[] = [];
-  target!: AttributeRef;
+  isCell = false;
+  target!: AttributeRef | ReportCellRef;
 
   value: any;
 
   readonly rule: NodeCalcRule;
-  constructor(rule: NodeCalcRule, formId?: string) {
+  constructor(rule: NodeCalcRule, formOrSheetId?: string, isCell = false) {
     super('calc');
     this.rule = rule;
 
-    if (formId) {
-      this.formId = formId;
+    if (formOrSheetId) {
+      this.formId = formOrSheetId;
     }
+    this.isCell = isCell;
 
     this.parseRef();
   }
@@ -45,11 +47,21 @@ export default class CalcRuleNode extends GraphNodeBase<'calc'> {
     }
     this.refs = refs;
 
-    this.target = {
-      type: 'attribute',
-      name: this.rule.target.code,
-      formId: this.rule.target.formId,
-      attrId: this.rule.target.id,
-    };
+    if (this.isCell) {
+      this.target = {
+        type: 'report-cell',
+        name: this.rule.target.code,
+        cell: this.rule.target.id,
+        sheet: this.formId,
+        formId: this.rule.target.formId,
+      };   
+    } else {
+      this.target = {
+        type: 'attribute',
+        name: this.rule.target.code,
+        formId: this.rule.target.formId,
+        attrId: this.rule.target.id,
+      };      
+    }
   }
 }
