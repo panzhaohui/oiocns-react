@@ -1,10 +1,11 @@
 import { NodeCalcRule } from '@/ts/base/model';
-import { XAttribute } from '@/ts/base/schema';
+import { XAttribute, XSheet } from '@/ts/base/schema';
 import { IFormDataHost } from '../../types/service';
 import { AttributeRef, NodeRef } from '../ref/refs';
 import { GraphNodeBase } from './GraphNodeBase';
 import { ExecutableRule, RuleMap } from '../../types/rule';
 import { RefGraph } from '..';
+import { is } from '@/ts/base/common/lang/type';
 
 export default class AttributeRefNode extends GraphNodeBase<'attr'> {
   get name() {
@@ -71,7 +72,7 @@ export default class AttributeRefNode extends GraphNodeBase<'attr'> {
     this.model = model;
 
     const formInfo = this.model.formInfo[this.ref.formId];
-    if (!formInfo) {
+    if (!formInfo || is<XSheet>(formInfo.form, formInfo.typeName === '工作表')) {
       throw new ReferenceError(`特性 ${ref.name} 对应的表单不存在！`);
     }
     this.attribute = formInfo.form.attributes.find((a) => a.id == ref.attrId)!;

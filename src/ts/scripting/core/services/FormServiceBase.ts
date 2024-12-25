@@ -1,12 +1,12 @@
 import { Command, model } from '@/ts/base';
 import { FieldModel, FiledLookup } from '@/ts/base/model';
-import { XForm, XReception, XThing } from '@/ts/base/schema';
+import { XForm, XReception, XReport, XSheet, XThing } from '@/ts/base/schema';
 import { FunctionProvider } from '../FunctionProvider';
 import ScriptEnv from '../ScriptEnv';
 import { RefGraph } from '../graph';
 import { GraphNode } from '../graph/node';
 import { FormContextData } from '../types/rule';
-import { FormInfo, FormType, IFormDataHost, IService } from '../types/service';
+import { FormInfo, FormType, IFormDataHost, IService, XSheetInfo } from '../types/service';
 import { FormDataProxy } from '../util/FormDataProxy';
 import { IBelong, ITarget } from '@/ts/core';
 import { formatDate } from '@/ts/base/common';
@@ -15,6 +15,8 @@ import ValidateHandler from '../rule/ValidateHandler';
 import RenderHandler from '../rule/RenderHandler';
 import SplitHandler from '../rule/SplitHandler';
 import { Form } from '@/ts/core/thing/standard/form';
+import _ from 'lodash';
+import { isReport, sheetToForm } from '../util/report';
 
 export default abstract class FormServiceBase
   extends ScriptEnv
@@ -53,7 +55,7 @@ export default abstract class FormServiceBase
     return [this.executable, this.validate, this.render];
   }
   get hasReport() {
-    return this.model.node.primaryForms.some((f) => f.typeName === '报表');
+    return this.model.node.primaryForms.some((f) => f.typeName === '报表' || f.typeName === '表格');
   }
 
   constructor(
@@ -115,7 +117,21 @@ export default abstract class FormServiceBase
         typeName: form.typeName,
         isPrimaryForm: true,
         form,
-      };
+      } as FormInfo;    
+
+      if (isReport(form)) {
+        for (const sheet of Object.values(form.sheets)) {
+          this.formCodeMap[sheet.code] = sheet.code;
+          this.formInfo[sheet.code] = {
+            id: sheet.code,
+            code: sheet.code,
+            typeName: '工作表',
+            isPrimaryForm: true,
+            reportId: form.id,
+            form: sheet,
+          }; 
+        }
+      }
     }
 
     for (const form of this.model.node.detailForms) {
@@ -126,7 +142,7 @@ export default abstract class FormServiceBase
         typeName: form.typeName,
         isPrimaryForm: false,
         form,
-      };
+      } as FormInfo;
     }
 
     this.initSpecies(Object.values(this.model.fields).flat(1));
@@ -145,6 +161,7 @@ export default abstract class FormServiceBase
     }
 
     this._isInit = true;
+    console.warn(this)
     return errors.length > 0;
   }
 
@@ -260,7 +277,11 @@ export default abstract class FormServiceBase
       throw new Error(`找不到表单 ${formCode}`);
     }
 
-    const form = new Form(formMeta, this.target.directory);
+    if ((formMeta as XSheet).cells || isReport(formMeta as XReport) ) {
+      throw new Error(`暂不支持报表`);
+    }
+
+    const form = new Form(formMeta as XForm, this.target.directory);
     const res = await form.loadThing({
       options: {
         match,

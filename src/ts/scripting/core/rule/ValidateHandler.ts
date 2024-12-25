@@ -11,6 +11,7 @@ import {
 import { AssertResult } from '../util/AssertResult';
 import { XValidation } from '@/ts/base/schema';
 import _ from 'lodash';
+import { isReport } from '../util/report';
 
 export function isRequiredValidateError(
   error: ValidateErrorInfo,
@@ -185,6 +186,27 @@ export default class ValidateHandler implements IService {
             message: `字段 ${item.name} 必填`,
             field: item,
           });
+        }
+      }
+
+
+      if (isReport(formInfo)) {
+        for (const sheet of Object.values(formInfo.sheets)) {
+          const sheetData = data['R' + sheet.attributeId] || {};
+          for (const [cell, config] of Object.entries(sheet.cells)) {
+            if (config.dataType != '输入型') {
+              continue;
+            }
+            if (config.rule?.isRequired && valueIsNull(sheetData[cell])) {
+              errors.push({
+                errorLevel: 'error',
+                errorCode: `ERR_REQUIRED_${formId}_${sheet.code}_${cell}`,
+                formId,
+                position: `${formInfo.name || ''} — ${sheet.name} ${cell}`,
+                message: `单元格 ${cell} 必填`,
+              } as any);
+            }
+          }
         }
       }
     }
