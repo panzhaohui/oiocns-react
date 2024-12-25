@@ -127,6 +127,8 @@ const FormItem: React.FC<IFormItemProps> = (props) => {
           setValue(e.value);
           props.onValuesChange?.apply(this, [props.field.id, e.value]);
         }
+      } else {
+        props.onValuesChange?.apply(this, [props.field.id, e.value]);
       }
     },
     setFieldsValue: props.setFieldsValue,
