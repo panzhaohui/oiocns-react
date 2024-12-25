@@ -48,34 +48,44 @@ const MatterView: React.FC<IProps> = (props) => {
     return <p>暂无归档信息</p>;
   }
   const hasDoneTasks = Object.values(props.thingData.archives);
-  const instance = hasDoneTasks[0];
+  let newArchiveDatas = hasDoneTasks.sort(sortDate);
+  const instance = newArchiveDatas[0];
   const [task, setTask] = useState<schema.XWorkTask[]>();
   const [data, setData] = useState<InstanceDataModel>();
   const belong =
     orgCtrl.user.companys.find((a) => a.id == instance?.belongId) || orgCtrl.user;
 
+  function sortDate(a: any, b: any) {
+    // time 是时间的字段 a-b 正序 b-a 倒序
+    return Date.parse(b.updateTime) - Date.parse(a.updateTime);
+  }
+
   const getDetail = (id: string, shareId: string, belongId: string) => {
-    return orgCtrl.work.loadInstanceDetail(
-      id, shareId, belongId
-    );
+    return orgCtrl.work.loadInstanceDetail(id, shareId, belongId);
   };
 
   useEffect(() => {
     setTimeout(async () => {
-      const detail = instance ? await orgCtrl.work.loadInstanceDetail(
-        instance.id,
-        instance.shareId,
-        instance.belongId,
-      ) : null;
+      const detail = instance
+        ? await orgCtrl.work.loadInstanceDetail(
+            instance.id || instance._id,
+            instance.shareId,
+            instance.belongId,
+          )
+        : null;
       if (detail) {
-        setTask(detail.tasks?.filter(i => i.instanceId === instance._id));
-        const detailItems = detail.tasks?.filter(i => i.instanceId === instance._id);
-        const item=detailItems!.length>0?await getDetail(
-          detailItems![0].instanceId,
-          detailItems![0].shareId,
-          detailItems![0].belongId).then(res => {
-          return res?.data
-        }):detail.data
+        setTask(detail.tasks?.filter((i) => i.instanceId === instance._id));
+        const detailItems = detail.tasks?.filter((i) => i.instanceId === instance._id);
+        const item =
+          detailItems!.length > 0
+            ? await getDetail(
+                detailItems![0].instanceId,
+                detailItems![0].shareId,
+                detailItems![0].belongId,
+              ).then((res) => {
+                return res?.data;
+              })
+            : detail.data;
         setData(JSON.parse(item || '{}'));
       }
     }, 0);
