@@ -137,8 +137,12 @@ export default class WorkFormService extends mixins(
       .filter((err) => err.formId && err.field)
       .map((item) => item.field.id);
     for (let key in this.formInfo) {
-      let formId = this.formInfo[key].form.id;
-      this.formInfo[key].form.attributes.forEach((attribute) => {
+      const formInfo = this.formInfo[key];
+      if (formInfo.typeName == '工作表') {
+        continue;
+      }
+      let formId = formInfo.form.id;
+      formInfo.form.attributes.forEach((attribute) => {
         this.command.emitter('valid', 'isRequired', {
           formId: formId,
           destId: attribute.id,
@@ -348,11 +352,16 @@ export default class WorkFormService extends mixins(
     const sum = await report.summaryDirectChildren();
     const changes: FormChangeEvent[] = [];
     for (const [formId, data] of Object.entries(sum)) {
-      const form = this.formInfo[formId]?.form;
-      if (!form) {
+      const formInfo = this.formInfo[formId];
+      if (!formInfo) {
         console.warn(`找不到表单 ${formId}，汇总数据将被忽略`);
         continue;
       }
+      if (formInfo.typeName == '工作表') {
+        continue;
+      }
+
+      const form = formInfo.form;
       const attrs = form.attributes.map((a) => a.id);
       for (const [attrId, value] of Object.entries(data)) {
         if (value == null) {
@@ -382,12 +391,16 @@ export default class WorkFormService extends mixins(
     const sum = await f.call(report, recursive);
     const changes: FormChangeEvent[] = [];
     for (const [formId, data] of Object.entries(sum)) {
-      const form = this.formInfo[formId]?.form;
-      if (!form) {
+      const formInfo = this.formInfo[formId];
+      if (!formInfo) {
         console.warn(`找不到表单 ${formId}，汇总数据将被忽略`);
         continue;
       }
+      if (formInfo.typeName == '工作表') {
+        continue;
+      }
 
+      const form = formInfo.form;
       const attrs = form.attributes.map((a) => a.id);
       for (const [attrId, value] of Object.entries(data)) {
         if (value == null) {
@@ -428,7 +441,13 @@ export default class WorkFormService extends mixins(
     }
 
     if (formType === '主表') {
-      if (this.formInfo[formId].form.options?.businessType === '拆分') {
+      const formInfo = this.formInfo[formId];
+      if (formInfo.typeName == '工作表') {
+        return;
+      }
+
+      const form = formInfo.form;
+      if (form.options?.businessType === '拆分') {
         this.split.runWorkSplitRules(formId, field);
       }
       const changes = this.render.runWorkRules(formId, field, (params) => {

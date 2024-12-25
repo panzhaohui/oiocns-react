@@ -41,7 +41,7 @@ export default class ReportCellRefNode extends GraphNodeBase<'report-cell'> {
 
   fixValue(value: any): any {
     if (value == null || value == '') {
-      if (this.cell.type == '数字框') {
+      if (this.cell.valueType == '数字框') {
         return 0;
       }
     }
@@ -80,8 +80,8 @@ export default class ReportCellRefNode extends GraphNodeBase<'report-cell'> {
   }
 
   protected parseRef(graph: RefGraph) {
-    if (this.cell.dataType === '函数型') {
-      this.expression = this.cell.value;
+    if (this.cell.rule.value?.type === '函数型') {
+      this.expression = this.cell.rule.value.valueString;
       this.needCalculate = true;
     } else {
       return;

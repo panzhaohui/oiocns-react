@@ -107,8 +107,8 @@ export default class CalcRefGraph extends RefGraphBase<'calc'> {
 
   private createReportCellNodes(sheet: XSheet, formId: string) {
     for (const [cell, config] of Object.entries(sheet.cells)) {
-      if (config.dataType == '函数型') {
-        if (!config.value) {
+      if (config.rule.value?.type == '函数型') {
+        if (!config.rule.value.valueString) {
           continue;
         }
         const ref: ReportCellRef = {

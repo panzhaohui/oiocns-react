@@ -33,16 +33,16 @@ export default class CellValidateRuleNode extends GraphNodeBase<'cell-validate'>
   }
 
   protected parseRef(graph: RefGraph) {
-    const refs: NodeRef[] = [];
-    for (const map of this.rule.mappingData) {
-      refs.push({
-        type: 'attribute',
-        name: map.code,
-        formId: map.formId,
-        attrId: map.id,
-      });
-    }
-    this.refs = refs;
+    // const refs: NodeRef[] = [];
+    // for (const map of this.rule.mappingData || []) {
+    //   refs.push({
+    //     type: 'attribute',
+    //     name: map.code,
+    //     formId: map.formId,
+    //     attrId: map.id,
+    //   });
+    // }
+    // this.refs = refs;
 
     this.parseCellRef(graph);
   }
