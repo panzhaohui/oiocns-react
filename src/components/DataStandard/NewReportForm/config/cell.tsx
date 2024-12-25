@@ -90,7 +90,14 @@ const CellConfig: React.FC<IRowInfoProps> = ({ current, cell, notifyEmitter }) =
         {formData?.rule.value?.type !== '属性型' &&
           formData?.rule.value?.type !== '输入型' &&
           formData?.rule.value?.type !== '' && (
-            <SimpleItem dataField="rule.value.valueString" label={{ text: '数据值' }} />
+            <SimpleItem
+              editorType="dxTextArea"
+              dataField="rule.value.valueString"
+              label={{ text: '数据值' }}
+              editorOptions={{
+                height: 120,
+              }}
+            />
           )}
         {formData?.rule.value?.type === '属性型' && (
           <SimpleItem label={{ text: '引用其他属性' }}>
