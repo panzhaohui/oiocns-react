@@ -31,6 +31,7 @@ const CellConfig: React.FC<IRowInfoProps> = ({ current, cell, notifyEmitter }) =
 
   useEffect(() => {
     setFormData(cell);
+    setSelect(JSON.parse(cell.rule?.ruleString ?? '{}'));
     forceUpdate();
   }, [cell]);
 

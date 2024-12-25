@@ -1,5 +1,5 @@
 import { ReceptionContext } from '@/components/DataPreview/task';
-import { model, schema } from '@/ts/base';
+import { kernel, model, schema } from '@/ts/base';
 import { IBelong } from '@/ts/core';
 import { HotTable } from '@handsontable/react';
 import Handsontable from 'handsontable/base';
@@ -42,6 +42,8 @@ import { Modal, Table, Tag, message } from 'antd';
 import { formatNumber } from '@/utils';
 import { NodeType } from '@/ts/base/enum';
 import { deepClone } from '@/ts/base/common';
+import { useFixedCallback } from '@/hooks/useFixedCallback';
+import { FormChangeEvent } from '@/ts/scripting/core/types/rule';
 registerLanguageDictionary(zhCN);
 registerAllModules();
 
@@ -158,8 +160,77 @@ const HotTableView: React.FC<{
     }
   };
 
+  const onBatchUpdate = useFixedCallback(async (changeEvents: FormChangeEvent[]) => {
+    const hot = hotRef.current.hotInstance;
+    let changeArray: [number, number, any][] = [];
+    for (const item of changeEvents) {
+      let change: [number, number, any] | null = null;
+      let needText = false;
+
+      if (item.formId === props.form.id) {
+        let cell = cells[item.destId];
+        if (item.value || item.value == 0) {
+          if (cell.rule.value?.type === '属性型') {
+            const field = fieldMap[cell.rule.value.valueString.id];
+            switch (field?.valueType) {
+              case '选择型':
+              case '分类型': {
+                const value = field.lookups?.find(
+                  (lookup) => lookup.value === item.value,
+                );
+                change = [cell.row, cell.col, value?.text];
+                needText = true;
+                break;
+              }
+              case '用户型':
+                switch (field.widget) {
+                  case '操作人':
+                  case '操作组织':
+                    // 自动生成的，不赋值
+                    continue;
+                  case '人员搜索框':
+                  case '单位搜索框':
+                  case '群组搜索框':
+                  case '组织群搜索框':
+                  case '成员选择框':
+                  case '内部机构选择框': {
+                    const result = await kernel.queryEntityById({ id: item.value });
+                    change = [cell.row, cell.col, result.data?.name];
+                    needText = true;
+                    break;
+                  }
+                }
+                break;
+              default:
+                change = [cell.row, cell.col, item.value];
+                break;
+            }
+          } else {
+            change = [cell.row, cell.col, item.value];
+          }
+        }
+
+        if (change) {
+          changeArray.push(change);
+          if (needText) {
+            const coordinateId = [cell.row, cell.col].join(',');
+            props.data[coordinateId] = change[2];
+          }
+        }
+      }
+    }
+
+    // 更新handsontable并阻止afterChange事件
+    hot.setDataAtCell(changeArray, 'writeData');
+  });
+
   useEffect(() => {
     let handles: (() => void)[] = [];
+    if (props.service) {
+      handles = (['afterCalculate', 'batchUpdate'] as const).map((type) =>
+        props.service!.onScoped(type, onBatchUpdate),
+      );
+    }
     const setting = props.sheet.sheetConfig ?? {};
     setCells(props.sheet.cells);
     updateHot(setting, props.sheet.cells);
