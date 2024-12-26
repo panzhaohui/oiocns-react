@@ -503,7 +503,7 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
           .map((a) => convertToFields(a, task.belong))
           .filter((field) => field.defaultRoleIds)
           .map(async (field) => {
-            return [field.id, await loadMembers(field, field.defaultRoleIds as string[])];
+            return [field.id, await loadMembers(field.defaultRoleIds as string[])];
           }),
       ).then((res) => {
         membersRef.current = new Map(res);
@@ -514,8 +514,8 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
   // 更新自由节点的成员
   const updateMembers = (field: model.FieldModel) => {
     const data = gatewayData.current.get(field.id);
-    if (data) {
-      loadMembers(field, data).then((res) => {
+    if (data?.length) {
+      loadMembers(data).then((res) => {
         membersRef.current.set(field.id, res);
         setMembers(Object.fromEntries(membersRef.current));
       });
@@ -530,6 +530,7 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
         {nextNodes
           .map((a) => convertToFields(a, task.belong))
           .map((field) => {
+            if (!field.lookups?.length) return 
             if (field.defaultRoleIds && !gatewayData.current.get(field.id)) {
               gatewayData.current.set(field.id, field.defaultRoleIds);
             }
@@ -543,7 +544,8 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
                 belong={task.belong}
                 onValuesChange={(_field, data) => {
                   if (data?.length !== gatewayData.current.get(_field)?.length) {
-                    gatewayData.current.set(_field, Array.isArray(data) ? data : [data]);
+                    const _data = data ? (Array.isArray(data) ? data : [data]) : [];
+                    gatewayData.current.set(_field, _data);
                     updateMembers(field);
                   }
                 }}
@@ -601,7 +603,8 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
         title="请选择审核人"
         open={open}
         onOk={async () => {
-          if (gatewayData.current.size === 0) return message.error('请选择审核人');
+          if (gatewayData.current.size === 0 || memberData.current.size === 0)
+            return message.error('请选择审核人');
           setOpen(false);
           setPassModal(true);
         }}
