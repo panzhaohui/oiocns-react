@@ -34,6 +34,10 @@ const ButtonConfig: React.FC<ButtonConfigProps> = (props) => {
       label: '汇总按钮',
       value: 'summary',
     },
+    {
+      label: '同步按钮',
+      value: 'syncData',
+    },
   ];
 
   const columns = [

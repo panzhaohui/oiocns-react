@@ -716,7 +716,7 @@ export type WorkDefineModel = {
   // 流程节点
   node: WorkNodeModel | undefined;
   // 更新时间
-  updateTime: string
+  updateTime: string;
 };
 
 export type SwitchWorkDefineModel = {
@@ -1109,9 +1109,9 @@ export type UrgeApprovalModel = {
   // 平台名称
   platName: string;
   // 催办人员id
-  targetIds: string[]
+  targetIds: string[];
   // 催办短信内容
-  message: string
+  message: string;
 };
 
 export interface DocumentPropertyMapping {
@@ -1202,6 +1202,8 @@ export interface Rule<T extends RuleType = RuleType> {
   }[];
   // 配置限额规则
   quota?: QuotaRuleType;
+  // 子表向子表赋值规则
+  detailToDetail?: DetailToDetailRuleType;
   // 赋值规则类型
   ruleType?: string;
 }
@@ -1293,6 +1295,7 @@ export interface NodeAssignmentRule extends Rule<'assignment'> {
   }[];
   ruleType: string;
   quota?: QuotaRuleType;
+  detailToDetail?: DetailToDetailRuleType;
 }
 
 // 表单计算规则
@@ -1430,6 +1433,16 @@ export type QuotaRuleType = {
   quotaNumber?: model.MappingData;
   // 折旧摊销年限表
   quotaDeprecitionForm?: schema.XForm[];
+};
+
+// 子表向子表赋值规则
+export type DetailToDetailRuleType = {
+  // 被赋值的表单
+  forms?: schema.XForm[];
+  // 单据表字段
+  billsField?: model.MappingData;
+  // 明细表字段
+  detailField?: model.MappingData;
 };
 
 export type RenderType = 'visible' | 'isRequired' | 'readOnly';
@@ -2297,7 +2310,7 @@ export interface NoticeContent extends TaskContentBase<TaskContentType.Notice> {
   message: string;
 }
 
-export interface ClosingContent extends TaskContentBase<TaskContentType.Closing> { }
+export interface ClosingContent extends TaskContentBase<TaskContentType.Closing> {}
 
 export type TaskContent = ReportContent | NoticeContent | ClosingContent;
 
@@ -2336,7 +2349,7 @@ export interface ReportStatus extends ReceptionContentBase<TaskContentType.Repor
 }
 
 export interface FinancialContent
-  extends ReceptionContentBase<TaskContentType.Financial> { }
+  extends ReceptionContentBase<TaskContentType.Financial> {}
 
 export type ReceptionContent = ReportStatus | FinancialContent;
 

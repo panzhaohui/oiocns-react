@@ -52,6 +52,7 @@ const Assignment: React.FC<Iprops> = ({
   const [assignRemark, setAssignRemark] = useState<string>('');
   const [ruleType, setRuleType] = useState<string>('mainToDetail');
   const [formModel, setFormModel] = useState<boolean>(false);
+  const [capture, setCapture] = useState<model.DetailToDetailRuleType>();
   const [qutoas, setQutoas] = useState<model.QuotaRuleType>({
     quotaExpirationDate: moment(moment().add(1, 'year').month(11)).format('YYYY-MM'),
   }); // 配置限额规则
@@ -76,6 +77,15 @@ const Assignment: React.FC<Iprops> = ({
           setQutoas(current.quota);
           if (current.quota.quotaDeprecitionForm) {
             setFiles(current.quota.quotaDeprecitionForm);
+          }
+        }
+        setRuleType(current?.ruleType);
+        break;
+      case 'detailToDetail':
+        if (current?.detailToDetail) {
+          setCapture(current.detailToDetail);
+          if (current.detailToDetail.forms) {
+            setFiles(current.detailToDetail.forms);
           }
         }
         setRuleType(current?.ruleType);
@@ -247,6 +257,72 @@ const Assignment: React.FC<Iprops> = ({
       );
     }
 
+    if (ruleType === 'detailToDetail') {
+      return (
+        <Card>
+          <div className="flex items-center" style={{ marginBottom: '10px' }}>
+            <div style={{ marginRight: '16px' }}>被赋值的表单：</div>
+            <div
+              style={{
+                flex: '1',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+              }}>
+              <span>{files[0]?.name || ''}</span>
+              {files.length > 0 ? (
+                <span>
+                  <Button
+                    type="primary"
+                    icon={<EditOutlined />}
+                    style={{ marginRight: '10px' }}
+                    onClick={() => {
+                      setFormModel(true);
+                    }}>
+                    编辑表单绑定
+                  </Button>
+                  <Popconfirm
+                    key={'delete'}
+                    title="确定删除吗？"
+                    onConfirm={() => {
+                      setFiles([]);
+                    }}>
+                    <Button type="primary" icon={<DeleteOutlined />} danger>
+                      删除条件
+                    </Button>
+                  </Popconfirm>
+                </span>
+              ) : (
+                <Button
+                  type="primary"
+                  onClick={() => {
+                    setFormModel(true);
+                  }}>
+                  选择表单绑定
+                </Button>
+              )}
+            </div>
+            {formModel && (
+              <OpenFileDialog
+                title={`选择表单`}
+                rootKey={work.application.key}
+                accepts={['表单']}
+                excludeIds={files.map((i) => i.id)}
+                onCancel={() => setFormModel(false)}
+                onOk={(files) => {
+                  if (files.length > 0) {
+                    const forms = (files as unknown[] as IForm[]).map((i) => i.metadata);
+                    setFiles(forms);
+                  }
+                  setFormModel(false);
+                }}
+              />
+            )}
+          </div>
+        </Card>
+      );
+    }
+
     return (
       <Card>
         <div className="flex items-center" style={{ marginBottom: '10px' }}>
@@ -378,6 +454,44 @@ const Assignment: React.FC<Iprops> = ({
             />
           )}
         </div>
+        <div
+          style={{
+            marginBottom: '10px',
+            display: 'flex',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+          }}>
+          <div>
+            <FieldSelect
+              style={{ flex: 'auto' }}
+              value={capture?.billsField}
+              buttonText="单据表 - 单据编号字段"
+              formId={details[0]?.id || ''}
+              onChange={(e: model.MappingData) => {
+                setCapture({
+                  ...capture,
+                  billsField: e,
+                });
+              }}
+              data={targetDetailSource.filter((f) => f.valueType === '序列型')}
+            />
+          </div>
+          <div>
+            <FieldSelect
+              style={{ flex: 'auto' }}
+              value={capture?.detailField}
+              buttonText="明细表 - 单据编号字段"
+              formId={details[1]?.id || ''}
+              onChange={(e: model.MappingData) => {
+                setCapture({
+                  ...capture,
+                  detailField: e,
+                });
+              }}
+              data={targetDetailSource.filter((f) => f.valueType === '序列型')}
+            />
+          </div>
+        </div>
       </Card>
     );
   };
@@ -411,6 +525,10 @@ const Assignment: React.FC<Iprops> = ({
         assignments: ruleType === 'mainToDetail' ? conditionChange() : [],
         quota: ruleType === 'quota' ? { ...qutoas, quotaDeprecitionForm: files } : {},
         trigger: [],
+        detailToDetail: {
+          forms: files,
+          ...capture,
+        },
       },
     ]);
   };
@@ -442,6 +560,7 @@ const Assignment: React.FC<Iprops> = ({
           dataSource={[
             { text: '主表向子表赋值规则', value: 'mainToDetail' },
             { text: '配置限额规则', value: 'quota' },
+            { text: '子表向子表赋值', value: 'detailToDetail' },
           ]}
           displayExpr={'text'}
           valueExpr={'value'}

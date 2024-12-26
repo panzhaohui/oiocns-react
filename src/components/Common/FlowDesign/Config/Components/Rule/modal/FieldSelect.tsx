@@ -21,6 +21,7 @@ interface Props extends PropsBase {
   beforeChange?: (e: MappingData) => boolean;
   editName?: boolean;
   clearable?: boolean;
+  formId?: string;
 }
 
 interface MultiProps extends PropsBase {
@@ -120,8 +121,8 @@ export function FieldSelect(props: Props) {
         </div>
       )}
       {props.clearable && (
-        <Button 
-          style={{marginRight: '8px'}}
+        <Button
+          style={{ marginRight: '8px' }}
           onClick={() => {
             props.onChange(null!);
           }}>
@@ -131,7 +132,7 @@ export function FieldSelect(props: Props) {
       <Button
         type="primary"
         onClick={() => {
-          setFormId(props.data[0]?.formId || '');
+          setFormId(props.formId ? props.formId : props.data[0]?.formId || '');
           setVisible(true);
         }}>
         {props.buttonText || '选择'}

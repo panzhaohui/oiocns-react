@@ -32,6 +32,8 @@ import type { TabBarExtraContent } from 'rc-tabs/lib/interface';
 import CustomStore from 'devextreme/data/custom_store';
 import ArrayStore from 'devextreme/data/array_store';
 import { ITarget } from '@/ts/core';
+import orgCtrl from '@/ts/controller';
+
 const pattern = /^T\d+$/;
 interface FormProps {
   allowEdit: boolean;
@@ -367,6 +369,45 @@ const DetailTable: React.FC<FormProps> = (props) => {
     }
   };
 
+  const detailToDetail = async (
+    values: schema.XThing[],
+    detailToDetailRule: model.Rule<model.RuleType>,
+    actionType: 'add' | 'remove',
+  ) => {
+    let mergeArr: schema.XThing[] = [];
+    if (actionType === 'add') {
+      mergeArr = _.unionBy(formData.current.after, values, 'id');
+    } else if (actionType === 'remove') {
+      mergeArr = _.cloneDeep(values);
+    }
+    let details: any[] = [];
+    await Promise.all(
+      mergeArr.map(async (instance: any) => {
+        const detail = await orgCtrl.work.loadInstanceDetail(
+          instance.archives.id || instance.archives._id,
+          instance.archives.shareId,
+          instance.archives.belongId,
+        );
+        const data = JSON.parse(detail?.data || '{}');
+        const billsField = instance[detailToDetailRule.detailToDetail!.billsField!.id];
+        data.node.detailForms.forEach((detailForm: schema.XForm) => {
+          details.push(
+            ...data.data[detailForm.id][0].after.map((item: any) => {
+              return {
+                [detailToDetailRule.detailToDetail!.detailField!.id]: billsField,
+                ...item,
+              };
+            }),
+          );
+        });
+      }),
+    );
+    props.service.command.emitter('change', 'combination', {
+      formId: detailToDetailRule.detailToDetail!.forms![0].id,
+      data: details,
+    });
+  };
+
   async function updateModal(info: model.operationButtonInfo) {
     const metaForm = new Form(info.form?.metadata, props.service.belong.directory);
     const fields = await metaForm.loadFields();
@@ -395,6 +436,8 @@ const DetailTable: React.FC<FormProps> = (props) => {
     };
     if (info.type === 'choice') {
       EditModal.showFormSelect(FormProps);
+    } else if (info.type === 'syncData') {
+      EditModal.showSyncModal(FormProps);
     } else {
       EditModal.SummaryFormModal(FormProps);
     }
@@ -517,6 +560,12 @@ const DetailTable: React.FC<FormProps> = (props) => {
               formData.current.after = formData.current.after.filter(
                 (i) => i.id != data.id,
               );
+              const detailToDetailRule = props.node.formRules.find(
+                (i) => i.ruleType === 'detailToDetail',
+              );
+              if (detailToDetailRule) {
+                detailToDetail(formData.current.after, detailToDetailRule, 'remove');
+              }
               setSelectKeys([]);
               setData({ ...formData.current });
               break;
@@ -985,6 +1034,12 @@ const DetailTable: React.FC<FormProps> = (props) => {
                     fields: fields,
                     belong: space,
                     onSave: async (values) => {
+                      const detailToDetailRule = props.node.formRules.find(
+                        (i) => i.ruleType === 'detailToDetail',
+                      );
+                      if (detailToDetailRule) {
+                        detailToDetail(values, detailToDetailRule, 'add');
+                      }
                       await props.service.beforeSelectedData(values, fields);
                       if (props.info.allowGenerate) {
                         const result = await kernel.createThing(
