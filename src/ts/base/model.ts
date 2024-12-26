@@ -1907,6 +1907,7 @@ type SortOptions = {
 // 加载请求类型
 export interface LoadOptions<T extends {} = Dictionary<any>> {
   belongId?: string;
+  collName?: string;
   filter?: string[];
   group?: any;
   options?: QueryOptions<T> | any;

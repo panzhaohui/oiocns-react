@@ -1,0 +1,188 @@
+import { MonacoEditor } from '@/components/Common/MonacoEditor';
+import { IReport } from '@/ts/core';
+import { isLoadOptions } from '@/utils';
+import message from '@/utils/message';
+import { Button, Input, Modal, Space } from 'antd';
+import React, { useEffect, useState } from 'react';
+
+interface IProps {
+  targetId: string;
+  current: IReport;
+  data: any;
+  onOk: (rule: any) => void;
+  onCancel: () => void;
+}
+
+const DataRetrievalRue: React.FC<IProps> = (props) => {
+  const [loading, setLoading] = useState(false);
+
+  const [queryOptionsCode, setQueryOptionsCode] = useState(`{
+    "collName": "_system-things",
+    "filter": [
+        [
+            "id",
+            "<>",
+            null
+        ],
+        "and",
+        [
+            "id",
+            "<>",
+            ""
+        ]
+    ],
+    "options": {
+        "match": {
+            "isDeleted": false
+        },
+        "extra": [
+            {
+                "group": {
+                    "key": []
+                }
+            },
+            {
+                "project": {
+                    "_id": 0
+                }
+            },
+            {
+                "limit": 1
+            }
+        ]
+    }
+}`);
+
+  const [filterCode, setFilterCode] = useState(`
+  // data 变量是请求结果值
+  return data;
+`);
+
+  const [dataRetrievalInfo, setDataRetrievalInfo] = useState<any>({
+    rawResult: null,
+    calculatedResult: null,
+  });
+
+  useEffect(() => {
+    if (props?.data) {
+      const { queryOptionsCode, filterCode, dataRetrievalInfo } = props.data;
+      setQueryOptionsCode(queryOptionsCode);
+      setFilterCode(filterCode);
+      setDataRetrievalInfo(dataRetrievalInfo);
+    }
+  }, [props.data]);
+
+  const fetchSummary = async () => {
+    try {
+      if (queryOptionsCode) {
+        const tempQueryOptionsCode =
+          typeof queryOptionsCode === 'object'
+            ? queryOptionsCode
+            : JSON.parse(queryOptionsCode);
+        const isOptions = isLoadOptions(tempQueryOptionsCode);
+        // 符合查询规范
+        if (isOptions.success) {
+          setLoading(true);
+          const result = await props.current.fetchSummary(tempQueryOptionsCode);
+          setDataRetrievalInfo({
+            ...dataRetrievalInfo,
+            rawResult: JSON.stringify(result),
+          });
+
+          setTimeout(() => {
+            setLoading(false);
+          }, 300);
+        } else {
+          setDataRetrievalInfo({
+            ...dataRetrievalInfo,
+            rawResult: isOptions.msg,
+          });
+        }
+      }
+    } catch (error) {
+      setDataRetrievalInfo({
+        ...dataRetrievalInfo,
+        rawResult: error,
+      });
+      setLoading(false);
+    }
+  };
+
+  const calcResult = () => {
+    try {
+      const data =
+        typeof dataRetrievalInfo.rawResult === 'object'
+          ? dataRetrievalInfo.rawResult
+          : JSON.parse(dataRetrievalInfo.rawResult);
+
+      const filter = new Function('data', filterCode);
+      const result = filter(data);
+      if (['object', 'function', 'symbol'].includes(typeof result)) {
+        message.warn('计算结果类型不符合预期，若非有意请修改过滤函数重新计算。');
+      }
+      setDataRetrievalInfo({
+        ...dataRetrievalInfo,
+        calculatedResult: JSON.stringify(result),
+      });
+    } catch (error) {
+      setDataRetrievalInfo({
+        ...dataRetrievalInfo,
+        calculatedResult: error,
+      });
+    }
+  };
+  return (
+    <Modal
+      destroyOnClose
+      title={'取数规则'}
+      width={960}
+      open={true}
+      bodyStyle={{ border: 'none', padding: 0, marginLeft: '32px', marginRight: '32px' }}
+      onOk={() => {
+        try {
+          props.onOk.apply(this, [
+            {
+              dataRetrievalInfo,
+              filterCode,
+              queryOptionsCode,
+            },
+          ]);
+        } catch (error) {
+          console.log('error', error);
+        }
+      }}
+      onCancel={props.onCancel}>
+      <>
+        <Space direction="vertical" size={15} style={{ width: '100%' }}>
+          <span>聚合参数</span>
+          <MonacoEditor
+            value={queryOptionsCode}
+            language="json"
+            onChange={setQueryOptionsCode}
+            style={{ height: '200px' }}
+          />
+          <Button loading={loading} onClick={() => fetchSummary()}>发送请求</Button>
+          <span>返回结果</span>
+          <Input.TextArea
+            value={dataRetrievalInfo.rawResult}
+            onChange={(e) => {}}
+            autoSize={{ minRows: 3, maxRows: 5 }}
+          />
+          <span>过滤器函数编辑器</span>
+          <MonacoEditor
+            value={filterCode}
+            language="javascript"
+            onChange={setFilterCode}
+            style={{ height: '200px' }}
+          />
+
+          <Space>
+            <Button onClick={() => calcResult()}>计算结果</Button>{' '}
+            <Input style={{ width: 350 }} value={dataRetrievalInfo.calculatedResult} />
+          </Space>
+        </Space>
+      </>
+    </Modal>
+  );
+};
+export default DataRetrievalRue;
