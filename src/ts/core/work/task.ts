@@ -532,7 +532,7 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
           return {
             ...task,
             tasks: task.id === instance.taskId ? _tasks : [],
-            instance,
+            instance: res.instance,
           };
         }) || [];
       if (res.instance.taskId && res.instance.taskId.length > 10) {
@@ -581,7 +581,10 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
             return task;
           }
         }
-        return task;
+        return {
+          ...task,
+          instance
+        };
       }),
     );
     return _tasks;
