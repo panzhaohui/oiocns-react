@@ -777,7 +777,7 @@ const HotTableView: React.FC<IProps> = ({
       for (const change of changes) {
         const [row, col, , label]: any[] = change;
         const key = excelCellRef({ row: row, col: col });
-        let cell = cells[key] || { row, col };
+        let cell = cells[key] || { row, col, rule: { value: { type: '固定型' } } };
         cell.rule.value.valueString = label;
         dispatch({
           type: 'updateCell',

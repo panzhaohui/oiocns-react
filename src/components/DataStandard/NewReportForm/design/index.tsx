@@ -100,53 +100,53 @@ const ReportDesign: React.FC<IProps> = ({
   };
 
   const createAttr = async (sheetList: XSheet[]) => {
+    let attrs: XAttribute[] = [];
     for (const sheet of sheetList) {
-      if (!sheet.attributeId) {
-        const item: any = await current.createReportAttribute({
-          code: sheet.code,
-          isChangeSource: false,
-          isChangeTarget: false,
-          name: sheet.name + '-' + sheet.code,
-          remark: sheet.name + '-' + sheet.code,
-          valueType: '对象型',
-        });
-        const attr: XAttribute = {
-          propId: item.id,
-          property: item,
-          ...item,
-          rule: '{}',
-          options: {
-            visible: true,
-            isRequired: false,
-          },
-          formId: current.id,
-          authId: orgAuth.SuperAuthId,
-          widget: '对象型',
-        };
-        sheet.attributeId = attr.id;
-        current.metadata.attributes.push(attr);
-      }
+      const item: any = await current.createReportAttribute({
+        code: sheet.code,
+        isChangeSource: false,
+        isChangeTarget: false,
+        name: sheet.name + '-' + sheet.code,
+        remark: sheet.name + '-' + sheet.code,
+        valueType: '对象型',
+      });
+      const attr: XAttribute = {
+        propId: item.id,
+        property: item,
+        ...item,
+        rule: '{}',
+        options: {
+          visible: true,
+          isRequired: false,
+        },
+        formId: current.id,
+        authId: orgAuth.SuperAuthId,
+        widget: '对象型',
+      };
+      sheet.attributeId = attr.id;
+      attrs.push(attr);
       Object.values(sheet.cells).forEach((cell) => {
         if (cell.rule.value?.type === '属性型') {
-          current.metadata.attributes = [
-            ...current.metadata.attributes,
-            cell.rule.value?.valueString,
-          ];
+          attrs = [...attrs, cell.rule.value?.valueString];
         }
       });
       sheet.sheetConfig.floatRowsSetting?.forEach((item) => {
         item.rowsInfo.forEach((info) => {
           if (info.valueType === '引用型') {
-            const attr = current.metadata.attributes.find(
-              (item) => item.id === info.value.id,
-            );
-            if (!attr) {
-              current.metadata.attributes.push(info.value);
-            }
+            attrs = [...attrs, info.value];
+            // const attr = current.metadata.attributes.find(
+            //   (item) => item.id === info.value.id,
+            // );
+            // if (!attr) {
+            //   current.metadata.attributes.push(info.value);
+            // }
           }
         });
       });
     }
+
+    current.metadata.attributes = attrs;
+
     return sheetList;
   };
 
