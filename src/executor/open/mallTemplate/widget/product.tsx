@@ -80,6 +80,7 @@ export const Product: React.FC<IProps> = ({
                     data={product}
                     form={form}
                     current={current}
+                    works={works}
                     onAddCar={onAddCar.bind(this, product, staging)}
                     onPurchase={onPurchase}
                     onCancel={() => setCenter(<></>)}
@@ -173,6 +174,7 @@ export const Product: React.FC<IProps> = ({
                     data={product}
                     form={form}
                     current={current}
+                    works={works}
                     onAddCar={onAddCar.bind(this, product, staging)}
                     onPurchase={onPurchase}
                     onCancel={() => setCenter(<></>)}
