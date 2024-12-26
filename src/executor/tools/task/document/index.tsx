@@ -1,7 +1,7 @@
 import { WorkDocumentConfig } from '@/ts/base/model';
 import { IWorkTask } from '@/ts/core';
 import React, { useEffect, useState } from 'react';
-import { Button, Dropdown } from 'antd';
+import { Button, Dropdown, message } from 'antd';
 import { DocumentTemplate, IDocumentTemplate } from '@/ts/core/thing/standard/document';
 import { DownOutlined } from '@ant-design/icons';
 
@@ -41,10 +41,16 @@ export function DocumentContent({ current, service }: Props) {
       }
 
       setDocConfig(config);
-      const docMetas = await current.belong.resource.documentColl.find(
+      const target = current.user.targets.find((t) => t.id == current.taskdata.shareId);
+      if (!target) {
+        console.warn(`找不到发起单位或者集群 ${current.taskdata.shareId}，无法加载文档模板`);
+        return;
+      }
+
+      const docMetas = await target.resource.documentColl.find(
         config.templates.map((t) => t.id),
       );
-      const docs = docMetas.map((d) => new DocumentTemplate(d, current.belong.directory));
+      const docs = docMetas.map((d) => new DocumentTemplate(d, target.directory));
 
       setDocs(docs);
       setLoaded(true);
