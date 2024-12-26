@@ -66,6 +66,8 @@ export interface IReport extends IStandardFileInfo<schema.XReport> {
   parseClassify(): any;
   /** 拼接查询条件 */
   combineFilter(origin: any[], filters?: any[], isAuth?: boolean): any[];
+  /** 根据聚合条件汇总数据 */
+  fetchSummary(loadOptions: LoadOptions<XThing>): Promise<LoadResult<any>>;
 }
 
 const getString = (datas: any[]) => {
@@ -743,6 +745,31 @@ export class Report extends StandardFileInfo<schema.XReport> implements IReport 
       directoryId: this.metadata.id,
     });
     return result;
+  }
+  async fetchSummary(loadOptions: LoadOptions): Promise<LoadResult<any>> {
+    loadOptions = loadOptions || {};
+    loadOptions.options = loadOptions.options || {};
+    loadOptions.options.match = loadOptions.options.match || {};
+    loadOptions.options.match.isDeleted = false;
+    loadOptions.options.match = {
+      ...loadOptions.options.match,
+      ...this.parseClassify(),
+    };
+    const match = {
+      ...loadOptions.options?.match,
+      ...common.filterConvert(JSON.stringify(loadOptions.filter ?? '[]')),
+    };
+    const options = [{ match }, ...(loadOptions.options.extra || {})];
+
+    const result = await kernel.collectionAggregate(
+      this.target.id,
+      this.target.belongId,
+      this.target.relations,
+      loadOptions.collName ?? this.thingColl.collName,
+      options,
+      loadOptions.filter,
+    );
+    return result.data;
   }
 }
 // 函数：提取匹配的数据

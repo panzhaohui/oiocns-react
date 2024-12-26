@@ -12,6 +12,7 @@ import { excelCellRef } from '../Utils';
 import { DeleteOutlined, EditOutlined } from '@ant-design/icons';
 import { model } from '@/ts/base';
 import ValidateRule from './reportRule/modal/validateRule';
+import DataRetrievalRue from './reportRule/modal/dataRetrievalRue';
 
 interface IRowInfoProps {
   current: IReport;
@@ -28,10 +29,23 @@ const CellConfig: React.FC<IRowInfoProps> = ({ current, cell, notifyEmitter }) =
   const [center, setCenter] = useState(<></>);
   const [select, setSelect] = useState<model.Rule>();
   const [openType, setOpenType] = useState(0);
+  const [dataRetrievalRue, setDataRetrievalRue] = useState<any>(undefined);
+  const [visibleDataRetrievalRue, setVisibleDataRetrievalRue] = useState(false);
 
   useEffect(() => {
+    try {
+      if (cell.rule.value?.type === '取数型' && cell.rule.value.valueString) {
+        setDataRetrievalRue(cell.rule.value.valueString);
+      } else {
+        setDataRetrievalRue(undefined);
+      }
+      if (cell.rule.value?.type === '输入型' || cell.rule.value?.type === '属性型') {
+        setSelect(JSON.parse(cell.rule?.ruleString ?? '{}'));
+      }
+    } catch (error) {
+      console.log('error', error);
+    }
     setFormData(cell);
-    setSelect(JSON.parse(cell.rule?.ruleString ?? '{}'));
     forceUpdate();
   }, [cell]);
 
@@ -220,6 +234,52 @@ const CellConfig: React.FC<IRowInfoProps> = ({ current, cell, notifyEmitter }) =
             }
           />
         )}
+        {formData?.rule.value?.type === '取数型' && (
+          <SimpleItem
+            label={{ text: '取数规则', visible: true }}
+            render={() =>
+              dataRetrievalRue ? (
+                <span>
+                  <Button
+                    type="link"
+                    icon={<EditOutlined />}
+                    onClick={() => {
+                      setDataRetrievalRue(formData.rule?.ruleString ?? {});
+                      setVisibleDataRetrievalRue(true);
+                    }}>
+                    编辑取数规则
+                  </Button>
+                  <Popconfirm
+                    key={'delete'}
+                    title="确定删除吗？"
+                    onConfirm={() => {
+                      if (formData.rule.ruleString) {
+                        formData.rule.ruleString = undefined;
+                      }
+                      if (formData.rule.value!.valueString) {
+                        formData.rule.value!.valueString = undefined;
+                      }
+                      notifyEmitter.changCallback('cell', formData);
+                      setDataRetrievalRue(undefined);
+                    }}>
+                    <Button type="link" icon={<DeleteOutlined />} danger>
+                      删除取数规则
+                    </Button>
+                  </Popconfirm>
+                </span>
+              ) : (
+                <Button
+                  type="link"
+                  onClick={() => {
+                    setVisibleDataRetrievalRue(true);
+                    setDataRetrievalRue('');
+                  }}>
+                  添加取数规则
+                </Button>
+              )
+            }
+          />
+        )}
         <SimpleItem
           dataField="rule.isRequired"
           editorType="dxCheckBox"
@@ -244,6 +304,30 @@ const CellConfig: React.FC<IRowInfoProps> = ({ current, cell, notifyEmitter }) =
               formData.rule.ruleString = JSON.stringify(rule);
               notifyEmitter.changCallback('cell', formData);
               setOpenType(0);
+            }}
+          />
+        )}
+        {visibleDataRetrievalRue && (
+          <DataRetrievalRue
+            data={dataRetrievalRue}
+            current={current}
+            targetId={getcoords()}
+            onCancel={() => setVisibleDataRetrievalRue(false)}
+            onOk={(values) => {
+              setDataRetrievalRue(values);
+              if (!formData.rule) {
+                formData.rule = {
+                  value: {
+                    valueString: '',
+                    type: '取数型',
+                  },
+                };
+              }
+              formData.rule.ruleString = values;
+              formData.rule.value!.valueString =
+                values.dataRetrievalInfo.calculatedResult;
+              notifyEmitter.changCallback('cell', formData);
+              setVisibleDataRetrievalRue(false);
             }}
           />
         )}

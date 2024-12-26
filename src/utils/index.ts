@@ -446,6 +446,49 @@ function uniqueArrayBy<T>(arr: T[], key: keyof T): T[] {
   }
   return result;
 }
+
+function isLoadOptions(obj: any): {
+  success: boolean;
+  msg: string;
+} {
+  if (typeof obj !== 'object' || obj === null) {
+    console.log('不是对象', obj);
+    return {
+      success: false,
+      msg: '不是一个对象或空',
+    };
+  }
+  const allowedProperties = [
+    'belongId',
+    'collName',
+    'filter',
+    'group',
+    'options',
+    'userData',
+    'skip',
+    'take',
+    'formId',
+    'requireTotalCount',
+    'isCountQuery',
+    'sort',
+    'extraReations',
+    'isExporting',
+    'clusterId',
+  ];
+
+  for (const key in obj) {
+    if (!allowedProperties.includes(key)) {
+      return {
+        success: false,
+        msg: `查询语句不符合规范。属性${key}是非法的`,
+      };
+    }
+  }
+  return {
+    success: true,
+    msg: '',
+  };
+}
 export {
   assignment,
   ellipsisText,
@@ -460,4 +503,5 @@ export {
   sortObjByKeys,
   uniqueArrayBy,
   visitTree,
+  isLoadOptions,
 };
