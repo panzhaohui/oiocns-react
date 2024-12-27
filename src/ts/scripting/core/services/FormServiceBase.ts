@@ -17,6 +17,7 @@ import SplitHandler from '../rule/SplitHandler';
 import { Form } from '@/ts/core/thing/standard/form';
 import _ from 'lodash';
 import { isReport, sheetToForm } from '../util/report';
+import { Report } from '@/ts/core/thing/standard/report';
 
 export default abstract class FormServiceBase
   extends ScriptEnv
@@ -272,16 +273,18 @@ export default abstract class FormServiceBase
   }
 
   async loadThing(formCode: string, match: Dictionary<any>): Promise<XThing[]> {
-    const formMeta = this.formInfo[this.formCodeMap[formCode]]?.form;
-    if (!formMeta) {
+    const formInfo = this.formInfo[this.formCodeMap[formCode]];
+    if (!formInfo) {
       throw new Error(`找不到表单 ${formCode}`);
+    }    
+
+    if (formInfo.typeName == '工作表') {
+      throw new Error(`不支持对单个表 ${formCode} 查询数据`);
     }
 
-    if ((formMeta as XSheet).cells || isReport(formMeta as XReport) ) {
-      throw new Error(`暂不支持报表`);
-    }
-
-    const form = new Form(formMeta as XForm, this.target.directory);
+    let form = formInfo.typeName == '表格' 
+      ? new Report(formInfo.form, this.target.directory)
+      : new Form(formInfo.form, this.target.directory);
     const res = await form.loadThing({
       options: {
         match,

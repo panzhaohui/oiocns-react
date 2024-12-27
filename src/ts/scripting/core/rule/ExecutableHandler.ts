@@ -86,6 +86,7 @@ export default class ExecutableHandler implements IService {
       changes.push({
         formId: targetNode.ref.formId,
         destId: targetNode.type == 'attr' ? targetNode.ref.attrId : targetNode.ref.cell,
+        sheet: targetNode.type == 'report-cell' ? targetNode.sheet.code : undefined,
         value,
       });
     }
