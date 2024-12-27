@@ -370,11 +370,15 @@ export default class WorkFormService extends mixins(
         if (!attrs.includes(attrId)) {
           continue;
         }
-        changes.push({
-          formId,
-          destId: attrId,
-          value,
-        });
+        const find = Object.values(form.sheets).find(item => item.attributeId == attrId);
+        for (const [cell, cellValue] of Object.entries(value)) {
+          changes.push({
+            formId,
+            sheet: find.code,
+            destId: cell,
+            value: cellValue,
+          });
+        }
       }
     }
     this.dispatchEvent('batchUpdate', changes);

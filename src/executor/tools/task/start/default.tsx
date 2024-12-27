@@ -563,34 +563,34 @@ const DefaultWayStart: React.FC<IProps> = ({
               trigger={['click']}
               menu={{
                 items: [
-                  {
-                    key: 'summary',
-                    label: '汇总',
-                    onClick: () => {
-                      summaryAll(false, 1);
-                    },
-                  },
-                  {
-                    key: 'summary2',
-                    label: '汇总（模式2）',
-                    onClick: () => {
-                      summaryAll(false, 2);
-                    },
-                  },
-                  {
-                    key: 'summaryAll',
-                    label: '逐级汇总',
-                    onClick: () => {
-                      summaryAll(true, 1);
-                    },
-                  },
-                  {
-                    key: 'summaryAll2',
-                    label: '逐级汇总（模式2）',
-                    onClick: () => {
-                      summaryAll(true, 2);
-                    },
-                  },
+                  // {
+                  //   key: 'summary',
+                  //   label: '汇总',
+                  //   onClick: () => {
+                  //     summaryAll(false, 1);
+                  //   },
+                  // },
+                  // {
+                  //   key: 'summary2',
+                  //   label: '汇总（模式2）',
+                  //   onClick: () => {
+                  //     summaryAll(false, 2);
+                  //   },
+                  // },
+                  // {
+                  //   key: 'summaryAll',
+                  //   label: '逐级汇总',
+                  //   onClick: () => {
+                  //     summaryAll(true, 1);
+                  //   },
+                  // },
+                  // {
+                  //   key: 'summaryAll2',
+                  //   label: '逐级汇总（模式2）',
+                  //   onClick: () => {
+                  //     summaryAll(true, 2);
+                  //   },
+                  // },
                   {
                     key: 'summaryDirectChildren',
                     label: '直属下级汇总',

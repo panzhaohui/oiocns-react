@@ -1,7 +1,7 @@
 import { LoadOptions } from '@/ts/base/model';
 import _ from 'lodash';
 import { XForm, XReportTaskTreeNode } from '@/ts/base/schema';
-import { ITarget, XCollection } from '@/ts/core';
+import { IReport, ITarget, XCollection } from '@/ts/core';
 import { nextTick } from '@/ts/base/common/timer';
 import { WithChildren, getAllNodes } from '@/ts/base/common/tree';
 import { NodeType } from '@/ts/base/enum';
@@ -166,13 +166,26 @@ export class ReportReception
         if (ids.length <= 0) {
           return result;
         }
-        const summary = await form.loadSummary({ ids });
+        let summary: { [p: string]: number | object } | undefined = {};
+        const item: any = {};
+        if (form.metadata.typeName == '表格') {
+          const reportForm = form as IReport;
+          summary = await reportForm.loadSheetSummary({ ids });
+          for (const field of reportForm.objectFields) {
+            if (summary) {
+              item[field.id] = summary[field.code];
+            }
+          }
+        } else {
+          summary = await form.loadSummary({ ids });
+          for (const field of form.summaryFields) {
+            if (summary) {
+              item[field.id] = summary[field.code];
+            }
+          }
+        }
         if (!summary) {
           throw new Error(`汇总 ${form.name} 失败`);
-        }
-        const item: any = {};
-        for (const field of form.summaryFields) {
-          item[field.id] = summary[field.code];
         }
         result[form.id] = item;
       }
