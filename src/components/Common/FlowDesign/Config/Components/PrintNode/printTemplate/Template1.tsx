@@ -980,14 +980,36 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
                                                   }}>
                                                   {cur.mainKey.name}
                                                 </td>
-
+                                                <td
+                                                  style={{
+                                                    fontSize: '14px',
+                                                    width: `${
+                                                      attributes[
+                                                        `attr${index}_${index2}_sum`
+                                                      ].attributes[2].width
+                                                    }%`,
+                                                    height: `${
+                                                      attributes[
+                                                        `attr${index}_${index2}_sum`
+                                                      ].attributes[2].height
+                                                        ? attributes[
+                                                            `attr${index}_${index2}_sum`
+                                                          ].attributes[2].height
+                                                        : 50
+                                                    }px`,
+                                                    textAlign: 'center',
+                                                    borderTop: '1px solid black',
+                                                    borderLeft: '1px solid black',
+                                                  }}>
+                                                  {cur.num}
+                                                </td>
                                                 {attributes[
                                                   `attr${index}_${index2}_sum`
                                                 ] &&
                                                   attributes[
                                                     `attr${index}_${index2}_sum`
                                                   ].attributes
-                                                    .slice(2)
+                                                    .slice(3)
                                                     .sort((a, b) => a.sort - b.sort)
                                                     .map(
                                                       (cur2: any, curIndex2: number) => (
@@ -1000,7 +1022,7 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
                                                               ] &&
                                                               attributes[
                                                                 `attr${index}_${index2}_sum`
-                                                              ].attributes[curIndex2 + 2]
+                                                              ].attributes[curIndex2 + 3]
                                                                 .width
                                                             }%`,
                                                             height: `${
@@ -1009,7 +1031,7 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
                                                               ] &&
                                                               attributes[
                                                                 `attr${index}_${index2}_sum`
-                                                              ].attributes[curIndex2 + 2]
+                                                              ].attributes[curIndex2 + 3]
                                                                 .height
                                                                 ? attributes[
                                                                     `attr${index}_${index2}_sum`
@@ -1017,7 +1039,7 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
                                                                   attributes[
                                                                     `attr${index}_${index2}_sum`
                                                                   ].attributes[
-                                                                    curIndex2 + 2
+                                                                    curIndex2 + 3
                                                                   ].height
                                                                 : 50
                                                             }px`,

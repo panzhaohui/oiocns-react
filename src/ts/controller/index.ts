@@ -76,43 +76,46 @@ class IndexController extends Controller {
     }
     return apps;
   }
+  /** 加载所有当前成员能获取的打印模板 */
   async loadPrint(): Promise<XPrint[]> {
-    const apps: XPrint[] = [];
+    const prints: XPrint[] = [];
     for (const directory of this.targets
       .filter((i) => i.session.isMyChat)
       .map((a) => a.directory)) {
-      apps.push(...(await directory.directory.resource.printColl.all()));
+      prints.push(...(await directory.directory.resource.printColl.all()));
     }
-    return apps;
+    return prints;
   }
-  async loadFindPrint(id: string, spaceId?: string): Promise<XPrint | boolean> {
-    let app;
-    for (const directory of this.targets
-      .filter((i) =>
-        spaceId ? i.id === spaceId && i.session.isMyChat : i.session.isMyChat,
-      )
-      .map((a) => a.directory)) {
-      app = (await directory.directory.resource.printColl.all()).find(
-        (item) => item.id == id,
-      );
-      if (app) {
-        break;
+  /** 查找具体打印模板 */
+  async loadFindPrint(id: string, shareId?: string): Promise<XPrint | boolean> {
+    let print;
+    const prints = await this.loadPrint();
+    // 1、先根据id查找，如果id相同返回的打印模板数量只有一个，那么直接返回这个打印模板即可
+    if (prints.filter((i) => i.id == id).length == 1) {
+      print = prints.filter((i) => i.id == id)[0];
+    } else {
+      if (shareId) {
+        //2、如果返回的有多个id相同的打印模板(多单位复制同一个打印模板的情况)，那么根据传入的办事的shareId查找匹配相同分享空间内的打印模板
+        print = prints.filter((i) => i.id == id).filter((i) => i.shareId == shareId)[0];
+      } else {
+        //3、如果返回有多个id相同的打印模板，并且没有传入的办事的shareId，那么返回第一个打印模板
+        print = prints.filter((i) => i.id == id)[0];
       }
     }
-    return app ?? false;
+    return print ?? false;
   }
   /** 加载当前单位下的全部打印模板文件用做更新当前办事所绑定的列表 */
   async loadAllFindIPrint(belongId: string): Promise<IPrint[]> {
-    const apps: IPrint[] = [];
+    const prints: IPrint[] = [];
     for (const directory of this.targets
       .filter((i) => i.session.isMyChat)
       .map((a) => a.directory)) {
       if (directory.belongId == belongId) {
-        apps.push(...(await directory.loadAllPrints()));
+        prints.push(...(await directory.loadAllPrints()));
         break;
       }
     }
-    return apps;
+    return prints;
   }
   /** 加载当前单位下的预算一体化=>打印模板（目录）=>打印模板文件 */
   async loadAllDefaultIPrint(belongId: string): Promise<string[]> {

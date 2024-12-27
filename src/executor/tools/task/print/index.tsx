@@ -140,7 +140,10 @@ const Print = ({ current, service }: IPrintProp) => {
           onClick={async () => {
             setBtnLoading(true);
             try {
-              const IPrints = await orgCtrl.loadFindPrint(resource.printData.type);
+              const IPrints = await orgCtrl.loadFindPrint(
+                resource.printData.type,
+                current.metadata.shareId,
+              );
               let newPrint: XPrint[] = [];
               let name = '';
               if (IPrints) {
