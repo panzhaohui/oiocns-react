@@ -219,12 +219,21 @@ export const updataCells = (
       cell.className = arr.join(' ');
       cells.push(cell);
     }
+    if (
+      (sheetCell[key]?.rule.value?.type === '函数型' &&
+        sheetCell[key]?.rule.value?.valueString) ||
+      sheetCell[key]?.rule?.isSummary
+    ) {
+      cell.renderType = 'computed';
+    } else {
+      cell.renderType = 'input';
+    }
+    cell.renderer = 'customStylesRenderer';
     if (sheetCell[key].rule.value?.type) {
       switch (sheetCell[key].rule.value?.type) {
         case '输入型':
           switch (sheetCell[key].valueType) {
             case '数字框':
-              cell.renderType = 'input';
               cell.type = 'numeric';
               cell.numericFormat = {
                 pattern: {
@@ -241,13 +250,11 @@ export const updataCells = (
             default:
               break;
           }
-          cell.renderer = 'customStylesRenderer';
           if (!readonly) {
             cell.readOnly = readonly;
           }
           break;
         case '属性型':
-          cell.renderer = 'customStylesRenderer';
           if (
             ['货币型', '数值型', '描述型'].includes(
               sheetCell[key].rule.value?.valueString.valueType,
