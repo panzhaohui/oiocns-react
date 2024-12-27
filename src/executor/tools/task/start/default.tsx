@@ -727,14 +727,13 @@ const DefaultWayStart: React.FC<IProps> = ({
         title="请选择接收单位"
         open={openGatewayModal}
         onOk={() => {
-          if (gatewayData.current.size === 0 || memberData.current.size === 0)
+          if (gatewayData.current.size === 0 && memberData.current.size === 0)
             return message.error('请选择接收单位');
           setOpenGatewayModal(false);
           setIsModalOpen(true);
         }}
         onCancel={() => setOpenGatewayModal(false)}>
         {gatewayFields.map((field) => {
-          if (!field.lookups?.length) return 
           if (field.defaultRoleIds && !gatewayData.current.get(field.id)) {
             gatewayData.current.set(field.id, field.defaultRoleIds);
           }
