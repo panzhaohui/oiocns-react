@@ -39,7 +39,7 @@ const CellItem: React.FC<ICellItemProps> = (props) => {
       const key = excelCellRef(props.coordinate);
       const data: cellsDataType = deepClone(props.cellsData);
       data[key] = props.field.options?.defaultValue;
-      props.onValuesChange?.apply(this, ['R' + props.fieldId, data]);
+      props.onValuesChange?.apply(this, [props.fieldId, data]);
     }
   });
 
@@ -128,8 +128,8 @@ const CellItem: React.FC<ICellItemProps> = (props) => {
         if (props.type === 'primary') {
           const key = excelCellRef(props.coordinate);
           const data: cellsDataType = deepClone(props.cellsData);
-          data[key] = value;
-          props.onValuesChange?.apply(this, ['R' + props.fieldId, data]);
+          data[key] = title;
+          props.onValuesChange?.apply(this, [props.fieldId, data]);
           props.writeData(title, value, props.field.id);
         } else {
           props.writeData(title, value, props.field.id);

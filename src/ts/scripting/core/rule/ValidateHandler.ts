@@ -192,7 +192,7 @@ export default class ValidateHandler implements IService {
 
       if (isReport(formInfo)) {
         for (const sheet of Object.values(formInfo.sheets)) {
-          const sheetData = data['R' + sheet.attributeId] || {};
+          const sheetData = data[sheet.attributeId!] || {};
           for (const [cell, config] of Object.entries(sheet.cells)) {
             if (config.dataType != '输入型') {
               continue;

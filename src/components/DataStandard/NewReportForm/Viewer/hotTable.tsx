@@ -129,7 +129,7 @@ const HotTableView: React.FC<{
       props.onValuesChange?.apply(this, [fieldId, value, props.data]);
     }
   };
-  const writeData = (text: string, value: string, _fieldId: string) => {
+  const writeData = (text: string, value: string, fieldId: string) => {
     const hot = hotRef.current.hotInstance;
     const key = excelCellRef(coordinate);
     const cellMeta = hot.getCellMeta(coordinate.row, coordinate.col);
@@ -144,7 +144,7 @@ const HotTableView: React.FC<{
         subData[floatInfo.row][floatInfo.name + '_code'] = value;
       }
       const data = convertArrayToObject(subData);
-      props.onValuesChange?.apply(this, ['R' + prop[0].id, data, props.data]);
+      props.onValuesChange?.apply(this, [prop[0].id, data, props.data]);
       props.onValuesChange?.apply(this, [
         cellMeta.floatSetting.code,
         subData,
@@ -152,20 +152,19 @@ const HotTableView: React.FC<{
       ]); // 用于回显存储了一份，没想到好的方法回显。
     } else {
       const data: cellsDataType = deepClone(cellsData);
-      data[key] = value;
+      data[key] = text;
       setCellsData(data);
       hot.setDataAtCell(coordinate.row, coordinate.col, text, 'writeData');
-      const coordinateId = [coordinate.row, coordinate.col].toString();
-      props.onValuesChange?.apply(this, [coordinateId, text, props.data]);
+      props.onValuesChange?.apply(this, [fieldId, value, props.data]);
     }
   };
 
   const onBatchUpdate = useFixedCallback(async (changeEvents: FormChangeEvent[]) => {
+    console.log(changeEvents, 'changeEvents===>');
     const hot = hotRef.current.hotInstance;
     let changeArray: [number, number, any][] = [];
     for (const item of changeEvents) {
       let change: [number, number, any] | null = null;
-      let needText = false;
 
       if (item.formId === props.form.id) {
         let cell = cells[item.destId];
@@ -179,7 +178,6 @@ const HotTableView: React.FC<{
                   (lookup) => lookup.value === item.value,
                 );
                 change = [cell.row, cell.col, value?.text];
-                needText = true;
                 break;
               }
               case '用户型':
@@ -196,7 +194,6 @@ const HotTableView: React.FC<{
                   case '内部机构选择框': {
                     const result = await kernel.queryEntityById({ id: item.value });
                     change = [cell.row, cell.col, result.data?.name];
-                    needText = true;
                     break;
                   }
                 }
@@ -212,10 +209,6 @@ const HotTableView: React.FC<{
 
         if (change) {
           changeArray.push(change);
-          if (needText) {
-            const coordinateId = [cell.row, cell.col].join(',');
-            props.data[coordinateId] = change[2];
-          }
         }
       }
     }
@@ -526,7 +519,7 @@ const HotTableView: React.FC<{
             });
             const data = convertArrayToObject(subData);
             onValueChange(floatSetting.code, data);
-            onValueChange('R' + floatSetting.id, data);
+            onValueChange(floatSetting.id, data);
           }
         },
       );
@@ -647,8 +640,11 @@ const HotTableView: React.FC<{
       if (canChange) {
         const data: cellsDataType = deepClone(cellsData);
         data[key] = label;
-        onValueChange('R' + props.sheet.attributeId!, data);
+        onValueChange(props.sheet.attributeId!, data);
         setCellsData(data);
+        if (cell.rule.value?.type === '属性型') {
+          onValueChange(cell.rule.value?.valueString.id, label);
+        }
       } else {
         // 阻止粘贴和自动填充分类型与用户型，还原值
         const key = `${row},${col}`;
