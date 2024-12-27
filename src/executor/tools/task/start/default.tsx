@@ -451,7 +451,10 @@ const DefaultWayStart: React.FC<IProps> = ({
               onClick={async () => {
                 setBtnLoading(true);
                 try {
-                  const IPrints = await orgCtrl.loadFindPrint(resource.printData.type);
+                  const IPrints = await orgCtrl.loadFindPrint(
+                    resource.printData.type,
+                    work.metadata.shareId,
+                  );
                   let newPrint: XPrint[] = [];
                   let name = '';
                   if (IPrints) {
