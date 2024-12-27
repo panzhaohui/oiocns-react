@@ -16,10 +16,13 @@ export default class ReportCellRefNode extends GraphNodeBase<'report-cell'> {
   refs: NodeRef[] = [];
 
   get value() {
-    const form = this.model.formData.primary[this.ref.formId] || {};
-    const sheet = form[this.sheetKey] || {};
-    const v = sheet[this.ref.cell];
+    const v = this.sheetData[this.ref.cell];
     return this.fixValue(v);
+  }
+
+  get sheetData() {
+    const form = this.model.formData.primary[this.ref.formId] || {};
+    return form[this.sheetKey] || {};
   }
 
   set value(v: any) {

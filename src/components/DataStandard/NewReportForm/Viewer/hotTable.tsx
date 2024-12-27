@@ -27,6 +27,7 @@ import {
   XSheet,
   XSheetCells,
   XSheetConfig,
+  XThing,
 } from '@/ts/base/schema';
 import { CellChange, ChangeSource } from 'handsontable/common';
 import {
@@ -168,6 +169,9 @@ const HotTableView: React.FC<{
       let needText = false;
 
       if (item.formId === props.form.id) {
+        if (item.sheet && item.sheet != props.sheet.code) {
+          continue;
+        }
         let cell = cells[item.destId];
         if (item.value || item.value == 0) {
           if (cell.rule.value?.type === '属性型') {
@@ -726,6 +730,34 @@ const HotTableView: React.FC<{
     });
   }
 
+  function onDataSelect(form: XThing) {
+    const fieldUpdates: FormChangeEvent[] = props.fields.map((f) => ({
+      formId: props.form.id,
+      destId: f.id,
+      value: form[f.id],
+    }));
+
+    const sheetKey = `R${props.sheet.attributeId!}` as const;
+    if (sheetKey in form) {
+      const sheet = form[sheetKey] || {};
+      for (const [cell, config] of Object.entries(props.sheet.cells)) {
+        if (config.rule.value?.type) {
+          const type = config.rule.value.type;
+          if (type == '输入型' || type == '函数型') {
+            fieldUpdates.push({
+              formId: props.form.id,
+              sheet: props.sheet.code,
+              destId: cell,
+              value: sheet[cell],
+            });
+          }
+        }
+      }
+    }
+
+    onBatchUpdate(fieldUpdates);
+  }
+
   const buttons: ReactNode[] = [];
   if (props.allowEdit && props.info?.allowSelect) {
     buttons.push(
@@ -749,6 +781,7 @@ const HotTableView: React.FC<{
               onSave: (values) => {
                 if (values.length > 0) {
                   const form = values[0];
+                  onDataSelect(form);
                 }
               },
             });

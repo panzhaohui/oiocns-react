@@ -52,7 +52,12 @@ export class FormDataProxy extends EventEmitter<{
       throw new ReferenceError(`找不到表单 ${formCode}`);
     }
 
-    const { form, isPrimaryForm } = this.model.formInfo[formId];
+    const formInfo = this.model.formInfo[formId];
+    if (formInfo.typeName == '工作表') {
+      throw new ReferenceError(`不支持引用表 ${formCode}`);
+    }
+
+    const { form, isPrimaryForm } = formInfo;
     const $self: FormDataProxy = this;
     if (!isPrimaryForm) {
       return new Proxy(this.model.formData.detail[formId], {
@@ -143,7 +148,13 @@ export class FormDataProxy extends EventEmitter<{
     if (!formId) {
       throw new ReferenceError(`找不到表单 ${formId}`);
     }
-    return this.model.formInfo[formId].form.attributes.find((a) => a.code == code);
+
+    const formInfo = this.model.formInfo[formId];
+    if (formInfo.typeName == '工作表') {
+      console.warn('sheet里没有特性');
+      return;
+    }
+    return formInfo.form.attributes.find((a) => a.code == code);
   }
 
   getSpeciesCode(speciesId: string | XAttribute, id: string) {
