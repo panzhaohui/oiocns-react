@@ -70,7 +70,7 @@ export default class ReportCellRefNode extends GraphNodeBase<'report-cell'> {
     if (!sheet || sheet.typeName !== '工作表') {
       throw new ReferenceError(`表 ${ref.sheet} 不存在！`);
     }
-    this.sheetKey = 'R' + sheet.form.attributeId!;
+    this.sheetKey = sheet.form.attributeId!;
     this.sheet = sheet.form;
     this.formId = sheet.reportId!;
 

@@ -219,12 +219,21 @@ export const updataCells = (
       cell.className = arr.join(' ');
       cells.push(cell);
     }
+    if (
+      (sheetCell[key]?.rule.value?.type === '函数型' &&
+        sheetCell[key]?.rule.value?.valueString) ||
+      sheetCell[key]?.rule?.isSummary
+    ) {
+      cell.renderType = 'computed';
+    } else {
+      cell.renderType = 'input';
+    }
+    cell.renderer = 'customStylesRenderer';
     if (sheetCell[key].rule.value?.type) {
       switch (sheetCell[key].rule.value?.type) {
         case '输入型':
           switch (sheetCell[key].valueType) {
             case '数字框':
-              cell.renderType = 'input';
               cell.type = 'numeric';
               cell.numericFormat = {
                 pattern: {
@@ -241,13 +250,11 @@ export const updataCells = (
             default:
               break;
           }
-          cell.renderer = 'customStylesRenderer';
           if (!readonly) {
             cell.readOnly = readonly;
           }
           break;
         case '属性型':
-          cell.renderer = 'customStylesRenderer';
           if (
             ['货币型', '数值型', '描述型'].includes(
               sheetCell[key].rule.value?.valueString.valueType,
@@ -280,40 +287,12 @@ export const refreshFormData = async (
   const data: [number, number, any][] = [];
   const cells = sheet.cells;
   if (formData?.after && type === 'primary') {
-    if (formData?.after[0]['R' + sheet.attributeId]) {
-      const dataSource = formData?.after[0]['R' + sheet.attributeId];
+    if (formData?.after[0][sheet.attributeId!]) {
+      const dataSource = formData?.after[0][sheet.attributeId!];
       for (const cellKey in dataSource) {
         if (cells[cellKey]) {
           const cell = cells[cellKey];
           let value = dataSource[cellKey];
-          if (cell.rule.value?.type === '属性型') {
-            switch (
-              getWidget(
-                cell.rule.value?.valueString.valueType,
-                cell.rule.value?.valueString.widget,
-              )
-            ) {
-              case '操作人':
-              case '操作组织':
-              case '人员搜索框':
-                if (value) {
-                  if (isAllDigits(value)) {
-                    let result = await kernel.queryEntityById({ id: value });
-                    if (result.success && result.data) {
-                      value = result.data.name;
-                    }
-                  }
-                }
-                break;
-              case '文本框':
-              case '数字框':
-                value = dataSource[cellKey];
-                break;
-              default:
-                value = formData.after[0][cell.row + ',' + cell.col];
-                break;
-            }
-          }
           data.push([cell.row, cell.col, value]);
         }
       }

@@ -201,6 +201,16 @@ const HotTableView: React.FC<IProps> = ({
   }, [updateKey]);
 
   function setCellRender(meta: Handsontable.CellProperties, item: XCells) {
+    meta.renderer = 'customStylesRenderer';
+    if (
+      (item?.rule.value?.type === '函数型' && item?.rule.value?.valueString) ||
+      item?.rule?.isSummary
+    ) {
+      meta.renderType = 'computed';
+    } else {
+      meta.renderType = 'input';
+    }
+
     if (item?.readOnly) {
       meta.readOnly = true;
     }
@@ -235,9 +245,11 @@ const HotTableView: React.FC<IProps> = ({
       Object.keys(sheetCell).forEach((key) => {
         const cell = sheetCell[key];
         const meta = hot.getCellMeta(cell.row, cell.col);
-        setCellRender(meta, cell);
         meta.styles = cell.style ?? {};
         meta.renderer = 'cellStylesRenderer';
+        if (cell.rule.value?.type !== '固定型') {
+          setCellRender(meta, cell);
+        }
         let arr = [];
         for (let k in cell.class) {
           arr.push(cell.class[k]);
@@ -315,6 +327,7 @@ const HotTableView: React.FC<IProps> = ({
   /** 复制样式 */
   const copyStyle = () => {
     const selected = hotRef.current.hotInstance.getSelected() || [];
+    if (selected.length <= 0) return;
     const key = excelCellRef({ row: selected[0][0], col: selected[0][1] });
     const cell = cells[key];
     if (cell) {
@@ -336,15 +349,21 @@ const HotTableView: React.FC<IProps> = ({
         for (let columnIndex = startCol; columnIndex <= endCol; columnIndex += 1) {
           /** 存储 */
           const key = excelCellRef({ row: rowIndex, col: columnIndex });
-          const cell = newCells[key] ?? { row: rowIndex, col: columnIndex };
+          const cell = newCells[key] ?? {
+            row: rowIndex,
+            col: columnIndex,
+            rule: { value: { type: '固定型' } },
+          };
           cell.style = copySelected?.style;
           cell.class = copySelected?.class;
           /** 渲染 */
           hot.batch(() => {
             const meta = hot.getCellMeta(rowIndex, columnIndex);
-            setCellRender(meta, cell);
             meta.styles = cell.style ?? {};
             meta.renderer = 'cellStylesRenderer';
+            if (cell.rule && cell.rule.value?.type !== '固定型') {
+              setCellRender(meta, cell);
+            }
             let arr = [];
             for (let k in cell.class) {
               arr.push(cell.class[k]);
@@ -478,7 +497,11 @@ const HotTableView: React.FC<IProps> = ({
       for (let rowIndex = startRow; rowIndex <= endRow; rowIndex += 1) {
         for (let columnIndex = startCol; columnIndex <= endCol; columnIndex += 1) {
           const key = excelCellRef({ row: rowIndex, col: columnIndex });
-          const cell = newCells[key] ?? { row: rowIndex, col: columnIndex };
+          const cell = newCells[key] ?? {
+            row: rowIndex,
+            col: columnIndex,
+            rule: { value: { type: '固定型' } },
+          };
           if (!cell.style) {
             cell.style = {};
           }
@@ -574,6 +597,9 @@ const HotTableView: React.FC<IProps> = ({
         cells[key].col,
         cells[key].rule.value?.valueString,
       );
+    } else {
+      const meta = hotRef.current.hotInstance.getCellMeta(cells[key].row, cells[key].col);
+      setCellRender(meta, cells[key]);
     }
     selectCellItem({ ...data, code: sheet.code });
   };
