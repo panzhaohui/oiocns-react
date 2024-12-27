@@ -20,6 +20,8 @@ export interface IReport extends IStandardFileInfo<schema.XReport> {
   fields: model.FieldModel[];
   /** 汇总字段 */
   summaryFields: model.FieldModel[];
+  /** 对象字段 */
+  objectFields: model.FieldModel[];
   /** 暂存箱 */
   storage: ITemporaryStorage;
   /** 物的集合 */
@@ -58,6 +60,10 @@ export interface IReport extends IStandardFileInfo<schema.XReport> {
   loadSummary(
     loadOptions: LoadOptions & { ids?: string[] },
   ): Promise<{ [key: string]: number } | undefined>;
+  /** 查询表格sheet页汇总数据 */
+  loadSheetSummary(
+    loadOptions: LoadOptions & { ids?: string[] },
+  ): Promise<{ [key: string]: object } | undefined>;
   /** 新建报表临时坐标属性 */
   createReportAttribute(options: any): Promise<schema.XProperty | undefined>;
   /** 过滤条件解析 */
@@ -169,6 +175,9 @@ export class Report extends StandardFileInfo<schema.XReport> implements IReport 
   get summaryFields(): model.FieldModel[] {
     return this.fields.filter((item) => item.options?.isSummary);
   }
+  get objectFields(): model.FieldModel[] {
+    return this.fields.filter((item) => item.valueType == '对象型');
+  }
   get id(): string {
     return this._metadata.id.replace('_', '');
   }
@@ -244,7 +253,11 @@ export class Report extends StandardFileInfo<schema.XReport> implements IReport 
             name: attr.name,
             widget: attr.widget,
             options: attr.options,
-            code: attr.options?.isNative ? attr.propId : `T${attr.propId}`,
+            code: attr.options?.isNative
+              ? attr.propId
+              : attr.valueType === '对象型'
+              ? `R${attr.propId}`
+              : `T${attr.propId}`,
             info: attr.code,
             remark: attr.remark,
             speciesId: attr.property?.speciesId,
@@ -565,6 +578,83 @@ export class Report extends StandardFileInfo<schema.XReport> implements IReport 
       return result?.[item.code] ?? 0;
     });
   }
+  async loadSheetSummary(
+    loadOptions: any,
+  ): Promise<{ [key: string]: object } | undefined> {
+    const filters = this.objectFields;
+    if (filters.length == 0) {
+      return {};
+    }
+    const sheets = this.metadata.sheets;
+    const group: { [key: string]: any } = { key: [] };
+    for (let sheetsKey in sheets) {
+      for (let cellsKey in sheets[sheetsKey].cells) {
+        if (sheets[sheetsKey].cells[cellsKey].rule.isSummary) {
+          group['R' + sheets[sheetsKey].attributeId + '_' + cellsKey] = {
+            _sum_: '$' + 'R' + sheets[sheetsKey].attributeId + '.' + cellsKey,
+          };
+        }
+      }
+    }
+    const match = {
+      ...loadOptions.options?.match,
+      ...common.filterConvert(JSON.stringify(loadOptions.filter ?? '[]')),
+    };
+    const options: any = {
+      match,
+      group,
+      collName: this.thingColl.collName,
+      limit: 1,
+    };
+    if (loadOptions.userData?.length > 0) {
+      if (match.labels) {
+        match._and_ = match._and_ || [];
+        match._and_.push({ labels: { _in_: loadOptions.userData } });
+        match._and_.push({ labels: { ...match.labels } });
+        delete match.labels;
+      } else {
+        match.labels = { _in_: loadOptions.userData };
+      }
+    }
+    let _targetId = this.target.id;
+    let _relations = [...this.target.relations];
+    if (loadOptions?.extraReations && loadOptions.extraReations.length > 5) {
+      _relations.push(loadOptions.extraReations);
+      _targetId = loadOptions.extraReations;
+      delete loadOptions.extraReations;
+    }
+
+    if (Array.isArray(loadOptions.ids) && loadOptions.ids.length > 0) {
+      match['id'] = {
+        _in_: loadOptions.ids,
+      };
+    }
+
+    options.match = match;
+    const result = await kernel.collectionAggregate(
+      _targetId,
+      this.target.spaceId,
+      _relations,
+      this.thingColl.collName,
+      options,
+    );
+    // 处理结果
+    const objectResult: { [key: string]: { [field: string]: any } } = {};
+    result.data.forEach((item: { [key: string]: any }) => {
+      Object.keys(item).forEach((key) => {
+        if (key === 'id') return;
+        const [attrId, field] = key.split('_');
+        if (!objectResult[attrId]) {
+          objectResult[attrId] = {};
+        }
+        if (item[key] !== undefined) {
+          objectResult[attrId][field] = item[key];
+        }
+      });
+    });
+    return objectResult;
+  }
+
   async loadSummary(loadOptions: any): Promise<{ [key: string]: number } | undefined> {
     const filters = this.summaryFields;
     if (filters.length == 0) {
