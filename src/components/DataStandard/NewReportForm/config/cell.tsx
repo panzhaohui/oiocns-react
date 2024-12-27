@@ -214,6 +214,9 @@ const CellConfig: React.FC<IRowInfoProps> = ({ current, cell, notifyEmitter }) =
                     key={'delete'}
                     title="确定删除吗？"
                     onConfirm={() => {
+                      if (formData.rule.ruleString) {
+                        formData.rule.ruleString = undefined;
+                      }
                       setSelect(undefined);
                     }}>
                     <Button type="link" icon={<DeleteOutlined />} danger>
