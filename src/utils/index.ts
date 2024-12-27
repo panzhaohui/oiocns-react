@@ -1,3 +1,5 @@
+// import { round } from '@/ts/scripting/core/functions/primitive';
+import Decimal from "decimal.js";
 /* eslint-disable no-useless-escape */
 /* eslint-disable no-prototype-builtins */
 /* eslint-disable no-unused-vars */
@@ -239,9 +241,8 @@ export function formatNumber(
   let formatted = String(number);
 
   if (typeof decimalPlaces === 'number') {
-    formatted = (Math.round(number * 10 ** decimalPlaces) / 10 ** decimalPlaces).toFixed(
-      decimalPlaces,
-    );
+    let t = new Decimal(number);
+    formatted =  t.toFixed(decimalPlaces, Decimal.ROUND_HALF_UP)
   }
 
   if (showThousandSeparator) {
