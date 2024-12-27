@@ -277,7 +277,7 @@ const GenerateThingTable = (props: IProps) => {
           return props.onSelectionChanged(e);
         const info = { ...e };
         info.selectedRowsData = e.selectedRowsData.map((data) => {
-          const archiveDatas = Object.values(data.archives);
+          const archiveDatas = Object.values(data?.archives || {});
           let newArchiveDatas = archiveDatas.sort(sortDate);
 
           let newData: any = {
