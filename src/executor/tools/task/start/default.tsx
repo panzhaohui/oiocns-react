@@ -41,6 +41,8 @@ import { EditModal } from '../../editModal';
 import { XPrint } from '@/ts/base/schema';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
 import type { MutableRefObject } from 'react';
+import { WorkTask } from '@/ts/core/work/task';
+import { DocumentContent } from '../document';
 
 // 卡片渲染
 interface IProps {
@@ -640,6 +642,7 @@ const DefaultWayStart: React.FC<IProps> = ({
               校验
             </Button>
           )}
+          {<DocumentContent current={work as WorkTask} service={service.current} />}
           {loadRecallApply()}
           <Button
             type="primary"
