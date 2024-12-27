@@ -864,7 +864,7 @@ const loadMembers = async (identityIds: string[]) => {
       id: identityId,
       page: PageAll,
     })
-    if (res.success) {
+    if (res.success && res.data.result) {
       return res.data.result;
     }
     return []

@@ -530,7 +530,6 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
         {nextNodes
           .map((a) => convertToFields(a, task.belong))
           .map((field) => {
-            if (!field.lookups?.length) return 
             if (field.defaultRoleIds && !gatewayData.current.get(field.id)) {
               gatewayData.current.set(field.id, field.defaultRoleIds);
             }
@@ -603,7 +602,7 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
         title="请选择审核人"
         open={open}
         onOk={async () => {
-          if (gatewayData.current.size === 0 || memberData.current.size === 0)
+          if (gatewayData.current.size === 0 && memberData.current.size === 0)
             return message.error('请选择审核人');
           setOpen(false);
           setPassModal(true);
