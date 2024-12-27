@@ -1,24 +1,31 @@
-import { model, schema } from '@/ts/base';
+import { model } from '@/ts/base';
 import { ErrorLevel } from '@/ts/base/model';
 import { getUuid } from '@/utils/tools';
 import { Modal } from 'antd';
 import { SelectBox, TextArea, TextBox } from 'devextreme-react';
 import React, { useEffect, useState } from 'react';
+import VariableMapping from '@/components/Common/FlowDesign/Config/Components/Rule/modal/VariableMapping';
+import { createTsDefinition } from '@/components/Common/FlowDesign/Config/Components/Rule/modal/createTsDefinition';
+import { XReport } from '@/ts/base/schema';
 
 interface IProps {
   targetId: string;
   current?: model.NodeValidateRule;
   onOk: (rule: model.NodeValidateRule) => void;
   onCancel: () => void;
-  report: schema.XReport;
+  reports: XReport[];
 }
 
 const ValidateRule: React.FC<IProps> = (props) => {
+  console.log(props, 'props===>');
   const [name, setName] = useState<string>('');
   const [formula, setFormula] = useState<string>();
   const [message, setMessage] = useState<string>('校验失败');
   const [errorLevel, setErrorLevel] = useState<ErrorLevel>('error');
   const [remark, setRemark] = useState<string>();
+  const [triggers, setTriggers] = useState<model.MappingData[]>([]);
+  const [mappingData, setMappingData] = useState<model.MappingData[]>([]);
+  const [argsDef, setArgsDef] = useState('');
 
   useEffect(() => {
     if (props.current) {
@@ -27,6 +34,26 @@ const ValidateRule: React.FC<IProps> = (props) => {
       setErrorLevel(props.current.errorLevel);
       setFormula(props.current.formula);
       setRemark(props.current.remark);
+      setMappingData(props.current.mappingData);
+      setArgsDef(createTsDefinition(props.current.mappingData));
+      const tgs: model.MappingData[] = [];
+      props.reports.forEach((a) => {
+        tgs.push(
+          ...a.attributes.map((s) => {
+            return {
+              id: s.id,
+              key: a.id + s.id,
+              formName: a.name,
+              formId: a.id,
+              typeName: '对象',
+              trigger: s.id,
+              code: s.code,
+              name: s.name,
+            };
+          }),
+        );
+      });
+      setTriggers(tgs);
     }
   }, [props.current]);
 
@@ -92,6 +119,15 @@ const ValidateRule: React.FC<IProps> = (props) => {
         onSelectionChanged={(e) => {
           setErrorLevel(e.selectedItem.value);
         }}
+      />
+      <VariableMapping
+        mappingData={mappingData}
+        forms={props.reports}
+        onChange={(v, def) => {
+          setMappingData(v);
+          setArgsDef(def);
+        }}
+        triggers={triggers}
       />
       <TextArea
         label="校验表达式*"

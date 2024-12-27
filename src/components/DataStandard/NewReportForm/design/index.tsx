@@ -36,7 +36,7 @@ const ReportDesign: React.FC<IProps> = ({
       : [
           {
             name: current.metadata.name,
-            code: current.metadata.code,
+            code: 'sheet1',
             sheetConfig: {},
             cells: {},
           },

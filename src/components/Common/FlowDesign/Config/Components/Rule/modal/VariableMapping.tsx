@@ -1,5 +1,5 @@
 import { MappingData } from '@/ts/base/model';
-import { XForm } from '@/ts/base/schema';
+import { XForm, XReport } from '@/ts/base/schema';
 import { isValidVariableName } from '@/utils/script';
 import { Button, Card, message } from 'antd';
 import { DataGrid } from 'devextreme-react';
@@ -13,7 +13,7 @@ interface Props {
   mappingData: MappingData[];
   onChange: (value: MappingData[], def: string) => any;
   triggers: MappingData[];
-  forms?: XForm[];
+  forms?: XForm[] | XReport[];
   label?: string;
 }
 
