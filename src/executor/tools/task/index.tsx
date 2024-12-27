@@ -18,7 +18,7 @@ import cls from './index.module.less';
 import { IWorkTask, TaskStatus } from '@/ts/core';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
 import WorkForm from '@/executor/tools/workForm';
-import { WorkNodeDisplayModel, loadWorkStatus } from '@/utils/work';
+import { WorkNodeDisplayModel, loadWorkStatus, loadMembers } from '@/utils/work';
 import TaskDrawer from './drawer';
 import useAsyncLoad from '@/hooks/useAsyncLoad';
 import { getNodeByNodeId } from '@/utils/work';
@@ -98,11 +98,11 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
     return svc;
   });
 
-  const loadMembers = async (task: schema.XWorkTask): Promise<schema.XTarget[] | []> => {
+  const _loadMembers = async (task: schema.XWorkTask): Promise<schema.XTarget[] | []> => {
     if (task.destType === '人员') {
       return [{ id: task.identityId }] as schema.XTarget[];
     } else {
-      const _members = await current.loadMembers(task.identityId);
+      const _members = await loadMembers([task.identityId]);
       if (_members) {
         return _members;
       }
@@ -394,7 +394,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
 
       // 获取身份成员
       const getMembers = (task: schema.XWorkTask) => {
-        const [loaded, _members] = useAsyncLoad(() => loadMembers(task), []);
+        const [_, _members] = useAsyncLoad(() => _loadMembers(task), []);
         return (
           _members?.map((member) => {
             return {

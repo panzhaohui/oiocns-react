@@ -332,7 +332,7 @@ const DefaultWayStart: React.FC<IProps> = ({
         gatewayFields
           .filter((field) => field.defaultRoleIds)
           .map(async (field) => {
-            return [field.id, await loadMembers(field, field.defaultRoleIds as string[])];
+            return [field.id, await loadMembers(field.defaultRoleIds as string[])];
           }),
       ).then((res) => {
         membersRef.current = new Map(res);
@@ -344,8 +344,8 @@ const DefaultWayStart: React.FC<IProps> = ({
   // 更新自由节点的成员
   const updateMembers = (field: model.FieldModel) => {
     const data = gatewayData.current.get(field.id);
-    if (data) {
-      loadMembers(field, data).then((res) => {
+    if (data?.length) {
+      loadMembers(data).then((res) => {
         membersRef.current.set(field.id, res);
         setMembers(Object.fromEntries(membersRef.current));
       });
@@ -727,12 +727,14 @@ const DefaultWayStart: React.FC<IProps> = ({
         title="请选择接收单位"
         open={openGatewayModal}
         onOk={() => {
-          if (gatewayData.current.size === 0) return message.error('请选择接收单位');
+          if (gatewayData.current.size === 0 || memberData.current.size === 0)
+            return message.error('请选择接收单位');
           setOpenGatewayModal(false);
           setIsModalOpen(true);
         }}
         onCancel={() => setOpenGatewayModal(false)}>
         {gatewayFields.map((field) => {
+          if (!field.lookups?.length) return 
           if (field.defaultRoleIds && !gatewayData.current.get(field.id)) {
             gatewayData.current.set(field.id, field.defaultRoleIds);
           }
@@ -745,11 +747,13 @@ const DefaultWayStart: React.FC<IProps> = ({
               field={field}
               belong={work.directory.target.space}
               onValuesChange={(fieldId, data) => {
-                updateMembers(field);
                 if (fieldId == '1') {
                   apply.metadata.groupId = data;
-                } else {
-                  gatewayData.current.set(fieldId, Array.isArray(data) ? data : [data]);
+                }
+                if (!data || data?.length !== gatewayData.current.get(fieldId)?.length) {
+                  const _data = data ? (Array.isArray(data) ? data : [data]) : [];
+                  gatewayData.current.set(fieldId, _data);
+                  updateMembers(field);
                 }
               }}
             />

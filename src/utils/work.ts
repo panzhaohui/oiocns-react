@@ -1,9 +1,10 @@
-import { model, schema } from '@/ts/base';
+import { kernel, model, schema } from '@/ts/base';
 import { getUuid } from './tools';
 import message from '@/utils/message';
 import { Executor, WorkNodeModel } from '@/ts/base/model';
 import { ICompany, ITarget, IWorkApply, TargetType } from '@/ts/core';
 import { TaskStatus } from '@/ts/core/public/enums';
+import { PageAll } from '@/ts/core/public/consts';
 export const executorNames: Executor['funcName'][] = [
   '数据申领',
   '资产领用',
@@ -857,26 +858,22 @@ const uniqueFunc = (arr: schema.XTarget[]) => {
 };
 
 // 加载身份下的成员
-const loadMembers = async (field: model.FieldModel, data: string | string[]) => {
-  let _members: schema.XTarget[] = [];
-  const chooseIdentity = field.lookups?.filter((e) =>
-    Array.isArray(data) ? data.includes(e.id) : data === e.id,
-  );
-  if (chooseIdentity?.length) {
-    await Promise.all(
-      chooseIdentity.map(async (identity) => {
-        if (identity.instance) {
-          let members = identity.instance.members;
-          if (!members.length) {
-            members = await identity.instance?.loadMembers();
-          }
-          _members.push(...members);
-        }
-      })
-    )
-    _members = uniqueFunc(_members);
+const loadMembers = async (identityIds: string[]) => {
+  const res = await Promise.all(identityIds.map(async identityId => {
+    const res = await kernel.queryIdentityTargets({
+      id: identityId,
+      page: PageAll,
+    })
+    if (res.success) {
+      return res.data.result;
+    }
+    return []
+  }))
+  const members = res.flat(1)
+  if (members?.length) {
+    return uniqueFunc(members)
   }
-  return _members;
+  return []
 };
 
 export {
