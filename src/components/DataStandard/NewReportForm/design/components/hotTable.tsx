@@ -588,14 +588,17 @@ const HotTableView: React.FC<IProps> = ({
     const key = excelCellRef({ row: data.row, col: data.col });
     cells[key] = data;
     const hot = hotRef.current.hotInstance;
-    if (
-      cells[key].rule.value?.type === '固定型' ||
-      cells[key].rule.value?.type === '取数型'
-    ) {
+    if (cells[key].rule.value?.type === '固定型') {
       hot.setDataAtCell(
         cells[key].row,
         cells[key].col,
         cells[key].rule.value?.valueString,
+      );
+    } else if (cells[key].rule.value?.type === '取数型') {
+      hot.setDataAtCell(
+        cells[key].row,
+        cells[key].col,
+        JSON.stringify(cells[key].rule.value?.valueString),
       );
     } else {
       const meta = hotRef.current.hotInstance.getCellMeta(cells[key].row, cells[key].col);

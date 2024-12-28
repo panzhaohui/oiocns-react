@@ -17,7 +17,6 @@ const DataRetrievalRue: React.FC<IProps> = (props) => {
   const [loading, setLoading] = useState(false);
 
   const [queryOptionsCode, setQueryOptionsCode] = useState(`{
-    "collName": "_system-things",
     "filter": [
         [
             "id",
@@ -57,7 +56,7 @@ const DataRetrievalRue: React.FC<IProps> = (props) => {
   // data 变量是请求结果值
   return data;
 `);
-
+  const [collName, setCollName] = useState('');
   const [dataRetrievalInfo, setDataRetrievalInfo] = useState<any>({
     rawResult: null,
     calculatedResult: null,
@@ -65,10 +64,13 @@ const DataRetrievalRue: React.FC<IProps> = (props) => {
 
   useEffect(() => {
     if (props?.data) {
-      const { queryOptionsCode, filterCode, dataRetrievalInfo } = props.data;
+      const { collName, queryOptionsCode, filterCode, dataRetrievalInfo } = JSON.parse(
+        props.data,
+      );
       setQueryOptionsCode(queryOptionsCode);
       setFilterCode(filterCode);
       setDataRetrievalInfo(dataRetrievalInfo);
+      setCollName(collName);
     }
   }, [props.data]);
 
@@ -140,8 +142,13 @@ const DataRetrievalRue: React.FC<IProps> = (props) => {
       bodyStyle={{ border: 'none', padding: 0, marginLeft: '32px', marginRight: '32px' }}
       onOk={() => {
         try {
+          if (!collName) {
+            message.error('集合名称不能为空！');
+            return;
+          }
           props.onOk.apply(this, [
             {
+              collName,
               dataRetrievalInfo,
               filterCode,
               queryOptionsCode,
@@ -154,18 +161,26 @@ const DataRetrievalRue: React.FC<IProps> = (props) => {
       onCancel={props.onCancel}>
       <>
         <Space direction="vertical" size={15} style={{ width: '100%' }}>
-          <span>聚合参数</span>
+          <span>集合名</span>
+          <Input
+            value={collName}
+            onChange={(e) => {
+              setCollName(e.target.value);
+            }}
+          />
+          <span>查询参数</span>
           <MonacoEditor
             value={queryOptionsCode}
             language="json"
             onChange={setQueryOptionsCode}
             style={{ height: '200px' }}
           />
-          <Button loading={loading} onClick={() => fetchSummary()}>发送请求</Button>
+          <Button loading={loading} onClick={() => fetchSummary()}>
+            发送请求
+          </Button>
           <span>返回结果</span>
           <Input.TextArea
-            value={dataRetrievalInfo.rawResult}
-            onChange={(e) => {}}
+            value={dataRetrievalInfo.rawResult ?? {}}
             autoSize={{ minRows: 3, maxRows: 5 }}
           />
           <span>过滤器函数编辑器</span>

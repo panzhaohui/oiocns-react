@@ -336,8 +336,23 @@ export type XReport = {
   reportId: string;
   // 应用Id(应用内的报表)
   applicationId?: string;
+  // 变量集
+  variables?: XVariables;
 } & XStandard &
   model.IDocumentConfigHost;
+
+export type XVariables = {
+  [key: string]: XVariable;
+};
+
+export type XVariable = {
+  value?: {
+    // 值类型
+    type: string;
+    // 值
+    valueString: any;
+  };
+};
 
 //报表sheets定义
 export type XSheet = {
@@ -387,6 +402,8 @@ export type XCellRule = {
   isSummary?: boolean;
   // 校验规则
   ruleString?: string;
+  // 是否变量集取数
+  isVariableData?: boolean;
   // 单元格值
   value?: {
     // 值类型

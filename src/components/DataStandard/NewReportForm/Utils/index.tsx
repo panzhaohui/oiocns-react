@@ -5,6 +5,7 @@ import { textRenderer } from 'handsontable/renderers';
 import { NodeType } from '@/ts/base/enum';
 import { getWidget } from '../../WorkForm/Utils';
 import { XFloatRowsInfo, XSheet, XSheetCells } from '@/ts/base/schema';
+import { IBelong } from '@/ts/core';
 
 /** 数字转字母 */
 export const numberToLetters = (number: any) => {
@@ -183,7 +184,7 @@ export const updataCells = (
   reportStatus: model.ReceptionContentBase<model.TaskContentType> | null,
 ) => {
   const cells: CellSettings[] = [];
-  Object.keys(sheetCell).forEach((key) => {
+  Object.keys(sheetCell).forEach(async (key) => {
     const cell = getCellSetting(cells, sheetCell[key].row, sheetCell[key].col);
     if (sheetCell[key].style) {
       cell.style = sheetCell[key].style;
@@ -273,6 +274,40 @@ export const updataCells = (
     }
   });
   return cells;
+};
+
+export const getAggregationDate = async (rule: any, belong: IBelong) => {
+  if (typeof rule === 'string') {
+    rule = JSON.parse(rule);
+  }
+  let { collName, queryOptionsCode, filterCode } = rule;
+  if (!collName || !queryOptionsCode || !filterCode) return;
+
+  if (typeof queryOptionsCode === 'string') {
+    queryOptionsCode = JSON.parse(queryOptionsCode);
+  }
+  const options = [
+    {
+      match: queryOptionsCode?.options?.match || {
+        isDeleted: false,
+      },
+    },
+  ];
+  const extra = queryOptionsCode?.options?.extra;
+  if (Array.isArray(extra) && extra.length > 0) {
+    options.push(...extra);
+  }
+  const data = await kernel.collectionAggregate(
+    belong.id,
+    belong.id,
+    [belong.id],
+    collName,
+    options,
+    queryOptionsCode?.filter,
+  );
+  const filter = new Function('data', filterCode);
+  const result = filter(data.data);
+  return result;
 };
 
 function isAllDigits(str: string) {
