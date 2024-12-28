@@ -5,7 +5,14 @@ import cls from './index.module.less';
 import { IReport, orgAuth } from '@/ts/core';
 import { Emitter } from '@/ts/base/common';
 import { Tabs, Modal, Form, Input, message } from 'antd';
-import { XAttribute, XCells, XFloatRowsInfo, XSheet } from '@/ts/base/schema';
+import {
+  XAttribute,
+  XCells,
+  XFloatRowsInfo,
+  XSheet,
+  XSheetCells,
+  XVariables,
+} from '@/ts/base/schema';
 interface IProps {
   current: IReport;
   notityEmitter: Emitter;
@@ -37,6 +44,12 @@ const ReportDesign: React.FC<IProps> = ({
           {
             name: current.metadata.name,
             code: current.metadata.code,
+            sheetConfig: {},
+            cells: {},
+          },
+          {
+            name: '变量集',
+            code: 'variableSheet',
             sheetConfig: {},
             cells: {},
           },
@@ -134,12 +147,6 @@ const ReportDesign: React.FC<IProps> = ({
         item.rowsInfo.forEach((info) => {
           if (info.valueType === '引用型') {
             attrs = [...attrs, info.value];
-            // const attr = current.metadata.attributes.find(
-            //   (item) => item.id === info.value.id,
-            // );
-            // if (!attr) {
-            //   current.metadata.attributes.push(info.value);
-            // }
           }
         });
       });
@@ -152,9 +159,21 @@ const ReportDesign: React.FC<IProps> = ({
 
   const onSave = async (sheets: XSheet[]) => {
     const sheetsJson: any = {};
+    let variables: XVariables = {};
     sheets.forEach((item, index) => {
+      if (item.code == 'variableSheet') {
+        const cells = item.cells;
+        Object.keys(cells).forEach((key) => {
+          const { rule } = cells[key];
+          if (rule?.value) {
+            variables[key] = rule;
+          }
+        });
+      }
       sheetsJson[index] = item;
     });
+
+    current.metadata.variables = variables;
     current.metadata.sheets = sheetsJson;
     current.metadata.reportId = 'snowId()';
     await current.save();

@@ -850,6 +850,7 @@ export class Report extends StandardFileInfo<schema.XReport> implements IReport 
       ...common.filterConvert(JSON.stringify(loadOptions.filter ?? '[]')),
     };
     const options = [{ match }, ...(loadOptions.options.extra || {})];
+    console.log(options, 'options====>');
 
     const result = await kernel.collectionAggregate(
       this.target.id,

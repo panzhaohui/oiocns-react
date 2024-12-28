@@ -83,7 +83,7 @@ export default class ReportCellRefNode extends GraphNodeBase<'report-cell'> {
   }
 
   protected parseRef(graph: RefGraph) {
-    if (this.cell.rule.value?.type === '函数型') {
+    if (this.cell.rule.value?.type === '函数型' && !this.cell.rule.isVariableData) {
       this.expression = this.cell.rule.value.valueString;
       this.needCalculate = true;
     } else {

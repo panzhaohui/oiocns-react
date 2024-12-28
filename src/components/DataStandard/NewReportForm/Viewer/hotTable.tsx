@@ -67,6 +67,7 @@ const HotTableView: React.FC<{
   height?: string;
   service: WorkFormService;
   sheet: XSheet;
+  variablesData: any;
 }> = (props) => {
   props.data.name = props.form.name;
   const [editMode, setEditMode] = useState<boolean>(false);
@@ -161,7 +162,6 @@ const HotTableView: React.FC<{
   };
 
   const onBatchUpdate = useFixedCallback(async (changeEvents: FormChangeEvent[]) => {
-    console.log(changeEvents, 'changeEvents===>');
     const hot = hotRef.current.hotInstance;
     let changeArray: [number, number, any][] = [];
     for (const item of changeEvents) {
@@ -287,7 +287,13 @@ const HotTableView: React.FC<{
         minRows: setting.row_h ? setting.row_h.length : 5,
         rowHeights: setting.row_h,
         colWidths: setting.col_w,
-        cell: updataCells(sheetCell, props.readonly, reportStatus),
+        cell: updataCells(
+          sheetCell,
+          props.readonly,
+          reportStatus,
+          props.belong,
+          props.variablesData,
+        ),
       });
     });
 

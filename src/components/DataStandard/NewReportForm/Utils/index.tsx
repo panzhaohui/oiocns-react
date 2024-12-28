@@ -5,6 +5,7 @@ import { textRenderer } from 'handsontable/renderers';
 import { NodeType } from '@/ts/base/enum';
 import { getWidget } from '../../WorkForm/Utils';
 import { XFloatRowsInfo, XSheet, XSheetCells } from '@/ts/base/schema';
+import { IBelong } from '@/ts/core';
 
 /** 数字转字母 */
 export const numberToLetters = (number: any) => {
@@ -181,9 +182,11 @@ export const updataCells = (
   sheetCell: XSheetCells,
   readonly: boolean | undefined,
   reportStatus: model.ReceptionContentBase<model.TaskContentType> | null,
+  belong: IBelong,
+  variablesData?: any,
 ) => {
   const cells: CellSettings[] = [];
-  Object.keys(sheetCell).forEach((key) => {
+  Object.keys(sheetCell).forEach(async (key) => {
     const cell = getCellSetting(cells, sheetCell[key].row, sheetCell[key].col);
     if (sheetCell[key].style) {
       cell.style = sheetCell[key].style;
@@ -265,6 +268,25 @@ export const updataCells = (
             }
           }
           break;
+        case '函数型':
+          if (sheetCell[key].rule.isVariableData === true) {
+            const rule: any = sheetCell[key].rule.value?.valueString;
+            const value = rule
+              .split('.')
+              .reduce((acc: any, key: string) => acc?.[key], variablesData);
+            cell.data = value;
+          }
+          break;
+        case '取数型':
+          console.log('取数型 sheetCell[key]', sheetCell[key]);
+          if (sheetCell[key].rule) {
+            const ruleValue = sheetCell[key].rule?.value?.valueString;
+            if (ruleValue) {
+              const value = await getAggregationDate(ruleValue, belong);
+              cell.data = value;
+            }
+          }
+          break;
         default:
           break;
       }
@@ -273,6 +295,20 @@ export const updataCells = (
     }
   });
   return cells;
+};
+
+export const getAggregationDate = async (rule: any, belong: IBelong) => {
+  const { collName, queryOptionsCode, filterCode } = JSON.parse(rule);
+  const data = await kernel.collectionAggregate(
+    belong.id,
+    belong.id,
+    [belong.id],
+    collName,
+    queryOptionsCode,
+  );
+  const filter = new Function('data', filterCode);
+  const result = filter(data);
+  return result;
 };
 
 function isAllDigits(str: string) {

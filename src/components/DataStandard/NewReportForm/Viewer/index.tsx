@@ -5,6 +5,8 @@ import { Tabs } from 'antd';
 import { XSheet } from '@/ts/base/schema';
 import { model, schema } from '@/ts/base';
 import WorkFormService from '@/ts/scripting/core/services/WorkFormService';
+import useAsyncLoad from '@/hooks/useAsyncLoad';
+import { getAggregationDate } from '../Utils/index';
 interface IProps {
   data: { [key: string]: any };
   allowEdit: boolean;
@@ -28,23 +30,48 @@ interface IProps {
 const WorkReportViewer: React.FC<IProps> = (props) => {
   const [sheetList, setSheetList] = useState<XSheet[]>([]);
   const [activeKey, setActiveKey] = useState(sheetList[0]?.code);
+  const [variablesData, setVariablesData] = useState<any>();
 
   useEffect(() => {
     let sheetListData: XSheet[] = Object.values(props.form?.sheets);
     setSheetList(sheetListData);
   }, []);
 
+  const [loaded] = useAsyncLoad(async () => {
+    let datas: any = {};
+    const variables = props.form.variables ?? {};
+    Object.keys(variables).forEach(async (key) => {
+      if (variables[key].value?.type === '取数型') {
+        const result = await getAggregationDate(
+          variables[key].value.valueString,
+          props.belong,
+        );
+        datas[key] = result;
+      }
+    });
+    setVariablesData(datas);
+  }, [props.form]);
+
+  if (!loaded) return <></>;
+
   const loadContent = () => {
     if (sheetList.length < 1) return <></>;
     const loadItems = () => {
       const items: any[] = [];
       sheetList.forEach((sheet) => {
-        items.push({
-          key: sheet.code,
-          label: sheet.name,
-          forceRender: true,
-          children: <HotTableView {...props} sheet={sheet}></HotTableView>,
-        });
+        if (sheet.code !== 'variableSheet') {
+          items.push({
+            key: sheet.code,
+            label: sheet.name,
+            forceRender: true,
+            children: (
+              <HotTableView
+                {...props}
+                sheet={sheet}
+                variablesData={variablesData}></HotTableView>
+            ),
+          });
+        }
       });
       return items;
     };
