@@ -17,7 +17,6 @@ interface IProps {
 }
 
 const ValidateRule: React.FC<IProps> = (props) => {
-  console.log(props, 'props===>');
   const [name, setName] = useState<string>('');
   const [formula, setFormula] = useState<string>();
   const [message, setMessage] = useState<string>('校验失败');
@@ -25,7 +24,7 @@ const ValidateRule: React.FC<IProps> = (props) => {
   const [remark, setRemark] = useState<string>();
   const [triggers, setTriggers] = useState<model.MappingData[]>([]);
   const [mappingData, setMappingData] = useState<model.MappingData[]>([]);
-  const [argsDef, setArgsDef] = useState('');
+  const [_argsDef, setArgsDef] = useState('');
 
   useEffect(() => {
     if (props.current) {
@@ -57,6 +56,27 @@ const ValidateRule: React.FC<IProps> = (props) => {
     }
   }, [props.current]);
 
+  useEffect(() => {
+    const tgs: model.MappingData[] = [];
+    props.reports.forEach((a) => {
+      tgs.push(
+        ...a.attributes.map((s) => {
+          return {
+            id: s.id,
+            key: a.id + s.id,
+            formName: a.name,
+            formId: a.id,
+            typeName: '对象',
+            trigger: s.id,
+            code: s.code,
+            name: s.name,
+          };
+        }),
+      );
+    });
+    setTriggers(tgs);
+  }, [props.reports]);
+
   return (
     <Modal
       destroyOnClose
@@ -75,6 +95,7 @@ const ValidateRule: React.FC<IProps> = (props) => {
               errorLevel: errorLevel,
               trigger: [],
               formula: formula!,
+              mappingData: mappingData!,
             },
           ]);
         }
