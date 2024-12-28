@@ -40,7 +40,7 @@ const WorkReportViewer: React.FC<IProps> = (props) => {
   const [loaded] = useAsyncLoad(async () => {
     let datas: any = {};
     const variables = props.form.variables ?? {};
-    Object.keys(variables).forEach(async (key) => {
+    const promises = Object.keys(variables).map(async (key) => {
       if (variables[key].value?.type === '取数型') {
         const result = await getAggregationDate(
           variables[key].value.valueString,
@@ -49,6 +49,7 @@ const WorkReportViewer: React.FC<IProps> = (props) => {
         datas[key] = result;
       }
     });
+    await Promise.all(promises);
     setVariablesData(datas);
   }, [props.form]);
 

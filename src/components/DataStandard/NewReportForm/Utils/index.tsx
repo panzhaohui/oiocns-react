@@ -182,8 +182,6 @@ export const updataCells = (
   sheetCell: XSheetCells,
   readonly: boolean | undefined,
   reportStatus: model.ReceptionContentBase<model.TaskContentType> | null,
-  belong: IBelong,
-  variablesData?: any,
 ) => {
   const cells: CellSettings[] = [];
   Object.keys(sheetCell).forEach(async (key) => {
@@ -268,25 +266,6 @@ export const updataCells = (
             }
           }
           break;
-        case '函数型':
-          if (sheetCell[key].rule.isVariableData === true) {
-            const rule: any = sheetCell[key].rule.value?.valueString;
-            const value = rule
-              .split('.')
-              .reduce((acc: any, key: string) => acc?.[key], variablesData);
-            cell.data = value;
-          }
-          break;
-        case '取数型':
-          console.log('取数型 sheetCell[key]', sheetCell[key]);
-          if (sheetCell[key].rule) {
-            const ruleValue = sheetCell[key].rule?.value?.valueString;
-            if (ruleValue) {
-              const value = await getAggregationDate(ruleValue, belong);
-              cell.data = value;
-            }
-          }
-          break;
         default:
           break;
       }
@@ -298,16 +277,36 @@ export const updataCells = (
 };
 
 export const getAggregationDate = async (rule: any, belong: IBelong) => {
-  const { collName, queryOptionsCode, filterCode } = JSON.parse(rule);
+  if (typeof rule === 'string') {
+    rule = JSON.parse(rule);
+  }
+  let { collName, queryOptionsCode, filterCode } = rule;
+  if (!collName || !queryOptionsCode || !filterCode) return;
+
+  if (typeof queryOptionsCode === 'string') {
+    queryOptionsCode = JSON.parse(queryOptionsCode);
+  }
+  const options = [
+    {
+      match: queryOptionsCode?.options?.match || {
+        isDeleted: false,
+      },
+    },
+  ];
+  const extra = queryOptionsCode?.options?.extra;
+  if (Array.isArray(extra) && extra.length > 0) {
+    options.push(...extra);
+  }
   const data = await kernel.collectionAggregate(
     belong.id,
     belong.id,
     [belong.id],
     collName,
-    queryOptionsCode,
+    options,
+    queryOptionsCode?.filter,
   );
   const filter = new Function('data', filterCode);
-  const result = filter(data);
+  const result = filter(data.data);
   return result;
 };
 
