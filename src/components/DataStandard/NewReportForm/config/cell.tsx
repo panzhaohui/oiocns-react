@@ -319,7 +319,7 @@ const CellConfig: React.FC<IRowInfoProps> = ({ current, cell, notifyEmitter }) =
 
         {openType == 1 && (
           <ValidateRule
-            report={current.metadata}
+            reports={[current.metadata]}
             onCancel={() => setOpenType(0)}
             current={select as model.NodeValidateRule}
             targetId={getcoords()}
