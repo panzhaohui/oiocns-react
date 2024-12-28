@@ -167,7 +167,6 @@ const HotTableView: React.FC<{
     let changeArray: [number, number, any][] = [];
     for (const item of changeEvents) {
       let change: [number, number, any] | null = null;
-
       if (item.formId === props.form.id) {
         if (item.sheet && item.sheet != props.sheet.code) {
           continue;
@@ -177,7 +176,6 @@ const HotTableView: React.FC<{
           if (cell.rule.value?.type === '属性型') {
             const field = fieldMap[cell.rule.value.valueString.id];
             switch (field?.valueType) {
-              case '选择型':
               case '分类型': {
                 const value = field.lookups?.find(
                   (lookup) => lookup.value === item.value,
@@ -741,30 +739,19 @@ const HotTableView: React.FC<{
   }
 
   function onDataSelect(form: XThing) {
-    const fieldUpdates: FormChangeEvent[] = props.fields.map((f) => ({
-      formId: props.form.id,
-      destId: f.id,
-      value: form[f.id],
-    }));
-
-    const sheetKey = `R${props.sheet.attributeId!}` as const;
+    const fieldUpdates: FormChangeEvent[] = [];
+    const sheetKey = props.sheet.attributeId!;
     if (sheetKey in form) {
       const sheet = form[sheetKey] || {};
-      for (const [cell, config] of Object.entries(props.sheet.cells)) {
-        if (config.rule.value?.type) {
-          const type = config.rule.value.type;
-          if (type == '输入型' || type == '函数型') {
-            fieldUpdates.push({
-              formId: props.form.id,
-              sheet: props.sheet.code,
-              destId: cell,
-              value: sheet[cell],
-            });
-          }
-        }
+      for (const [cell] of Object.entries(props.sheet.cells)) {
+        fieldUpdates.push({
+          formId: props.form.id,
+          sheet: props.sheet.code,
+          destId: cell,
+          value: sheet[cell],
+        });
       }
     }
-
     onBatchUpdate(fieldUpdates);
   }
 
@@ -796,22 +783,6 @@ const HotTableView: React.FC<{
               },
             });
           },
-        }}
-      />,
-    );
-  }
-  if (isSummary) {
-    buttons.push(
-      <Item
-        location="after"
-        locateInMenu="never"
-        widget="dxButton"
-        visible
-        options={{
-          text: '属性值穿透',
-          type: 'default',
-          stylingMode: 'outlined',
-          onClick: propSummaryTree,
         }}
       />,
     );
