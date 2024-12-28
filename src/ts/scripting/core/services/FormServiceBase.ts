@@ -1,6 +1,6 @@
 import { Command, model } from '@/ts/base';
 import { FieldModel, FiledLookup } from '@/ts/base/model';
-import { XForm, XReception, XReport, XSheet, XThing } from '@/ts/base/schema';
+import { XAttribute, XForm, XReception, XReport, XSheet, XThing } from '@/ts/base/schema';
 import { FunctionProvider } from '../FunctionProvider';
 import ScriptEnv from '../ScriptEnv';
 import { RefGraph } from '../graph';
@@ -18,6 +18,7 @@ import { Form } from '@/ts/core/thing/standard/form';
 import _ from 'lodash';
 import { isReport, sheetToForm } from '../util/report';
 import { Report } from '@/ts/core/thing/standard/report';
+import ReportCellRefNode from '../graph/node/ReportCellRefNode';
 
 export default abstract class FormServiceBase
   extends ScriptEnv
@@ -213,12 +214,38 @@ export default abstract class FormServiceBase
       }
       if (child.type == 'report-cell') {
         if (node.type == 'report-cell' && node.sheet.code != child.sheet.code) {
-          ctx[child.sheet.code] = child.sheetData;
+          ctx[child.sheet.code] = this.createSheetContext(child, ctx);
         }
       }
       ctx[ref.name] = child.value;
     }
     return ctx;
+  }
+
+  createSheetContext(node: ReportCellRefNode, ctx: Dictionary<any>) {
+    const form = this.formData.primary[node.ref.formId] || {};
+
+    let sheet = ctx[node.sheet.code];
+    if (!sheet) {
+      sheet = form[node.sheetKey] || {};
+    }
+    
+    if (node.cell.rule.value?.type == '属性型') {
+      const attr = node.cell.rule.value.valueString as XAttribute;
+      // 创建一个单元格名称的计算属性指向实际的特性值
+      Object.defineProperty(sheet, node.ref.cell, {
+        enumerable: false,
+        configurable: true,
+        get() {
+          return form[attr.id];
+        },
+        set(v) {
+          console.warn('无法在计算表达式里赋值');
+        }
+      });
+    }
+
+    return sheet;
   }
 
   createFormContext() {

@@ -1,4 +1,4 @@
-import { XCells, XForm, XReport, XSheet } from "@/ts/base/schema";
+import { XAttribute, XCells, XForm, XReport, XSheet } from "@/ts/base/schema";
 import { RefGraph } from "..";
 import { NodeRef, ReportCellRef } from "../ref/refs";
 import { GraphNodeBase } from "./GraphNodeBase";
@@ -16,14 +16,18 @@ export default class ReportCellRefNode extends GraphNodeBase<'report-cell'> {
   refs: NodeRef[] = [];
 
   get value() {
-    const v = this.sheetData[this.ref.cell];
+    let v: any = null;
+    const form = this.model.formData.primary[this.ref.formId] || {};
+    if (this.cell.rule.value?.type == '属性型') {
+      const attr = this.cell.rule.value.valueString as XAttribute;
+      v = form[attr.id]
+    } else {
+      const sheet = form[this.sheetKey] || {};
+      v = sheet[this.ref.cell];
+    }
     return this.fixValue(v);
   }
 
-  get sheetData() {
-    const form = this.model.formData.primary[this.ref.formId] || {};
-    return form[this.sheetKey] || {};
-  }
 
   set value(v: any) {
     let form = this.model.formData.primary[this.ref.formId];
