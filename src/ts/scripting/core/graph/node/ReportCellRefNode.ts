@@ -94,6 +94,10 @@ export default class ReportCellRefNode extends GraphNodeBase<'report-cell'> {
       return;
     }
 
+    if (!this.expression) {
+      throw new ReferenceError(`表 ${this.ref.sheet} 的单元格 ${this.ref.cell} 的表达式为空`);
+    }
+
     const refs = RefParser.cellRefs(this.expression);
 
     for (const ref of refs.cellRefs) {
