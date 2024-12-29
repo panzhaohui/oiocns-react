@@ -68,6 +68,8 @@ export type XStandard = {
   directoryId: string;
   // 是否删除
   isDeleted: boolean;
+  // 排序
+  sort: string;
 } & XEntity;
 
 // 排序存储
@@ -338,6 +340,8 @@ export type XReport = {
   applicationId?: string;
   // 变量集
   variables?: XVariables;
+  // 发起权限
+  applyAuths: string[];
 } & XStandard &
   model.IDocumentConfigHost;
 
