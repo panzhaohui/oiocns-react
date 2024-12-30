@@ -194,7 +194,10 @@ export default class ValidateHandler implements IService {
         for (const sheet of Object.values(formInfo.sheets)) {
           const sheetData = data[sheet.attributeId!] || {};
           for (const [cell, config] of Object.entries(sheet.cells)) {
-            if (config.dataType != '输入型') {
+            if (
+              config.rule.value?.type != '输入型' &&
+              config.rule.value?.type != '属性型'
+            ) {
               continue;
             }
             if (config.rule?.isRequired && valueIsNull(sheetData[cell])) {
@@ -239,7 +242,7 @@ export default class ValidateHandler implements IService {
           let formId = warn.formId || '';
           if (formId) {
             info.formId = formId;
-            info.name = this.graph.service.formInfo[formId]?.form.name || formId;            
+            info.name = this.graph.service.formInfo[formId]?.form.name || formId;
           }
         }
         addInfo.push(info);
@@ -248,7 +251,7 @@ export default class ValidateHandler implements IService {
 
     this.validationInfo = [...updateInfo, ...addInfo];
     this.graph.service.model.validation = this.validationInfo;
-    
+
     const allData = [
       _.cloneDeep(updateInfo).map(v => { v.type = "修改"; return v; }),
       _.cloneDeep(addInfo).map(v => { v.type = "新增"; return v; }),
