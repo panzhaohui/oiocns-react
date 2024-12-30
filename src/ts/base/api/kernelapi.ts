@@ -1036,6 +1036,14 @@ export default class KernelApi {
     options: any,
     filter?: any,
   ): Promise<model.ResultType<any>> {
+    console.log({
+      module: 'Collection',
+      action: 'Aggregate',
+      belongId,
+      targetId,
+      relations,
+      params: { collName, filter, options },
+    }, 'dcessa===>');
     return await this.dataProxy({
       module: 'Collection',
       action: 'Aggregate',

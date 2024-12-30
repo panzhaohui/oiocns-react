@@ -282,13 +282,10 @@ export const getAggregationDate = async (rule: any, belong: IBelong) => {
   }
   let { collName, group, queryOptionsCode, filterCode } = rule;
   if (!collName || !queryOptionsCode || !filterCode) return;
-  let relations: any;
+  let target: any = belong;
   if (group) {
-    relations = belong.targets
-      .filter((target) => target.id === group)
-      .map((target) => target.relations);
+    target = belong.targets.filter((target) => target.id === group)[0];
   }
-
   if (typeof queryOptionsCode === 'string') {
     queryOptionsCode = JSON.parse(queryOptionsCode);
   }
@@ -309,9 +306,9 @@ export const getAggregationDate = async (rule: any, belong: IBelong) => {
     options.push(...extra);
   }
   const data = await kernel.collectionAggregate(
-    group ? group : belong.id,
+    target.id,
     belong.id,
-    group ? relations[0] : [belong.id],
+    target.relations,
     collName,
     options,
     queryOptionsCode?.filter,
