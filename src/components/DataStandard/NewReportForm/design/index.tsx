@@ -4,15 +4,9 @@ import ToolBar from './components/tool';
 import cls from './index.module.less';
 import { IReport, orgAuth } from '@/ts/core';
 import { Emitter } from '@/ts/base/common';
-import { Tabs, Modal, Form, Input, message } from 'antd';
-import {
-  XAttribute,
-  XCells,
-  XFloatRowsInfo,
-  XSheet,
-  XSheetCells,
-  XVariables,
-} from '@/ts/base/schema';
+import { Tabs, Modal, Form, Input, message, Button } from 'antd';
+import { XAttribute, XCells, XFloatRowsInfo, XSheet, XVariables } from '@/ts/base/schema';
+
 interface IProps {
   current: IReport;
   notityEmitter: Emitter;
@@ -34,6 +28,7 @@ const ReportDesign: React.FC<IProps> = ({
   const [key, setKey] = useState<string>('');
   const [activeKey, setActiveKey] = useState(sheetList[0]?.code);
   const [open, setOpen] = useState(false);
+  const [status, setStatus] = useState('add');
   const [form] = Form.useForm();
 
   useEffect(() => {
@@ -54,6 +49,7 @@ const ReportDesign: React.FC<IProps> = ({
             cells: {},
           },
         ];
+    setActiveKey(sheetListData[0].code);
     setSheetList(sheetListData);
   }, []);
 
@@ -62,6 +58,7 @@ const ReportDesign: React.FC<IProps> = ({
     action: 'add' | 'remove',
   ) => {
     if (action === 'add') {
+      setStatus('add');
       setOpen(true);
     } else {
       remove(targetKey);
@@ -90,14 +87,28 @@ const ReportDesign: React.FC<IProps> = ({
 
   const handleAdd = () => {
     form.validateFields().then((values) => {
-      const newItem = {
-        name: values.name,
-        code: values.code,
-        sheetConfig: {},
-        cells: {},
-      };
-      setSheetList([...sheetList, newItem]);
-      setActiveKey(newItem.code);
+      let newItem: XSheet;
+      if (status === 'edit') {
+        const sheetIndex = sheetList.findIndex((sheet) => sheet.code === activeKey);
+        if (sheetList[sheetIndex]) {
+          newItem = {
+            ...sheetList[sheetIndex],
+            name: values.name,
+            code: values.code,
+          };
+          sheetList[sheetIndex] = newItem;
+        }
+      } else {
+        newItem = {
+          name: values.name,
+          code: values.code,
+          sheetConfig: {},
+          cells: {},
+        };
+        const index = sheetList.findIndex((sheet) => sheet.code === 'variableSheet');
+        setSheetList([...sheetList.slice(0, index), newItem, ...sheetList.slice(index)]);
+      }
+      setActiveKey(newItem!.code);
       setOpen(false);
       form.resetFields();
     });
@@ -161,6 +172,7 @@ const ReportDesign: React.FC<IProps> = ({
     const sheetsJson: any = {};
     let variables: XVariables = {};
     sheets.forEach((item, index) => {
+      sheetsJson[index] = item;
       if (item.code == 'variableSheet') {
         const cells = item.cells;
         Object.keys(cells).forEach((key) => {
@@ -170,7 +182,6 @@ const ReportDesign: React.FC<IProps> = ({
           }
         });
       }
-      sheetsJson[index] = item;
     });
 
     current.metadata.variables = variables;
@@ -179,6 +190,22 @@ const ReportDesign: React.FC<IProps> = ({
     await current.save();
     message.success('保存成功');
   };
+
+  const editSheet = () => {
+    const sheet = sheetList.find((sheet) => sheet.code === activeKey);
+    if (sheet) {
+      form.setFieldValue('name', sheet.name);
+      form.setFieldValue('code', sheet.code);
+      setStatus('edit');
+      setOpen(true);
+    }
+  };
+
+  const operations = (
+    <div>
+      {activeKey !== 'variableSheet' && <Button onClick={editSheet}>编辑</Button>}
+    </div>
+  );
 
   const loadContent = () => {
     if (sheetList.length < 1) return <></>;
@@ -189,6 +216,7 @@ const ReportDesign: React.FC<IProps> = ({
           key: sheet.code,
           label: sheet.name,
           forceRender: true,
+          closable: sheet.code != 'variableSheet' ? true : false,
           children: (
             <HotTableView
               updateKey={key}
@@ -215,6 +243,7 @@ const ReportDesign: React.FC<IProps> = ({
     };
     return (
       <Tabs
+        tabBarExtraContent={operations}
         tabPosition={'bottom'}
         type="editable-card"
         items={loadItems()}
@@ -239,7 +268,7 @@ const ReportDesign: React.FC<IProps> = ({
       </div>
       {loadContent()}
       <Modal
-        title="新建表格"
+        title={status === 'add' ? '新建表格' : '编辑表格'}
         open={open}
         onOk={handleAdd}
         onCancel={() => setOpen(false)}>

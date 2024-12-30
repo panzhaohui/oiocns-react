@@ -222,6 +222,7 @@ export const updataCells = (
     }
     if (
       (sheetCell[key]?.rule.value?.type === '函数型' &&
+        !sheetCell[key]?.rule.isVariableData &&
         sheetCell[key]?.rule.value?.valueString) ||
       sheetCell[key]?.rule?.isSummary
     ) {
@@ -229,7 +230,6 @@ export const updataCells = (
     } else {
       cell.renderType = 'input';
     }
-    cell.renderer = 'customStylesRenderer';
     if (sheetCell[key].rule.value?.type) {
       switch (sheetCell[key].rule.value?.type) {
         case '输入型':
@@ -254,6 +254,7 @@ export const updataCells = (
           if (!readonly) {
             cell.readOnly = readonly;
           }
+          cell.renderer = 'customStylesRenderer';
           break;
         case '属性型':
           if (
@@ -265,6 +266,21 @@ export const updataCells = (
               cell.readOnly = readonly;
             }
           }
+          cell.renderer = 'customStylesRenderer';
+          break;
+        case '函数型':
+          if (sheetCell[key]?.rule.isVariableData === true) {
+            if (!readonly) {
+              cell.readOnly = readonly;
+            }
+          }
+          cell.renderer = 'customStylesRenderer';
+          break;
+        case '取数型':
+          if (!readonly) {
+            cell.readOnly = readonly;
+          }
+          cell.renderer = 'customStylesRenderer';
           break;
         default:
           break;

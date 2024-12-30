@@ -13,6 +13,8 @@ import { DeleteOutlined, EditOutlined } from '@ant-design/icons';
 import { model } from '@/ts/base';
 import ValidateRule from './reportRule/modal/validateRule';
 import DataRetrievalRue from './reportRule/modal/dataRetrievalRue';
+import { loadwidgetOptions } from '@/components/DataStandard/WorkForm/Utils';
+import { deepClone } from '@/ts/base/common';
 
 interface IRowInfoProps {
   current: IReport;
@@ -73,6 +75,21 @@ const CellConfig: React.FC<IRowInfoProps> = ({ current, cell, notifyEmitter }) =
         ...prevFormData.rule,
         type: e.value,
       };
+      return {
+        ...prevFormData,
+        rule: newRule,
+        valueType: '',
+      };
+    });
+    forceUpdate();
+  };
+
+  const updateAttrWidget = (e: ValueChangedEvent) => {
+    setFormData((prevFormData) => {
+      const newRule = deepClone(prevFormData.rule);
+      if (newRule.value) {
+        newRule.value.valueString.widget = e.value;
+      }
       return {
         ...prevFormData,
         rule: newRule,
@@ -182,6 +199,18 @@ const CellConfig: React.FC<IRowInfoProps> = ({ current, cell, notifyEmitter }) =
                 {formData.rule.value.valueString?.name}
               </SimpleItem>
             )}
+            {formData?.rule.value?.type === '属性型' &&
+              formData?.rule.value?.valueString && (
+                <SimpleItem
+                  dataField="rule.value.valueString.widget"
+                  editorType="dxSelectBox"
+                  label={{ text: '组件' }}
+                  editorOptions={{
+                    items: loadwidgetOptions(formData.rule.value.valueString),
+                    onValueChanged: (e: ValueChangedEvent) => updateAttrWidget(e),
+                  }}
+                />
+              )}
             {formData?.rule.value?.type !== '属性型' &&
               formData?.code != 'variableSheet' && (
                 <SimpleItem
