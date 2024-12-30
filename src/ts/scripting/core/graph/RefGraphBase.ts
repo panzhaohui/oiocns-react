@@ -77,7 +77,11 @@ export default abstract class RefGraphBase<T extends GraphType> implements Itera
         continue;
       }
 
-      if (child.type === 'form') {
+      if (child.type === 'form' ) {
+        this.buildNodeChildren(child);
+      } else if (child.type === 'report-cell') {
+        // HACK: 按理来说不需要递归解析，但因为不明原因会随机丢失单元格，先临时处理一下
+        // 如果存在循环引用会导致页面卡死
         this.buildNodeChildren(child);
       }
     }

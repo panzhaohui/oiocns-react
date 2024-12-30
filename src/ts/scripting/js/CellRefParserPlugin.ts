@@ -50,6 +50,7 @@ function CellRefParserPlugin(): PluginObj {
             option.otherSheetRefs[objectName] = [];
           }
           option.otherSheetRefs[objectName].push(propertyName);
+          path.skip();
         }
       }
     }
