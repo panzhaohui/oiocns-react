@@ -71,6 +71,7 @@ const HotTableView: React.FC<{
   sheet: XSheet;
   variablesData: any;
 }> = (props) => {
+  console.log(props, 'props===>');
   props.data.name = props.form.name;
   const [editMode, setEditMode] = useState<boolean>(false);
   const [field, setField] = useState<model.FieldModel>(props.fields[0]);
@@ -289,7 +290,14 @@ const HotTableView: React.FC<{
           hot.setDataAtCell(cell.row, cell.col, value);
         } else if (cell.rule.value?.type === '属性型') {
           const value = await getDefaultValue(cell, props.belong);
-          hot.setDataAtCell(cell.row, cell.col, value);
+          if (value) {
+            const key = excelCellRef({ row: cell.row, col: cell.col });
+            hot.setDataAtCell(cell.row, cell.col, value);
+            const data: cellsDataType = deepClone(cellsData);
+            data[key] = value;
+            onValueChange(props.sheet.attributeId!, data);
+            setCellsData(data);
+          }
         }
       });
 
@@ -632,7 +640,6 @@ const HotTableView: React.FC<{
       !props.readonly &&
       changes
     ) {
-      const hot = hotRef.current.hotInstance;
       let [row, col, _value, label] = changes[0];
       const key = excelCellRef({ row: row, col: col as number });
       const cell = cells[key];
@@ -661,10 +668,6 @@ const HotTableView: React.FC<{
         if (cell.rule.value?.type === '属性型') {
           onValueChange(cell.rule.value?.valueString.id, label);
         }
-      } else {
-        // 阻止粘贴和自动填充分类型与用户型，还原值
-        const key = `${row},${col}`;
-        hot.setDataAtCell(row, col as number, props.formData?.after[0]?.[key]);
       }
     }
   };
