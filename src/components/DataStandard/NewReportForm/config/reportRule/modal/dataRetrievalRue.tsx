@@ -2,7 +2,7 @@ import { MonacoEditor } from '@/components/Common/MonacoEditor';
 import { IReport } from '@/ts/core';
 import { isLoadOptions } from '@/utils';
 import message from '@/utils/message';
-import { Button, Input, Modal, Space } from 'antd';
+import { Button, Input, Modal, Select, Space } from 'antd';
 import React, { useEffect, useState } from 'react';
 
 interface IProps {
@@ -52,27 +52,45 @@ const DataRetrievalRue: React.FC<IProps> = (props) => {
     }
 }`);
 
+  const [groups, setGroups] = useState<any[]>([]);
+
   const [filterCode, setFilterCode] = useState(`
   // data 变量是请求结果值
   return data;
 `);
   const [collName, setCollName] = useState('');
+  const [group, setGroup] = useState('');
   const [dataRetrievalInfo, setDataRetrievalInfo] = useState<any>({
     rawResult: null,
     calculatedResult: null,
   });
 
+  const { Option } = Select;
+
   useEffect(() => {
     if (props?.data) {
-      const { collName, queryOptionsCode, filterCode, dataRetrievalInfo } = JSON.parse(
-        props.data,
-      );
+      const { collName, group, queryOptionsCode, filterCode, dataRetrievalInfo } =
+        JSON.parse(props.data);
       setQueryOptionsCode(queryOptionsCode);
       setFilterCode(filterCode);
       setDataRetrievalInfo(dataRetrievalInfo);
       setCollName(collName);
+      setGroup(group || '');
     }
   }, [props.data]);
+
+  useEffect(() => {
+    const targets = props.current.target.targets;
+    const relevantTargets = targets.filter((item: any) =>
+      ['单位', '组织群'].includes(item.typeName),
+    );
+    setGroups(
+      relevantTargets.map((item: any) => ({
+        name: item.name,
+        id: item.id,
+      })),
+    );
+  }, [props.current]);
 
   const fetchSummary = async () => {
     try {
@@ -151,6 +169,7 @@ const DataRetrievalRue: React.FC<IProps> = (props) => {
           props.onOk.apply(this, [
             {
               collName,
+              group,
               dataRetrievalInfo,
               filterCode,
               queryOptionsCode,
@@ -170,6 +189,20 @@ const DataRetrievalRue: React.FC<IProps> = (props) => {
               setCollName(e.target.value);
             }}
           />
+          <span>集群</span>
+          <Select
+            style={{ width: '100%' }}
+            allowClear={true}
+            value={group}
+            onChange={(e) => {
+              setGroup(e);
+            }}>
+            {groups.map((option: any, index: number) => (
+              <Option key={index} value={option.id}>
+                {option.name}
+              </Option>
+            ))}
+          </Select>
           <span>查询参数</span>
           <MonacoEditor
             value={queryOptionsCode}
