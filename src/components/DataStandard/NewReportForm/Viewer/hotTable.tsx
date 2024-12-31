@@ -71,7 +71,6 @@ const HotTableView: React.FC<{
   sheet: XSheet;
   variablesData: any;
 }> = (props) => {
-  console.log(props, 'props===>');
   props.data.name = props.form.name;
   const [editMode, setEditMode] = useState<boolean>(false);
   const [field, setField] = useState<model.FieldModel>(props.fields[0]);
@@ -252,6 +251,9 @@ const HotTableView: React.FC<{
   }, [cells]);
 
   const updateHot = async (setting: XSheetConfig, sheetCell: XSheetCells) => {
+    if (!props.readonly) {
+      onValueChange(props.sheet.attributeId!, {});
+    }
     const hot = hotRef.current.hotInstance;
 
     const changes = await refreshFormData(props.formData, props.sheet, 'primary');
