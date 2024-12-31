@@ -176,24 +176,24 @@ class IndexController extends Controller {
   async loadReceptions(reload?: boolean): Promise<IReception[]> {
     const tasks: IReception[] = [];
     // 兼容旧数据
-    // for (const belong of [this.user, ...this.user.companys]) {
-    //   let belongTasks = await belong.loadTasks(true);
-    //   for (const task of belongTasks) {
-    //     if (task.metadata.thingId) {
-    //       tasks.push(task);
-    //       continue;
-    //     }
-    //     const publicColl = task.group.resource.genTargetColl<schema.XReception>(
-    //       '-' + belong.resource.receptionColl.collName,
-    //     );
-    //     let promise = await belong.loadGroupTasks(publicColl, task.id);
-    //     if (promise.length >= 1) {
-    //       tasks.push(promise[0]);
-    //     } else {
-    //       tasks.push(task);
-    //     }
-    //   }
-    // }
+    for (const belong of [this.user, ...this.user.companys]) {
+      let belongTasks = await belong.loadTasks(true);
+      for (const task of belongTasks) {
+        if (task.metadata.thingId) {
+          tasks.push(task);
+          continue;
+        }
+        const publicColl = task.group.resource.genTargetColl<schema.XReception>(
+          '-' + belong.resource.receptionColl.collName,
+        );
+        let promise = await belong.loadGroupTasks(publicColl, task.id);
+        if (promise.length >= 1) {
+          tasks.push(promise[0]);
+        } else {
+          tasks.push(task);
+        }
+      }
+    }
     for (const belong of [...this.user.companys]) {
       const newVar = await belong.loadPublicTasks(reload);
       tasks.push(...newVar);
