@@ -2,10 +2,9 @@ import { CellSettings } from 'handsontable/settings';
 import { kernel, model } from '@/ts/base';
 import Handsontable from 'handsontable';
 import { textRenderer } from 'handsontable/renderers';
-import { NodeType } from '@/ts/base/enum';
 import { getWidget } from '../../WorkForm/Utils';
-import { XFloatRowsInfo, XSheet, XSheetCells } from '@/ts/base/schema';
-import { IBelong, ITarget } from '@/ts/core';
+import { XCells, XFloatRowsInfo, XSheet, XSheetCells } from '@/ts/base/schema';
+import { IBelong } from '@/ts/core';
 
 /** 数字转字母 */
 export const numberToLetters = (number: any) => {
@@ -231,26 +230,26 @@ export const updataCells = (
       cell.renderType = 'input';
     }
     if (sheetCell[key].rule.value?.type) {
+      switch (sheetCell[key].valueType) {
+        case '数字框':
+          cell.type = 'numeric';
+          cell.numericFormat = {
+            pattern: {
+              thousandSeparated: true,
+              mantissa: Number(sheetCell[key]?.accuracy),
+            },
+            culture: 'zh-CN',
+          };
+          break;
+        case '日期型':
+          cell.type = 'date';
+          cell.dateFormat = 'YYYY-MM-DD';
+          break;
+        default:
+          break;
+      }
       switch (sheetCell[key].rule.value?.type) {
         case '输入型':
-          switch (sheetCell[key].valueType) {
-            case '数字框':
-              cell.type = 'numeric';
-              cell.numericFormat = {
-                pattern: {
-                  thousandSeparated: true,
-                  mantissa: Number(sheetCell[key]?.accuracy),
-                },
-                culture: 'zh-CN',
-              };
-              break;
-            case '日期型':
-              cell.type = 'date';
-              cell.dateFormat = 'YYYY-MM-DD';
-              break;
-            default:
-              break;
-          }
           if (!readonly) {
             cell.readOnly = readonly;
           }
@@ -411,4 +410,18 @@ export const convertArrayToObject = (data: any[] | undefined) => {
     });
   });
   return result;
+};
+
+export const getDefaultValue = async (cell: XCells, belong: IBelong) => {
+  let value: any;
+  switch (
+    getWidget(cell.rule.value?.valueString.valueType, cell.rule.value?.valueString.widget)
+  ) {
+    case '操作组织':
+      value = belong.metadata.name;
+      break;
+    default:
+      break;
+  }
+  return value;
 };

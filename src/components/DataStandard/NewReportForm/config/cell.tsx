@@ -211,7 +211,7 @@ const CellConfig: React.FC<IRowInfoProps> = ({ current, cell, notifyEmitter }) =
                   }}
                 />
               )}
-            {formData?.rule.value?.type !== '属性型' &&
+            {formData?.rule.value?.type !== '固定型' &&
               formData?.code != 'variableSheet' && (
                 <SimpleItem
                   dataField="valueType"
