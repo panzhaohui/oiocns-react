@@ -199,19 +199,18 @@ const CellConfig: React.FC<IRowInfoProps> = ({ current, cell, notifyEmitter }) =
                 {formData.rule.value.valueString?.name}
               </SimpleItem>
             )}
-            {formData?.rule.value?.type === '属性型' &&
-              formData?.rule.value?.valueString && (
-                <SimpleItem
-                  dataField="rule.value.valueString.widget"
-                  editorType="dxSelectBox"
-                  label={{ text: '组件' }}
-                  editorOptions={{
-                    items: loadwidgetOptions(formData.rule.value.valueString),
-                    onValueChanged: (e: ValueChangedEvent) => updateAttrWidget(e),
-                  }}
-                />
-              )}
-            {formData?.rule.value?.type !== '固定型' &&
+            {formData?.rule.value?.type === '属性型' && (
+              <SimpleItem
+                dataField="rule.value.valueString.widget"
+                editorType="dxSelectBox"
+                label={{ text: '组件' }}
+                editorOptions={{
+                  items: loadwidgetOptions(formData.rule.value.valueString),
+                  onValueChanged: (e: ValueChangedEvent) => updateAttrWidget(e),
+                }}
+              />
+            )}
+            {formData?.rule.value?.type !== '属性型' &&
               formData?.code != 'variableSheet' && (
                 <SimpleItem
                   dataField="valueType"

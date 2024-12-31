@@ -653,9 +653,12 @@ const HotTableView: React.FC<{
       let canChange = false;
       if (isDirectEditCell(cell) || source === 'edit') {
         if (
-          cell.rule.value?.type == '输入型' &&
-          cell.valueType == '数字框' &&
-          typeof label === 'string'
+          (cell.rule.value?.type == '输入型' &&
+            cell.valueType == '数字框' &&
+            typeof label === 'string') ||
+          (cell.rule.value?.type == '函数型' &&
+            cell.rule.isVariableData &&
+            typeof label === 'string')
         ) {
           label = parseFloat(label);
           if (!isNaN(label)) {
