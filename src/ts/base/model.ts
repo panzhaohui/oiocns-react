@@ -701,6 +701,8 @@ export type WorkDefineModel = {
   hasGateway: boolean;
   // 是否私有，不允许跨流程查看
   isPrivate: boolean;
+  // 折旧计提后是否锁住不允许发起
+  isDepreciationLock: boolean;
   // 是否允许短信催办
   canUrge: boolean;
   // 应用ID

@@ -104,6 +104,13 @@ const DataRetrievalRue: React.FC<IProps> = (props) => {
         const isOptions = isLoadOptions(tempQueryOptionsCode);
         // 符合查询规范
         if (isOptions.success) {
+          if (tempQueryOptionsCode.options.match && group != '') {
+            if (
+              tempQueryOptionsCode.options.match.belongId.indexOf('$belongId') != '-1'
+            ) {
+              tempQueryOptionsCode.options.match.belongId = props.current.belongId;
+            }
+          }
           setLoading(true);
           const result = await props.current.fetchSummary(tempQueryOptionsCode);
           setDataRetrievalInfo({
