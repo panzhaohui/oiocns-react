@@ -273,34 +273,38 @@ const HotTableView: React.FC<{
       }
     });
 
+    // 初始化对象坐标
     hot.batch(() => {
+      const data: cellsDataType = deepClone(cellsData);
       Object.keys(sheetCell).forEach(async (key) => {
         const cell = sheetCell[key];
+        const coord = excelCellRef({ row: cell.row, col: cell.col });
         const rule: any = sheetCell[key].rule.value?.valueString || {};
+        let value: any;
         if (cell.rule.value?.type === '固定型') {
           hot.setDataAtCell(cell.row, cell.col, cell.rule.value?.valueString);
         } else if (
           cell.rule.value?.type === '函数型' &&
           cell.rule.isVariableData === true
         ) {
-          const value = rule
+          value = rule
             .split('.')
             .reduce((acc: any, key: string) => acc?.[key], props.variablesData);
           hot.setDataAtCell(cell.row, cell.col, value);
+          data[coord] = value;
         } else if (cell.rule.value?.type === '取数型') {
-          const value = await getAggregationDate(JSON.parse(rule), props.belong);
+          value = await getAggregationDate(JSON.parse(rule), props.belong);
           hot.setDataAtCell(cell.row, cell.col, value);
+          data[coord] = value;
         } else if (cell.rule.value?.type === '属性型') {
-          const value = await getDefaultValue(cell, props.belong);
+          value = await getDefaultValue(cell, props.belong);
           if (value) {
-            const key = excelCellRef({ row: cell.row, col: cell.col });
+            data[coord] = value;
             hot.setDataAtCell(cell.row, cell.col, value);
-            const data: cellsDataType = deepClone(cellsData);
-            data[key] = value;
-            onValueChange(props.sheet.attributeId!, data);
-            setCellsData(data);
           }
         }
+        onValueChange(props.sheet.attributeId!, data);
+        setCellsData(data);
       });
 
       for (const change of changes) {
