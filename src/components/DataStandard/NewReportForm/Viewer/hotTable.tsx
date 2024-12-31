@@ -282,6 +282,12 @@ const HotTableView: React.FC<{
           const value = rule
             .split('.')
             .reduce((acc: any, key: string) => acc?.[key], props.variablesData);
+          // const numberValue = parseFloat(value);
+          // if (!isNaN(numberValue)) {
+          //   hot.setDataAtCell(cell.row, cell.col, numberValue);
+          // } else {
+          //   hot.setDataAtCell(cell.row, cell.col, value);
+          // }
           hot.setDataAtCell(cell.row, cell.col, value);
         } else if (cell.rule.value?.type === '取数型') {
           let rule: any = sheetCell[key].rule.value?.valueString;
@@ -640,9 +646,12 @@ const HotTableView: React.FC<{
       let canChange = false;
       if (isDirectEditCell(cell) || source === 'edit') {
         if (
-          cell.rule.value?.type == '输入型' &&
-          cell.valueType == '数字框' &&
-          typeof label === 'string'
+          (cell.rule.value?.type == '输入型' &&
+            cell.valueType == '数字框' &&
+            typeof label === 'string') ||
+          (cell.rule.value?.type == '函数型' &&
+            cell.rule.isVariableData &&
+            typeof label === 'string')
         ) {
           label = parseFloat(label);
           if (!isNaN(label)) {
