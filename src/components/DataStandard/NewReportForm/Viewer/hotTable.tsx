@@ -282,12 +282,6 @@ const HotTableView: React.FC<{
           const value = rule
             .split('.')
             .reduce((acc: any, key: string) => acc?.[key], props.variablesData);
-          // const numberValue = parseFloat(value);
-          // if (!isNaN(numberValue)) {
-          //   hot.setDataAtCell(cell.row, cell.col, numberValue);
-          // } else {
-          //   hot.setDataAtCell(cell.row, cell.col, value);
-          // }
           hot.setDataAtCell(cell.row, cell.col, value);
         } else if (cell.rule.value?.type === '取数型') {
           let rule: any = sheetCell[key].rule.value?.valueString;
