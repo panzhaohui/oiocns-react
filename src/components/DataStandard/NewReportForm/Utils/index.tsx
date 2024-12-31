@@ -230,26 +230,26 @@ export const updataCells = (
       cell.renderType = 'input';
     }
     if (sheetCell[key].rule.value?.type) {
+      switch (sheetCell[key].valueType) {
+        case '数字框':
+          cell.type = 'numeric';
+          cell.numericFormat = {
+            pattern: {
+              thousandSeparated: true,
+              mantissa: Number(sheetCell[key]?.accuracy),
+            },
+            culture: 'zh-CN',
+          };
+          break;
+        case '日期型':
+          cell.type = 'date';
+          cell.dateFormat = 'YYYY-MM-DD';
+          break;
+        default:
+          break;
+      }
       switch (sheetCell[key].rule.value?.type) {
         case '输入型':
-          switch (sheetCell[key].valueType) {
-            case '数字框':
-              cell.type = 'numeric';
-              cell.numericFormat = {
-                pattern: {
-                  thousandSeparated: true,
-                  mantissa: Number(sheetCell[key]?.accuracy),
-                },
-                culture: 'zh-CN',
-              };
-              break;
-            case '日期型':
-              cell.type = 'date';
-              cell.dateFormat = 'YYYY-MM-DD';
-              break;
-            default:
-              break;
-          }
           if (!readonly) {
             cell.readOnly = readonly;
           }
