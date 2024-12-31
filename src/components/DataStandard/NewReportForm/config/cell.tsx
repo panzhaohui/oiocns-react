@@ -229,9 +229,10 @@ const CellConfig: React.FC<IRowInfoProps> = ({ current, cell, notifyEmitter }) =
                   }}
                 />
               )}
-            {formData?.valueType === '数字框' && (
-              <SimpleItem dataField="accuracy" label={{ text: '精度' }} />
-            )}
+            {formData?.rule.value?.type === '输入型' &&
+              formData?.valueType === '数字框' && (
+                <SimpleItem dataField="accuracy" label={{ text: '精度' }} />
+              )}
             {formData?.rule.value?.type === '函数型' && (
               <SimpleItem
                 dataField="rule.isVariableData"

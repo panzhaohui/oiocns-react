@@ -2,9 +2,8 @@ import { CellSettings } from 'handsontable/settings';
 import { kernel, model } from '@/ts/base';
 import Handsontable from 'handsontable';
 import { textRenderer } from 'handsontable/renderers';
-import { NodeType } from '@/ts/base/enum';
 import { getWidget } from '../../WorkForm/Utils';
-import { XFloatRowsInfo, XSheet, XSheetCells } from '@/ts/base/schema';
+import { XCells, XFloatRowsInfo, XSheet, XSheetCells } from '@/ts/base/schema';
 import { IBelong } from '@/ts/core';
 
 /** 数字转字母 */
@@ -181,7 +180,7 @@ const getCellSetting = (cells: CellSettings[], row: number, col: number) => {
 export const updataCells = (
   sheetCell: XSheetCells,
   readonly: boolean | undefined,
-  reportStatus: model.ReceptionContentBase<model.TaskContentType> | null,
+  _reportStatus: model.ReceptionContentBase<model.TaskContentType> | null,
 ) => {
   const cells: CellSettings[] = [];
   Object.keys(sheetCell).forEach(async (key) => {
@@ -285,7 +284,6 @@ export const updataCells = (
         default:
           break;
       }
-      const isSummary = reportStatus?.treeNode.nodeType == NodeType.Summary;
       cells.push(cell);
     }
   });
@@ -294,11 +292,14 @@ export const updataCells = (
 
 export const getAggregationDate = async (rule: any, belong: IBelong) => {
   if (typeof rule === 'string') {
+    rule = rule.replaceAll('$belongId', belong.id);
     rule = JSON.parse(rule);
   }
-  let { collName, queryOptionsCode, filterCode } = rule;
+  let { collName, group, queryOptionsCode, filterCode } = rule;
   if (!collName || !queryOptionsCode || !filterCode) return;
-
+  const target = group
+    ? belong.targets.find((target) => target.id === group) ?? belong
+    : belong;
   if (typeof queryOptionsCode === 'string') {
     queryOptionsCode = JSON.parse(queryOptionsCode);
   }
@@ -314,9 +315,9 @@ export const getAggregationDate = async (rule: any, belong: IBelong) => {
     options.push(...extra);
   }
   const data = await kernel.collectionAggregate(
-    belong.id,
-    belong.id,
-    [belong.id],
+    target.id,
+    target.belongId,
+    target.relations,
     collName,
     options,
     queryOptionsCode?.filter,
@@ -325,10 +326,6 @@ export const getAggregationDate = async (rule: any, belong: IBelong) => {
   const result = filter(data.data);
   return result;
 };
-
-function isAllDigits(str: string) {
-  return /^\d+$/.test(str);
-}
 
 export const refreshFormData = async (
   formData: model.FormEditData | undefined,
@@ -413,4 +410,18 @@ export const convertArrayToObject = (data: any[] | undefined) => {
     });
   });
   return result;
+};
+
+export const getDefaultValue = async (cell: XCells, belong: IBelong) => {
+  let value: any;
+  switch (
+    getWidget(cell.rule.value?.valueString.valueType, cell.rule.value?.valueString.widget)
+  ) {
+    case '操作组织':
+      value = belong.metadata.name;
+      break;
+    default:
+      break;
+  }
+  return value;
 };

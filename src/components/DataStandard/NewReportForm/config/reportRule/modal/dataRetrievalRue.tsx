@@ -80,7 +80,9 @@ const DataRetrievalRue: React.FC<IProps> = (props) => {
         const tempQueryOptionsCode =
           typeof queryOptionsCode === 'object'
             ? queryOptionsCode
-            : JSON.parse(queryOptionsCode);
+            : JSON.parse(
+                queryOptionsCode.replaceAll('$belongId', props.current.belongId),
+              );
         const isOptions = isLoadOptions(tempQueryOptionsCode);
         // 符合查询规范
         if (isOptions.success) {

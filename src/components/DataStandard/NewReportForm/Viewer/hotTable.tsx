@@ -37,6 +37,7 @@ import {
   excelCellRef,
   convertArrayToObject,
   getAggregationDate,
+  getDefaultValue,
 } from './../Utils';
 import { ReportReception } from '@/ts/core/work/assign/reception/report';
 import { ReportStatus } from '@/ts/base/model';
@@ -272,20 +273,22 @@ const HotTableView: React.FC<{
     hot.batch(() => {
       Object.keys(sheetCell).forEach(async (key) => {
         const cell = sheetCell[key];
+        const rule: any = sheetCell[key].rule.value?.valueString || {};
         if (cell.rule.value?.type === '固定型') {
           hot.setDataAtCell(cell.row, cell.col, cell.rule.value?.valueString);
         } else if (
           cell.rule.value?.type === '函数型' &&
           cell.rule.isVariableData === true
         ) {
-          const rule: any = sheetCell[key].rule.value?.valueString;
           const value = rule
             .split('.')
             .reduce((acc: any, key: string) => acc?.[key], props.variablesData);
           hot.setDataAtCell(cell.row, cell.col, value);
         } else if (cell.rule.value?.type === '取数型') {
-          let rule: any = sheetCell[key].rule.value?.valueString;
           const value = await getAggregationDate(JSON.parse(rule), props.belong);
+          hot.setDataAtCell(cell.row, cell.col, value);
+        } else if (cell.rule.value?.type === '属性型') {
+          const value = await getDefaultValue(cell, props.belong);
           hot.setDataAtCell(cell.row, cell.col, value);
         }
       });
@@ -300,11 +303,8 @@ const HotTableView: React.FC<{
         rowHeights: setting.row_h,
         colWidths: setting.col_w,
         cell: updataCells(sheetCell, props.readonly, reportStatus),
+        mergeCells: mergeCells,
       });
-    });
-
-    hot.updateSettings({
-      mergeCells: mergeCells,
     });
 
     function adjustColumnWidths() {
