@@ -37,6 +37,7 @@ import {
   excelCellRef,
   convertArrayToObject,
   getAggregationDate,
+  getDefaultValue,
 } from './../Utils';
 import { ReportReception } from '@/ts/core/work/assign/reception/report';
 import { ReportStatus } from '@/ts/base/model';
@@ -250,6 +251,9 @@ const HotTableView: React.FC<{
   }, [cells]);
 
   const updateHot = async (setting: XSheetConfig, sheetCell: XSheetCells) => {
+    if (!props.readonly) {
+      onValueChange(props.sheet.attributeId!, {});
+    }
     const hot = hotRef.current.hotInstance;
 
     const changes = await refreshFormData(props.formData, props.sheet, 'primary');
@@ -269,25 +273,38 @@ const HotTableView: React.FC<{
       }
     });
 
+    // 初始化对象坐标
     hot.batch(() => {
+      const data: cellsDataType = deepClone(cellsData);
       Object.keys(sheetCell).forEach(async (key) => {
         const cell = sheetCell[key];
+        const coord = excelCellRef({ row: cell.row, col: cell.col });
+        const rule: any = sheetCell[key].rule.value?.valueString || {};
+        let value: any;
         if (cell.rule.value?.type === '固定型') {
           hot.setDataAtCell(cell.row, cell.col, cell.rule.value?.valueString);
         } else if (
           cell.rule.value?.type === '函数型' &&
           cell.rule.isVariableData === true
         ) {
-          const rule: any = sheetCell[key].rule.value?.valueString;
-          const value = rule
+          value = rule
             .split('.')
             .reduce((acc: any, key: string) => acc?.[key], props.variablesData);
           hot.setDataAtCell(cell.row, cell.col, value);
+          data[coord] = value;
         } else if (cell.rule.value?.type === '取数型') {
-          let rule: any = sheetCell[key].rule.value?.valueString;
-          const value = await getAggregationDate(JSON.parse(rule), props.belong);
+          value = await getAggregationDate(JSON.parse(rule), props.belong);
           hot.setDataAtCell(cell.row, cell.col, value);
+          data[coord] = value;
+        } else if (cell.rule.value?.type === '属性型') {
+          value = await getDefaultValue(cell, props.belong);
+          if (value) {
+            data[coord] = value;
+            hot.setDataAtCell(cell.row, cell.col, value);
+          }
         }
+        onValueChange(props.sheet.attributeId!, data);
+        setCellsData(data);
       });
 
       for (const change of changes) {
@@ -300,11 +317,8 @@ const HotTableView: React.FC<{
         rowHeights: setting.row_h,
         colWidths: setting.col_w,
         cell: updataCells(sheetCell, props.readonly, reportStatus),
+        mergeCells: mergeCells,
       });
-    });
-
-    hot.updateSettings({
-      mergeCells: mergeCells,
     });
 
     function adjustColumnWidths() {
@@ -632,7 +646,6 @@ const HotTableView: React.FC<{
       !props.readonly &&
       changes
     ) {
-      const hot = hotRef.current.hotInstance;
       let [row, col, _value, label] = changes[0];
       const key = excelCellRef({ row: row, col: col as number });
       const cell = cells[key];
@@ -640,9 +653,12 @@ const HotTableView: React.FC<{
       let canChange = false;
       if (isDirectEditCell(cell) || source === 'edit') {
         if (
-          cell.rule.value?.type == '输入型' &&
-          cell.valueType == '数字框' &&
-          typeof label === 'string'
+          (cell.rule.value?.type == '输入型' &&
+            cell.valueType == '数字框' &&
+            typeof label === 'string') ||
+          (cell.rule.value?.type == '函数型' &&
+            cell.rule.isVariableData &&
+            typeof label === 'string')
         ) {
           label = parseFloat(label);
           if (!isNaN(label)) {
@@ -661,10 +677,6 @@ const HotTableView: React.FC<{
         if (cell.rule.value?.type === '属性型') {
           onValueChange(cell.rule.value?.valueString.id, label);
         }
-      } else {
-        // 阻止粘贴和自动填充分类型与用户型，还原值
-        const key = `${row},${col}`;
-        hot.setDataAtCell(row, col as number, props.formData?.after[0]?.[key]);
       }
     }
   };
