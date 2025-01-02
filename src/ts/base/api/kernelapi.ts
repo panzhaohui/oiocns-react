@@ -1326,6 +1326,13 @@ export default class KernelApi {
     }
     this._methods[methodName].push(newOperation);
   }
+  /**
+   * 生成临时令牌
+   */
+   public async createTemporaryToken() {
+    return await this._storeHub.invoke('createTemporaryToken')
+   }
+
   /** 接收服务端消息 */
   private _receive(res: model.ReceiveType) {
     switch (res.target) {
