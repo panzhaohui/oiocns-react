@@ -187,7 +187,15 @@ export default class StoreHub implements IDisposable {
         }
         resolve(badRequest(msg));
       };
-      if (this.isConnected) {
+      if (methodName === 'createTemporaryToken') {
+        this.restRequest(
+          'get',
+          '/orginone/kernel/rest/createTemporaryToken',
+          undefined,
+        )
+          .then(success)
+          .catch(error);
+      } else if (this.isConnected) {
         this._connection
           .invoke(methodName, ...args)
           .then(success)
