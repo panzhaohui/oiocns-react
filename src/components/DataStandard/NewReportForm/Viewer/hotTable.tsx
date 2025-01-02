@@ -285,27 +285,28 @@ const HotTableView: React.FC<{
           hot.setDataAtCell(cell.row, cell.col, cell.rule.value?.valueString);
         } else if (
           cell.rule.value?.type === '函数型' &&
-          cell.rule.isVariableData === true
+          cell.rule.isVariableData === true &&
+          !props.readonly
         ) {
           value = rule
             .split('.')
             .reduce((acc: any, key: string) => acc?.[key], props.variablesData);
           hot.setDataAtCell(cell.row, cell.col, value);
           data[coord] = value;
-        } else if (cell.rule.value?.type === '取数型') {
+        } else if (cell.rule.value?.type === '取数型' && !props.readonly) {
           value = await getAggregationDate(JSON.parse(rule), props.belong);
           hot.setDataAtCell(cell.row, cell.col, value);
           data[coord] = value;
-        } else if (cell.rule.value?.type === '属性型') {
+        } else if (cell.rule.value?.type === '属性型' && !props.readonly) {
           value = await getDefaultValue(cell, props.belong);
           if (value) {
             data[coord] = value;
             hot.setDataAtCell(cell.row, cell.col, value);
           }
         }
-        onValueChange(props.sheet.attributeId!, data);
-        setCellsData(data);
       });
+      onValueChange(props.sheet.attributeId!, data);
+      setCellsData(data);
 
       for (const change of changes) {
         hot.setDataAtCell(...change);
@@ -783,9 +784,7 @@ const HotTableView: React.FC<{
             EditModal.showFormSelect({
               form: props.form,
               fields: props.fields,
-              belong: props.info?.selectBelong
-                ? props.service.target.space
-                : props.service.target,
+              belong: props.service.target.space,
               multiple: false,
               onSave: (values) => {
                 if (values.length > 0) {
