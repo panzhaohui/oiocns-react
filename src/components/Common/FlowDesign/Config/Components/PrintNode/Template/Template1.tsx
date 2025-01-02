@@ -975,17 +975,16 @@ const Template1: FC<IProps> = ({ fields, forms, printType, print, resource }) =>
             value={target?.xfield?.caption}
             showClearButton
             width={600}
-            displayExpr={(item) => {
-              return item?.xfield?.caption;
-            }}
-            valueExpr={(item) => {
-              return item?.xfield?.caption;
-            }}
+            displayExpr={(item) => item?.xfield?.caption}
+            valueExpr={(item) => item?.xfield?.caption}
             dataSource={fields}
+            itemRender={(item) => (
+              <span title={item?.xfield?.caption}>{item?.xfield?.caption}</span>
+            )}
             onSelectionChanged={(e) => {
-              //判断是否是选择框，如果是选择框的话那么再来一个弹窗可以选择字段隐藏和显示的。
+              // 判断是否是选择框，如果是选择框的话那么再来一个弹窗可以选择字段隐藏和显示的。
               if (e.selectedItem && e.selectedItem.valueType == '选择型') {
-                //给一个弹窗
+                // 给一个弹窗
                 changeCheckAttrShow(true, e.selectedItem.lookups);
               }
               setTarget(e.selectedItem);
