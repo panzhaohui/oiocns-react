@@ -433,7 +433,7 @@ export type XFloatRowsInfo = {
   // 坐标
   coords: string;
   // 代码
-  code?: string;
+  floatRowCode?: string;
   // 是否浮动行
   isFloatRows: boolean;
   // 浮动行起始行
@@ -450,8 +450,10 @@ export type XFloatRowsInfo = {
   colWidths: any;
   // 子表的数据
   subData: any[][];
-  // 对象型id
-  id?: string;
+  // 浮动行对象型id
+  attributeId?: string;
+  // sheet表的code
+  code?: string;
 };
 
 export type XRowsInfo = {
@@ -460,13 +462,13 @@ export type XRowsInfo = {
   // 单元格列数
   index: number;
   // 单元格类型
-  valueType: string;
-  // 单元格值
-  value?: any;
+  valueType?: string;
+  // 校验规则
+  rule: XCellRule;
   // 精度
   accuracy?: number;
   // 是否只读
-  isOnlyRead: boolean;
+  isOnlyRead?: boolean;
   // 行次
   isLineNumber?: boolean;
   // 起始行次

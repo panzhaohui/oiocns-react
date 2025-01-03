@@ -6,7 +6,7 @@ registerLanguageDictionary(zhCN);
 import { registerAllModules } from 'handsontable/registry';
 registerAllModules();
 import 'handsontable/dist/handsontable.min.css';
-import { IReport, orgAuth } from '@/ts/core';
+import { IReport } from '@/ts/core';
 import { Emitter } from '@/ts/base/common';
 import {
   numberToLetters,
@@ -20,7 +20,6 @@ import { ReportSettingInfo } from '../../types';
 import Handsontable from 'handsontable';
 import { message, Modal } from 'antd';
 import {
-  XAttribute,
   XSheet,
   XFloatRowsInfo,
   XSheetConfig,
@@ -611,34 +610,6 @@ const HotTableView: React.FC<IProps> = ({
     if (floatRowsInfo.isFloatRows) {
       let subData: any[] = [];
       const results = await generateProperties(floatRowsInfo);
-      const fintAttr = current.metadata.attributes.find(
-        (attribute) => attribute.code === floatRowsInfo.code,
-      );
-      if (!fintAttr) {
-        const item: any = await current.createReportAttribute({
-          code: floatRowsInfo.code,
-          isChangeSource: false,
-          isChangeTarget: false,
-          name: sheet.name + '.floatRow' + '-' + floatRowsInfo.code,
-          remark: sheet.name + '.floatRow' + '-' + floatRowsInfo.code,
-          valueType: '对象型',
-        });
-        const newItem: XAttribute = {
-          propId: item.id,
-          property: item,
-          ...item,
-          rule: '{}',
-          options: {
-            visible: true,
-            isRequired: false,
-          },
-          formId: current.id,
-          authId: orgAuth.SuperAuthId,
-          widget: '对象型',
-        };
-        floatRowsInfo.id = newItem.id;
-        current.metadata.attributes.push(newItem);
-      }
       if (results) {
         subData = [...subData, ...results.subData];
       }
@@ -763,8 +734,7 @@ const HotTableView: React.FC<IProps> = ({
           arr.push({
             name: numberToLetters(i + 1),
             index: i + 1,
-            valueType: '数字框',
-            isOnlyRead: false,
+            rule: {},
           });
         }
       }
@@ -781,12 +751,13 @@ const HotTableView: React.FC<IProps> = ({
           newRow,
         floatStartLine: newRow,
         isFloatRows: false,
-        floatRowNumber: 20,
+        floatRowNumber: 10,
         rowsInfo: arr,
         startColumn: newColumn,
         mergeCells: getSelected(hot.getSelectedLast()),
         colWidths: colWidths,
         subData: [],
+        code: sheet.code,
       };
       selectRow({ ...floatRowsInfo, code: sheet.code });
       selectCellItem(undefined);

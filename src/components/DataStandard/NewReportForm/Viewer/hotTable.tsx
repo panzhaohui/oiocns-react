@@ -15,7 +15,7 @@ import React, {
   useState,
 } from 'react';
 import { getWidget, isDirectEditCell } from '../../../DataStandard/WorkForm/Utils';
-import { XRowsInfo, floatInfo, floatRowsData, cellsDataType, coord } from '../types';
+import { floatInfo, floatRowsData, cellsDataType, coord } from '../types';
 import CellItem from './cellItem';
 import WorkFormService from '@/ts/scripting/core/services/WorkFormService';
 import Toolbar, { Item } from 'devextreme-react/toolbar';
@@ -24,6 +24,7 @@ import {
   XAttribute,
   XCells,
   XFloatRowsInfo,
+  XRowsInfo,
   XSheet,
   XSheetCells,
   XSheetConfig,
@@ -38,6 +39,7 @@ import {
   convertArrayToObject,
   getAggregationDate,
   getDefaultValue,
+  getSubData,
 } from './../Utils';
 import { ReportReception } from '@/ts/core/work/assign/reception/report';
 import { ReportStatus } from '@/ts/base/model';
@@ -138,22 +140,20 @@ const HotTableView: React.FC<{
     const key = excelCellRef(coordinate);
     const cellMeta = hot.getCellMeta(coordinate.row, coordinate.col);
     if (cellMeta.subTable) {
-      const prop = props.fields.filter((field: model.FieldModel) => {
-        return field.info == cellMeta.floatSetting.code;
-      });
-      let rowData = floatRowsData?.[prop[0].id];
+      let rowData = floatRowsData?.[cellMeta.floatSetting.attributeId];
       let subData = rowData?.data;
       if (subData && floatInfo) {
         subData[floatInfo.row][floatInfo.name] = text;
         subData[floatInfo.row][floatInfo.name + '_code'] = value;
       }
+      console.log(subData, 'subData===>');
       const data = convertArrayToObject(subData);
-      props.onValuesChange?.apply(this, [prop[0].id, data, props.data]);
+      console.log(data, 'data===》');
       props.onValuesChange?.apply(this, [
-        cellMeta.floatSetting.code,
-        subData,
+        cellMeta.floatSetting.attributeId,
+        data,
         props.data,
-      ]); // 用于回显存储了一份，没想到好的方法回显。
+      ]);
     } else {
       const data: cellsDataType = deepClone(cellsData);
       data[key] = text;
@@ -251,16 +251,13 @@ const HotTableView: React.FC<{
   }, [cells]);
 
   const updateHot = async (setting: XSheetConfig, sheetCell: XSheetCells) => {
-    if (!props.readonly) {
-      onValueChange(props.sheet.attributeId!, {});
-    }
     const hot = hotRef.current.hotInstance;
 
     const changes = await refreshFormData(props.formData, props.sheet, 'primary');
 
     let mergeCells = setting.mergeCells ? [...setting.mergeCells] : [];
     setting?.floatRowsSetting?.forEach((infos) => {
-      if (infos.isFloatRows && infos.id) {
+      if (infos.isFloatRows && infos.attributeId) {
         const mergeCell = infos.mergeCells;
         mergeCells.push({
           row: mergeCell.xMin,
@@ -285,27 +282,31 @@ const HotTableView: React.FC<{
           hot.setDataAtCell(cell.row, cell.col, cell.rule.value?.valueString);
         } else if (
           cell.rule.value?.type === '函数型' &&
-          cell.rule.isVariableData === true
+          cell.rule.isVariableData === true &&
+          !props.readonly
         ) {
           value = rule
             .split('.')
             .reduce((acc: any, key: string) => acc?.[key], props.variablesData);
           hot.setDataAtCell(cell.row, cell.col, value);
           data[coord] = value;
-        } else if (cell.rule.value?.type === '取数型') {
+          onValueChange(props.sheet.attributeId!, data);
+        } else if (cell.rule.value?.type === '取数型' && !props.readonly) {
           value = await getAggregationDate(JSON.parse(rule), props.belong);
           hot.setDataAtCell(cell.row, cell.col, value);
           data[coord] = value;
-        } else if (cell.rule.value?.type === '属性型') {
+          onValueChange(props.sheet.attributeId!, data);
+        } else if (cell.rule.value?.type === '属性型' && !props.readonly) {
           value = await getDefaultValue(cell, props.belong);
           if (value) {
             data[coord] = value;
             hot.setDataAtCell(cell.row, cell.col, value);
+            onValueChange(props.sheet.attributeId!, data);
           }
         }
-        onValueChange(props.sheet.attributeId!, data);
-        setCellsData(data);
       });
+
+      setCellsData(data);
 
       for (const change of changes) {
         hot.setDataAtCell(...change);
@@ -320,6 +321,20 @@ const HotTableView: React.FC<{
         mergeCells: mergeCells,
       });
     });
+
+    const floatRowsData = setting.floatRowsSetting?.reduce((acc: any, item: any) => {
+      if (item.attributeId) {
+        acc[item.attributeId] = {
+          data: [],
+          currentPage: 1,
+          limit: 10,
+          pageNum: 1,
+        };
+      }
+      return acc;
+    }, {});
+
+    setFloatRowsData(floatRowsData);
 
     function adjustColumnWidths() {
       const containerWidth = document.getElementById('hot-container')?.offsetWidth || 0;
@@ -355,7 +370,7 @@ const HotTableView: React.FC<{
       const floatRowsSetting = props.sheet.sheetConfig.floatRowsSetting || [];
       hot.batch(() => {
         floatRowsSetting.forEach((infos: XFloatRowsInfo) => {
-          if (infos.isFloatRows && infos.id) {
+          if (infos.isFloatRows && infos.attributeId) {
             const mergeCells = infos.mergeCells;
             hot.getCellMeta(mergeCells.xMin, mergeCells.yMin).floatSetting = infos;
             hot.getCellMeta(mergeCells.xMin, mergeCells.yMin).renderer = customRenderer;
@@ -380,7 +395,7 @@ const HotTableView: React.FC<{
       TD.removeChild(TD.firstChild);
     }
     if (!cellProperties.subTableInstance && floatRowsData) {
-      let floatSet = floatRowsData[floatSetting.id];
+      let floatSet = floatRowsData[floatSetting.attributeId];
       let subData: any[] = floatSet.data; // 表格数据
       let tableData: any[] = []; // 展示数据
       let currentPage: number = floatSet.currentPage || 1;
@@ -393,13 +408,10 @@ const HotTableView: React.FC<{
         return subData.slice(startIndex, endIndex);
       };
       if (props.readonly) {
-        const prop = props.fields.filter((field: model.FieldModel) => {
-          return field.info == floatSetting.code;
-        });
-        subData = prop.length > 0 ? props.data[floatSetting.code] : floatSetting.subData;
+        subData = getSubData(floatSetting, props.data);
         tableData = getCurrentPageData();
         currentPage = 1;
-        pageNum = Math.ceil(props.data[floatSetting.code].length / limit) || 1;
+        pageNum = Math.ceil(subData.length / limit) || 1;
       } else {
         if (subData.length >= 10) {
           tableData = getCurrentPageData();
@@ -409,11 +421,11 @@ const HotTableView: React.FC<{
             floatSetting.rowsInfo.forEach((info: XRowsInfo) => {
               if (info.isLineNumber) {
                 dataJson[info.name] = i + 1;
-              } else if (info.type === '引用型') {
-                dataJson[info.name] = ''; // 值
-                dataJson[info.name + '_code'] = ''; // 值得code
+              } else if (info.rule.value?.type === '属性型') {
+                dataJson[info.name] = undefined; // 值
+                dataJson[info.name + '_code'] = undefined; // 值得code
               } else {
-                dataJson[info.name] = '';
+                dataJson[info.name] = undefined;
               }
             });
             tableData.push(dataJson);
@@ -521,7 +533,7 @@ const HotTableView: React.FC<{
           floatSetting.rowsInfo.forEach((info: XRowsInfo) => {
             if (info.isLineNumber) {
               dataJson[info.name] = i + 1 + subDataLength;
-            } else if (info.type === '引用型') {
+            } else if (info.rule.value?.type === '属性型') {
               dataJson[info.name] = '';
               dataJson[info.name + '_code'] = '';
             } else {
@@ -548,8 +560,7 @@ const HotTableView: React.FC<{
               subData[change[0] + (currentPage - 1) * limit][change[1]] = change[3];
             });
             const data = convertArrayToObject(subData);
-            onValueChange(floatSetting.code, data);
-            onValueChange(floatSetting.id, data);
+            onValueChange(floatSetting.attributeId, data);
           }
         },
       );
@@ -560,9 +571,14 @@ const HotTableView: React.FC<{
             for (var i = 0; i < floatSetting.rowsInfo.length; i++) {
               if (i === coords.col) {
                 const cell = floatSetting.rowsInfo[i];
-                if (cell.valueType === '引用型') {
+                if (cell.rule.value.type === '属性型') {
                   if (
-                    isSelectWidget(getWidget(cell.value.valueType, cell.value.widget))
+                    isSelectWidget(
+                      getWidget(
+                        cell.rule.value.valueString.valueType,
+                        cell.rule.value.valueString.widget,
+                      ),
+                    )
                   ) {
                     const newDataStructure = { ...floatRowsData };
                     floatSet.data = subData;
@@ -585,7 +601,7 @@ const HotTableView: React.FC<{
                     setEditMode(true);
                     setSelectValue(undefined);
                     props.fields.map((it) => {
-                      if (it.propId == cell.value.propId) {
+                      if (it.propId == cell.rule.value.valueString.propId) {
                         setField(it);
                       }
                     });
