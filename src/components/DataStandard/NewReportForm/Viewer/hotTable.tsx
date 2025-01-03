@@ -305,7 +305,6 @@ const HotTableView: React.FC<{
           }
         }
       });
-
       setCellsData(data);
 
       for (const change of changes) {
@@ -799,9 +798,7 @@ const HotTableView: React.FC<{
             EditModal.showFormSelect({
               form: props.form,
               fields: props.fields,
-              belong: props.info?.selectBelong
-                ? props.service.target.space
-                : props.service.target,
+              belong: props.service.target.space,
               multiple: false,
               onSave: (values) => {
                 if (values.length > 0) {

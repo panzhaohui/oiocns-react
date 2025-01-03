@@ -136,8 +136,13 @@ const Templates: FC<IProps> = ({
       },
     });
     if (type == 'work' && work.cacheFlag == 'worktask') {
-      const tasks = await (work as IWorkTask).loadTasksData();
-
+      let tasks: any[] = [];
+      const instanceTasks = (work as IWorkTask).instance?.tasks;
+      if (Array.isArray(instanceTasks) && instanceTasks.length > 0) {
+        tasks = instanceTasks;
+      } else {
+        tasks = await (work as IWorkTask).loadTasksData();
+      }
       if (tasks && tasks.length > 0) {
         const tasksData = tasks!.filter((a) => a.records && a.records.length > 0);
         tasksData.forEach((a) => {
@@ -184,10 +189,7 @@ const Templates: FC<IProps> = ({
                 });
                 fields.push({
                   name: b.title + '---------------' + '审核时间',
-                  value: formatZhDate(
-                    b.records![0].updateTime,
-                    'YYYY年MM月DD日 HH:mm:ss',
-                  ),
+                  value: formatZhDate(b.records![0].updateTime, 'YYYY年MM月DD日'),
                   valueType: '输出型',
                   xfield: {
                     name: '444-444',
@@ -240,7 +242,7 @@ const Templates: FC<IProps> = ({
             });
             fields.push({
               name: a.title + '---------------' + '审核时间',
-              value: formatZhDate(a.records![0].updateTime, 'YYYY年MM月DD日 HH:mm:ss'),
+              value: formatZhDate(a.records![0].updateTime, 'YYYY年MM月DD日'),
               valueType: '输出型',
               xfield: {
                 name: '444-444',
