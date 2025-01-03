@@ -333,10 +333,13 @@ export class Period extends Entity<schema.XPeriod> implements IPeriod {
       throw new Error('未配置会计科目！');
     }
     const closings = await this.loadClosings();
+    const uniqueClosings = Array.from(
+      new Map(closings.map((item) => [item.code, item])).values(),
+    );
     const record = await this.financial.loadSpecies([accountingProp]);
     const start = this.financial.getOffsetPeriod(this.period, -1);
     const result: schema.XClosing[] = [];
-    for (const item of common.deepClone(closings)) {
+    for (const item of uniqueClosings) {
       const sid = 'S' + item.accountingValue;
       const amountId = 'T' + item?.amount?.id;
       const answer = await this.summary.summaries({
