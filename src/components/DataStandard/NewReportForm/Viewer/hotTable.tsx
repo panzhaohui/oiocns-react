@@ -146,9 +146,7 @@ const HotTableView: React.FC<{
         subData[floatInfo.row][floatInfo.name] = text;
         subData[floatInfo.row][floatInfo.name + '_code'] = value;
       }
-      console.log(subData, 'subData===>');
       const data = convertArrayToObject(subData);
-      console.log(data, 'data===》');
       props.onValuesChange?.apply(this, [
         cellMeta.floatSetting.attributeId,
         data,

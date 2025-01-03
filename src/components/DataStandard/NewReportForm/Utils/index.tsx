@@ -472,7 +472,7 @@ export const getSubData = (setting: XFloatRowsInfo, data: any) => {
       }
       resultArray[result.number - 1][result.letter] = value;
     } else {
-      console.warn(`Invalid key format: ${key}`); // 添加警告以指示无效的键格式
+      console.warn(`Invalid key format: ${key}`);
     }
   });
 
