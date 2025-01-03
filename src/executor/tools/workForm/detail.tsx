@@ -1040,6 +1040,9 @@ const DetailTable: React.FC<FormProps> = (props) => {
                       if (detailToDetailRule) {
                         detailToDetail(values, detailToDetailRule, 'add');
                       }
+                      values.forEach((item: { archives: any }) => {
+                        delete item.archives;
+                      });
                       await props.service.beforeSelectedData(values, fields);
                       if (props.info.allowGenerate) {
                         const result = await kernel.createThing(
