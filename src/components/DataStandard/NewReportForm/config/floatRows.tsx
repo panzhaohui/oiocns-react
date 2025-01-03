@@ -9,6 +9,7 @@ import { Button, message } from 'antd';
 import OpenFileDialog from '@/components/OpenFileDialog';
 import cls from '../design/index.module.less';
 import { XFloatRowsInfo } from '@/ts/base/schema';
+import { loadwidgetOptions } from '../../WorkForm/Utils';
 
 interface IRowInfoProps {
   current: IReport;
@@ -21,7 +22,8 @@ const FloatRowsConfig: React.FC<IRowInfoProps> = ({
   rowInfo,
   notifyEmitter,
 }) => {
-  const [key, forceUpdate] = useObjectUpdate(current);
+  console.log(rowInfo, 'rowInfo====>');
+  const [key, _forceUpdate] = useObjectUpdate(current);
   const [formData, setFormData] = useState(rowInfo as XFloatRowsInfo);
   const [center, setCenter] = useState(<></>);
   useEffect(() => {
@@ -36,18 +38,7 @@ const FloatRowsConfig: React.FC<IRowInfoProps> = ({
     if (!formData?.rowsInfo) {
       return <></>;
     }
-    const updateRow = (e: ValueChangedEvent, index: number) => {
-      setFormData((prevFormData) => ({
-        ...prevFormData,
-        rowsInfo: prevFormData.rowsInfo.map((row, i) => {
-          if (i === index) {
-            return { ...row, valueType: e.value };
-          }
-          return row;
-        }),
-      }));
-      forceUpdate();
-    };
+
     return formData?.rowsInfo.map((rowInfo, index) => {
       return (
         <GroupItem key={index} cssClass={cls.formGroup}>
@@ -55,31 +46,20 @@ const FloatRowsConfig: React.FC<IRowInfoProps> = ({
             <span>字段：{rowInfo?.name}</span>
           </SimpleItem>
           <SimpleItem
-            dataField={`rowsInfo[${index}].valueType`}
+            dataField={`rowsInfo[${index}].rule.value.type`}
             editorType="dxSelectBox"
-            label={{ text: '字段类型' }}
+            label={{ text: '数据类型' }}
             editorOptions={{
               items: [
-                { key: '数字框', text: '数字框' },
-                { key: '文本框', text: '文本框' },
-                { key: '引用型', text: '引用型' },
-                { key: '日期型', text: '日期型' },
-                { key: '时间型', text: '时间型' },
-                { key: '用户型', text: '用户型' },
+                { key: '输入型', text: '输入型' },
+                { key: '属性型', text: '属性型' },
               ],
               displayExpr: 'text',
               valueExpr: 'text',
-              value: rowInfo?.valueType || '数字框',
-              onValueChanged: (e: ValueChangedEvent) => updateRow(e, index),
+              value: rowInfo.rule.value?.type || '输入型',
             }}
           />
-          {rowInfo?.valueType === '数字框' && (
-            <SimpleItem
-              dataField={`rowsInfo[${index}].accuracy`}
-              label={{ text: '精度' }}
-            />
-          )}
-          {rowInfo?.valueType === '引用型' && (
+          {rowInfo?.rule.value?.type === '属性型' && (
             <SimpleItem label={{ text: '引用其他属性' }}>
               <Button
                 size="small"
@@ -94,7 +74,7 @@ const FloatRowsConfig: React.FC<IRowInfoProps> = ({
                       onCancel={() => setCenter(<></>)}
                       onOk={(files) => {
                         (files as IProperty[]).forEach((item) => {
-                          formData.rowsInfo[index].value = {
+                          formData.rowsInfo[index].rule.value!.valueString = {
                             propId: item.id,
                             property: item.metadata,
                             ...item.metadata,
@@ -116,8 +96,39 @@ const FloatRowsConfig: React.FC<IRowInfoProps> = ({
                 }>
                 配置
               </Button>
-              {rowInfo.value?.name}
+              {rowInfo.rule.value?.valueString?.name}
             </SimpleItem>
+          )}
+          {rowInfo?.rule.value?.type === '属性型' && (
+            <SimpleItem
+              dataField={`rowsInfo[${index}].rule.value.valueString.widget`}
+              editorType="dxSelectBox"
+              label={{ text: '组件' }}
+              editorOptions={{
+                items: loadwidgetOptions(rowInfo.rule.value.valueString ?? []),
+              }}
+            />
+          )}
+          <SimpleItem
+            dataField={`rowsInfo[${index}].valueType`}
+            editorType="dxSelectBox"
+            label={{ text: '字段类型' }}
+            editorOptions={{
+              items: [
+                { key: '数字框', text: '数字框' },
+                { key: '文本框', text: '文本框' },
+                { key: '日期型', text: '日期型' },
+              ],
+              displayExpr: 'text',
+              valueExpr: 'text',
+              value: rowInfo?.valueType || '数字框',
+            }}
+          />
+          {rowInfo?.valueType === '数字框' && (
+            <SimpleItem
+              dataField={`rowsInfo[${index}].accuracy`}
+              label={{ text: '精度' }}
+            />
           )}
           <SimpleItem
             dataField={`rowsInfo[${index}].isLineNumber`}
@@ -145,7 +156,7 @@ const FloatRowsConfig: React.FC<IRowInfoProps> = ({
         <SimpleItem>
           <span>多选：{formData?.coords}</span>
         </SimpleItem>
-        <SimpleItem isRequired dataField="code" label={{ text: '代码' }} />
+        <SimpleItem isRequired dataField="floatRowCode" label={{ text: '代码' }} />
         <SimpleItem
           dataField="isFloatRows"
           editorType="dxCheckBox"
@@ -169,7 +180,8 @@ const FloatRowsConfig: React.FC<IRowInfoProps> = ({
               }}>
               <Button
                 onClick={() => {
-                  if (!formData.code) {
+                  console.log('12345', formData);
+                  if (!formData.floatRowCode) {
                     message.error('请填写浮动行代码~');
                     return;
                   } else {
