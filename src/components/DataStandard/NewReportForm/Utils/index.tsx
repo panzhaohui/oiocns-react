@@ -24,18 +24,17 @@ export const excelCellRef = (obj: { row: number; col: number }) => {
   const row = obj.row + 1;
   const col = obj.col + 1;
 
-  function colNumToLetter(num: number) {
+  function colNumToLetter(num: number): string {
     let letter = '';
     while (num > 0) {
-      const temp = num % 26;
-      letter = String.fromCharCode(temp + 65 - 1) + letter;
-      num = Math.floor((num - temp) / 26);
+      const temp = (num - 1) % 26;
+      letter = String.fromCharCode(temp + 65) + letter;
+      num = Math.floor((num - 1 - temp) / 26);
     }
-    return letter;
+    return letter || 'A';
   }
   const columnLetter = colNumToLetter(col);
   const cellReference = `${columnLetter}${row}`;
-
   return cellReference;
 };
 
