@@ -227,7 +227,7 @@ export default abstract class FormServiceBase
 
     let sheet = ctx[node.sheet.code];
     if (!sheet) {
-      sheet = form[node.sheetKey] || {};
+      sheet = _.cloneDeep(form[node.sheetKey] || {});
     }
     
     if (node.cell.rule.value?.type == '属性型') {
