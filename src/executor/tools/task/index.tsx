@@ -276,7 +276,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
                     )}
                   </div>
                   <div className={cls.destName}>{node?.destName || task.title}</div>
-
+                  {approvalStatus(task.status)}
                   <div
                     style={{
                       display: 'flex',
