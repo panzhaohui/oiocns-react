@@ -104,6 +104,19 @@ export class XCollection<T extends schema.Xbase> {
     return [];
   }
 
+  async loadAggregate(options: any): Promise<any> {
+    const res = await kernel.collectionAggregate(
+      this._target.id,
+      this._target.belongId,
+      this._relations,
+      this._collName,
+      options,
+    );
+    if (res.success && res.data) {
+      return (res.data as any as U[]) || [];
+    }
+  }
+
   async count(options: LoadOptions<T> = {}): Promise<number> {
     options.userData ||= [];
     options.options ||= {};

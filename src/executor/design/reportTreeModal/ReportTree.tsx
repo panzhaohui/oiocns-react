@@ -198,7 +198,12 @@ const ReportTree = <T extends schema.XReportTreeNode = schema.XReportTreeNode>(
   return (
     <Tree<T>
       fieldNames={{ title: 'name', key: 'id', children: 'children' }}
-      treeData={filterTreeData.length > 0 ? (filterTreeData as T[]) : (treeData as T[])}
+      treeData={
+        (props.currentTag || props.searchText) &&
+        (props.currentTag != 'total' || props.searchText != '')
+          ? (filterTreeData as T[])
+          : (treeData as T[])
+      }
       titleRender={treeTitleRender}
       expandedKeys={expandedKeys}
       onExpand={handleExpand}
