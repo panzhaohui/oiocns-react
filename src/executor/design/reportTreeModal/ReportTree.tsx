@@ -88,14 +88,12 @@ const ReportTree = <T extends schema.XReportTreeNode = schema.XReportTreeNode>(
       }
       if (!item.isLeaf) {
         const find = loopFilterTree(newItem.children ?? [], ids);
-        newItem.count = (exsit ? 1 : 0) + _.sumBy(find, (i) => i.count);
         if (props.searchText != null) {
           exsit = exsit && newItem.name.includes(props.searchText);
         }
         exsit = exsit || find.length > 0;
         newItem.children = find;
       } else {
-        newItem.count = 1;
         newItem.children = [];
         if (props.searchText != null) {
           exsit = exsit && newItem.name.includes(props.searchText);
