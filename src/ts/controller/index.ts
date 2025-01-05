@@ -8,7 +8,7 @@ import {
   TargetType,
   DataProvider,
 } from '@/ts/core';
-import { common, schema } from '@/ts/base';
+import { common } from '@/ts/base';
 import { IWorkProvider } from '../core/work/provider';
 import { IPageTemplate } from '../core/thing/standard/page';
 import { AuthProvider } from '../core/provider/auth';
@@ -173,29 +173,29 @@ class IndexController extends Controller {
     return pages;
   }
   /** 加载所有接收任务 */
-  async loadReceptions(reload?: boolean): Promise<IReception[]> {
+  async loadReceptions(): Promise<IReception[]> {
     const tasks: IReception[] = [];
     // 兼容旧数据
-    for (const belong of [this.user, ...this.user.companys]) {
-      let belongTasks = await belong.loadTasks(true);
-      for (const task of belongTasks) {
-        if (task.metadata.thingId) {
-          tasks.push(task);
-          continue;
-        }
-        const publicColl = task.group.resource.genTargetColl<schema.XReception>(
-          '-' + belong.resource.receptionColl.collName,
-        );
-        let promise = await belong.loadGroupTasks(publicColl, task.id);
-        if (promise.length >= 1) {
-          tasks.push(promise[0]);
-        } else {
-          tasks.push(task);
-        }
-      }
-    }
+    // for (const belong of [this.user, ...this.user.companys]) {
+    //   let belongTasks = await belong.loadTasks(true);
+    //   for (const task of belongTasks) {
+    //     if (task.metadata.thingId) {
+    //       tasks.push(task);
+    //       continue;
+    //     }
+    //     const publicColl = task.group.resource.genTargetColl<schema.XReception>(
+    //       '-' + belong.resource.receptionColl.collName,
+    //     );
+    //     let promise = await belong.loadGroupTasks(publicColl, task.id);
+    //     if (promise.length >= 1) {
+    //       tasks.push(promise[0]);
+    //     } else {
+    //       tasks.push(task);
+    //     }
+    //   }
+    // }
     for (const belong of [...this.user.companys]) {
-      const newVar = await belong.loadPublicTasks(reload);
+      const newVar = await belong.loadPublicTasks(true);
       tasks.push(...newVar);
     }
     tasks.sort((a, b) => {
