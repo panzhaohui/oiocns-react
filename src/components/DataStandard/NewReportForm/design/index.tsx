@@ -124,62 +124,66 @@ const ReportDesign: React.FC<IProps> = ({
   };
 
   const createAttr = async (sheetList: XSheet[]) => {
-    let attrs: XAttribute[] = [];
+    let attrs: XAttribute[] = current.metadata.attributes;
     for (const sheet of sheetList) {
       if (sheet.code != 'variableSheet') {
-        const item: any = await current.createReportAttribute({
-          code: sheet.code,
-          isChangeSource: false,
-          isChangeTarget: false,
-          name: sheet.name + '-' + sheet.code,
-          remark: sheet.name + '-' + sheet.code,
-          valueType: '对象型',
-        });
-        const attr: XAttribute = {
-          propId: item.id,
-          property: item,
-          ...item,
-          rule: '{}',
-          options: {
-            visible: true,
-            isRequired: false,
-          },
-          formId: current.id,
-          authId: orgAuth.SuperAuthId,
-          widget: '对象型',
-        };
-        sheet.attributeId = attr.id;
-        attrs.push(attr);
+        if (!sheet.attributeId) {
+          const item: any = await current.createReportAttribute({
+            code: sheet.code,
+            isChangeSource: false,
+            isChangeTarget: false,
+            name: sheet.name + '-' + sheet.code,
+            remark: sheet.name + '-' + sheet.code,
+            valueType: '对象型',
+          });
+          const attr: XAttribute = {
+            propId: item.id,
+            property: item,
+            ...item,
+            rule: '{}',
+            options: {
+              visible: true,
+              isRequired: false,
+            },
+            formId: current.id,
+            authId: orgAuth.SuperAuthId,
+            widget: '对象型',
+          };
+          sheet.attributeId = attr.id;
+          attrs.push(attr);
+        }
         for (const cell of Object.values(sheet.cells)) {
           if (cell.rule.value?.type === '属性型') {
-            attrs.push(cell.rule.value.valueString);
+            attrs = [...attrs, cell.rule.value.valueString];
           }
         }
         if (sheet.sheetConfig?.floatRowsSetting) {
           for (const floatRow of sheet.sheetConfig.floatRowsSetting) {
-            const floatRowItem: any = await current.createReportAttribute({
-              code: floatRow.floatRowCode,
-              isChangeSource: false,
-              isChangeTarget: false,
-              name: `${sheet.name}.floatRow-${floatRow.floatRowCode}`,
-              remark: `${sheet.name}.floatRow-${floatRow.floatRowCode}`,
-              valueType: '对象型',
-            });
-            const attr: XAttribute = {
-              propId: floatRowItem.id,
-              property: floatRowItem,
-              ...floatRowItem,
-              rule: '{}',
-              options: { visible: true, isRequired: false },
-              formId: current.id,
-              authId: orgAuth.SuperAuthId,
-              widget: '对象型',
-            };
-            floatRow.attributeId = attr.id;
-            attrs.push(attr);
+            if (!floatRow.attributeId) {
+              const floatRowItem: any = await current.createReportAttribute({
+                code: floatRow.floatRowCode,
+                isChangeSource: false,
+                isChangeTarget: false,
+                name: `${sheet.name}.floatRow-${floatRow.floatRowCode}`,
+                remark: `${sheet.name}.floatRow-${floatRow.floatRowCode}`,
+                valueType: '对象型',
+              });
+              const attr: XAttribute = {
+                propId: floatRowItem.id,
+                property: floatRowItem,
+                ...floatRowItem,
+                rule: '{}',
+                options: { visible: true, isRequired: false },
+                formId: current.id,
+                authId: orgAuth.SuperAuthId,
+                widget: '对象型',
+              };
+              floatRow.attributeId = attr.id;
+              attrs.push(attr);
+            }
             for (const info of floatRow.rowsInfo) {
               if (info.rule.value?.type === '属性型') {
-                attrs.push(info.rule.value.valueString);
+                attrs = [...attrs, info.rule.value.valueString];
               }
             }
           }
