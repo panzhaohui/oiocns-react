@@ -31,6 +31,8 @@ export interface IReportTaskTree extends IReportTree {
     parentNodeId: string,
     dist: IReceptionProvider,
   ): Promise<model.ReportTaskTreeNodeView[]>;
+  /** 加载任务状态数量 */
+  loadDistributionSummary(nodeId: string): Promise<ReportTaskTreeSummary>;
 }
 
 export class ReportTaskTree
@@ -202,5 +204,31 @@ export class ReportTaskTree
       },
     };
     return this.loadDistributionTree(parentNode, p);
+  }
+
+  async loadDistributionSummary(nodeId: string): Promise<ReportTaskTreeSummary> {
+    let summary: ReportTaskTreeSummary = getEmptySummary();
+    const promise = await this.nodeColl.loadAggregate([
+      {
+        match: { treeId: this.metadata.id, nodePath: { _regex_: nodeId } },
+      },
+      {
+        group: {
+          key: ['taskStatus'],
+          count: { _sum_: 1 },
+        },
+      },
+      { limit: 10 },
+    ]);
+    for (let i = 0; i < promise.length; i++) {
+      if (promise[i].taskStatus) {
+        // @ts-ignore
+        summary[promise[i].taskStatus] += promise[i].count;
+      } else {
+        summary.empty += promise[i].count;
+      }
+      summary.total += promise[i].count;
+    }
+    return summary;
   }
 }

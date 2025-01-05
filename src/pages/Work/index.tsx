@@ -116,7 +116,7 @@ const WorkContent: React.FC = () => {
     } else if (tag === '任务') {
       loadReceptions();
     } else if (tag === '重载任务') {
-      loadReceptions(true);
+      loadReceptions();
     } else if (tag === '草稿') {
       loadDrafts();
     } else {
@@ -189,9 +189,9 @@ const WorkContent: React.FC = () => {
       });
   };
 
-  const loadReceptions = (reload?: boolean) => {
+  const loadReceptions = () => {
     setLoaded(false);
-    orgCtrl.loadReceptions(reload).then((value) => {
+    orgCtrl.loadReceptions().then((value) => {
       setContent(value);
       setLoaded(true);
     });

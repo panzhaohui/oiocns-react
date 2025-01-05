@@ -92,11 +92,11 @@ const HomeWork: React.FC<IProps> = ({ item, openType, reception }) => {
     return 0;
   };
 
-  const loadReceptions = async () => {
+  const loadReceptions = () => {
     setLoaded(false);
     orgCtrl.loadReceptions().then((value) => {
-      setLoaded(true);
       setContent(value);
+      setLoaded(true);
     });
   };
 

@@ -148,11 +148,13 @@ export class ReportDistribution
           result[0].content.nodeType = node.nodeType;
           result[0].content.targetId = node.targetId;
           result[0].content.belongId = node.belongId;
+          result[0].instanceId = undefined;
           const newVar = await receptionColl.replace(result[0]);
           if (newVar) {
             receptions.push(newVar);
           }
         } else {
+          receptions.push(...result)
           console.warn(`任务接收 ${this.task.name} ${this.period} 已存在`);
         }
       } else {
