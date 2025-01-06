@@ -62,8 +62,7 @@ const DistributionPreview: React.FC<IProps> = (props) => {
     }
     const t = await props.distribution.holder.loadTree();
     if (t) {
-      [tree, summary] = await t.loadDistributionRootNode(roots[0], props.distribution);
-      summary = await t.loadDistributionSummary(roots[0].id);
+      [tree, summary] = await t.loadDistributionTree(roots[0], props.distribution);
     }
     setTree(tree);
     setTreeSummary(summary);
@@ -178,7 +177,6 @@ const DistributionPreview: React.FC<IProps> = (props) => {
             tree={tree}
             currentNode={treeNode}
             onNodeSelect={handleNodeSelect}
-            loadChildren={loadChildrenData}
             summary={treeSummary}
             onSyncStatus={() => setRefreshVisible(true)}
           />
