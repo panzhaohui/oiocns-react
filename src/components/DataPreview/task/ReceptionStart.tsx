@@ -95,6 +95,7 @@ export function ReceptionStart({ reception, children, finished, curTreeNode }: I
         curTreeNode={curTreeNode}
         apply={combine.apply}
         work={combine.work}
+        content={metadata.period + '-' + metadata.content.treeNode.name}
         onStagging={async (instanceId) => {
           await reception.draft(instanceId);
           setKey(generateUuid());
