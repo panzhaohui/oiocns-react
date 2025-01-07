@@ -136,9 +136,7 @@ const ReportTree = <T extends schema.XReportTreeNode = schema.XReportTreeNode>(
       if (props.loadChildren) {
         const children = await props.loadChildren(node.id);
         children.forEach((child) => {
-          if (child.nodeType === NodeType.Normal) {
-            child.isLeaf = true;
-          }
+          child.isLeaf = child.nodeType === NodeType.Normal;
         });
         // 更新树数据
         dispatch({
