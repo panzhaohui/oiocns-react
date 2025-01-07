@@ -215,8 +215,21 @@ const HotTableView: React.FC<{
       }
     }
 
-    // 更新handsontable并阻止afterChange事件
-    hot.setDataAtCell(changeArray, 'writeData');
+    const hotData = hot.getData();
+    const data: cellsDataType = deepClone(cellsData);
+    changeArray.forEach((change) => {
+      const [row, col, value] = change;
+      hotData[row][col] = value;
+      if (!props.readonly) {
+        const coord = excelCellRef({ row: row, col: col });
+        data[coord] = value;
+        onValueChange(props.sheet.attributeId!, data);
+      }
+    });
+
+    hot.updateSettings({
+      data: hotData,
+    });
   });
 
   useEffect(() => {
@@ -235,17 +248,10 @@ const HotTableView: React.FC<{
     };
   }, []);
 
-  async function onCellsChange() {
-    const hot = hotRef.current.hotInstance;
-    const changes = await refreshFormData(props.formData, props.sheet, 'primary');
-    hot.setDataAtCell(changes);
-  }
-
   useEffect(() => {
     if (!ready) {
       return;
     }
-    onCellsChange();
   }, [cells]);
 
   const updateHot = async (setting: XSheetConfig, sheetCell: XSheetCells) => {
@@ -303,13 +309,21 @@ const HotTableView: React.FC<{
           }
         }
       });
+
+      const hotData = hot.getData();
+      changes.forEach((change) => {
+        const [row, col, value] = change;
+        hotData[row][col] = value;
+        if (!props.readonly) {
+          const coord = excelCellRef({ row: row, col: col });
+          data[coord] = value;
+          onValueChange(props.sheet.attributeId!, data);
+        }
+      });
       setCellsData(data);
 
-      for (const change of changes) {
-        hot.setDataAtCell(...change);
-      }
-
       hot.updateSettings({
+        data: hotData,
         minCols: setting.col_w ? setting.col_w.length : 5,
         minRows: setting.row_h ? setting.row_h.length : 5,
         rowHeights: setting.row_h,
@@ -659,38 +673,39 @@ const HotTableView: React.FC<{
       !props.readonly &&
       changes
     ) {
-      let [row, col, _value, label] = changes[0];
-      const key = excelCellRef({ row: row, col: col as number });
-      const cell = cells[key];
+      const data: cellsDataType = deepClone(cellsData);
+      changes?.forEach((change: CellChange) => {
+        let [row, col, _value, label] = change;
+        const key = excelCellRef({ row: row, col: col as number });
+        const cell = cells[key];
 
-      let canChange = false;
-      if (isDirectEditCell(cell) || source === 'edit') {
-        if (
-          (cell.rule.value?.type == '输入型' &&
-            cell.valueType == '数字框' &&
-            typeof label === 'string') ||
-          (cell.rule.value?.type == '函数型' &&
-            cell.rule.isVariableData &&
-            typeof label === 'string')
-        ) {
-          label = parseFloat(label);
-          if (!isNaN(label)) {
+        let canChange = false;
+        if (isDirectEditCell(cell)) {
+          if (
+            (cell.rule.value?.type == '输入型' &&
+              cell.valueType == '数字框' &&
+              typeof label === 'string') ||
+            (cell.rule.value?.type == '函数型' &&
+              cell.rule.isVariableData &&
+              typeof label === 'string')
+          ) {
+            label = parseFloat(label);
+            if (!isNaN(label)) {
+              canChange = true;
+            }
+          } else {
             canChange = true;
           }
-        } else {
-          canChange = true;
         }
-      }
-
-      if (canChange) {
-        const data: cellsDataType = deepClone(cellsData);
-        data[key] = label;
-        onValueChange(props.sheet.attributeId!, data);
-        setCellsData(data);
-        if (cell.rule.value?.type === '属性型') {
-          onValueChange(cell.rule.value?.valueString.id, label);
+        if (canChange) {
+          data[key] = label;
+          if (cell.rule.value?.type === '属性型') {
+            onValueChange(cell.rule.value?.valueString.id, label);
+          }
         }
-      }
+      });
+      onValueChange(props.sheet.attributeId!, data);
+      setCellsData(data);
     }
   };
 

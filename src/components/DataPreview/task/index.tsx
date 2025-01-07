@@ -71,24 +71,28 @@ const ReceptionTask: React.FC<IProps> = (props) => {
       tree[0].name += '（已删除）';
     }
     // 判断汇总节点下级节点状态
-    if (tree[0].children.length > 0) {
-      for (let i = 0; i < tree[0].children.length; i++) {
-        const status = getStatus(tree[0].children[i].reception);
-        if ('changed' !== status && 'finished' !== status) {
-          tree[0].directionChildrenComplete = false;
-          setTreeNode(tree[0]);
-          break;
-        }
-      }
-    } else {
-      setTreeNode(tree[0]);
-    }
+    setTreeNode(tree[0]);
+    checkChildrenStatus(tree[0]);
     setTree(tree);
     setLoaded(true);
   }
 
+  function checkChildrenStatus(node: ReportTaskTreeNodeView) {
+    if (node.children && node.children.length > 0) {
+      for (let i = 0; i < node.children.length; i++) {
+        const status = getStatus(node.children[i].reception);
+        if ('changed' !== status && 'finished' !== status) {
+          node.directionChildrenComplete = false;
+          setTreeNode(node);
+          break;
+        }
+      }
+    }
+  }
+
   async function handleNodeSelect(node: ReportTaskTreeNodeView) {
     setTreeNode(node);
+    checkChildrenStatus(node);
     setCurrent(undefined);
     await delay(10);
 

@@ -149,6 +149,8 @@ export class ReportDistribution
           result[0].content.targetId = node.targetId;
           result[0].content.belongId = node.belongId;
           result[0].instanceId = undefined;
+          result[0].previousInstanceId = undefined;
+          result[0].draftId = undefined;
           const newVar = await receptionColl.replace(result[0]);
           if (newVar) {
             receptions.push(newVar);
