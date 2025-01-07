@@ -325,6 +325,13 @@ export class BaseView extends StandardFileInfo<schema.XView> implements IBaseVie
       directoryId: destination.id,
       sourceId: this.metadata.sourceId ?? this.id,
     };
+    if ('works' in destination) {
+      newMetaData.applicationId = destination.id;
+      destination = destination.directory;
+      newMetaData.directoryId = destination.id;
+    } else {
+      newMetaData.applicationId = undefined;
+    }
     if (this.isSameBelong(destination)) {
       return await this.duplicate(newMetaData, destination);
     }
@@ -358,6 +365,12 @@ export class BaseView extends StandardFileInfo<schema.XView> implements IBaseVie
   override async move(destination: IDirectory): Promise<boolean> {
     if (this.allowMove(destination)) {
       const newData = { ...this.metadata, directoryId: destination.id };
+      if ('works' in destination) {
+        newData.applicationId = destination.id;
+        newData.directoryId = destination.directory.id;
+      } else {
+        newData.applicationId = undefined;
+      }
       const data = await destination.resource.viewColl.replace(newData as schema.XView);
       if (data) {
         await this.directory.recorder.moving({

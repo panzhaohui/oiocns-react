@@ -491,6 +491,7 @@ export class StandardFiles {
   async moveStandradFile(resource: DataResource): Promise<void> {
     await this.loadStandardFiles();
     await resource.formColl.replaceMany(this.forms.map((a) => a.metadata));
+    await resource.viewColl.replaceMany(this.views.map((a) => a.metadata));
     await resource.reportColl.replaceMany(this.reports.map((a) => a.metadata));
     await resource.printColl.replaceMany(this.print.map((a) => a.metadata));
     await resource.transferColl.replaceMany(this.transfers.map((a) => a.metadata));
@@ -507,6 +508,11 @@ export class StandardFiles {
     await this.loadStandardFiles();
     await to.formColl.replaceMany(
       this.forms.map((a) => {
+        return { ...a.metadata, id: isSameBelong ? 'snowId()' : a.id, directoryId };
+      }),
+    );
+    await to.viewColl.replaceMany(
+      this.views.map((a) => {
         return { ...a.metadata, id: isSameBelong ? 'snowId()' : a.id, directoryId };
       }),
     );
