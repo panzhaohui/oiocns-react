@@ -224,6 +224,7 @@ const HotTableView: React.FC<{
         const coord = excelCellRef({ row: row, col: col });
         data[coord] = value;
         onValueChange(props.sheet.attributeId!, data);
+        setCellsData(data);
       }
     });
 
