@@ -224,6 +224,7 @@ const HotTableView: React.FC<{
         const coord = excelCellRef({ row: row, col: col });
         data[coord] = value;
         onValueChange(props.sheet.attributeId!, data);
+        setCellsData(data);
       }
     });
 
@@ -332,6 +333,8 @@ const HotTableView: React.FC<{
         mergeCells: mergeCells,
       });
     });
+
+    hot.render();
 
     const floatRowsData = setting.floatRowsSetting?.reduce((acc: any, item: any) => {
       if (item.attributeId) {
