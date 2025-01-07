@@ -153,6 +153,20 @@ const ReceptionTask: React.FC<IProps> = (props) => {
         </b>,
       );
     }
+    tags.push(
+      <Button
+        key="change"
+        type="primary"
+        onClick={async () => {
+          await $confirm({
+            content: '发起变更后任务接收状态将会重置，确定要变更吗？',
+          });
+          await current.change();
+          handleNodeSelect(treeNode!);
+        }}>
+        变更
+      </Button>,
+    );
   }
 
   return (
