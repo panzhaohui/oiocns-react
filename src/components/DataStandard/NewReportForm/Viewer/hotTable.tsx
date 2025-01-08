@@ -334,8 +334,6 @@ const HotTableView: React.FC<{
       });
     });
 
-    hot.render();
-
     const floatRowsData = setting.floatRowsSetting?.reduce((acc: any, item: any) => {
       if (item.attributeId) {
         acc[item.attributeId] = {
