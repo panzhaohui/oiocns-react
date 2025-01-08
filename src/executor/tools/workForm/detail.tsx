@@ -378,30 +378,46 @@ const DetailTable: React.FC<FormProps> = (props) => {
     if (actionType === 'add') {
       mergeArr = _.unionBy(formData.current.after, values, 'id');
     } else if (actionType === 'remove') {
-      mergeArr = _.cloneDeep(values);
+      mergeArr = [...values];
     }
-    let details: any[] = [];
-    await Promise.all(
-      mergeArr.map(async (instance: any) => {
-        const detail = await orgCtrl.work.loadInstanceDetail(
-          instance.archives.id || instance.archives._id,
-          instance.archives.shareId,
-          instance.archives.belongId,
-        );
-        const data = JSON.parse(detail?.data || '{}');
-        const billsField = instance[detailToDetailRule.detailToDetail!.billsField!.id];
-        data.node.detailForms.forEach((detailForm: schema.XForm) => {
-          details.push(
-            ...data.data[detailForm.id][0].after.map((item: any) => {
-              return {
-                [detailToDetailRule.detailToDetail!.detailField!.id]: billsField,
-                ...item,
-              };
-            }),
-          );
-        });
-      }),
+    const loadOptions: model.LoadOptions = {
+      options: {
+        match: {
+          isDeleted: false,
+          id: { $in: mergeArr.map((item) => item.id) },
+        },
+      },
+    };
+
+    const metaForm = new Form(form, props.service.belong.directory);
+    const result = await metaForm.loadArchives(loadOptions);
+    const resultData = result.data || [];
+
+    const mergedResult = _.mergeWith(
+      _.keyBy(mergeArr, 'id'),
+      _.keyBy(resultData, 'id'),
+      (a, b) => ({ archives: Object.values(b.archives)[0] || {}, ...a }),
     );
+
+    const details: any[] = [];
+    const instanceDetails = _.values(mergedResult).map(async (instance: any) => {
+      const { archives } = instance;
+      const detail = await orgCtrl.work.loadInstanceDetail(
+        archives.id || archives._id,
+        archives.shareId,
+        archives.belongId,
+      );
+      const data = detail?.data ? JSON.parse(detail.data) : {};
+      const billsField = instance[detailToDetailRule.detailToDetail!.billsField!.id];
+      const newDetails = data.node.detailForms.flatMap((detailForm: schema.XForm) =>
+        data.data[detailForm.id][0].after.map((item: any) => ({
+          [detailToDetailRule.detailToDetail!.detailField!.id]: billsField,
+          ...item,
+        })),
+      );
+      details.push(...newDetails);
+    });
+    await Promise.all(instanceDetails);
     props.service.command.emitter('change', 'combination', {
       formId: detailToDetailRule.detailToDetail!.forms![0].id,
       data: details,
@@ -1040,9 +1056,6 @@ const DetailTable: React.FC<FormProps> = (props) => {
                       if (detailToDetailRule) {
                         detailToDetail(values, detailToDetailRule, 'add');
                       }
-                      values.forEach((item: { archives: any }) => {
-                        delete item.archives;
-                      });
                       await props.service.beforeSelectedData(values, fields);
                       if (props.info.allowGenerate) {
                         const result = await kernel.createThing(

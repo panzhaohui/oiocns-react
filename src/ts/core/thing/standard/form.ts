@@ -64,6 +64,8 @@ export interface IForm extends IStandardFileInfo<schema.XForm> {
   deleteAttribute(data: schema.XAttribute): Promise<boolean>;
   /** 查询表数据 */
   loadThing(loadOptions: LoadOptions<XThing>): Promise<LoadResult<XThing[]>>;
+  /** 查询数据归档集 */
+  loadArchives(loadOptions: LoadOptions<XThing>): Promise<LoadResult<XThing[]>>;
   /** 查询表汇总数据 */
   loadSummary(
     loadOptions: LoadOptions & { ids?: string[] },
@@ -591,6 +593,20 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
     res.summary = Array.isArray(res.summary) ? res.summary : [];
     return res;
   }
+
+  async loadArchives(loadOptions: LoadOptions): Promise<LoadResult<any>> {
+    loadOptions = loadOptions || {};
+    loadOptions.options = loadOptions.options || {};
+    loadOptions.options.match = loadOptions.options.match || {};
+    loadOptions.options.match.isDeleted = false;
+    loadOptions.options.project = {
+      archives: 1,
+    };
+    await this.loadGroupThingOptions(loadOptions);
+    const res = await this.thingColl.loadResult(this.updataSort(loadOptions));
+    return res;
+  }
+
   //获取集群数据
   async loadGroupThingOptions(loadOptions: LoadOptions): Promise<LoadOptions> {
     const [groupId, filter] = this.parseGroupFilter();

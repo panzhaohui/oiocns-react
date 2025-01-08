@@ -65,12 +65,6 @@ const GenerateThingTable = (props: IProps) => {
     return texts.join('/'); // 用 '/' 分隔返回的文本
   };
 
-  // 排序
-  function sortDate(a: any, b: any) {
-    // time 是时间的字段 a-b 正序 b-a 倒序
-    return Date.parse(b.updateTime) - Date.parse(a.updateTime);
-  }
-
   return (
     <DataGrid<schema.XThing, string>
       keyExpr="id"
@@ -277,12 +271,7 @@ const GenerateThingTable = (props: IProps) => {
           return props.onSelectionChanged(e);
         const info = { ...e };
         info.selectedRowsData = e.selectedRowsData.map((data) => {
-          const archiveDatas = Object.values(data?.archives || {});
-          let newArchiveDatas = archiveDatas.sort(sortDate);
-
-          let newData: any = {
-            archives: newArchiveDatas[0],
-          };
+          const newData: any = {};
           let oldData: any = {};
           fields.forEach((c) => {
             if (props.dataIndex === 'attribute') {

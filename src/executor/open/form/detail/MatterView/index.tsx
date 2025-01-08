@@ -48,17 +48,11 @@ const MatterView: React.FC<IProps> = (props) => {
     return <p>暂无归档信息</p>;
   }
   const hasDoneTasks = Object.values(props.thingData.archives);
-  let newArchiveDatas = hasDoneTasks.sort(sortDate);
-  const instance = newArchiveDatas[0];
+  const instance = hasDoneTasks[0];
   const [task, setTask] = useState<schema.XWorkTask[]>();
   const [data, setData] = useState<InstanceDataModel>();
   const belong =
     orgCtrl.user.companys.find((a) => a.id == instance?.belongId) || orgCtrl.user;
-
-  function sortDate(a: any, b: any) {
-    // time 是时间的字段 a-b 正序 b-a 倒序
-    return Date.parse(b.updateTime) - Date.parse(a.updateTime);
-  }
 
   const getDetail = (id: string, shareId: string, belongId: string) => {
     return orgCtrl.work.loadInstanceDetail(id, shareId, belongId);
