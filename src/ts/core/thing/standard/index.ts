@@ -151,7 +151,7 @@ export class StandardFiles {
           { match: { directoryId: this.id, applicationId: { _exists_: false } } },
           {
             project: {
-              attributes: 0,
+              sheets: 0,
             },
           },
         ],

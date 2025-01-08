@@ -8,7 +8,7 @@ import { Emitter } from '@/ts/base/common';
 import useCtrlUpdate from '@/hooks/useCtrlUpdate';
 
 import './register';
-import { XCells, XFloatRowsInfo, XSheet } from '@/ts/base/schema';
+import { XCells, XFloatRowsInfo } from '@/ts/base/schema';
 
 interface IReportDesignProps {
   current: IReport;

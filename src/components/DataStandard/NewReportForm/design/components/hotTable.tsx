@@ -2,9 +2,7 @@ import React, { useEffect, useReducer, useRef, useState } from 'react';
 import { HotTable } from '@handsontable/react';
 import { textRenderer, registerRenderer } from 'handsontable/renderers';
 import { registerLanguageDictionary, zhCN } from 'handsontable/i18n';
-registerLanguageDictionary(zhCN);
 import { registerAllModules } from 'handsontable/registry';
-registerAllModules();
 import 'handsontable/dist/handsontable.min.css';
 import { IReport } from '@/ts/core';
 import { Emitter } from '@/ts/base/common';
@@ -34,6 +32,8 @@ import { CellSettings } from 'handsontable/settings';
 import { deepClone } from '@/ts/base/common';
 import { CellChange } from 'handsontable/common';
 
+registerLanguageDictionary(zhCN);
+registerAllModules();
 interface IProps {
   current: IReport;
   sheet: XSheet;
@@ -219,14 +219,8 @@ const HotTableView: React.FC<IProps> = ({
     const hot = hotRef.current.hotInstance;
     const mergeCells = setting?.mergeCells || [];
     /** 初始化行高和列宽 */
-    const row_h = [];
-    for (let i = 0; i < initRowCount; i += 1) {
-      row_h.push(defaultRowHeight);
-    }
-    const col_w = [];
-    for (let j = 0; j < initColCount; j += 1) {
-      col_w.push(defaultColWidth);
-    }
+    const row_h = Array.from({ length: initRowCount }, () => defaultRowHeight);
+    const col_w = Array.from({ length: initColCount }, () => defaultColWidth);
     /** 更新报表 */
     hot.updateSettings({
       minCols: setting?.col_w ? setting?.col_w.length : initColCount,
@@ -239,7 +233,7 @@ const HotTableView: React.FC<IProps> = ({
     /** 渲染单元格 */
     hot.batch(() => {
       hot.updateSettings({
-        mergeCells: mergeCells,
+        mergeCells,
       });
       Object.keys(sheetCell).forEach((key) => {
         const cell = sheetCell[key];
@@ -249,11 +243,12 @@ const HotTableView: React.FC<IProps> = ({
         if (cell.rule.value?.type !== '固定型') {
           setCellRender(meta, cell);
         }
-        let arr = [];
-        for (let k in cell.class) {
-          arr.push(cell.class[k]);
-        }
-        hot.setCellMeta(cell.row, cell.col, 'className', arr.join(' '));
+        hot.setCellMeta(
+          cell.row,
+          cell.col,
+          'className',
+          Object.values(cell.class || {}).join(' '),
+        );
         if (cell.rule.value?.type === '固定型') {
           hot.setDataAtCell(cell.row, cell.col, cell.rule.value?.valueString);
         }
@@ -603,6 +598,7 @@ const HotTableView: React.FC<IProps> = ({
       const meta = hotRef.current.hotInstance.getCellMeta(cells[key].row, cells[key].col);
       setCellRender(meta, cells[key]);
     }
+    hot.render();
     selectCellItem({ ...data, code: sheet.code });
   };
 
@@ -761,8 +757,6 @@ const HotTableView: React.FC<IProps> = ({
       };
       selectRow({ ...floatRowsInfo, code: sheet.code });
       selectCellItem(undefined);
-    } else {
-      console.log('选中了多行或者没有选中任何行');
     }
   };
 
@@ -794,7 +788,7 @@ const HotTableView: React.FC<IProps> = ({
   };
 
   return (
-    <div className="report-form-viewer">
+    <div className="report-form-viewer" ref={reportFormView}>
       <HotTable
         id="hot-container"
         ref={hotRef}
@@ -824,4 +818,4 @@ const HotTableView: React.FC<IProps> = ({
     </div>
   );
 };
-export default HotTableView;
+export default React.memo(HotTableView);

@@ -1,11 +1,13 @@
-import React, { useState, useEffect } from 'react';
-import HotTableView from './components/hotTable';
+import React, { useState, useEffect, Suspense, lazy, useCallback, useMemo } from 'react';
 import ToolBar from './components/tool';
 import cls from './index.module.less';
 import { IReport, orgAuth } from '@/ts/core';
 import { Emitter } from '@/ts/base/common';
 import { Tabs, Modal, Form, Input, message, Button } from 'antd';
 import { XAttribute, XCells, XFloatRowsInfo, XSheet, XVariables } from '@/ts/base/schema';
+import useObjectUpdate from '@/hooks/useObjectUpdate';
+
+const HotTableView = lazy(() => import('./components/hotTable'));
 
 interface IProps {
   current: IReport;
@@ -20,6 +22,7 @@ const ReportDesign: React.FC<IProps> = ({
   selectCellItem,
   selectRow,
 }) => {
+  const [tabsKey, tforceUpdate] = useObjectUpdate(current.metadata.sheets ?? []);
   const [reportChange, setReportChange] = useState<any>();
   const [changeType, setChangeType] = useState<string>('');
   const [classType, setClassType] = useState<string | undefined>('');
@@ -51,41 +54,40 @@ const ReportDesign: React.FC<IProps> = ({
         ];
     setActiveKey(sheetListData[0].code);
     setSheetList(sheetListData);
-  }, []);
+  }, [current.metadata]);
 
-  const onEdit = (
-    targetKey: React.MouseEvent | React.KeyboardEvent | string,
-    action: 'add' | 'remove',
-  ) => {
-    if (action === 'add') {
-      setStatus('add');
-      setOpen(true);
-    } else {
-      remove(targetKey);
-    }
-  };
-
-  const remove = (targetKey: React.MouseEvent | React.KeyboardEvent | string) => {
-    let newActiveKey = activeKey;
-    let lastIndex = -1;
-    sheetList.forEach((item, i) => {
-      if (item.code === targetKey) {
-        lastIndex = i - 1;
-      }
-    });
-    const newPanes = sheetList.filter((item) => item.code !== targetKey);
-    if (newPanes.length && newActiveKey === targetKey) {
-      if (lastIndex >= 0) {
-        newActiveKey = newPanes[lastIndex].code;
+  const onEdit = useCallback(
+    (
+      targetKey: React.MouseEvent | React.KeyboardEvent | string,
+      action: 'add' | 'remove',
+    ) => {
+      if (action === 'add') {
+        setStatus('add');
+        setOpen(true);
       } else {
-        newActiveKey = newPanes[0].code;
+        remove(targetKey);
       }
-    }
-    setSheetList(newPanes);
-    setActiveKey(newActiveKey);
-  };
+    },
+    [],
+  );
 
-  const handleAdd = () => {
+  const remove = useCallback(
+    (targetKey: React.MouseEvent | React.KeyboardEvent | string) => {
+      setSheetList((prev) => {
+        const newPanes = prev.filter((item) => item.code !== targetKey);
+        let newActiveKey = activeKey;
+        if (newPanes.length && newActiveKey === targetKey) {
+          const lastIndex = prev.findIndex((item) => item.code === targetKey) - 1;
+          newActiveKey = lastIndex >= 0 ? newPanes[lastIndex].code : newPanes[0].code;
+        }
+        setActiveKey(newActiveKey);
+        return newPanes;
+      });
+    },
+    [activeKey],
+  );
+
+  const handleAdd = useCallback(() => {
     form.validateFields().then((values) => {
       let newItem: XSheet;
       if (status === 'edit') {
@@ -111,115 +113,130 @@ const ReportDesign: React.FC<IProps> = ({
       setActiveKey(newItem!.code);
       setOpen(false);
       form.resetFields();
+      tforceUpdate();
     });
-  };
+  }, [form, status, sheetList, activeKey]);
 
-  const handleDataUpdata = async (index: number, data: XSheet) => {
-    sheetList[index] = data;
+  const handleDataUpdata = useCallback(
+    async (index: number, data: XSheet) => {
+      sheetList[index] = data;
 
-    if (index + 1 === sheetList.length) {
-      const res = await createAttr(sheetList);
-      await onSave(res);
-    }
-  };
+      if (index + 1 === sheetList.length) {
+        const res = await createAttr(sheetList);
+        await onSave(res);
+      }
+    },
+    [sheetList],
+  );
 
-  const createAttr = async (sheetList: XSheet[]) => {
-    let attrs: XAttribute[] = current.metadata.attributes;
-    for (const sheet of sheetList) {
-      if (sheet.code != 'variableSheet') {
-        if (!sheet.attributeId) {
-          const item: any = await current.createReportAttribute({
-            code: sheet.code,
-            isChangeSource: false,
-            isChangeTarget: false,
-            name: sheet.name + '-' + sheet.code,
-            remark: sheet.name + '-' + sheet.code,
-            valueType: '对象型',
-          });
-          const attr: XAttribute = {
-            propId: item.id,
-            property: item,
-            ...item,
-            rule: '{}',
-            options: {
-              visible: true,
-              isRequired: false,
-            },
-            formId: current.id,
-            authId: orgAuth.SuperAuthId,
-            widget: '对象型',
-          };
-          sheet.attributeId = attr.id;
-          attrs.push(attr);
-        }
-        for (const cell of Object.values(sheet.cells)) {
-          if (cell.rule.value?.type === '属性型') {
-            attrs = [...attrs, cell.rule.value.valueString];
+  const createAttr = useCallback(
+    async (sheetList: XSheet[]) => {
+      let attrs: XAttribute[] = current.metadata.attributes;
+      for (const sheet of sheetList) {
+        if (sheet.code != 'variableSheet') {
+          if (!sheet.attributeId) {
+            const item: any = await current.createReportAttribute({
+              code: sheet.code,
+              isChangeSource: false,
+              isChangeTarget: false,
+              name: sheet.name + '-' + sheet.code,
+              remark: sheet.name + '-' + sheet.code,
+              valueType: '对象型',
+            });
+            const attr: XAttribute = {
+              propId: item.id,
+              property: item,
+              ...item,
+              rule: '{}',
+              options: {
+                visible: true,
+                isRequired: false,
+              },
+              formId: current.id,
+              authId: orgAuth.SuperAuthId,
+              widget: '对象型',
+            };
+            sheet.attributeId = attr.id;
+            attrs.push(attr);
           }
-        }
-        if (sheet.sheetConfig?.floatRowsSetting) {
-          for (const floatRow of sheet.sheetConfig.floatRowsSetting) {
-            if (!floatRow.attributeId) {
-              const floatRowItem: any = await current.createReportAttribute({
-                code: floatRow.floatRowCode,
-                isChangeSource: false,
-                isChangeTarget: false,
-                name: `${sheet.name}.floatRow-${floatRow.floatRowCode}`,
-                remark: `${sheet.name}.floatRow-${floatRow.floatRowCode}`,
-                valueType: '对象型',
-              });
-              const attr: XAttribute = {
-                propId: floatRowItem.id,
-                property: floatRowItem,
-                ...floatRowItem,
-                rule: '{}',
-                options: { visible: true, isRequired: false },
-                formId: current.id,
-                authId: orgAuth.SuperAuthId,
-                widget: '对象型',
-              };
-              floatRow.attributeId = attr.id;
-              attrs.push(attr);
+          for (const cell of Object.values(sheet.cells)) {
+            if (cell.rule.value?.type === '属性型' && cell.rule.value.valueString) {
+              if (!attrs.some((a) => a.propId === cell.rule.value?.valueString.propId)) {
+                attrs = [...attrs, cell.rule.value.valueString];
+              }
             }
-            for (const info of floatRow.rowsInfo) {
-              if (info.rule.value?.type === '属性型') {
-                attrs = [...attrs, info.rule.value.valueString];
+          }
+          if (sheet.sheetConfig?.floatRowsSetting) {
+            for (const floatRow of sheet.sheetConfig.floatRowsSetting) {
+              if (!floatRow.attributeId) {
+                const floatRowItem: any = await current.createReportAttribute({
+                  code: floatRow.floatRowCode,
+                  isChangeSource: false,
+                  isChangeTarget: false,
+                  name: `${sheet.name}.floatRow-${floatRow.floatRowCode}`,
+                  remark: `${sheet.name}.floatRow-${floatRow.floatRowCode}`,
+                  valueType: '对象型',
+                });
+                const attr: XAttribute = {
+                  propId: floatRowItem.id,
+                  property: floatRowItem,
+                  ...floatRowItem,
+                  rule: '{}',
+                  options: { visible: true, isRequired: false },
+                  formId: current.id,
+                  authId: orgAuth.SuperAuthId,
+                  widget: '对象型',
+                };
+                floatRow.attributeId = attr.id;
+                attrs.push(attr);
+              }
+              for (const info of floatRow.rowsInfo) {
+                if (info.rule.value?.type === '属性型' && info.rule.value.valueString) {
+                  if (
+                    !attrs.some((a) => a.propId === info.rule.value?.valueString.propId)
+                  ) {
+                    attrs = [...attrs, info.rule.value.valueString];
+                  }
+                }
               }
             }
           }
         }
       }
-    }
 
-    current.metadata.attributes = attrs;
+      current.metadata.attributes = attrs;
+      return sheetList;
+    },
+    [current],
+  );
 
-    return sheetList;
-  };
+  const onSave = useCallback(
+    async (sheets: XSheet[]) => {
+      const sheetsJson: any = {};
+      let variables: XVariables = {};
+      sheets.forEach((item, index) => {
+        sheetsJson[index] = item;
+        if (item.code == 'variableSheet') {
+          const cells = item.cells;
+          Object.keys(cells).forEach((key) => {
+            const { rule } = cells[key];
+            if (rule?.value) {
+              variables[key] = rule;
+            }
+          });
+        }
+      });
 
-  const onSave = async (sheets: XSheet[]) => {
-    const sheetsJson: any = {};
-    let variables: XVariables = {};
-    sheets.forEach((item, index) => {
-      sheetsJson[index] = item;
-      if (item.code == 'variableSheet') {
-        const cells = item.cells;
-        Object.keys(cells).forEach((key) => {
-          const { rule } = cells[key];
-          if (rule?.value) {
-            variables[key] = rule;
-          }
-        });
-      }
-    });
+      current.metadata.variables = variables;
+      current.metadata.sheets = sheetsJson;
+      current.metadata.reportId = 'snowId()';
+      await current.save();
+      message.success('保存成功');
+    },
+    [current],
+  );
 
-    current.metadata.variables = variables;
-    current.metadata.sheets = sheetsJson;
-    current.metadata.reportId = 'snowId()';
-    await current.save();
-    message.success('保存成功');
-  };
-
-  const editSheet = () => {
+  const editSheet = useCallback(() => {
     const sheet = sheetList.find((sheet) => sheet.code === activeKey);
     if (sheet) {
       form.setFieldValue('name', sheet.name);
@@ -227,51 +244,46 @@ const ReportDesign: React.FC<IProps> = ({
       setStatus('edit');
       setOpen(true);
     }
-  };
+  }, [sheetList, activeKey, form]);
 
-  const operations = (
-    <div>
-      {activeKey !== 'variableSheet' && <Button onClick={editSheet}>编辑</Button>}
-    </div>
-  );
-
-  const loadContent = () => {
+  const loadContent = useMemo(() => {
     if (sheetList.length < 1) return <></>;
     const loadItems = () => {
-      const items: any[] = [];
-      sheetList.forEach((sheet, index) => {
-        items.push({
-          key: sheet.code,
-          label: sheet.name,
-          forceRender: true,
-          closable: sheet.code != 'variableSheet' ? true : false,
-          children: (
+      return sheetList.map((sheet, index) => ({
+        key: sheet.code,
+        label: sheet.name,
+        forceRender: true,
+        closable: sheet.code != 'variableSheet',
+        children: (
+          <Suspense fallback={<div>Loading...</div>}>
             <HotTableView
+              key={sheet.code}
               updateKey={key}
               current={current}
               notityEmitter={notityEmitter}
               handEcho={(cellStyle: any) => {
                 setCellStyle(cellStyle);
               }}
-              selectCellItem={(cell: XCells | undefined) => {
-                selectCellItem(cell);
-              }}
-              selectRow={(rowInfo: XFloatRowsInfo | undefined) => {
-                selectRow(rowInfo);
-              }}
+              selectCellItem={selectCellItem}
+              selectRow={selectRow}
               onUpdate={(data) => handleDataUpdata(index, data)}
               sheet={sheet}
               reportChange={reportChange}
               changeType={changeType}
-              classType={classType}></HotTableView>
-          ),
-        });
-      });
-      return items;
+              classType={classType}
+            />
+          </Suspense>
+        ),
+      }));
     };
     return (
       <Tabs
-        tabBarExtraContent={operations}
+        key={tabsKey}
+        tabBarExtraContent={
+          <div>
+            {activeKey !== 'variableSheet' && <Button onClick={editSheet}>编辑</Button>}
+          </div>
+        }
         tabPosition={'bottom'}
         type="editable-card"
         items={loadItems()}
@@ -280,7 +292,21 @@ const ReportDesign: React.FC<IProps> = ({
         onChange={(key) => setActiveKey(key)}
       />
     );
-  };
+  }, [
+    sheetList,
+    key,
+    current,
+    notityEmitter,
+    selectCellItem,
+    selectRow,
+    handleDataUpdata,
+    reportChange,
+    changeType,
+    classType,
+    activeKey,
+    onEdit,
+    tabsKey,
+  ]);
 
   return (
     <div className={cls['report-content-box']}>
@@ -292,9 +318,10 @@ const ReportDesign: React.FC<IProps> = ({
             setReportChange(value);
             setChangeType(type);
             setClassType(classType);
-          }}></ToolBar>
+          }}
+        />
       </div>
-      {loadContent()}
+      {loadContent}
       <Modal
         title={status === 'add' ? '新建表格' : '编辑表格'}
         open={open}
@@ -318,4 +345,5 @@ const ReportDesign: React.FC<IProps> = ({
     </div>
   );
 };
-export default ReportDesign;
+
+export default React.memo(ReportDesign);
