@@ -196,7 +196,8 @@ const CellConfig: React.FC<IRowInfoProps> = ({ current, cell, notifyEmitter }) =
                   }>
                   配置
                 </Button>
-                {formData.rule.value.valueString?.name}
+                {formData.rule.value.valueString?.name}{' '}
+                {formData.rule.value.valueString?.code}
               </SimpleItem>
             )}
             {formData?.rule.value?.type === '属性型' && (
@@ -205,7 +206,9 @@ const CellConfig: React.FC<IRowInfoProps> = ({ current, cell, notifyEmitter }) =
                 editorType="dxSelectBox"
                 label={{ text: '组件' }}
                 editorOptions={{
-                  items: loadwidgetOptions(formData.rule.value.valueString),
+                  items: formData.rule.value.valueString
+                    ? loadwidgetOptions(formData.rule.value.valueString)
+                    : [],
                   onValueChanged: (e: ValueChangedEvent) => updateAttrWidget(e),
                 }}
               />
