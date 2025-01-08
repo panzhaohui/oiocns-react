@@ -175,6 +175,7 @@ export class ReportDistribution
             workId: work.metadata.primaryId ?? work.metadata.id,
             treeNode: {
               id: node.id,
+              name: node.name,
               treeId: node.treeId,
               nodeType: node.nodeType,
               targetId: node.targetId,

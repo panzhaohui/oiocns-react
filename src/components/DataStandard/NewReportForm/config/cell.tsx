@@ -54,7 +54,7 @@ const CellConfig: React.FC<IRowInfoProps> = ({ current, cell, notifyEmitter }) =
       } else {
         setDataRetrievalRue(undefined);
       }
-      if (cell.rule.value?.type === '输入型' || cell.rule.value?.type === '属性型') {
+      if (cell.rule.value?.type !== '固定型' && cell.rule.value?.type !== '取数型') {
         setSelect(JSON.parse(cell.rule?.ruleString ?? '{}'));
       }
     } catch (error) {
@@ -253,49 +253,49 @@ const CellConfig: React.FC<IRowInfoProps> = ({ current, cell, notifyEmitter }) =
               editorType="dxCheckBox"
               label={{ text: '是否计算汇总' }}
             />
-            {(formData?.rule.value?.type === '输入型' ||
-              formData?.rule.value?.type === '属性型') && (
-              <SimpleItem
-                label={{ text: '校验规则', visible: true }}
-                render={() =>
-                  select?.id ? (
-                    <span>
+            {formData?.rule.value?.type !== '固定型' &&
+              formData?.rule.value?.type !== '取数型' && (
+                <SimpleItem
+                  label={{ text: '校验规则', visible: true }}
+                  render={() =>
+                    select?.id ? (
+                      <span>
+                        <Button
+                          type="link"
+                          icon={<EditOutlined />}
+                          onClick={() => {
+                            setSelect(JSON.parse(formData.rule?.ruleString ?? '{}'));
+                            setOpenType(1);
+                          }}>
+                          编辑校验规则
+                        </Button>
+                        <Popconfirm
+                          key={'delete'}
+                          title="确定删除吗？"
+                          onConfirm={() => {
+                            if (formData.rule.ruleString) {
+                              formData.rule.ruleString = undefined;
+                            }
+                            setSelect(undefined);
+                          }}>
+                          <Button type="link" icon={<DeleteOutlined />} danger>
+                            删除校验规则
+                          </Button>
+                        </Popconfirm>
+                      </span>
+                    ) : (
                       <Button
                         type="link"
-                        icon={<EditOutlined />}
                         onClick={() => {
-                          setSelect(JSON.parse(formData.rule?.ruleString ?? '{}'));
                           setOpenType(1);
-                        }}>
-                        编辑校验规则
-                      </Button>
-                      <Popconfirm
-                        key={'delete'}
-                        title="确定删除吗？"
-                        onConfirm={() => {
-                          if (formData.rule.ruleString) {
-                            formData.rule.ruleString = undefined;
-                          }
                           setSelect(undefined);
                         }}>
-                        <Button type="link" icon={<DeleteOutlined />} danger>
-                          删除校验规则
-                        </Button>
-                      </Popconfirm>
-                    </span>
-                  ) : (
-                    <Button
-                      type="link"
-                      onClick={() => {
-                        setOpenType(1);
-                        setSelect(undefined);
-                      }}>
-                      添加校验规则
-                    </Button>
-                  )
-                }
-              />
-            )}
+                        添加校验规则
+                      </Button>
+                    )
+                  }
+                />
+              )}
           </GroupItem>
         )}
         {formData?.rule.value?.type === '取数型' && (
