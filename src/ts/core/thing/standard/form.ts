@@ -579,10 +579,15 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
     loadOptions = loadOptions || {};
     loadOptions.options = loadOptions.options || {};
     loadOptions.options.match = loadOptions.options.match || {};
+    loadOptions.options.project = loadOptions.options.project || {};
     loadOptions.options.match.isDeleted = false;
     loadOptions.options.match = {
       ...loadOptions.options.match,
       ...this.parseClassify(),
+    };
+    loadOptions.options.project = {
+      ...loadOptions.options.project,
+      archives: 0,
     };
     loadOptions.clusterId = this.metadata.options?.dataRange?.clusterId;
     await this.loadGroupThingOptions(loadOptions);
@@ -591,6 +596,8 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
     res.totalCount = res.totalCount ?? 0;
     res.groupCount = res.groupCount ?? 0;
     res.summary = Array.isArray(res.summary) ? res.summary : [];
+    console.log('reee', res);
+
     return res;
   }
 
