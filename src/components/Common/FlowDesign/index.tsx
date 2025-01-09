@@ -16,11 +16,13 @@ import useCtrlUpdate from '@/hooks/useCtrlUpdate';
 import Config from './Config';
 import useAsyncLoad from '@/hooks/useAsyncLoad';
 import { AiOutlineSave } from 'react-icons/ai';
-import { model } from '@/ts/base';
+import { model, schema } from '@/ts/base';
 import { $confirm } from '@/utils/react/antd';
 import VersionInfo from './Config/versionInfo';
 import FlowSetting from './Config/flowSetting';
 import LoadingView from '../Loading';
+import { Work } from '@/ts/core/work';
+import orgCtrl from '@/ts/controller';
 
 interface IProps {
   current: IWork;
@@ -46,6 +48,22 @@ const Design: React.FC<IProps> = ({ current, isEdit = true, finished }) => {
     if (!currentNode) setCurrentNode(resource);
   });
 
+  // 更新门户数据
+  const updateHome = async (data: schema.XWorkDefine) => {
+    const newWork = new Work(data, current.application);
+    // 如果办事存在常用中把新办事替换旧办事
+    if (orgCtrl.home.current.commons.find((item) => item.id === current.id)) {
+      if (orgCtrl.home.current.typeName === '单位') {
+        await current.toggleCommon(true);
+        await newWork.toggleCommon(true);
+      } else {
+        await current.toggleCommon();
+        await newWork.toggleCommon();
+      }
+    }
+    await orgCtrl.home.loadCommons();
+  };
+
   const onSave = async () => {
     await $confirm({
       title: '发布流程',
@@ -59,12 +77,14 @@ const Design: React.FC<IProps> = ({ current, isEdit = true, finished }) => {
     const resource_ = convertNode(resource, validation);
     if (validation.isPass) {
       current.metadata.hasGateway = validation.hasGateway;
-      if (
-        await current.update({
-          ...current.metadata,
-          node: resource_,
-        } as model.WorkDefineModel)
-      ) {
+      const res = await current.update({
+        ...current.metadata,
+        node: resource_,
+      } as model.WorkDefineModel);
+      if (res.success) {
+        if (location.hash.includes('home')) {
+          await updateHome(res.data);
+        }
         message.info('保存成功');
         finished();
       }

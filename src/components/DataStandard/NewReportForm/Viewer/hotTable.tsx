@@ -302,7 +302,7 @@ const HotTableView: React.FC<{
           data[coord] = value;
           onValueChange(props.sheet.attributeId!, data);
         } else if (cell.rule.value?.type === '属性型' && !props.readonly) {
-          value = await getDefaultValue(cell, props.belong);
+          value = await getDefaultValue(cell, props.service);
           if (value) {
             data[coord] = value;
             hot.setDataAtCell(cell.row, cell.col, value);
