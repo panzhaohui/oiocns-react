@@ -514,7 +514,8 @@ const uploadFile = (
   dir: ISysDirectoryInfo,
   uploaded?: (file: IFile | undefined) => void,
 ) => {
-  const acceptFiles = '.img,.jpeg,.png,.svg,.pdf,.doc,.docx,.xls,.xlsx,.zip,.rar';
+  const acceptFiles =
+    '.img,.jpeg,.jpg,.png,.svg,.pdf,.doc,.docx,.xls,.xlsx,.zip,.rar,.dcm,.md,.tsx,.ts,.js,.jsx,.vue,.html,.java,.json,.mp3,.mp4,.mov,.wav,.avi';
   const modal = Modal.info({
     icon: <></>,
     okText: '关闭',
