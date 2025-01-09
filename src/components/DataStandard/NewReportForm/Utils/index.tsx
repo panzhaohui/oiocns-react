@@ -3,8 +3,9 @@ import { kernel, model } from '@/ts/base';
 import Handsontable from 'handsontable';
 import { textRenderer } from 'handsontable/renderers';
 import { getWidget } from '../../WorkForm/Utils';
-import { XCells, XFloatRowsInfo, XSheet, XSheetCells, XRowsInfo } from '@/ts/base/schema';
+import { XCells, XFloatRowsInfo, XSheet, XSheetCells } from '@/ts/base/schema';
 import { IBelong } from '@/ts/core';
+import WorkFormService from '@/ts/scripting/core/services/WorkFormService';
 
 /** 数字转字母 */
 export const numberToLetters = (number: any) => {
@@ -411,13 +412,20 @@ export const convertArrayToObject = (data: any[] | undefined) => {
   return result;
 };
 
-export const getDefaultValue = async (cell: XCells, belong: IBelong) => {
+export const getDefaultValue = async (cell: XCells, service: WorkFormService) => {
   let value: any;
   switch (
     getWidget(cell.rule.value?.valueString.valueType, cell.rule.value?.valueString.widget)
   ) {
     case '操作组织':
-      value = belong.metadata.name;
+      if (service.reception) {
+        const res = await kernel.queryEntityById({
+          id: service.reception.content.treeNode.belongId,
+        });
+        value = res.data.name;
+      } else {
+        service.belong.metadata.name;
+      }
       break;
     default:
       break;
