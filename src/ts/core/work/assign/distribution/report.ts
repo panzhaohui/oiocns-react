@@ -136,9 +136,15 @@ export class ReportDistribution
         period: this.period,
       } as schema.XReception;
       const receptionColl = this.target.resource.publicTaskReceptionColl;
-      const result = await receptionColl.loadSpace({
-        options: { match: { ...match, 'content.treeNode.id': node.id } },
+      let result = await receptionColl.loadSpace({
+        options: {
+          match: { ...match, 'content.treeNode.id': node.id, isDeleted: false },
+        },
       });
+      if (result.length > 1) {
+        await receptionColl.deleteMany(result);
+        result = [];
+      }
       if (result.length > 0) {
         const userId = result[0].receiveUserId;
         if (userId != this.target.userId) {
