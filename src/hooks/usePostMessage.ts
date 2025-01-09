@@ -1,6 +1,5 @@
 import { useEffect } from "react"
-import { kernel, schema } from '@/ts/base';
-import orgCtrl from '@/ts/controller';
+import { kernel } from '@/ts/base';
 let iframeRef: HTMLIFrameElement | null
 
 const usePostMessage = (metaData: any, link: 'string') => {
@@ -40,13 +39,9 @@ const usePostMessage = (metaData: any, link: 'string') => {
 
     // 处理app请求
     const execAppRequest = async (data: any) => {
-        let belongMetaData = orgCtrl.user.findMetadata<schema.XEntity>(metaData.belongId)
-        if (!belongMetaData) {
-            belongMetaData = await orgCtrl.user.findEntityAsync(metaData.belongId!)
-        }
         switch (data.actions) {
             case 'getMeatData':
-                return belongMetaData
+                return metaData
             case 'getInterfaceData':
                 return await kernel[data.funcName](data.params)
         }
