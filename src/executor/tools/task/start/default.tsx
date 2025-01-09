@@ -115,6 +115,14 @@ const DefaultWayStart: React.FC<IProps> = ({
       ),
     [apply.instanceData.node],
   );
+  // 是否字段赋值
+  const hasFieldAssignment = useMemo(
+    () =>
+      apply.instanceData.node.formRules.filter(
+        (i) => i.type === 'assignment' && i.ruleType === 'fieldToField',
+      ),
+    [apply.instanceData.node],
+  );
 
   // 资产拆分提交校验
   const hasSplit = useMemo(
@@ -129,6 +137,9 @@ const DefaultWayStart: React.FC<IProps> = ({
     let result: boolean = true;
     if (hasAssignment.length > 0) {
       result = await service.current.assignment();
+    }
+    if (hasFieldAssignment.length > 0) {
+      result = await service.current.fieldAssignment();
     }
     if (hasMerge.length > 0) {
       result = await service.current.assetMerge();
