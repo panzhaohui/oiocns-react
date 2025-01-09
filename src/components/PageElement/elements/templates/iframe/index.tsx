@@ -5,7 +5,6 @@ import Cloud from '/img/cloud.jpg';
 import { Input, Select } from 'antd';
 import orgCtrl from '@/ts/controller';
 import AccoutModal from '@/components/DataPreview/session/info/accoutModal';
-import usePostMessage from '@/hooks/usePostMessage';
 
 interface IIframe {
   url: string;
@@ -138,7 +137,6 @@ export default defineElement({
     const [info, setInfo] = useState<any>({});
     const [system, setSystem] = useState(props.system ?? { value: '' });
     const [isNeedAccount, setIsNeedAccountt] = useState<boolean>(false);
-    usePostMessage(ctx.view.page, '*');
 
     useEffect(() => {
       setSystem(props.system ?? { value: '' });
