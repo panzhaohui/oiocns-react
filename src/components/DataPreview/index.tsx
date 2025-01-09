@@ -48,6 +48,7 @@ type EntityType =
 
 type ArgsType = {
   empty: boolean;
+  loading?: boolean;
   type: string;
 };
 
@@ -160,7 +161,11 @@ const DataPreview: React.FC<{
     }
     return renderEntityBody(entity);
   }
-  return argsInfo?.empty ? <GuidancePage type={argsInfo?.type} /> : <></>;
+  return argsInfo?.empty ? (
+    <GuidancePage type={argsInfo?.type} loading={argsInfo?.loading} />
+  ) : (
+    <></>
+  );
 };
 
 /** 预览弹框 */

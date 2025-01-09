@@ -1,5 +1,5 @@
 import { IWork, IWorkTask } from '@/ts/core';
-import { Empty, Spin } from 'antd';
+import { Empty } from 'antd';
 import React, { useState } from 'react';
 import { model } from '@/ts/base';
 import useAsyncLoad from '@/hooks/useAsyncLoad';
@@ -16,6 +16,7 @@ import flowTwo from '/img/orginone/work/flow_two.png';
 import flowThree from '/img/orginone/work/flow_three.png';
 import flowFour from '/img/orginone/work/flow_four.png';
 import GuideLink from '@/components/GuideLink';
+import LoadingView from '@/components/Common/Loading';
 
 // 卡片渲染
 interface IProps {
@@ -34,9 +35,9 @@ const TaskStart: React.FC<IProps> = ({ current, data, finished }) => {
   const hasDataAuth = current.directory.target.hasDataAuth() ?? false;
   if (!loaded) {
     return (
-      <Spin tip={'配置信息加载中...'}>
-        <div style={{ width: '100%', height: '100%' }}></div>
-      </Spin>
+      <div className="loading-page">
+        <LoadingView text="配置信息加载中..." />
+      </div>
     );
   }
   if (apply) {

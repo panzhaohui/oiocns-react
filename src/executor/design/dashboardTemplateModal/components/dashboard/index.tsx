@@ -1,3 +1,4 @@
+import LoadingView from '@/components/Common/Loading';
 import orgCtrl from '@/ts/controller';
 import { orgAuth } from '@/ts/core/public';
 import { Form } from '@/ts/core/thing/standard/form';
@@ -669,9 +670,7 @@ const Dashboard: React.FC<IProps> = ({
           )}
         </>
       ) : (
-        <Spin tip={'配置信息加载中...'}>
-          <div style={{ width: '100%', height: '100%' }}></div>
-        </Spin>
+        <LoadingView text="配置信息加载中..." />
       )}
     </>
   );

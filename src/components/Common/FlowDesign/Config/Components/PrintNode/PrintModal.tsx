@@ -5,7 +5,7 @@ import Drafts from './Template/drafts';
 import { IWork, IWorkTask } from '@/ts/core';
 import { schema } from '@/ts/base';
 import orgCtrl from '@/ts/controller';
-import { Spin } from 'antd';
+import LoadingView from '@/components/Common/Loading';
 interface IProps {
   refresh: (cur: any) => void;
   printType: string;
@@ -45,9 +45,9 @@ const ConfigModal: FC<IProps> = (props) => {
       bodyHeight={'70vh'}>
       <>
         {!loaded && (
-          <Spin tip={'信息加载中...'}>
-            <div style={{ width: '100%', height: '100%' }}></div>
-          </Spin>
+          <div className="loading-page">
+            <LoadingView text="信息加载中..." />
+          </div>
         )}
         {props.type != 'default' && props.work && loaded && print2 && (
           <PrintTemplate

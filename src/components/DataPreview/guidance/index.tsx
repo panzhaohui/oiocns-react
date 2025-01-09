@@ -10,8 +10,8 @@ import defaultEmptyImg from '/img/empty/defaultEmpty.png';
 import todoEmmotyImg from '/img/empty/todoEmpty.png';
 import TodoEmpty from './todoEmpty';
 
-function Guidance(props: { type: string }) {
-  const { type } = props;
+function Guidance(props: { type: string; loading?: boolean }) {
+  const { type, loading = true } = props;
   const history = useHistory();
   let imgList: Array<string> = [];
   const RefNode = useRef<React.Ref<any>>();
@@ -28,7 +28,7 @@ function Guidance(props: { type: string }) {
             footer={false}
             image={todoEmmotyImg}
             imgList={imgList}
-            waitTime={1000}
+            loading={loading}
             bodyHeight={'60vh'}
           />
         );

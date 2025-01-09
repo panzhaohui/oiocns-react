@@ -6,7 +6,7 @@ import GenerateThingTable from '@/executor/tools/generate/thingTable';
 import useAsyncLoad from '@/hooks/useAsyncLoad';
 import { command, model, schema } from '@/ts/base';
 import { IDirectory } from '@/ts/core';
-import { Spin, message, Layout, Typography } from 'antd';
+import { message, Layout, Typography } from 'antd';
 import CustomStore from 'devextreme/data/custom_store';
 import React, { useRef, useState, createRef, useEffect } from 'react';
 import { ImCopy, ImHistory, ImProfile, ImShuffle, ImTicket } from 'react-icons/im';
@@ -30,6 +30,7 @@ import { userFormatFilter } from '@/utils/tools';
 import WorkFormService from '@/ts/scripting/core/services/WorkFormService';
 import { DocumentTemplate, IDocumentTemplate } from '@/ts/core/thing/standard/document';
 import { DocumentViewerModal } from '../document/DocumentViewerModal';
+import LoadingView from '@/components/Common/Loading';
 
 interface IProps {
   form: schema.XForm;
@@ -596,9 +597,9 @@ const DictFormView: React.FC<IProps> = ({ form, directory, finished }) => {
             <WorkForm form={metaForm} />
           )
         ) : (
-          <Spin tip={'配置信息加载中...'}>
-            <div style={{ width: '100%', height: '100%' }}></div>
-          </Spin>
+          <div className="loading-page">
+            <LoadingView text="配置信息加载中..." />
+          </div>
         )}
       </FullScreenModal>
     );

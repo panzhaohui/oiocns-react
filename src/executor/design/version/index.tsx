@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import { IDEntity } from '@/ts/core';
-import { Spin } from 'antd';
 import DirectoryViewer from '@/components/Directory/views';
 import { cleanMenus } from '@/utils/tools';
 import { loadFileMenus } from '@/executor/fileOperate';
@@ -10,6 +9,7 @@ import VersionLayout from './versionLayout';
 import useTimeoutHanlder from '@/hooks/useTimeoutHanlder';
 import FullScreenModal from '@/components/Common/fullScreen';
 import useStorage from '@/hooks/useStorage';
+import LoadingView from '@/components/Common/Loading';
 
 interface IVersionBrower {
   current: IVersion;
@@ -50,9 +50,9 @@ const VersionBrower: React.FC<IVersionBrower> = ({ current, finished }) => {
   //等待加载完成
   if (!loaded) {
     return (
-      <Spin tip={'信息加载中...'}>
-        <div style={{ width: '100%', height: '100%' }} />
-      </Spin>
+      <div className="loading-page">
+        <LoadingView text="版本信息加载中..." />
+      </div>
     );
   }
   return (

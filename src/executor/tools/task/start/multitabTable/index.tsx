@@ -4,7 +4,7 @@ import { IWork } from '@/ts/core';
 import { schema } from '@/ts/base';
 import FullScreenModal from '@/components/Common/fullScreen';
 import DefaultWayStart from '../default';
-import { Button, Spin, Tabs } from 'antd';
+import { Button, Tabs } from 'antd';
 import { PlusOutlined } from '@ant-design/icons/lib/icons';
 import WorkStagging from './stagging';
 import { XWorkInstance } from '@/ts/base/schema';
@@ -12,6 +12,7 @@ import useObjectUpdate from '@/hooks/useObjectUpdate';
 import useAsyncLoad from '@/hooks/useAsyncLoad';
 import TaskRecord from './record';
 import orgCtrl from '@/ts/controller';
+import LoadingView from '@/components/Common/Loading';
 
 interface IProps {
   current: IWork;
@@ -27,9 +28,9 @@ const MultitabTable: React.FC<IProps> = ({ current, finished }) => {
   const [loaded, apply] = useAsyncLoad(() => current.createApply(undefined, undefined));
   if (!loaded || !apply) {
     return (
-      <Spin tip={'配置信息加载中...'}>
-        <div style={{ width: '100%', height: '100%' }}></div>
-      </Spin>
+      <div className="loading-page">
+        <LoadingView text="配置信息加载中..." />
+      </div>
     );
   }
   const loadItems = () => {

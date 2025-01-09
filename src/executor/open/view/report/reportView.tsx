@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { IDirectory, IReportTree } from '@/ts/core';
 import { schema } from '@/ts/base';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
-import { Button, Empty, Layout, Spin, Tabs, Typography } from 'antd';
+import { Button, Empty, Layout, Tabs, Typography } from 'antd';
 import useAsyncLoad from '@/hooks/useAsyncLoad';
 import Sider from 'antd/lib/layout/Sider';
 import 'handsontable/dist/handsontable.min.css';
@@ -12,6 +12,7 @@ import ReportTree from '@/executor/design/reportTreeModal/ReportTree';
 import { Form } from '@/ts/core/thing/standard/form';
 import DataGrid, { Column } from 'devextreme-react/cjs/data-grid';
 import DrilldownView from './drilldownView';
+import LoadingView from '@/components/Common/Loading';
 
 interface ViewContentType {
   current: IReportView;
@@ -193,9 +194,9 @@ const ReportView: React.FC<ViewContentType> = ({ current, form, directory }) => 
 
     if (!loaded) {
       return (
-        <Spin tip="配置信息加载中...">
-          <div style={{ width: '100%', height: '100%' }} />
-        </Spin>
+        <div className="loading-page">
+          <LoadingView text="配置信息加载中..." />
+        </div>
       );
     }
 
@@ -258,17 +259,7 @@ const ReportView: React.FC<ViewContentType> = ({ current, form, directory }) => 
     );
   };
 
-  return (
-    <>
-      {loaded ? (
-        <FormBrower />
-      ) : (
-        <Spin tip={'配置信息加载中...'}>
-          <div style={{ width: '100%', height: '100%' }}></div>
-        </Spin>
-      )}
-    </>
-  );
+  return <>{loaded ? <FormBrower /> : <LoadingView text="配置信息加载中..." />}</>;
 };
 
 export default ReportView;

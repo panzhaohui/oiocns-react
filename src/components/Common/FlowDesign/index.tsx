@@ -11,7 +11,7 @@ import {
 } from '@/utils/work';
 import ProcessTree from './ProcessTree';
 import { Resizable } from 'devextreme-react';
-import { Button, Layout, message, Spin, Tabs } from 'antd';
+import { Button, Layout, message, Tabs } from 'antd';
 import useCtrlUpdate from '@/hooks/useCtrlUpdate';
 import Config from './Config';
 import useAsyncLoad from '@/hooks/useAsyncLoad';
@@ -20,6 +20,7 @@ import { model, schema } from '@/ts/base';
 import { $confirm } from '@/utils/react/antd';
 import VersionInfo from './Config/versionInfo';
 import FlowSetting from './Config/flowSetting';
+import LoadingView from '../Loading';
 import { Work } from '@/ts/core/work';
 import orgCtrl from '@/ts/controller';
 
@@ -53,14 +54,14 @@ const Design: React.FC<IProps> = ({ current, isEdit = true, finished }) => {
     // 如果办事存在常用中把新办事替换旧办事
     if (orgCtrl.home.current.commons.find((item) => item.id === current.id)) {
       if (orgCtrl.home.current.typeName === '单位') {
-        await current.toggleCommon(true)
-        await newWork.toggleCommon(true)
+        await current.toggleCommon(true);
+        await newWork.toggleCommon(true);
       } else {
-        await current.toggleCommon()
-        await newWork.toggleCommon()
+        await current.toggleCommon();
+        await newWork.toggleCommon();
       }
     }
-    await orgCtrl.home.loadCommons()
+    await orgCtrl.home.loadCommons();
   };
 
   const onSave = async () => {
@@ -92,9 +93,9 @@ const Design: React.FC<IProps> = ({ current, isEdit = true, finished }) => {
 
   if (!loaded || !currentNode) {
     return (
-      <Spin tip={'资源信息加载中...'}>
-        <div style={{ width: '100%', height: '100%' }}></div>
-      </Spin>
+      <div className="loading-page">
+        <LoadingView text="资源信息加载中..." />
+      </div>
     );
   }
   return (

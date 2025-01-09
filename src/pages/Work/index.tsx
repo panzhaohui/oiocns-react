@@ -61,10 +61,10 @@ const WorkContent: React.FC = () => {
   }, [autoApproval, viewContent]);
 
   useEffect(() => {
-    if(['已办','抄送','已发起', '已完结'].includes(currentTag.current)) {
+    if (['已办', '抄送', '已发起', '已完结'].includes(currentTag.current)) {
       loadContent(currentTag.current);
     }
-  },[autoName]);
+  }, [autoName]);
 
   useEffect(() => {
     if (!focusFile) {
@@ -120,6 +120,11 @@ const WorkContent: React.FC = () => {
     } else if (tag === '草稿') {
       loadDrafts();
     } else {
+      command.emitter('preview', 'guidance', {
+        empty: content.length == 0,
+        loading: true,
+        type: tag,
+      });
       loadTasks(tag, []);
     }
   };
@@ -181,6 +186,13 @@ const WorkContent: React.FC = () => {
         });
         setContent([...newTasks]);
         setLoaded(true);
+        if (tag == '待办') {
+          command.emitter('preview', 'guidance', {
+            empty: newTasks.length == 0,
+            loading: false,
+            type: tag,
+          });
+        }
       })
       .catch((reason) => {
         message.error(reason);
@@ -256,8 +268,8 @@ const WorkContent: React.FC = () => {
   return (
     <AppLayout previewFlag={'work'}>
       <Spin spinning={!loaded} tip={'加载中...'}>
-        <div key={key} style={{marginLeft: 10, padding: 2, fontSize: 18}}>
-          <span style={{paddingLeft: 10}}>办事</span>
+        <div key={key} style={{ marginLeft: 10, padding: 2, fontSize: 18 }}>
+          <span style={{ paddingLeft: 10 }}>办事</span>
         </div>
         <DirectoryViewer
           isMenu

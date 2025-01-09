@@ -1,9 +1,10 @@
 import React, { useEffect } from 'react';
 import DefaultWayStart from '../default';
-import { Spin, Empty } from 'antd';
+import { Empty } from 'antd';
 import orgCtrl from '@/ts/controller';
 import useAsyncLoad from '@/hooks/useAsyncLoad';
 import { IWorkDarft } from '@/ts/core/work/draft';
+import LoadingView from '@/components/Common/Loading';
 
 interface IProps {
   current: IWorkDarft;
@@ -23,9 +24,9 @@ const DraftWork: React.FC<IProps> = ({ current, finished }) => {
 
   if (!loaded) {
     return (
-      <Spin tip={'配置信息加载中...'}>
-        <div style={{ width: '100%', height: '100%' }}></div>
-      </Spin>
+      <div className="loading-page">
+        <LoadingView text="配置信息加载中..." />
+      </div>
     );
   }
 
