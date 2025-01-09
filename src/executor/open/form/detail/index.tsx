@@ -1,7 +1,7 @@
-import { Card, Tabs } from 'antd';
-import React, { useState } from 'react';
+import { Card, Tabs, message } from 'antd';
+import React, { useState, useEffect } from 'react';
 import { IForm } from '@/ts/core';
-import { schema } from '@/ts/base';
+import { schema, model } from '@/ts/base';
 import { ImUndo2 } from 'react-icons/im';
 import CardView from './CardView';
 import MatterView from './MatterView';
@@ -20,6 +20,31 @@ interface IProps {
 const ThingView: React.FC<IProps> = (props) => {
   const ThingActive = localStorage.getItem('activeView');
   const [activeTabKey, setActiveTabKey] = useState(ThingActive ? ThingActive : 'card');
+  const [thingDatas, setThingDatas] = useState<schema.XThing>(props.thingData);
+
+  useEffect(() => {
+    const loadOptions: model.LoadOptions = {
+      options: {
+        match: {
+          isDeleted: false,
+          id: { $in: [props.thingData.id] },
+        },
+      },
+    };
+    const loadData = async () => {
+      try {
+        const result = await props.form.loadArchives(loadOptions);
+        const updatedThingData = {
+          ...props.thingData,
+          archives: result.data[0].archives,
+        };
+        setThingDatas(updatedThingData);
+      } catch (error) {
+        message.error('加载数据失败');
+      }
+    };
+    loadData();
+  }, [props.thingData, props.form]);
 
   const onTabsChange = (e: string) => {
     setActiveTabKey(e);
@@ -32,17 +57,17 @@ const ThingView: React.FC<IProps> = (props) => {
       {
         key: 'card',
         label: '卡片视图',
-        children: <CardView form={props.form} thingData={props.thingData} />,
+        children: <CardView form={props.form} thingData={thingDatas} />,
       },
       {
         key: 'matter',
         label: '事项视图',
-        children: <MatterView form={props.form} thingData={props.thingData} />,
+        children: <MatterView form={props.form} thingData={thingDatas} />,
       },
       {
         key: 'form',
         label: '归档痕迹视图',
-        children: <FormView form={props.form} thingData={props.thingData} />,
+        children: <FormView form={props.form} thingData={thingDatas} />,
       },
     ];
     return items;

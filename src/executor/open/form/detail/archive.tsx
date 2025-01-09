@@ -34,27 +34,31 @@ const ArchiveItem: React.FC<{ instance: schema.XWorkInstance }> = ({ instance })
     orgCtrl.user.companys.find((a) => a.id == instance.belongId) || orgCtrl.user;
 
   const getDetail = (id: string, shareId: string, belongId: string) => {
-    return orgCtrl.work.loadInstanceDetail(
-      id, shareId, belongId
-    );
+    return orgCtrl.work.loadInstanceDetail(id, shareId, belongId);
   };
 
   useEffect(() => {
     setTimeout(async () => {
-      const detail = instance ? await orgCtrl.work.loadInstanceDetail(
-        instance.id,
-        instance.shareId,
-        instance.belongId,
-      ) : null;
+      const detail = instance
+        ? await orgCtrl.work.loadInstanceDetail(
+            instance._id ?? instance.id,
+            instance.shareId,
+            instance.belongId,
+          )
+        : null;
       if (detail) {
-        setTask(detail.tasks?.filter(i => i.instanceId === instance._id));
-        const detailItems = detail.tasks?.filter(i => i.instanceId === instance._id);
-        const item=detailItems!.length>0?await getDetail(
-          detailItems![0].instanceId,
-          detailItems![0].shareId,
-          detailItems![0].belongId).then(res => {
-          return res?.data
-        }):detail.data
+        setTask(detail.tasks?.filter((i) => i.instanceId === instance._id));
+        const detailItems = detail.tasks?.filter((i) => i.instanceId === instance._id);
+        const item =
+          detailItems!.length > 0
+            ? await getDetail(
+                detailItems![0].instanceId,
+                detailItems![0].shareId,
+                detailItems![0].belongId,
+              ).then((res) => {
+                return res?.data;
+              })
+            : detail.data;
         setData(JSON.parse(item || '{}'));
       }
     }, 10);
