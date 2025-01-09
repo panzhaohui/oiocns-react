@@ -35,7 +35,7 @@ export interface IWork extends IVersion<schema.XWorkDefine, IWork> {
   /** 流程节点 */
   node: model.WorkNodeModel | undefined;
   /** 更新办事定义 */
-  update(req: model.WorkDefineModel): Promise<boolean>;
+  update(req: model.WorkDefineModel): Promise<model.ResultType<schema.XWorkDefine>>;
   /** 加载所有版本 */
   loadAllVersion(): Promise<IWork[]>;
   /** 加载明细 */
@@ -172,11 +172,12 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
     return this.delete(_notity);
   }
   async rename(_name: string): Promise<boolean> {
-    return await this.update({
+    const res = await this.update({
       ...this.metadata,
       name: _name,
       node: undefined,
-    });
+    })
+    return res.success;
   }
   async copy(destination: IDirectory): Promise<boolean> {
     if (this.allowCopy(destination)) {
@@ -314,7 +315,7 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
     await this.loadGatewayInfo(true);
     return this.forms.length > 0;
   }
-  async update(data: model.WorkDefineModel): Promise<boolean> {
+  async update(data: model.WorkDefineModel): Promise<model.ResultType<schema.XWorkDefine>> {
     data.id = this.id;
     data.primaryId = this.metadata.primaryId;
     data.applicationId = this.metadata.applicationId;
@@ -330,7 +331,7 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
         this.notify('replace', res.data);
       }
     }
-    return res.success;
+    return res;
   }
   async loadGatewayInfo(reload: boolean = false): Promise<schema.XWorkGateway[]> {
     if (this.gatewayInfo.length == 0 || reload) {
