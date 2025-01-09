@@ -388,8 +388,8 @@ export class Company extends Belong implements ICompany {
     if (reload || !this._taskLoaded) {
       this._taskLoaded = true;
       const GroupTasks: IReception[] = [];
-      for (const group of this.groups) {
-        const res = await group.resource.publicTaskReceptionColl.loadSpace({
+      const taskPromises = this.groups.map((group) => {
+        return group.resource.publicTaskReceptionColl.loadSpace({
           options: {
             match: {
               isDeleted: false,
@@ -399,8 +399,11 @@ export class Company extends Belong implements ICompany {
             },
           },
         });
+      });
+      const taskResults = await Promise.all(taskPromises);
+      taskResults.forEach((res) => {
         GroupTasks.push(...this.convert(res));
-      }
+      });
       this.groupTask = GroupTasks;
     }
     return this.groupTask;

@@ -194,10 +194,9 @@ class IndexController extends Controller {
     //     }
     //   }
     // }
-    for (const belong of [...this.user.companys]) {
-      const newVar = await belong.loadPublicTasks(true);
-      tasks.push(...newVar);
-    }
+    const taskPromises = this.user.companys.map((belong) => belong.loadPublicTasks(true));
+    const taskResults = await Promise.all(taskPromises);
+    tasks.push(...taskResults.flat());
     tasks.sort((a, b) => {
       return (
         new Date(b.metadata.period).getTime() - new Date(a.metadata.period).getTime()
