@@ -7,6 +7,7 @@ import { Empty, Spin, Tabs } from 'antd';
 import { Form } from '@/ts/core/thing/standard/form';
 import { schema } from '@/ts/base';
 import useAsyncLoad from '@/hooks/useAsyncLoad';
+import LoadingView from '@/components/Common/Loading';
 
 interface IProps {
   current: IView;
@@ -51,9 +52,9 @@ const ReportRender: React.FC<IProps> = ({ current, notityEmitter }: IProps) => {
 
   if (!loaded) {
     return (
-      <Spin tip="配置信息加载中...">
-        <div style={{ width: '100%', height: '100%' }} />
-      </Spin>
+      <div className="loading-page">
+        <LoadingView text="配置信息加载中..." />
+      </div>
     );
   }
 

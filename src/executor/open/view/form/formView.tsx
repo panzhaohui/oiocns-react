@@ -3,7 +3,7 @@ import GenerateThingTable from '@/executor/tools/generate/thingTable';
 import useAsyncLoad from '@/hooks/useAsyncLoad';
 import { command, model, schema } from '@/ts/base';
 import { IDirectory, TargetType } from '@/ts/core';
-import { Spin, message, Layout } from 'antd';
+import { message, Layout } from 'antd';
 import CustomStore from 'devextreme/data/custom_store';
 import React, { useRef, useState, useEffect, useCallback } from 'react';
 import { ImCopy, ImHistory, ImProfile, ImShuffle, ImTicket } from 'react-icons/im';
@@ -28,6 +28,7 @@ import EmptyTemp from './emptyTemp';
 import { userFormatFilter } from '@/utils/tools';
 import { ViewFactory } from '@/ts/core/thing/standard/view/viewFactory';
 import { IFormView } from '@/ts/core/thing/standard/view/formView';
+import LoadingView from '@/components/Common/Loading';
 interface IProps {
   form: schema.XView;
   directory: IDirectory;
@@ -504,9 +505,9 @@ const DictFormView: React.FC<IProps> = (props) => {
       {loaded ? (
         <FormBrower />
       ) : (
-        <Spin tip={'配置信息加载中...'}>
-          <div style={{ width: '100%', height: '100%' }}></div>
-        </Spin>
+        <div className="loading-page">
+          <LoadingView text="配置信息加载中..." />
+        </div>
       )}
     </div>
   );

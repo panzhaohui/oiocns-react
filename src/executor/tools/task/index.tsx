@@ -37,6 +37,7 @@ import orgCtrl from '@/ts/controller';
 import { logger } from '@/ts/base/common';
 import OrgIcons from '@/components/Common/GlobalComps/orgIcons';
 import type { SelectProps } from 'antd';
+import LoadingView from '@/components/Common/Loading';
 export interface TaskDetailType {
   current: IWorkTask;
   finished: () => void;
@@ -642,11 +643,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
   }, [current.instanceData]);
 
   if (!loaded) {
-    return (
-      <Spin tip={'配置信息加载中...'}>
-        <div style={{ width: '100%', height: '100%' }}></div>
-      </Spin>
-    );
+    return <LoadingView text="信息加载中..." top={100} />;
   }
   if (current.instance && current.instanceData?.node && selectItem) {
     return (

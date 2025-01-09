@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { IWork } from '@/ts/core';
-import { Button, Card, Spin, message } from 'antd';
+import { Button, Card, message } from 'antd';
 import FullScreenModal from '@/components/Common/fullScreen';
 import useAsyncLoad from '@/hooks/useAsyncLoad';
 import { model, schema } from '@/ts/base';
@@ -8,6 +8,7 @@ import OpenFileDialog from '@/components/OpenFileDialog';
 import { TextBox } from 'devextreme-react';
 import SelectIdentity from '@/components/Common/SelectIdentity';
 import { AddNodeType, searchChildNodes } from '@/utils/work';
+import LoadingView from '@/components/Common/Loading';
 
 type IProps = {
   current: IWork;
@@ -129,9 +130,9 @@ const FillWorkModal: React.FC<IProps> = ({ current, finished }) => {
   });
   if (!loaded) {
     return (
-      <Spin tip={'配置信息加载中...'}>
-        <div style={{ width: '100%', height: '100%' }}></div>
-      </Spin>
+      <div className="loading-page">
+        <LoadingView text="信息加载中..." />
+      </div>
     );
   }
 

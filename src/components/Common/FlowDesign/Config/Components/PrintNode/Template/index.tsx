@@ -1,14 +1,14 @@
 import React, { FC, useState } from 'react';
 import './index.less';
 import Template1 from './Template1';
-import { IPrint, IWork, IWorkTask, TaskStatusZhMap } from '@/ts/core';
+import { IWork, IWorkTask, TaskStatusZhMap } from '@/ts/core';
 import { model, schema } from '@/ts/base';
 import useAsyncLoad from '@/hooks/useAsyncLoad';
 import { Form } from '@/ts/core/thing/standard/form';
 import { isSnowflakeId } from '@/ts/base/common';
 import orgCtrl from '@/ts/controller';
 import { formatZhDate } from '@/utils/tools';
-import { Spin } from 'antd';
+import LoadingView from '@/components/Common/Loading';
 
 interface IProps {
   work: IWork | IWorkTask;
@@ -389,11 +389,9 @@ const Templates: FC<IProps> = ({
   }, [primaryForms, detailForms]);
   if (!loaded)
     return (
-      <>
-        <Spin tip={'信息加载中...'}>
-          <div style={{ width: '100%', height: '100%' }}></div>
-        </Spin>
-      </>
+      <div className="loading-page">
+        <LoadingView text="信息加载中..." />
+      </div>
     );
   return (
     <>

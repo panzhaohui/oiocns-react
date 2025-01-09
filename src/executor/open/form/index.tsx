@@ -10,7 +10,7 @@ import useMenuUpdate from '@/hooks/useMenuUpdate';
 import { command, model, schema } from '@/ts/base';
 import { Controller } from '@/ts/controller';
 import { IBelong, IForm } from '@/ts/core';
-import { Modal, Spin, message } from 'antd';
+import { Modal, message } from 'antd';
 import CustomStore from 'devextreme/data/custom_store';
 import React, { useState, useEffect, useRef } from 'react';
 import { ImCopy, ImHistory, ImProfile, ImShuffle, ImTicket } from 'react-icons/im';
@@ -26,12 +26,12 @@ import { createRoot } from 'react-dom/client';
 import PrintTemplate from './printTemplate';
 import { TableModel, WorkDocumentConfig } from '@/ts/base/model';
 import { userFormatFilter } from '@/utils/tools';
-import ArrayStore from 'devextreme/data/array_store';
 import { Form } from '@/ts/core/thing/standard/form';
 import { DataGrid } from 'devextreme-react';
 import WorkFormService from '@/ts/scripting/core/services/WorkFormService';
 import { DocumentTemplate, IDocumentTemplate } from '@/ts/core/thing/standard/document';
 import { DocumentViewerModal } from '../document/DocumentViewerModal';
+import LoadingView from '@/components/Common/Loading';
 
 interface IProps {
   form: IForm;
@@ -84,7 +84,7 @@ const FormView: React.FC<IProps> = ({ form, finished }) => {
       new Controller(form.key),
     );
     const [center, setCenter] = useState(<></>);
-    
+
     const [doc, setDoc] = useState<IDocumentTemplate | null>(null);
     const [service, setService] = useState<WorkFormService>(null!);
     async function showDocumentConfig(row: schema.XThing, config: WorkDocumentConfig) {
@@ -513,9 +513,9 @@ const FormView: React.FC<IProps> = ({ form, finished }) => {
             <WorkForm form={form} />
           )
         ) : (
-          <Spin tip={'配置信息加载中...'}>
-            <div style={{ width: '100%', height: '100%' }}></div>
-          </Spin>
+          <div className="loading-page">
+            <LoadingView text="配置信息加载中..." />
+          </div>
         )}
       </FullScreenModal>
     );

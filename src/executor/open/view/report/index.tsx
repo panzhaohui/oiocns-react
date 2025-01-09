@@ -5,8 +5,8 @@ import { IDirectory } from '@/ts/core';
 import React, { useState } from 'react';
 import ReportView from './reportView';
 import { IReportView } from '@/ts/core/thing/standard/view/reportView';
-import { Spin } from 'antd';
 import useAsyncLoad from '@/hooks/useAsyncLoad';
+import LoadingView from '@/components/Common/Loading';
 
 interface IProps {
   current: IReportView;
@@ -37,9 +37,9 @@ const ReportViewModal: React.FC<IProps> = ({ current, form, directory, finished 
       {loaded ? (
         <ReportView current={current} form={formView} directory={directory} />
       ) : (
-        <Spin tip={'配置信息加载中...'}>
-          <div style={{ width: '100%', height: '100%' }}></div>
-        </Spin>
+        <div className="loading-page">
+          <LoadingView text="配置信息加载中..." />
+        </div>
       )}
     </FullScreenModal>
   );

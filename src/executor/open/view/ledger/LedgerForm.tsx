@@ -1,10 +1,11 @@
 import FullScreenModal from '@/components/Common/fullScreen';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
+import LoadingView from '@/components/Common/Loading';
 import useAsyncLoad from '@/hooks/useAsyncLoad';
 import { schema } from '@/ts/base';
 import orgCtrl from '@/ts/controller';
 import type { IDirectory, IFinancial, IView } from '@/ts/core';
-import { Empty, message, Spin, TreeSelect } from 'antd';
+import { Empty, message, TreeSelect } from 'antd';
 import React, { memo, useEffect, useRef, useState } from 'react';
 import FormBrowser from './components/FormBrowser';
 import { findPathByValue, loadTreeItemMenu } from './utils';
@@ -175,9 +176,9 @@ const LedgerForm = ({ isFull = true, current, form, directory, finished }: IProp
       );
     } else {
       return (
-        <Spin tip={'配置信息加载中...'}>
-          <div style={{ width: '100%', height: '100%' }}></div>
-        </Spin>
+        <div className="loading-page">
+          <LoadingView text="配置信息加载中..." />
+        </div>
       );
     }
   };

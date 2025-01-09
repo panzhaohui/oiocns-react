@@ -11,7 +11,7 @@ import {
 } from '@/utils/work';
 import ProcessTree from './ProcessTree';
 import { Resizable } from 'devextreme-react';
-import { Button, Layout, message, Spin, Tabs } from 'antd';
+import { Button, Layout, message, Tabs } from 'antd';
 import useCtrlUpdate from '@/hooks/useCtrlUpdate';
 import Config from './Config';
 import useAsyncLoad from '@/hooks/useAsyncLoad';
@@ -20,6 +20,7 @@ import { model } from '@/ts/base';
 import { $confirm } from '@/utils/react/antd';
 import VersionInfo from './Config/versionInfo';
 import FlowSetting from './Config/flowSetting';
+import LoadingView from '../Loading';
 
 interface IProps {
   current: IWork;
@@ -72,9 +73,9 @@ const Design: React.FC<IProps> = ({ current, isEdit = true, finished }) => {
 
   if (!loaded || !currentNode) {
     return (
-      <Spin tip={'资源信息加载中...'}>
-        <div style={{ width: '100%', height: '100%' }}></div>
-      </Spin>
+      <div className="loading-page">
+        <LoadingView text="资源信息加载中..." />
+      </div>
     );
   }
   return (
