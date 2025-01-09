@@ -1176,7 +1176,8 @@ export type RuleType =
   | 'encode'
   | 'validate'
   | 'combination'
-  | 'assignment';
+  | 'assignment'
+  | 'fieldAssignments';
 
 export interface Rule<T extends RuleType = RuleType> {
   // 规则Id
@@ -1201,6 +1202,12 @@ export interface Rule<T extends RuleType = RuleType> {
   assignments?: {
     primary: MappingData;
     detail: MappingData;
+  }[];
+  // 字段赋值
+  fieldAssignments?: {
+    primary: MappingData;
+    detail: MappingData;
+    type: string;
   }[];
   // 配置限额规则
   quota?: QuotaRuleType;
@@ -1294,6 +1301,12 @@ export interface NodeAssignmentRule extends Rule<'assignment'> {
   assignments?: {
     primary: MappingData;
     detail: MappingData;
+  }[];
+  // 字段赋值
+  fieldAssignments?: {
+    primary: MappingData;
+    detail: MappingData;
+    type: string;
   }[];
   ruleType: string;
   quota?: QuotaRuleType;

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Card, Button, Popconfirm, DatePicker, message } from 'antd';
+import { Card, Button, Popconfirm, DatePicker, message, Popover, Divider } from 'antd';
 import { TextArea, TextBox, SelectBox } from 'devextreme-react';
 import { EditOutlined, DeleteOutlined } from '@ant-design/icons';
 import { model, schema } from '@/ts/base';
@@ -26,6 +26,7 @@ interface Iprops {
 type ValueType = {
   primary: any;
   detail: any;
+  type?: string;
 };
 
 const Assignment: React.FC<Iprops> = ({
@@ -42,6 +43,7 @@ const Assignment: React.FC<Iprops> = ({
       {
         primary: {},
         detail: {},
+        type: 'mainToMain',
       },
     ],
   ]);
@@ -57,6 +59,10 @@ const Assignment: React.FC<Iprops> = ({
     quotaExpirationDate: moment(moment().add(1, 'year').month(11)).format('YYYY-MM'),
   }); // 配置限额规则
   const [files, setFiles] = useState<schema.XForm[]>([]);
+  // 字段给字段赋值
+  const [visibleFieldAssignmentPopover, setVisibleFieldAssignmentPopover] =
+    useState(false);
+  const [fieldDataMap, setFieldDataMap] = useState<Map<string, ValueType> | undefined>();
 
   useEffect(() => {
     switch (current?.ruleType) {
@@ -70,7 +76,17 @@ const Assignment: React.FC<Iprops> = ({
         } else {
           setDataMap(initMap);
         }
-        setRuleType(current?.ruleType);
+        break;
+      case 'fieldToField':
+        if (current?.fieldAssignments) {
+          const newDataMap = new Map();
+          current.fieldAssignments.forEach((item) => {
+            newDataMap.set(getUuid(), item);
+          });
+          setFieldDataMap(newDataMap);
+        } else {
+          setFieldDataMap(initMap);
+        }
         break;
       case 'quota':
         if (current?.quota) {
@@ -79,7 +95,6 @@ const Assignment: React.FC<Iprops> = ({
             setFiles(current.quota.quotaDeprecitionForm);
           }
         }
-        setRuleType(current?.ruleType);
         break;
       case 'detailToDetail':
         if (current?.detailToDetail) {
@@ -88,11 +103,11 @@ const Assignment: React.FC<Iprops> = ({
             setFiles(current.detailToDetail.forms);
           }
         }
-        setRuleType(current?.ruleType);
         break;
       default:
         break;
     }
+    setRuleType(current?.ruleType);
     setAssignName(current?.name);
     setAssignRemark(current?.remark);
   }, [current]);
@@ -153,15 +168,34 @@ const Assignment: React.FC<Iprops> = ({
   }, [primarys, details]);
 
   // 计算主表向子表赋值规则
-  const conditionChange = () => {
-    if (dataMap) {
+  const conditionChange = (type: string) => {
+    if (dataMap && type === 'mainToDetail') {
       return Array.from(dataMap.values());
+    } else if (fieldDataMap && type === 'fieldToField') {
+      return Array.from(fieldDataMap.values());
     } else {
       return Array.from(initMap.values());
     }
   };
 
   const renderElement = () => {
+    const addFieldValue = (type: string) => {
+      const newMap = new Map(fieldDataMap || initMap);
+      if (typeof fieldDataMap?.size !== 'undefined') {
+        newMap.set(getUuid(), {
+          primary: {},
+          detail: {},
+          type,
+        });
+      } else if (!fieldDataMap) {
+        const key = Array.from(newMap.keys())[0];
+        const item: any = newMap.get(key);
+        item.type = type;
+        newMap.set(key, item);
+      }
+      setFieldDataMap(newMap);
+      setVisibleFieldAssignmentPopover(false);
+    };
     if (ruleType === 'mainToDetail') {
       return (
         <Card
@@ -244,6 +278,115 @@ const Assignment: React.FC<Iprops> = ({
                             const newMap = new Map(dataMap);
                             newMap.delete(key);
                             setDataMap(newMap);
+                          }
+                        }}>
+                        删除
+                      </Button>
+                    </div>
+                  </div>
+                );
+              })}
+          </div>
+        </Card>
+      );
+    }
+
+    if (ruleType === 'fieldToField') {
+      return (
+        <Card
+          title="字段赋值规则"
+          extra={
+            <Popover
+              open={visibleFieldAssignmentPopover}
+              trigger="click"
+              placement="bottomLeft"
+              content={
+                <>
+                  <a style={{ padding: 5 }} onClick={() => addFieldValue('mainToMain')}>
+                    + 主表给主表字段赋值
+                  </a>
+                  <Divider style={{ margin: 6 }} />
+                  <a
+                    style={{ padding: 5 }}
+                    onClick={() => addFieldValue('detailToDetail')}>
+                    + 子表给子表字段赋值
+                  </a>
+                </>
+              }>
+              <a
+                className="primary-color"
+                onClick={() => setVisibleFieldAssignmentPopover(true)}>
+                新增一条
+              </a>
+            </Popover>
+          }>
+          <div
+            style={{
+              height: '300px',
+              overflowY: 'scroll',
+            }}>
+            {fieldDataMap &&
+              Array.from(fieldDataMap).map(([key, _value], index) => {
+                const primaryValueType = fieldDataMap.get(key)?.primary?.valueType;
+                const primaryWidget = fieldDataMap.get(key)?.primary?.widget;
+                const detailTargets = targetDetailSource.filter(
+                  (f) => f.valueType === primaryValueType || f.widget === primaryWidget,
+                );
+                const type = fieldDataMap.get(key)?.type;
+                return (
+                  <div
+                    key={key}
+                    style={{
+                      marginBottom: '10px',
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      flexWrap: 'wrap',
+                    }}>
+                    <div>{index + 1}</div>
+                    <div>
+                      <FieldSelect
+                        style={{ flex: 'auto' }}
+                        value={fieldDataMap.get(key)?.primary}
+                        buttonText={type === 'detailToDetail' ? '子表字段1' : '主表字段1'}
+                        onChange={(e: model.MappingData) => {
+                          const newValue = {
+                            detail: {},
+                            primary: e,
+                            type,
+                          };
+                          const newDataMap = new Map(fieldDataMap);
+                          newDataMap.set(key, newValue);
+                          setFieldDataMap(newDataMap);
+                        }}
+                        data={type === 'detailToDetail' ? detailTargets : targetSource}
+                      />
+                    </div>
+                    <div>
+                      <FieldSelect
+                        style={{ flex: 'auto' }}
+                        value={fieldDataMap.get(key)?.detail}
+                        buttonText={type === 'detailToDetail' ? '子表字段2' : '主表字段2'}
+                        onChange={(e: model.MappingData) => {
+                          const newValue = {
+                            detail: e,
+                            primary: fieldDataMap.get(key)!.primary,
+                            type,
+                          };
+                          const newDataMap = new Map(fieldDataMap);
+                          newDataMap.set(key, newValue);
+                          setFieldDataMap(newDataMap);
+                        }}
+                        data={type === 'detailToDetail' ? detailTargets : targetSource}
+                      />
+                    </div>
+                    <div>
+                      <Button
+                        type="link"
+                        onClick={() => {
+                          if (fieldDataMap) {
+                            const newMap = new Map(fieldDataMap);
+                            newMap.delete(key);
+                            setFieldDataMap(newMap);
                           }
                         }}>
                         删除
@@ -522,7 +665,9 @@ const Assignment: React.FC<Iprops> = ({
         name: assignName,
         remark: assignRemark,
         ruleType: ruleType,
-        assignments: ruleType === 'mainToDetail' ? conditionChange() : [],
+        assignments: ruleType === 'mainToDetail' ? conditionChange('mainToDetail') : [],
+        fieldAssignments:
+          ruleType === 'fieldToField' ? conditionChange('fieldToField') : [],
         quota: ruleType === 'quota' ? { ...qutoas, quotaDeprecitionForm: files } : {},
         trigger: [],
         detailToDetail: {
@@ -559,6 +704,7 @@ const Assignment: React.FC<Iprops> = ({
           value={ruleType}
           dataSource={[
             { text: '主表向子表赋值规则', value: 'mainToDetail' },
+            { text: '字段向字段赋值规则', value: 'fieldToField' },
             { text: '配置限额规则', value: 'quota' },
             { text: '子表向子表赋值', value: 'detailToDetail' },
           ]}

@@ -194,6 +194,67 @@ export default class WorkFormService extends mixins(
     return false;
   }
 
+  /**
+   * 字段给字段赋值规则
+   * @returns {Promise<boolean>}
+   */
+  async fieldAssignment(): Promise<boolean> {
+    // 筛选符合条件的赋值规则
+    const assignmentRules = this.model.node.formRules.filter(
+      (i) => i.type === 'assignment' && i.ruleType === 'fieldToField',
+    );
+
+    if (assignmentRules.length === 0) return false;
+
+    for (const assignmentRule of assignmentRules) {
+      // 跳过没有 fieldAssignments 的规则
+      if (!assignmentRule.fieldAssignments) continue;
+
+      for (const assignmentItem of assignmentRule.fieldAssignments) {
+        // 解构字段数据
+        const { type: assignmentType, primary, detail } = assignmentItem;
+        const { formId: primaryFormId, trigger: primaryTrigger } = primary;
+        const { formId: detailFormId, trigger: detailTrigger } = detail;
+
+        // 获取数据源
+        const datas =
+          assignmentType === 'mainToMain'
+            ? this.formData.primary[primaryFormId]
+            : this.formData.detail[detailFormId];
+
+        if (!datas) continue;
+
+        // 遍历数据进行赋值
+        for (const key in datas) {
+          if (!Object.prototype.hasOwnProperty.call(datas, key)) continue;
+
+          const curData = datas[key];
+          if (typeof curData === 'object') {
+            curData[detailTrigger] = curData[primaryTrigger];
+          } else {
+            datas[detailTrigger] = datas[primaryTrigger];
+          }
+        }
+
+        // 通知变更
+        if (assignmentType === 'mainToMain') {
+          this.command.emitter('change', 'result', {
+            formId: primaryFormId,
+            destId: detailTrigger,
+            value: datas[detailTrigger],
+          });
+        } else {
+          // 通知子表更新
+          this.command.emitter('change', 'assignment', {
+            formId: detailFormId,
+            data: Object.values(datas),
+          });
+        }
+      }
+    }
+    return true;
+  }
+
   // 资产拆分校验
   async assetSplit() {
     const splitRule = this.model.node.formRules.find(
@@ -370,7 +431,9 @@ export default class WorkFormService extends mixins(
         if (!attrs.includes(attrId)) {
           continue;
         }
-        const find = Object.values(form.sheets).find(item => item.attributeId == attrId);
+        const find = Object.values(form.sheets).find(
+          (item) => item.attributeId == attrId,
+        );
         for (const [cell, cellValue] of Object.entries(value)) {
           changes.push({
             formId,
