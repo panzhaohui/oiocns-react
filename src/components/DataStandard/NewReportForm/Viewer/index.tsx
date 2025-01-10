@@ -1,5 +1,4 @@
-import React, { useState, useEffect } from 'react';
-import HotTableView from './hotTable';
+import React, { useState, useEffect, lazy, Suspense, useMemo } from 'react';
 import { IBelong } from '@/ts/core';
 import { Tabs } from 'antd';
 import { XSheet } from '@/ts/base/schema';
@@ -7,6 +6,9 @@ import { model, schema } from '@/ts/base';
 import WorkFormService from '@/ts/scripting/core/services/WorkFormService';
 import useAsyncLoad from '@/hooks/useAsyncLoad';
 import { getAggregationDate } from '../Utils/index';
+
+const HotTableView = lazy(() => import('./hotTable'));
+
 interface IProps {
   data: { [key: string]: any };
   allowEdit: boolean;
@@ -29,13 +31,16 @@ interface IProps {
 
 const WorkReportViewer: React.FC<IProps> = (props) => {
   const [sheetList, setSheetList] = useState<XSheet[]>([]);
-  const [activeKey, setActiveKey] = useState(sheetList[0]?.code);
+  const [activeKey, setActiveKey] = useState<string>();
   const [variablesData, setVariablesData] = useState<any>();
 
   useEffect(() => {
-    let sheetListData: XSheet[] = Object.values(props.form?.sheets);
+    const sheetListData: XSheet[] = Object.values(props.form?.sheets || {});
     setSheetList(sheetListData);
-  }, []);
+    if (sheetListData.length > 0) {
+      setActiveKey(sheetListData[0]?.code);
+    }
+  }, [props.form]);
 
   const [loaded] = useAsyncLoad(async () => {
     let datas: any = {};
@@ -55,39 +60,33 @@ const WorkReportViewer: React.FC<IProps> = (props) => {
     setVariablesData(datas);
   }, [props.form]);
 
-  if (!loaded) return <></>;
+  const tabItems = useMemo(() => {
+    return sheetList
+      .filter((sheet) => sheet.code !== 'variableSheet')
+      .map((sheet) => ({
+        key: sheet.code,
+        label: sheet.name,
+        forceRender: true,
+        children: (
+          <Suspense fallback={<div>Loading...</div>}>
+            <HotTableView {...props} sheet={sheet} variablesData={variablesData} />
+          </Suspense>
+        ),
+      }));
+  }, [sheetList, variablesData, props]);
 
-  const loadContent = () => {
-    if (sheetList.length < 1) return <></>;
-    const loadItems = () => {
-      const items: any[] = [];
-      sheetList.forEach((sheet) => {
-        if (sheet.code !== 'variableSheet') {
-          items.push({
-            key: sheet.code,
-            label: sheet.name,
-            forceRender: true,
-            children: (
-              <HotTableView
-                {...props}
-                sheet={sheet}
-                variablesData={variablesData}></HotTableView>
-            ),
-          });
-        }
-      });
-      return items;
-    };
-    return (
+  if (!loaded) return null;
+
+  return (
+    <div>
       <Tabs
-        tabPosition={'bottom'}
-        items={loadItems()}
+        tabPosition="bottom"
+        items={tabItems}
         activeKey={activeKey}
-        onChange={(key) => setActiveKey(key)}
+        onChange={setActiveKey}
       />
-    );
-  };
-
-  return <div>{loadContent()}</div>;
+    </div>
+  );
 };
+
 export default WorkReportViewer;

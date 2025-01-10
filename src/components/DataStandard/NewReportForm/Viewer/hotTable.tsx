@@ -8,6 +8,7 @@ import { registerLanguageDictionary, zhCN } from 'handsontable/i18n';
 import { registerAllModules } from 'handsontable/registry';
 import React, {
   ReactNode,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -45,7 +46,6 @@ import { ReportReception } from '@/ts/core/work/assign/reception/report';
 import { ReportStatus } from '@/ts/base/model';
 import { Modal, Table, Tag, message } from 'antd';
 import { formatNumber } from '@/utils';
-import { NodeType } from '@/ts/base/enum';
 import { deepClone } from '@/ts/base/common';
 import { useFixedCallback } from '@/hooks/useFixedCallback';
 import { FormChangeEvent } from '@/ts/scripting/core/types/rule';
@@ -112,9 +112,7 @@ const HotTableView: React.FC<{
     return reception.metadata.content as ReportStatus;
   }, [reception]);
 
-  const isSummary = reportStatus?.treeNode.nodeType == NodeType.Summary;
-
-  const onValueChange = (fieldId: string, value: any) => {
+  const onValueChange = useCallback((fieldId: string, value: any) => {
     const checkHasChanged = (fieldId: string, value: any) => {
       if (value instanceof Object) {
         return true;
@@ -134,7 +132,7 @@ const HotTableView: React.FC<{
       }
       props.onValuesChange?.apply(this, [fieldId, value, props.data]);
     }
-  };
+  }, []);
   const writeData = (text: string, value: string, fieldId: string) => {
     const hot = hotRef.current.hotInstance;
     const key = excelCellRef(coordinate);
@@ -223,39 +221,17 @@ const HotTableView: React.FC<{
       if (!props.readonly) {
         const coord = excelCellRef({ row: row, col: col });
         data[coord] = value;
-        onValueChange(props.sheet.attributeId!, data);
-        setCellsData(data);
       }
     });
+    onValueChange(props.sheet.attributeId!, data);
+    setCellsData(data);
 
     hot.updateSettings({
       data: hotData,
     });
   });
 
-  useEffect(() => {
-    let handles: (() => void)[] = [];
-    if (props.service) {
-      handles = (['afterCalculate', 'batchUpdate'] as const).map((type) =>
-        props.service!.onScoped(type, onBatchUpdate),
-      );
-    }
-    const setting = props.sheet.sheetConfig ?? {};
-    setCells(props.sheet.cells);
-    updateHot(setting, props.sheet.cells);
-
-    return () => {
-      handles.forEach((dispose) => dispose());
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!ready) {
-      return;
-    }
-  }, [cells]);
-
-  const updateHot = async (setting: XSheetConfig, sheetCell: XSheetCells) => {
+  const updateHot = useCallback(async (setting: XSheetConfig, sheetCell: XSheetCells) => {
     const hot = hotRef.current.hotInstance;
 
     const changes = await refreshFormData(props.formData, props.sheet, 'primary');
@@ -374,7 +350,29 @@ const HotTableView: React.FC<{
     setTimeout(() => {
       setReady(true);
     }, 20);
-  };
+  }, []);
+
+  useEffect(() => {
+    let handles: (() => void)[] = [];
+    if (props.service) {
+      handles = (['afterCalculate', 'batchUpdate'] as const).map((type) =>
+        props.service!.onScoped(type, onBatchUpdate),
+      );
+    }
+    const setting = props.sheet.sheetConfig ?? {};
+    setCells(props.sheet.cells);
+    updateHot(setting, props.sheet.cells);
+
+    return () => {
+      handles.forEach((dispose) => dispose());
+    };
+  }, [props.sheet, updateHot]);
+
+  useEffect(() => {
+    if (!ready) {
+      return;
+    }
+  }, [cells]);
 
   useEffect(() => {
     if (floatRowsData) {
@@ -520,6 +518,8 @@ const HotTableView: React.FC<{
         stretchH: 'all',
         colWidths: floatSetting.colWidths,
         licenseKey: 'non-commercial-and-evaluation',
+        renderAllRows: false,
+        viewportRowRenderingOffset: 10,
       });
       value.batch(async () => {
         if (!props.readonly) {
@@ -845,7 +845,8 @@ const HotTableView: React.FC<{
         persistentState={true}
         stretchH="all"
         outsideClickDeselects={false}
-        renderAllRows={true}
+        renderAllRows={false}
+        viewportRowRenderingOffset={30}
         afterChange={afterChange}
         licenseKey="non-commercial-and-evaluation"
         afterOnCellMouseDown={afterOnCellMouseDown}

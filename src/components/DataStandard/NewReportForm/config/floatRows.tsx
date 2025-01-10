@@ -22,7 +22,6 @@ const FloatRowsConfig: React.FC<IRowInfoProps> = ({
   rowInfo,
   notifyEmitter,
 }) => {
-  console.log(rowInfo, 'rowInfo====>');
   const [key, _forceUpdate] = useObjectUpdate(current);
   const [formData, setFormData] = useState(rowInfo as XFloatRowsInfo);
   const [center, setCenter] = useState(<></>);
@@ -115,13 +114,13 @@ const FloatRowsConfig: React.FC<IRowInfoProps> = ({
             label={{ text: '字段类型' }}
             editorOptions={{
               items: [
-                { key: '数字框', text: '数字框' },
                 { key: '文本框', text: '文本框' },
+                { key: '数字框', text: '数字框' },
                 { key: '日期型', text: '日期型' },
               ],
               displayExpr: 'text',
               valueExpr: 'text',
-              value: rowInfo?.valueType || '数字框',
+              value: rowInfo?.valueType || '文本框',
             }}
           />
           {rowInfo?.valueType === '数字框' && (
@@ -180,7 +179,6 @@ const FloatRowsConfig: React.FC<IRowInfoProps> = ({
               }}>
               <Button
                 onClick={() => {
-                  console.log('12345', formData);
                   if (!formData.floatRowCode) {
                     message.error('请填写浮动行代码~');
                     return;

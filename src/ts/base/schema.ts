@@ -452,8 +452,6 @@ export type XFloatRowsInfo = {
   mergeCells: any;
   // 子表的单元格宽度集合
   colWidths: any;
-  // 子表的数据
-  subData: any[][];
   // 浮动行对象型id
   attributeId?: string;
   // sheet表的code
