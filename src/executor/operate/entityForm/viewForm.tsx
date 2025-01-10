@@ -1,6 +1,6 @@
 import SchemaForm from '@/components/SchemaForm';
 import { schema } from '@/ts/base';
-import { IBelong, IDirectory, IView } from '@/ts/core';
+import { IApplication, IBelong, IDirectory, IView } from '@/ts/core';
 import { ProFormColumnsType } from '@ant-design/pro-components';
 import { Input } from 'antd';
 import React, { useState, useRef } from 'react';
@@ -33,6 +33,7 @@ const LabelsForm = (props: Iprops) => {
   const [center, setCenter] = useState(<></>);
   const readonly = props.formType === 'remark';
   let initialValue: any = props.current.metadata;
+  var applicationId: string | undefined = undefined;
   const formRef = useRef<ProFormInstance>();
   switch (props.formType) {
     case 'new':
@@ -40,7 +41,12 @@ const LabelsForm = (props: Iprops) => {
       initialValue = {
         typeName: '视图',
       };
-      directory = props.current as IDirectory;
+      if ('works' in props.current) {
+        directory = (props.current as unknown as IApplication).directory;
+        applicationId = props.current.id;
+      } else {
+        directory = props.current as IDirectory;
+      }
       break;
     case 'update':
       form = props.current as IView;
@@ -198,7 +204,10 @@ const LabelsForm = (props: Iprops) => {
               break;
             case 'new':
               if ('standard' in directory) {
-                await directory.standard.createView(values);
+                await directory.standard.createView({
+                  ...values,
+                  applicationId: applicationId,
+                });
               }
               break;
           }

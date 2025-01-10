@@ -530,6 +530,8 @@ export type XView = {
   attributes: XAttribute[];
   // 存储数据的集合名称
   collName: string | undefined;
+  // 应用Id
+  applicationId?: string;
 } & XStandard;
 //打印模块
 export type XPrint = {

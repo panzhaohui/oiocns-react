@@ -13,6 +13,8 @@ import { Container, IContainer } from '../container';
 import { ISpecies, Species } from './species';
 import { DocumentTemplate, IDocumentTemplate } from './document';
 import { IReport, Report } from './report';
+import { IBaseView } from './view/baseView';
+import { ViewFactory } from './view/viewFactory';
 
 /** 应用/模块接口类 */
 export interface IApplication extends IContainer<schema.XApplication> {
@@ -52,10 +54,14 @@ export interface IApplication extends IContainer<schema.XApplication> {
   createWork(data: model.WorkDefineModel): Promise<IWork | undefined>;
   /** 加载表单 */
   loadForms(reload?: boolean): Promise<IForm[]>;
+  /** 加载视图 */
+  loadViews(reload?: boolean): Promise<IBaseView[]>;
   /** 加载报表 */
   loadReports(reload?: boolean): Promise<IReport[]>;
   /** 加载所有表单 */
   loadAllForms(reload?: boolean): Promise<IForm[]>;
+  /** 加载所有视图 */
+  loadAllViews(reload?: boolean): Promise<IBaseView[]>;
   /** 加载所有报表 */
   loadAllReports(reload?: boolean): Promise<IReport[]>;
   /** 加载打印模板 */
@@ -68,6 +74,8 @@ export interface IApplication extends IContainer<schema.XApplication> {
   loadAllDocuments(reload?: boolean): Promise<IDocumentTemplate[]>;
   /**新建表单 */
   createForm(data: schema.XForm): Promise<schema.XForm | undefined>;
+  /**新建视图 */
+  createView(data: schema.XView): Promise<schema.XView | undefined>;
   /**新建报表 */
   createReport(data: schema.XReport): Promise<schema.XReport | undefined>;
   /** 新建模块 */
@@ -109,6 +117,7 @@ export class Application extends Container<schema.XApplication> implements IAppl
   }
   /** 表单 */
   forms: IForm[] = [];
+  views: IBaseView[] = [];
   reports: IReport[] = [];
   prints: IPrint[] = [];
   documents: IDocumentTemplate[] = [];
@@ -120,10 +129,20 @@ export class Application extends Container<schema.XApplication> implements IAppl
   private _worksLoaded: boolean = false;
   private _sequencesLoaded: boolean = false;
   private _formsLoaded: boolean = false;
+  private _viewsLoaded: boolean = false;
   private _reportsLoaded: boolean = false;
   private _printsLoaded: boolean = false;
   private _docsLoaded: boolean = false;
-  accepts: string[] = ['办事', '模块', '表单', '序列', '报表', '打印模板', '文档模板'];
+  accepts: string[] = [
+    '办事',
+    '模块',
+    '表单',
+    '视图',
+    '序列',
+    '报表',
+    '打印模板',
+    '文档模板',
+  ];
   get locationKey(): string {
     return this.key;
   }
@@ -171,6 +190,7 @@ export class Application extends Container<schema.XApplication> implements IAppl
       ...this.children,
       ...this.works,
       ...this.forms,
+      ...this.views,
       ...this.reports,
       ...this.sequences,
       ...this.prints,
@@ -199,12 +219,16 @@ export class Application extends Container<schema.XApplication> implements IAppl
   }
   async load(): Promise<boolean> {
     const allForms = await this.loadAllForms(true);
+    const allViews = await this.loadAllViews(true);
     try {
-      await Promise.all(
+      await Promise.all([
         allForms.map(async (file: any) => {
           await file.load();
         }),
-      );
+        allViews.map(async (file: any) => {
+          await file.load();
+        }),
+      ]);
       return true;
     } catch (error) {
       return false;
@@ -341,6 +365,7 @@ export class Application extends Container<schema.XApplication> implements IAppl
               ...work.metadata,
               shareId: destination.target.id,
               node: undefined,
+              isDepreciationLock: false,
             });
           }
         }
@@ -381,6 +406,18 @@ export class Application extends Container<schema.XApplication> implements IAppl
           });
           await directory.resource.formColl.replaceMany(
             forms.map((a) => {
+              return { ...a, directoryId: directory.id };
+            }),
+          );
+          const views = await directory.resource.viewColl.loadSpace({
+            options: {
+              match: {
+                applicationId: { _in_: xApplications.map((a) => a.id) },
+              },
+            },
+          });
+          await directory.resource.viewColl.replaceMany(
+            views.map((a) => {
               return { ...a, directoryId: directory.id };
             }),
           );
@@ -449,6 +486,7 @@ export class Application extends Container<schema.XApplication> implements IAppl
     }
     var works = await app.loadWorks();
     var forms = await app.loadForms();
+    var views = await app.loadViews();
     var reports = await app.loadReports();
     var prints = await app.loadPrint();
     var documents = await app.loadDocuments();
@@ -456,6 +494,7 @@ export class Application extends Container<schema.XApplication> implements IAppl
     if (spanBelong) {
       var existWorks = await dest.loadWorks(true);
       var existForms = await dest.loadForms(true);
+      var existViews = await dest.loadViews(true);
       var existReports = await dest.loadReports(true);
       var existPrints = await dest.loadPrint(true);
       var existDocuments = await dest.loadDocuments(true);
@@ -465,6 +504,9 @@ export class Application extends Container<schema.XApplication> implements IAppl
       );
       forms = forms.filter((a) =>
         existForms.every((s) => s.metadata.sourceId != a.metadata.sourceId),
+      );
+      views = views.filter((a) =>
+        existViews.every((s) => s.metadata.sourceId != a.metadata.sourceId),
       );
       reports = reports.filter((a) =>
         existReports.every((s) => s.metadata.sourceId != a.metadata.sourceId),
@@ -492,6 +534,9 @@ export class Application extends Container<schema.XApplication> implements IAppl
     for (const form of forms.filter((a) => a.metadata.isDeleted !== true)) {
       await form.copy(dest as unknown as IDirectory);
     }
+    for (const view of views.filter((a) => a.metadata.isDeleted !== true)) {
+      await view.copy(dest as unknown as IDirectory);
+    }
     for (const report of reports.filter((a) => a.metadata.isDeleted !== true)) {
       await report.copy(dest as unknown as IDirectory);
     }
@@ -517,10 +562,12 @@ export class Application extends Container<schema.XApplication> implements IAppl
     await Promise.all([
       this.loadAllWorks(true),
       this.loadForms(true),
+      this.loadViews(true),
       this.loadReports(true),
       this.loadSequences(true),
     ]);
     await Promise.all(this.forms.map((form) => form.hardDelete()));
+    await Promise.all(this.views.map((view) => view.hardDelete()));
     await Promise.all(this.reports.map((report) => report.hardDelete()));
     await Promise.all(this.sequences.map((sequence) => sequence.hardDelete()));
     await Promise.all(this.works.map((work) => work.hardDelete()));
@@ -652,6 +699,31 @@ export class Application extends Container<schema.XApplication> implements IAppl
     }
     return this.forms;
   }
+  async createView(data: schema.XView): Promise<schema.XView | undefined> {
+    const result = await this.resource.viewColl.insert({
+      ...data,
+      attributes: [],
+      applicationId: this.id,
+      directoryId: this.directory.id,
+    });
+    if (result) {
+      await this.recorder.creating({ coll: this.resource.viewColl, next: result });
+      await this.resource.viewColl.notity({ data: result, operate: 'insert' });
+      return result;
+    }
+  }
+  async loadViews(reload?: boolean | undefined): Promise<IBaseView[]> {
+    if (this._viewsLoaded === false || reload) {
+      this._viewsLoaded = true;
+      const data = await this.resource.viewColl.loadSpace({
+        options: { match: { applicationId: this.id } },
+      });
+      this.views = data.map((i) => {
+        return ViewFactory.createView(i, this.directory);
+      });
+    }
+    return this.views;
+  }
   async createReport(data: schema.XReport): Promise<schema.XReport | undefined> {
     const result = await this.resource.reportColl.insert({
       ...data,
@@ -690,6 +762,14 @@ export class Application extends Container<schema.XApplication> implements IAppl
       allForms.push(...(await child.loadAllForms(reload)));
     }
     return allForms;
+  }
+  async loadAllViews(reload?: boolean | undefined): Promise<IBaseView[]> {
+    await this.loadViews(reload);
+    var allViews = [...this.views];
+    for (const child of this.children) {
+      allViews.push(...(await child.loadAllViews(reload)));
+    }
+    return allViews;
   }
   async loadPrint(reload?: boolean | undefined): Promise<IPrint[]> {
     if (this._printsLoaded === false || reload) {
@@ -730,6 +810,7 @@ export class Application extends Container<schema.XApplication> implements IAppl
   async loadContent(reload: boolean = false): Promise<boolean> {
     await this.loadWorks(reload);
     await this.loadForms(reload);
+    await this.loadViews(reload);
     await this.loadReports(reload);
     await this.loadPrint(reload);
     await this.loadDocuments(reload);
@@ -852,6 +933,9 @@ export class Application extends Container<schema.XApplication> implements IAppl
           case '报表':
             this.formReceive(operate, data as unknown as schema.XForm);
             break;
+          case '视图':
+            this.viewReceive(operate, data as unknown as schema.XView);
+            break;
           case '表格':
             this.reportReceive(operate, data as unknown as schema.XReport);
             break;
@@ -917,6 +1001,33 @@ export class Application extends Container<schema.XApplication> implements IAppl
             data = { ...data, isDeleted: true } as unknown as schema.XForm;
           }
           form.setMetadata(data);
+        }
+        break;
+      default:
+        break;
+    }
+    return true;
+  }
+  viewReceive(operate: string, data: schema.XView): boolean {
+    switch (operate) {
+      case 'insert':
+        {
+          this.resource.viewColl.cache.push(data);
+          this.views.push(ViewFactory.createView(data, this.directory));
+        }
+        break;
+      case 'remove':
+        this.resource.viewColl.removeCache((i) => i.id !== data.id);
+        this.views = this.views.filter((a) => a.id !== data.id);
+        break;
+      case 'delete':
+      case 'replace':
+        var view = this.views.find((a) => a.id === data.id);
+        if (data && view) {
+          if (operate === 'delete') {
+            data = { ...data, isDeleted: true } as unknown as schema.XView;
+          }
+          view.setMetadata(data);
         }
         break;
       default:

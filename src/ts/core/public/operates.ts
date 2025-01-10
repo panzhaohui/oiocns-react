@@ -448,6 +448,7 @@ export const applicationNew = {
     directoryOperates.NewWork,
     directoryOperates.NewForm,
     directoryOperates.NewReport,
+    directoryOperates.NewView,
     directoryOperates.NewSequences,
     directoryOperates.NewPrint,
     directoryOperates.NewDocumentTemplate,
