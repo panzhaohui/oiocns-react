@@ -4,7 +4,7 @@ let iframeRef: HTMLIFrameElement | null
 
 const usePostMessage = (metaData: any, link: 'string') => {
     useEffect(() => {
-        iframeRef = document.getElementById(metaData.id) as HTMLIFrameElement;
+        iframeRef = document.getElementById(metaData.iframeId) as HTMLIFrameElement;
         // 监听iframe传递的数据
         window.addEventListener('message', handleReceiveMsg)
         return () => {
@@ -17,7 +17,7 @@ const usePostMessage = (metaData: any, link: 'string') => {
         ((msg: any) => {
             if (message.data.from === 'orginone') return
             if (!(iframeRef?.contentWindow)) {
-                iframeRef = document.getElementById(message.iframeId || metaData.id) as HTMLIFrameElement
+                iframeRef = document.getElementById(message.iframeId || metaData.iframeId) as HTMLIFrameElement
             }
             setTimeout(async () => {
                 let result: any = { from: "orginone" }

@@ -11,7 +11,13 @@ interface IProps {
 }
 
 const TemplateView: React.FC<IProps> = ({ current, finished }) => {
-  usePostMessage(current.directory.target.space.metadata, '*');
+  usePostMessage(
+    {
+      ...current.directory.target.space.metadata,
+      iframeId: current.id,
+    },
+    '*',
+  );
   return (
     <FullScreenModal
       open
@@ -20,7 +26,7 @@ const TemplateView: React.FC<IProps> = ({ current, finished }) => {
       width={'80vw'}
       bodyHeight={'80vh'}
       destroyOnClose
-      title={'页面预览'}
+      title={current.name || '页面预览'}
       onCancel={() => finished()}>
       <ViewerHost ctx={{ view: new ViewerManager(current) }} />
     </FullScreenModal>
