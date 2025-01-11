@@ -5,7 +5,6 @@ import { IReport, orgAuth } from '@/ts/core';
 import { Emitter } from '@/ts/base/common';
 import { Tabs, Modal, Form, Input, message, Button } from 'antd';
 import { XAttribute, XCells, XFloatRowsInfo, XSheet, XVariables } from '@/ts/base/schema';
-import useObjectUpdate from '@/hooks/useObjectUpdate';
 
 const HotTableView = lazy(() => import('./components/hotTable'));
 
@@ -22,7 +21,6 @@ const ReportDesign: React.FC<IProps> = ({
   selectCellItem,
   selectRow,
 }) => {
-  const [tabsKey, tforceUpdate] = useObjectUpdate(current.metadata.sheets ?? []);
   const [reportChange, setReportChange] = useState<any>();
   const [changeType, setChangeType] = useState<string>('');
   const [classType, setClassType] = useState<string | undefined>('');
@@ -32,6 +30,7 @@ const ReportDesign: React.FC<IProps> = ({
   const [activeKey, setActiveKey] = useState(sheetList[0]?.code);
   const [open, setOpen] = useState(false);
   const [status, setStatus] = useState('add');
+  const [tabsKey, setTabsKey] = useState<string>('');
   const [form] = Form.useForm();
 
   useEffect(() => {
@@ -111,9 +110,9 @@ const ReportDesign: React.FC<IProps> = ({
         setSheetList([...sheetList.slice(0, index), newItem, ...sheetList.slice(index)]);
       }
       setActiveKey(newItem!.code);
+      setTabsKey(Math.random().toString(36));
       setOpen(false);
       form.resetFields();
-      tforceUpdate();
     });
   }, [form, status, sheetList, activeKey]);
 
