@@ -183,7 +183,7 @@ export class Directory extends Container<schema.XDirectory> implements IDirector
     return this.target.resource;
   }
   get isAuth(): boolean {
-    if (!this._metadata.applyAuths || this._metadata.applyAuths[0] === '0') return true;
+    if (!this._metadata.applyAuths?.length || this._metadata.applyAuths[0] === '0') return true;
     return this.target.hasAuthoritys(this._metadata.applyAuths);
   }
   content(_store: boolean = false): IFile[] {

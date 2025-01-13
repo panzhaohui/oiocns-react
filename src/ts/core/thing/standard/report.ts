@@ -190,7 +190,7 @@ export class Report extends StandardFileInfo<schema.XReport> implements IReport 
     return 'reports';
   }
   get isAuth(): boolean {
-    if (!this._metadata.applyAuths || this._metadata.applyAuths[0] === '0') return true;
+    if (!this._metadata.applyAuths?.length || this._metadata.applyAuths[0] === '0') return true;
     return this.target.hasAuthoritys(this._metadata.applyAuths);
   }
   override update(data: schema.XReport): Promise<boolean> {

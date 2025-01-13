@@ -213,7 +213,7 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
     return 'forms';
   }
   get isAuth(): boolean {
-    if (!this._metadata.applyAuths || this._metadata.applyAuths[0] === '0') return true;
+    if (!this._metadata.applyAuths?.length || this._metadata.applyAuths[0] === '0') return true;
     return this.target.hasAuthoritys(this._metadata.applyAuths);
   }
   override update(data: schema.XForm): Promise<boolean> {
