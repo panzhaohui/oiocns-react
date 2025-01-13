@@ -151,9 +151,9 @@ export class ReportDistribution
           const user = this.target.user.user!.findShareById(userId)?.name || userId;
           console.warn(`节点 ${node.name} 的任务已被用户 ${user} 接收`);
           result[0].receiveUserId = this.target.userId;
-          result[0].content.nodeType = node.nodeType;
-          result[0].content.targetId = node.targetId;
-          result[0].content.belongId = node.belongId;
+          result[0].content.treeNode.nodeType = node.nodeType;
+          result[0].content.treeNode.targetId = node.targetId;
+          result[0].content.treeNode.belongId = node.belongId;
           result[0].instanceId = undefined;
           result[0].previousInstanceId = undefined;
           result[0].draftId = undefined;
@@ -317,7 +317,7 @@ export class ReportDistribution
         const { node, level } = stack.pop()!;
         const indent = level > 0 ? _.repeat('　', level) : '';
         let row = [indent + node.name, node.nodeTypeName, '未接收'];
-        const status = node.taskStatus || getStatus(node.reception);
+        const status = getStatus(node.reception);
         row[2] = statusMap[status].label;
         rows.push(row);
         for (const child of node.children.reverse()) {
