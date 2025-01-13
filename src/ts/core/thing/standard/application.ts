@@ -153,7 +153,7 @@ export class Application extends Container<schema.XApplication> implements IAppl
     return true;
   }
   get isAuth(): boolean {
-    if (!this._metadata.applyAuths || this._metadata.applyAuths[0] === '0') return true;
+    if (!this._metadata.applyAuths?.length || this._metadata.applyAuths[0] === '0') return true;
     return this.target.hasAuthoritys(this._metadata.applyAuths);
   }
   get superior(): IFile {
