@@ -24,6 +24,13 @@ interface Iprops {
  * @returns
  */
 let vdom: any = null;
+
+const unitLevelList = [
+  { id: 1, name: '居左', value: 'left' },
+  { id: 2, name: '居中', value: 'center' },
+  { id: 3, name: '居右', value: 'right' },
+];
+
 const ThingPrint: React.FC<Iprops> = ({
   things,
   printConfig,
@@ -83,7 +90,9 @@ const ThingPrint: React.FC<Iprops> = ({
                   <div class="u-imgs">
                     <img
                       src=${
-                        document?.querySelector(`#qrcode${templates[0].id}`)?.toDataURL('image/png') || null
+                        document
+                          ?.querySelector(`#qrcode${templates[0].id}`)
+                          ?.toDataURL('image/png') || null
                       }
                     />
                   </div>
@@ -92,9 +101,15 @@ const ThingPrint: React.FC<Iprops> = ({
                   ${dataStr}
                 </div>
               </div>
-              <div class="u-companyInfo" style="font-size:${
-                Number(printConfig.fontSize) + 3
-              }px">
+              <div style="
+                font-size: ${Number(printConfig.fontSize) + 3}px;
+                display: flex;
+                justify-content:${
+                  printConfig.qrcodeCompanyName !== undefined
+                    ? unitLevelList[Number(printConfig.unitLevel) - 1].value
+                    : ''
+                };
+              ">
                 ${
                   orgCtrl.user.companys.find(
                     (i) => i.id === printConfig.qrcodeCompanyName,
