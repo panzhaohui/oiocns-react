@@ -350,7 +350,6 @@ const HotTableView: React.FC<IProps> = ({
   const pasteStyle = () => {
     const hot = hotRef.current.hotInstance;
     const selected = hot.getSelected() || [];
-    const newCells = deepClone(cells);
     for (let index = 0; index < selected.length; index += 1) {
       const [row1, column1, row2, column2] = selected[index];
       const startRow = Math.max(Math.min(row1, row2), 0);
@@ -361,13 +360,20 @@ const HotTableView: React.FC<IProps> = ({
         for (let columnIndex = startCol; columnIndex <= endCol; columnIndex += 1) {
           /** 存储 */
           const key = excelCellRef({ row: rowIndex, col: columnIndex });
-          const cell = newCells[key] ?? {
+          const cell = {
             row: rowIndex,
             col: columnIndex,
-            rule: { value: { type: '固定型' } },
+            accuracy: copySelected?.accuracy,
+            rule: {
+              value: {
+                type: copySelected?.rule.value?.type || '固定型',
+                valueString: '',
+              },
+            },
+            valueType: copySelected?.valueType,
+            style: copySelected?.style,
+            class: copySelected?.class,
           };
-          cell.style = copySelected?.style;
-          cell.class = copySelected?.class;
           /** 渲染 */
           hot.batch(() => {
             const meta = hot.getCellMeta(rowIndex, columnIndex);
