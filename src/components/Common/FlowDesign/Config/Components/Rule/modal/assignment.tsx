@@ -9,6 +9,7 @@ import FullScreenModal from '@/components/Common/fullScreen';
 import { FieldSelect } from '@/components/Common/FlowDesign/Config/Components/Rule/modal/FieldSelect';
 import OpenFileDialog from '@/components/OpenFileDialog';
 import moment from 'moment';
+import _ from 'lodash';
 
 /**
  * 赋值规则
@@ -163,8 +164,8 @@ const Assignment: React.FC<Iprops> = ({
 
       detailTgs.unshift(...attributeDetails);
     });
-    setTargetSource(tgs);
-    setTargetDetailSource(detailTgs);
+    setTargetSource(_.orderBy(tgs, ['formName'], ['asc']));
+    setTargetDetailSource(_.orderBy(detailTgs, ['formName'], ['asc']));
   }, [primarys, details]);
 
   // 计算主表向子表赋值规则
