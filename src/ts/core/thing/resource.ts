@@ -1,4 +1,4 @@
-import { XCollection } from '@/ts/core';
+import { XCollection } from '../public/collection';
 import {
   XApplication,
   XDirectory,

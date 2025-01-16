@@ -40,7 +40,7 @@ const AssignTaskModelForm = (props: Iprops) => {
 
   switch (props.formType) {
     case 'newAssignTaskModel':
-      title = '新建任务';
+      title = '新建任务模板';
       initialValue = {
         content: {
           type: TaskContentType.Report,
@@ -52,7 +52,7 @@ const AssignTaskModelForm = (props: Iprops) => {
       directory = props.current as IDirectory;
       break;
     case 'updateAssignTaskModel':
-      title = '更新任务';
+      title = '更新任务模板';
       task = props.current as IAssignTaskModel;
       directory = props.current.directory;
       break;

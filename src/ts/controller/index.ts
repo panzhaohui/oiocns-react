@@ -15,6 +15,7 @@ import { AuthProvider } from '../core/provider/auth';
 import { IReception } from '../core/work/assign/reception';
 import { HomeProvider } from '../core/provider/home';
 import { XPrint } from '@/ts/base/schema';
+import {IAssignTask} from "@/ts/core/work/assign";
 /** 控制器基类 */
 export class Controller extends common.Emitter {
   public currentKey: string;
@@ -203,6 +204,12 @@ class IndexController extends Controller {
       );
     });
     return tasks;
+  }
+
+  /** 加载任务 */
+  async loadAssignTasks(): Promise<IAssignTask[]> {
+    // todo 单位空间、集群空间、个人空间加载任务列表
+    return Promise.resolve(undefined);
   }
 }
 

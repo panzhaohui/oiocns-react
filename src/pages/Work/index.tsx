@@ -252,15 +252,28 @@ const WorkContent: React.FC = () => {
         );
       case '任务':
         return (
-          <div className="chat-leftBar-search_more">
-            <OrgIcons
-              type="/operate/reload"
-              size={22}
-              notAvatar
-              title="重载任务"
-              onClick={() => loadContent('重载任务')}
-            />
-          </div>
+          <>
+            <div className="chat-leftBar-search_more">
+              <OrgIcons
+                type="/operate/reload"
+                size={22}
+                notAvatar
+                title="重载任务"
+                onClick={() => loadContent('重载任务')}
+              />
+            </div>
+            <div className="chat-leftBar-search_more">
+              <OrgIcons
+                type="/operate/newWork"
+                size={22}
+                notAvatar
+                title="新建任务"
+                //todo 新建任务入口，关联任务模板
+                onClick={() => loadContent('重载任务')}
+              />
+            </div>
+          </>
+
         );
     }
     return <></>;
@@ -268,8 +281,8 @@ const WorkContent: React.FC = () => {
   return (
     <AppLayout previewFlag={'work'}>
       <Spin spinning={!loaded} tip={'加载中...'}>
-        <div key={key} style={{ marginLeft: 10, padding: 2, fontSize: 18 }}>
-          <span style={{ paddingLeft: 10 }}>办事</span>
+        <div key={key} style={{marginLeft: 10, padding: 2, fontSize: 18}}>
+          <span style={{paddingLeft: 10}}>办事</span>
         </div>
         <DirectoryViewer
           isMenu

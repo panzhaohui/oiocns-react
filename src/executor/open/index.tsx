@@ -154,6 +154,7 @@ const ExecutorOpen: React.FC<IOpenProps> = (props: IOpenProps) => {
         return (
           <DistributionTask current={props.entity as any} finished={props.finished} />
         );
+      case '任务模板': //todo 任务模板打开界面，展示关联模板的任务
       case '分发任务':
         return <Distribution current={props.entity as any} finished={props.finished} />;
       case '报表树':

@@ -112,6 +112,7 @@ export class StandardFiles {
       ...this.documents,
       ...this.reportTrees,
       ...this.distributionTasks,
+      ...this.assignTaskModels,
     ];
   }
   async loadStandardFiles(reload: boolean = false): Promise<IStandard[]> {
@@ -651,6 +652,9 @@ const subscribeNotity = (directory: IDirectory) => {
   directory.resource.shoppingCarColl.subscribe([directory.key], (data) => {
     subscribeCallback<schema.XMallTemplate>(directory, '购物车', data);
   });
+  directory.resource.assignTaskModelColl.subscribe([directory.key], (data) => {
+    subscribeCallback<schema.XAssignTaskModel>(directory, '任务模板', data);
+  });
 };
 
 /** 订阅回调方法 */
@@ -786,6 +790,14 @@ function standardFilesChanged(
         operate,
         data,
         () => new DistributionTask(data, directory),
+      );
+      break;
+    case '任务模板':
+      directory.standard.assignTaskModels = ArrayChanged(
+        directory.standard.assignTaskModels,
+        operate,
+        data,
+        () => new AssignTaskModel(data, directory),
       );
       break;
     case '模板':
