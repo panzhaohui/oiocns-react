@@ -5,7 +5,7 @@ import cls from './index.module.less';
 import orgCtrl from '@/ts/controller';
 import { useFlagCmdEmitter } from '@/hooks/useCtrlUpdate';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
-import LoadingView2 from '@/components/Common/Loading/index2';
+import LoadingPage from './components/loadingPage';
 
 const Home: React.FC = () => {
   const [pages, setPages] = useState<any[]>([]);
@@ -27,7 +27,7 @@ const Home: React.FC = () => {
     forceRefresh();
   };
   if (!loaded) {
-    return <LoadingView2 text="信息加载中..." />;
+    return <LoadingPage />;
   }
 
   return (
