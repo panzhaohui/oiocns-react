@@ -1,0 +1,127 @@
+import { IStandardFileInfo, StandardFileInfo } from '@/ts/core/thing/fileinfo';
+import { schema } from '@/ts/base';
+import { TaskContentType } from '@/ts/base/model';
+import { XAssignTask } from '@/ts/base/schema';
+import { IDirectory, XCollection } from '@/ts/core';
+
+export interface IAssignTaskModel extends IStandardFileInfo<schema.XAssignTaskModel> {
+  /** 关联任务 */
+  assignTasks: schema.XAssignTask[];
+  /** 应用 */
+  directoryId: string;
+  /** 办事 */
+  workId: string;
+  /** 类型 */
+  type: TaskContentType;
+
+  /** 新建下发任务 */
+  create(task: schema.XAssignTask): Promise<schema.XAssignTask | undefined>;
+
+  /** 删除下发任务 */
+  hardDeleteTask(task: schema.XAssignTask): Promise<void>;
+
+  /** 加载下发任务 */
+  loadTasks(): Promise<schema.XAssignTask[]>;
+}
+
+export class AssignTaskModel
+  extends StandardFileInfo<schema.XAssignTaskModel>
+  implements IAssignTaskModel
+{
+  constructor(_metadata: schema.XAssignTaskModel, directory: IDirectory) {
+    super(_metadata, directory, directory.resource.assignTaskModelColl);
+    const resource = directory.resource;
+    this.assignTaskColl = resource.assignTaskColl;
+  }
+
+  assignTaskColl: XCollection<schema.XAssignTask>;
+  assignTasks: schema.XAssignTask[] = [];
+
+  get type() {
+    return this.metadata.content.type;
+  }
+
+  get cacheFlag() {
+    return 'assign-task-model';
+  }
+
+  get directoryId() {
+    return this.metadata.content.directoryId;
+  }
+
+  get workId() {
+    return this.metadata.content.workId;
+  }
+
+  async create(task: XAssignTask): Promise<XAssignTask | undefined> {
+    let tasks = await this.assignTaskColl.loadSpace({
+      options: {
+        match: {
+          modelId: task.modelId,
+          periodType: task.periodType,
+          period: task.period,
+        },
+      },
+    });
+    if (tasks.length > 0) {
+      throw new Error(`任务 ${task.period} 已存在`);
+    }
+    return await this.assignTaskColl.insert({
+      ...task,
+      typeName: '任务',
+      name: task.name ?? '' + '' + task.period,
+      code: task.period,
+    });
+  }
+
+  async loadTasks(): Promise<XAssignTask[]> {
+    let tasks = await this.assignTaskColl.loadSpace({
+      options: {
+        match: {
+          modelId: this.id,
+          periodType: this.metadata.periodType,
+        },
+        sort: {
+          period: -1,
+        },
+      },
+    });
+    this.assignTasks = tasks;
+    return tasks;
+  }
+
+  async checkTasks() {
+    let xAssignTasks = await this.loadTasks();
+    if (xAssignTasks.length > 0) {
+      throw new Error('任务模板已关联任务，无法删除，请先删除所有关联任务');
+    }
+  }
+
+  async hardDeleteTask(task: XAssignTask): Promise<void> {
+    await this.assignTaskColl.remove(task);
+  }
+
+  async copy(destination: IDirectory): Promise<boolean> {
+    if (this.allowCopy(destination)) {
+      return await super.copyTo(destination.id, destination.resource.assignTaskModelColl);
+    }
+    return false;
+  }
+
+  async move(destination: IDirectory): Promise<boolean> {
+    if (this.allowMove(destination)) {
+      return await super.moveTo(destination, destination.resource.assignTaskModelColl);
+    }
+    return false;
+  }
+
+  override async delete(notify?: boolean): Promise<boolean> {
+    await this.checkTasks();
+    return super.delete(notify);
+  }
+
+  override async hardDelete(notify?: boolean): Promise<boolean> {
+    await this.checkTasks();
+    return super.hardDelete(notify);
+  }
+}

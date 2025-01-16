@@ -17,6 +17,10 @@ import { DocumentTemplate, IDocumentTemplate } from './document';
 import { IBaseView } from './view/baseView';
 import { ViewFactory } from './view/viewFactory';
 import { IReport, Report } from './report';
+import {
+  AssignTaskModel,
+  IAssignTaskModel,
+} from '@/ts/core/thing/standard/assignTaskModel';
 
 export class StandardFiles {
   /** 目录对象 */
@@ -49,6 +53,8 @@ export class StandardFiles {
   reportTrees: IReportTree[] = [];
   /** 分发任务 */
   distributionTasks: IDistributionTask[] = [];
+  /** 任务模板 */
+  assignTaskModels: IAssignTaskModel[] = [];
   /** 文件夹加载完成标志 */
   directoryLoaded: boolean = false;
   /** 表单加载完成标志 */
@@ -77,6 +83,8 @@ export class StandardFiles {
   sequencesLoaded: boolean = false;
   /** 分发任务加载完成标志 */
   distributionTaskLoaded: boolean = false;
+  /** 任务模板加载完成标志 */
+  assignTaskModelLoaded: boolean = false;
   constructor(_directory: IDirectory) {
     this.directory = _directory;
     if (this.directory.parent === undefined) {
@@ -120,6 +128,7 @@ export class StandardFiles {
       this.loadPrints(reload),
       this.loadTransfers(reload),
       this.loadDistributionTasks(reload),
+      this.loadAssignTaskModel(reload),
     ]);
     return this.standardFiles as IStandard[];
   }
@@ -294,6 +303,16 @@ export class StandardFiles {
       this.distributionTasks = data.map((i) => new DistributionTask(i, this.directory));
     }
     return this.distributionTasks;
+  }
+  async loadAssignTaskModel(reload: boolean = false): Promise<IAssignTaskModel[]> {
+    if (!this.assignTaskModelLoaded || reload) {
+      this.assignTaskModelLoaded = true;
+      const data = await this.resource.assignTaskModelColl.loadSpace({
+        options: { match: { directoryId: this.id } },
+      });
+      this.assignTaskModels = data.map((i) => new AssignTaskModel(i, this.directory));
+    }
+    return this.assignTaskModels;
   }
   async createForm(data: schema.XForm): Promise<schema.XForm | undefined> {
     const result = await this.resource.formColl.insert({
@@ -475,6 +494,25 @@ export class StandardFiles {
         next: result,
       });
       await this.resource.distributionTaskColl.notity({
+        data: result,
+        operate: 'insert',
+      });
+      return result;
+    }
+  }
+  async createAssignTaskModel(
+    data: schema.XAssignTaskModel,
+  ): Promise<schema.XAssignTaskModel | undefined> {
+    const result = await this.resource.assignTaskModelColl.insert({
+      ...data,
+      directoryId: this.id,
+    });
+    if (result) {
+      await this.directory.recorder.creating({
+        coll: this.resource.assignTaskModelColl,
+        next: result,
+      });
+      await this.resource.assignTaskModelColl.notity({
         data: result,
         operate: 'insert',
       });

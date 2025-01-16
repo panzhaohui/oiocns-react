@@ -20,6 +20,7 @@ import PrintConfigModalCreate from './printConfigModalCreate';
 import DocFileForm from './docFileForm';
 import DocumentTemplateForm from './DocumentTemplateForm';
 import ReportForm from './reportForm';
+import AssignTaskModelForm from '@/executor/operate/entityForm/assignTaskModelForm';
 interface IProps {
   cmd: string;
   entity: IEntity<schema.XEntity>;
@@ -143,6 +144,15 @@ const EntityForm: React.FC<IProps> = ({ cmd, entity, finished }) => {
     case 'updateDistributionTask':
       return (
         <DistributionTaskForm
+          formType={cmd}
+          current={entity as any}
+          finished={reloadFinish}
+        />
+      );
+    case 'newAssignTaskModel':
+    case 'updateAssignTaskModel':
+      return (
+        <AssignTaskModelForm
           formType={cmd}
           current={entity as any}
           finished={reloadFinish}

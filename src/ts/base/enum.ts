@@ -75,3 +75,9 @@ export enum ReceptionType {
   Distribution = '分发任务',
   FillOut = '接收任务',
 }
+
+/** 分发任务类型 */
+export enum AssignType {
+  ALL = '全部分发',
+  STEP = '逐级分发',
+}
