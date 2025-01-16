@@ -245,19 +245,19 @@
 }
 
 .load_keyframes_body {
-  height: 140px;
+  height: 120px;
 
   .load_keyframes_content {
     grid-gap: 4px;
     display: grid;
-    grid-template-columns: 40px 40px;
-    grid-template-rows: 40px 40px;
-    animation: load_transform 1.3s linear infinite;
+    grid-template-columns: 30px 30px;
+    grid-template-rows: 30px 30px;
+    animation: load_transform 1s linear infinite;
 
     & div {
       border-radius: 10px;
       background-color: @primary-color;
-      animation: load_transform_item 1.3s ease infinite;
+      animation: load_transform_item 1s ease infinite;
     }
   }
 }
@@ -270,7 +270,7 @@
   }
 
   50% {
-    grid-gap: 40px;
+    grid-gap: 30px;
     transform: rotate(90deg);
   }
 
@@ -288,9 +288,11 @@
   50% {
     transform: rotate(90deg);
   }
+
   95% {
     transform: rotate(180deg);
   }
+
   100% {
     transform: rotate(180deg);
   }
