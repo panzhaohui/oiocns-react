@@ -52,3 +52,17 @@ declare function isEqualWith(value: any, other: any, customizer?: IsEqualCustomi
  * @param idex 下标
  */
 declare function pickItem(array: any[], idx: number)
+/**
+ * 时间比较
+ * @param {'当前'| Date | string} currentTime 当前时间
+ * @param {'大于' | '小于' | '等于' | '之间' } type  数据
+ * @param {'当前'| Date | string} one 比较时间1
+ * @param {'当前'| Date | string} two 比较时间2 (当type为'之间'时有效)
+ * @returns boolean 返回结果 是否满足
+ */
+declare function timeVerify(
+  currentTime: '当前' | Date | string,
+  type: '大于' | '小于' | '等于' | '之间',
+  one: '当前' | Date | string,
+  two?: '当前' | Date | string,
+): boolean;
