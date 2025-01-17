@@ -161,37 +161,30 @@ export default class WorkFormService extends mixins(
   async assignment() {
     // 过滤所有符合条件的赋值规则
     const assignmentRules = this.model.node.formRules.filter(
-      (i) => i.type === 'assignment' && i.ruleType === 'mainToDetail',
+      (rule) => rule.type === 'assignment' && rule.ruleType === 'mainToDetail',
     );
-
-    if (assignmentRules.length > 0) {
-      // 遍历所有匹配的规则
-      for (const assignmentRule of assignmentRules) {
-        const detailFormId = assignmentRule.assignments![0].detail.formId;
+    if (assignmentRules.length === 0) return false;
+    for (const assignmentRule of assignmentRules) {
+      const { assignments } = assignmentRule;
+      if (!assignments || assignments.length === 0) continue;
+      for (const assignment of assignments) {
+        const { formId: detailFormId, trigger: detailTrigger } = assignment.detail;
         const detailDatas = this.formData.detail[detailFormId];
-
-        for (const key in detailDatas) {
-          if (Object.prototype.hasOwnProperty.call(detailDatas, key)) {
-            const curDetail = detailDatas[key];
-
-            // 遍历每个规则中的 assignments
-            for (let i = 0; i < assignmentRule.assignments!.length; i++) {
-              const assignment = assignmentRule.assignments![i];
-              const primaryFormData =
-                this.formData.primary[assignment.primary.formId][assignment.primary.id];
-              curDetail[assignment.detail.trigger] = primaryFormData;
-            }
-          }
+        if (!detailDatas) continue;
+        const primaryData =
+          this.formData.primary[assignment.primary.formId]?.[assignment.primary.id];
+        // 遍历子表数据并赋值
+        for (const curDetail of Object.values(detailDatas)) {
+          curDetail[detailTrigger] = primaryData;
         }
-        /** 通知变更子表更新 */
+        // 通知子表更新
         this.command.emitter('change', 'assignment', {
           formId: detailFormId,
-          data: Object.values(this.formData.detail[detailFormId]),
+          data: Object.values(detailDatas),
         });
       }
-      return true;
     }
-    return false;
+    return true;
   }
 
   /**
