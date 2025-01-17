@@ -1,9 +1,9 @@
 import React, { ReactNode, useCallback, useReducer, useEffect, useMemo } from 'react';
-import { AiOutlineAppstore, AiOutlineBorder } from 'react-icons/ai';
+import { AiOutlineMore } from 'react-icons/ai';
 import cls from './ReportTree.module.less';
 import { NodeType } from '@/ts/base/enum';
 import { schema } from '@/utils/excel';
-import { Tree } from 'antd';
+import { Button, Popover, Tree } from 'antd';
 import { ReportTaskTreeNodeView } from '@/ts/base/model';
 import { getStatus, ReceptionStatus } from '@/ts/core/work/assign/reception/status';
 import _ from 'lodash';
@@ -148,19 +148,6 @@ const ReportTree = <T extends schema.XReportTreeNode = schema.XReportTreeNode>(
     [props.loadChildren, treeData],
   );
 
-  // 渲染节点图标
-  const renderNodeIcon = (node: T) => {
-    switch (node.nodeType) {
-      case NodeType.Normal:
-        return <AiOutlineBorder title={node.nodeTypeName} className={cls.nodeIcon} />;
-      case NodeType.Summary:
-      case NodeType.Balance:
-        return <AiOutlineAppstore title={node.nodeTypeName} className={cls.nodeIcon} />;
-      default:
-        return <div />;
-    }
-  };
-
   // 处理树节点的展开
   const handleExpand = useCallback(
     (keys: React.Key[]) => {
@@ -180,13 +167,58 @@ const ReportTree = <T extends schema.XReportTreeNode = schema.XReportTreeNode>(
     }
   };
 
+  const handleActionClick = (action: string, node: T) => {
+    console.log(`点击了 ${action}，节点 ID 为 ${node.id}`);
+    // 在这里添加具体的逻辑
+    switch (action) {
+      case '汇总':
+        // 处理汇总逻辑
+        break;
+      case '审核':
+        // 处理审核逻辑
+        break;
+      case '上报':
+        // 处理上报逻辑
+        break;
+      case '退回':
+        // 处理退回逻辑
+        break;
+      default:
+        break;
+    }
+  };
+
   // 渲染树节点的标题
-  const treeTitleRender = (node: T) => (
-    <div className={cls['tree-title-wrapper']}>
-      <div className={cls['tree-title-icon']}>{renderNodeIcon(node)}</div>
-      <div className={cls['tree-title']}>{props.renderNode?.(node) ?? node.name}</div>
-    </div>
-  );
+  const treeTitleRender = (node: T) => {
+    const content = (
+      <div>
+        <Button type="text" block onClick={() => handleActionClick('汇总', node)}>
+          汇总
+        </Button>
+        <Button type="text" block onClick={() => handleActionClick('审核', node)}>
+          审核
+        </Button>
+        <Button type="text" block onClick={() => handleActionClick('上报', node)}>
+          上报
+        </Button>
+        <Button type="text" block onClick={() => handleActionClick('退回', node)}>
+          退回
+        </Button>
+      </div>
+    );
+    return (
+      <div className={cls['tree-title-wrapper']}>
+        <div className={cls['tree-title']}>{props.renderNode?.(node) ?? node.name}</div>
+        <Popover
+          className={cls['tree-pop']}
+          content={content}
+          trigger="click"
+          placement="bottomRight">
+          <AiOutlineMore className={cls['more-button']} />
+        </Popover>
+      </div>
+    );
+  };
 
   // 更新树数据
   useEffect(() => {
