@@ -1,11 +1,11 @@
 import { model, schema } from '@/ts/base';
-import { IFileInfo, ITarget, XCollection } from '@/ts/core';
+import { IFileInfo, ITarget, IWork, XCollection } from '@/ts/core';
 import { AssignType, NodeType } from '@/ts/base/enum';
 import {
   XAssignTask,
   XAssignTaskTree,
-  XAssignTaskTreeNode,
   XReportTree,
+  XWorkInstance,
 } from '@/ts/base/schema';
 import { AssignTaskTree, IAssignTaskTree } from '@/ts/core/work/assignTree';
 import orgCtrl from '@/ts/controller';
@@ -49,6 +49,21 @@ export interface IAssignTask extends IFileInfo<schema.XAssignTask> {
 
   /** 加载分发树 */
   loadAssignTree(reload?: boolean): Promise<IAssignTaskTree | undefined>;
+
+  /** 加载办事信息 */
+  loadWork(reload?: boolean): Promise<IWork | undefined>;
+
+  /** 加载办事实例 */
+  loadInstanceDetail(instanceId: string): Promise<XWorkInstance | undefined>;
+
+  /** 更新流程实例ID */
+  updateInstanceId(instanceId: string): Promise<boolean>;
+
+  /** 变更 */
+  change(): Promise<boolean>;
+
+  /** 保存草稿 ID */
+  draft(id: string): Promise<schema.XAssignTask | undefined> | undefined;
 }
 
 export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignTask {
@@ -109,7 +124,9 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
     switch (this.assignType) {
       case AssignType.ALL:
         {
+          // 加载所有节点
           assignTreeNodes = (await this.assignTaskTree?.loadNodes()) as XAssignTask[];
+          // 构建下级任务
           assignTreeNodes.map((node) => {
             // 初始化节点信息
             node.assignType = AssignType.ALL;
@@ -117,40 +134,52 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
             node.period = this.period;
             node.assignContent = this.distContent;
             node.taskStatus = 'empty';
-            // 复制节点到公共空间
-            // todo 节点到底应该放到哪里
+            // todo 任务节点分发到哪个空间
           });
         }
         break;
-      case AssignType.STEP: {
-        assignTreeNodes = (await this.assignTaskTree?.loadChildren(
-          this.assignTaskTree?.taskTreeData.curRootNodeId,
-        )) as XAssignTask[];
+      case AssignType.STEP:
+        {
+          // 加载直属节点
+          assignTreeNodes = (await this.assignTaskTree?.loadChildren(
+            this.id,
+          )) as XAssignTask[];
+          // 构建下级任务
+          assignTreeNodes.map((node) => {
+            // 初始化节点信息
+            node.assignType = AssignType.STEP;
+            node.periodType = this.metadata.periodType;
+            node.period = this.period;
+            node.assignContent = this.distContent;
+            node.taskStatus = 'empty';
+            // todo 任务节点分发到哪个空间
+          });
+          // todo 任务树拷贝，任务节点拷贝，办事信息拷贝
+        }
         break;
-      }
       default:
         message.error('请确定分发类型');
         return false;
     }
-    assignTreeNodes?.map(async (node) => {
-      // 复制树到对应target的公共空间
-      let subTreeNodes = await this.assignTaskTree?.loadAssignTreeByRootId(node.id);
-      const subTree = {
-        curRootNodeId: node.id,
-        modelId: this.assignTaskModel?.id,
-        assignId: this.taskData.id,
-      } as XAssignTaskTree;
-      if (!subTreeNodes || subTreeNodes.length <= 0) {
-        subTreeNodes = [node];
-      }
-      const tmpTreeColl =
-        this.target?.resource.genTargetColl<XAssignTaskTree>('-assign-task-tree');
-      const tmpNodeColl = this.target?.resource.genTargetColl<XAssignTaskTreeNode>(
-        '-assign-task-tree-node',
-      );
-      tmpTreeColl?.replace(subTree);
-      tmpNodeColl?.replaceMany(subTreeNodes);
-    });
+    // assignTreeNodes?.map(async (node) => {
+    //   // 复制树到对应target的公共空间
+    //   let subTreeNodes = await this.assignTaskTree?.loadAssignTreeByRootId(node.id);
+    //   const subTree = {
+    //     curRootNodeId: node.id,
+    //     modelId: this.assignTaskModel?.id,
+    //     assignId: this.taskData.id,
+    //   } as XAssignTaskTree;
+    //   if (!subTreeNodes || subTreeNodes.length <= 0) {
+    //     subTreeNodes = [node];
+    //   }
+    //   const tmpTreeColl =
+    //     this.target?.resource.genTargetColl<XAssignTaskTree>('-assign-task-tree');
+    //   const tmpNodeColl = this.target?.resource.genTargetColl<XAssignTaskTreeNode>(
+    //     '-assign-task-tree-node',
+    //   );
+    //   tmpTreeColl?.replace(subTree);
+    //   tmpNodeColl?.replaceMany(subTreeNodes);
+    // });
     return Promise.resolve(true);
   }
 
