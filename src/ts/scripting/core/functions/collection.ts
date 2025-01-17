@@ -25,3 +25,30 @@ export function isEqualWith(value: any, other: any, customizer?: any) {
 export function pickItem(array: any[], idx: number) {
   return array[idx];
 }
+export function timeVerify(currentTime: string, type: string, one: string, two?: string) {
+  if (!type || !currentTime || !one) {
+    throw new Error('缺少必要的参数');
+  }
+  const parseTime = (time: '当前' | Date | string): Date => {
+    return time === '当前' ? new Date() : new Date(time);
+  };
+
+  const current = parseTime(currentTime).getTime();
+  const oneTime = parseTime(one).getTime();
+  const twoTime = two ? parseTime(two).getTime() : undefined;
+  switch (type) {
+    case '大于':
+      return current > oneTime;
+    case '小于':
+      return current < oneTime;
+    case '等于':
+      return current === oneTime;
+    case '之间':
+      if (!twoTime) {
+        throw new Error("当 'type' 为 '之间' 时，需要提供 '第四' 参数");
+      }
+      return current > oneTime && current < twoTime;
+    default:
+      throw new Error(`无效的 type 值: ${type}`);
+  }
+}
