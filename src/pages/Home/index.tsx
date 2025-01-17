@@ -1,11 +1,11 @@
-import { Spin, Tabs } from 'antd';
+import { Tabs } from 'antd';
 import React, { useState } from 'react';
 import HomeNavTemplate from './components/HomeNavTemplate/index';
 import cls from './index.module.less';
 import orgCtrl from '@/ts/controller';
 import { useFlagCmdEmitter } from '@/hooks/useCtrlUpdate';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
-import LoadingView from '@/components/Common/Loading';
+import LoadingPage from './components/loadingPage';
 
 const Home: React.FC = () => {
   const [pages, setPages] = useState<any[]>([]);
@@ -27,11 +27,7 @@ const Home: React.FC = () => {
     forceRefresh();
   };
   if (!loaded) {
-    return (
-      <div className="loading-page">
-        <LoadingView text="信息加载中..." />
-      </div>
-    );
+    return <LoadingPage />;
   }
 
   return (
