@@ -1,12 +1,17 @@
 import { IDirectory, IReportTree, XCollection } from '@/ts/core';
 import { ReportTreeBase } from '@/ts/core/thing/standard/reporttree';
 import { XAssignTaskTree, XAssignTaskTreeNode } from '@/ts/base/schema';
-import { ReportTaskTreeSummary } from '@/ts/core/work/assign/reception/status';
+import {
+  ReceptionStatus,
+  ReportTaskTreeSummary,
+} from '@/ts/core/work/assign/reception/status';
 
 export interface IAssignTaskTree extends IReportTree {
   taskTreeData: XAssignTaskTree;
   curNode: XAssignTaskTreeNode | undefined;
+  status: ReceptionStatus;
   loadAssignTreeByRootId(rootNodeId: string): Promise<XAssignTaskTreeNode[]>;
+  /** 加载任务树状态数量 */
   loadAssignTreeSummary(rootNodeId: string): Promise<ReportTaskTreeSummary>;
   loadCurNode(reload?: boolean): Promise<XAssignTaskTreeNode | undefined>;
 }
@@ -16,16 +21,16 @@ export class AssignTaskTree
   implements IAssignTaskTree
 {
   constructor(_metadata: XAssignTaskTree, _directory: IDirectory) {
-    const treeColl =
-      _directory.resource.genTargetColl<XAssignTaskTree>('assign-task-tree');
+    const treeColl = _directory.resource.assignTaskTreeColl;
     super(_metadata, _directory, treeColl);
-    this._nodeColl = _directory.resource.genTargetColl<XAssignTaskTreeNode>(
-      'assign-task-tree-node',
-    );
+    this._nodeColl = _directory.resource.assignTaskTreeNodeColl;
     this.taskTreeData = _metadata;
+    this.status = 'empty';
   }
 
+  taskTreeData: XAssignTaskTree;
   curNode: XAssignTaskTreeNode | undefined;
+  status: ReceptionStatus;
   private _curNodeLoaded: boolean = false;
   private readonly _nodeColl: XCollection<XAssignTaskTreeNode>;
 
@@ -51,13 +56,11 @@ export class AssignTaskTree
     return Promise.resolve(this.curNode);
   }
 
-  loadAssignTreeByRootId(rootNodeId: string): Promise<XAssignTaskTreeNode> {
+  loadAssignTreeByRootId(rootNodeId: string): Promise<XAssignTaskTreeNode[]> {
     return Promise.resolve(undefined);
   }
 
   loadAssignTreeSummary(rootNodeId: string): Promise<ReportTaskTreeSummary> {
     return Promise.resolve(undefined);
   }
-
-  taskTreeData: XAssignTaskTree;
 }

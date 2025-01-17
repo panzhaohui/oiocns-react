@@ -1,7 +1,6 @@
 import { model, schema } from '@/ts/base';
-import { ITarget, XCollection } from '@/ts/core';
-import { AssignType } from '@/ts/base/enum';
-import { IDistributionTask } from '@/ts/core/thing/standard/distributiontask';
+import { IFileInfo, ITarget, XCollection } from '@/ts/core';
+import { AssignType, NodeType } from '@/ts/base/enum';
 import {
   XAssignTask,
   XAssignTaskTree,
@@ -10,88 +9,130 @@ import {
 } from '@/ts/base/schema';
 import { AssignTaskTree, IAssignTaskTree } from '@/ts/core/work/assignTree';
 import orgCtrl from '@/ts/controller';
+import { IAssignTaskModel } from '@/ts/core/thing/standard/assignTaskModel';
+import { message } from 'antd';
+import { FileInfo } from '@/ts/core/thing/fileinfo';
+import { ReceptionStatus } from '@/ts/core/work/assign/reception/status';
 
-export interface IAssignTask {
-  // 接收任务空间
+export interface IAssignTask extends IFileInfo<schema.XAssignTask> {
+  /** 键 */
+  key: string;
+  /** 接收任务空间 */
   receiveTarget: ITarget | undefined;
-  // 分发任务空间
-  target: ITarget | undefined;
-  // 任务元数据
+  /** 分发任务空间 */
+  target: ITarget;
+  /** 任务元数据 */
   taskData: schema.XAssignTask;
-  // 数据时期
+  /** 数据时期 */
   period: string;
-  // 分发内容
-  content: model.TaskContent;
-  // 任务内容
+  /** 任务状态 */
+  taskStatus: ReceptionStatus;
+  /** 分发内容 */
+  distContent: model.TaskContent | undefined;
+  /** 任务内容 */
   assignContent: model.TaskContent | undefined;
-  // 分发类型
+  /** 分发类型 */
   assignType: AssignType;
-  // 任务模板
-  assignTaskModel?: IDistributionTask;
-  // 任务树
+  /** 任务模板 */
+  assignTaskModel?: IAssignTaskModel;
+  /** 任务树 */
   assignTaskTree: IAssignTaskTree | undefined;
-  // 下发任务
+
+  /** 分发任务 */
   distAssignTask(): Promise<boolean>;
-  // 接收任务
+
+  /** 接收任务 */
   receiveAssignTask(): Promise<schema.XAssignTask>;
-  // 上报任务
+
+  /** 上报任务 */
   submitAssignTask(): Promise<boolean>;
-  // 加载分发树
+
+  /** 加载分发树 */
   loadAssignTree(reload?: boolean): Promise<IAssignTaskTree | undefined>;
 }
 
-export class AssignTask implements IAssignTask {
-  protected constructor(metadata: schema.XAssignTask, taskModel?: IDistributionTask) {
+export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignTask {
+  constructor(metadata: schema.XAssignTask, target: ITarget) {
+    super(metadata, target.directory);
     this.taskData = metadata;
-    this.content = metadata.content;
-    this.period = metadata.period;
+    this.distContent = metadata.distContent;
     this.assignType = metadata.assignType;
-    if (taskModel) {
-      this.assignTaskModel = taskModel;
-      this.assignContent = taskModel.metadata.content;
-      this.target = taskModel.directory.target;
-    }
-    this.assignTaskTreeColl =
-      this.target?.resource.genTargetColl<XAssignTaskTree>('assign-task-tree');
-    this.reportTreeColl = this.target?.resource.reportTreeColl;
+    this.assignContent = metadata.assignContent;
+    this.assignTaskTreeColl = this.target.resource.assignTaskTreeColl;
+    this.reportTreeColl = this.target.resource.reportTreeColl;
+    this.receiveTarget = target;
   }
 
   assignContent: model.TaskContent | undefined;
-  assignTaskModel: IDistributionTask | undefined;
+  assignTaskModel: IAssignTaskModel | undefined;
   assignTaskTree: IAssignTaskTree | undefined;
   assignType: AssignType;
-  target: ITarget | undefined;
-  content: model.TaskContent;
-  period: string;
+  distContent: model.TaskContent | undefined;
   taskData: XAssignTask;
+  receiveTarget: ITarget | undefined;
   reportTreeColl: XCollection<XReportTree> | undefined;
   assignTaskTreeColl: XCollection<XAssignTaskTree> | undefined;
-  receiveTarget: ITarget | undefined;
+
+  get code() {
+    return this.metadata.period;
+  }
+  get name() {
+    return this.period + this.metadata.name;
+  }
+  get cacheFlag() {
+    return 'assign-task';
+  }
+  get period() {
+    return this.metadata.period;
+  }
+  get taskStatus() {
+    return this.metadata.taskStatus;
+  }
 
   private _treeLoaded: boolean = false;
 
   async distAssignTask(): Promise<boolean> {
+    if (
+      this.metadata.nodeType !== NodeType.Summary ||
+      (this.assignType == AssignType.ALL && !this.metadata.modelId)
+    ) {
+      message.error('当前节点类型无需分发');
+      return false;
+    }
     // 查询任务树
     if (!this.assignTaskTree) {
       await this.loadAssignTree();
     }
     // 查询任务树节点
-    let assignTreeNodes: XAssignTaskTreeNode[] | undefined;
+    let assignTreeNodes: XAssignTask[] | undefined;
     // 判断分发类型
     switch (this.assignType) {
-      case AssignType.ALL: {
-        assignTreeNodes = await this.assignTaskTree?.loadNodes();
+      case AssignType.ALL:
+        {
+          assignTreeNodes = (await this.assignTaskTree?.loadNodes()) as XAssignTask[];
+          assignTreeNodes.map((node) => {
+            // 初始化节点信息
+            node.assignType = AssignType.ALL;
+            node.periodType = this.metadata.periodType;
+            node.period = this.period;
+            node.assignContent = this.distContent;
+            node.taskStatus = 'empty';
+            // 复制节点到公共空间
+            // todo 节点到底应该放到哪里
+          });
+        }
         break;
-      }
       case AssignType.STEP: {
-        assignTreeNodes = await this.assignTaskTree?.loadChildren(
+        assignTreeNodes = (await this.assignTaskTree?.loadChildren(
           this.assignTaskTree?.taskTreeData.curRootNodeId,
-        );
+        )) as XAssignTask[];
         break;
       }
+      default:
+        message.error('请确定分发类型');
+        return false;
     }
     assignTreeNodes?.map(async (node) => {
-      // 查询对应空间的接收权限角色
       // 复制树到对应target的公共空间
       let subTreeNodes = await this.assignTaskTree?.loadAssignTreeByRootId(node.id);
       const subTree = {
@@ -142,5 +183,9 @@ export class AssignTask implements IAssignTask {
       }
     }
     return Promise.resolve(this.assignTaskTree);
+  }
+
+  delete(): Promise<boolean> {
+    return Promise.resolve(false);
   }
 }

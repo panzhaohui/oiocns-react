@@ -71,6 +71,10 @@ export class AssignTaskModel
       typeName: '任务',
       name: task.name ?? '' + '' + task.period,
       code: task.period,
+      assignContent: this.metadata.content,
+      modelId: this.id,
+      periodType: this.metadata.periodType,
+      receiveUserId: this.userId,
     });
   }
 

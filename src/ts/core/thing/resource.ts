@@ -30,7 +30,7 @@ import {
   XReport,
   XAssignTaskModel,
   XAssignTask,
-  XAssignTaskTree,
+  XAssignTaskTree, XAssignTaskTreeNode,
 } from '../../base/schema';
 import { BucketOpreates, ChatMessageType, Transfer } from '@/ts/base/model';
 import { kernel, model } from '@/ts/base';
@@ -83,6 +83,9 @@ export class DataResource {
     this.assignTaskModelColl = this.genTargetColl<XAssignTaskModel>('assign-task-model');
     this.assignTaskColl = this.genTargetColl<XAssignTask>('assign-task');
     this.assignTaskTreeColl = this.genTargetColl<XAssignTaskTree>('assign-task-tree');
+    this.assignTaskTreeNodeColl = this.genTargetColl<XAssignTaskTreeNode>(
+      'assign-task-tree-node',
+    );
     this.assignTaskPublicColl = this.genTargetColl<XAssignTask>('-assign-task');
     this.assignTaskTreePublicColl =
       this.genTargetColl<XAssignTaskTree>('-assign-task-tree');
@@ -149,11 +152,13 @@ export class DataResource {
   shoppingCarColl: XCollection<XProduct>;
   /** 任务模板集合 */
   assignTaskModelColl: XCollection<XAssignTaskModel>;
-  /** 任务节点集合 */
+  /** 任务集合 */
   assignTaskColl: XCollection<XAssignTask>;
   /** 任务树集合 */
   assignTaskTreeColl: XCollection<XAssignTaskTree>;
-  /** 任务节点公共集合 */
+  /** 任务树节点集合 */
+  assignTaskTreeNodeColl: XCollection<XAssignTaskTreeNode>;
+  /** 任务公共集合 */
   assignTaskPublicColl: XCollection<XAssignTask>;
   /** 任务树公共集合 */
   assignTaskTreePublicColl: XCollection<XAssignTaskTree>;

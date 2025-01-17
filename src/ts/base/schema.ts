@@ -1290,7 +1290,7 @@ export type XPeriod = {
 
 // 报表树节点
 export interface XReportTreeNode extends XEntity {
-  typeName: '报表树节点';
+  typeName: '报表树节点' | string;
   // 报表树外键
   treeId: string;
   // 节点类型
@@ -1352,9 +1352,9 @@ export interface XAssignTaskModel extends XStandard {
   content: model.TaskContent;
 }
 
-export interface XAssignTask extends XEntity, ReceptionStatusModel {
+export interface XAssignTask extends XReportTreeNode, ReceptionStatusModel {
   /** 任务模板ID */
-  modelId: string;
+  modelId?: string;
   /** 任务周期 */
   periodType: PeriodType;
   /** 数据时期 */
@@ -1362,9 +1362,11 @@ export interface XAssignTask extends XEntity, ReceptionStatusModel {
   /** 分发类型:全部分发、逐级分发 */
   assignType: AssignType;
   /** 上报内容 */
-  assignContent: model.TaskContent;
+  assignContent?: model.TaskContent;
   /** 分发内容 */
-  content: model.TaskContent;
+  distContent?: model.TaskContent;
+  /** 任务状态 */
+  taskStatus: ReceptionStatus;
 }
 
 export interface XAssignTaskTree extends XReportTree {
@@ -1372,12 +1374,12 @@ export interface XAssignTaskTree extends XReportTree {
   curRootNodeId: string;
   /** 任务模板ID */
   modelId: string;
-  /** 分发ID */
+  /** 任务ID */
   assignId: string;
 }
 
 /** 报表任务树节点 */
-export interface XAssignTaskTreeNode extends XReportTreeNode {
+export interface XAssignTaskTreeNode extends XReportTreeNode, ReceptionStatusModel {
   taskStatus?: ReceptionStatus;
   summary?: ReportTaskTreeSummary;
 }
