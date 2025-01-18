@@ -13,6 +13,7 @@ export interface IAssignTaskTree extends IReportTree {
   /** 加载任务树状态数量 */
   loadAssignTreeSummary(rootNodeId: string): Promise<ReportTaskTreeSummary>;
   loadCurNode(reload?: boolean): Promise<XAssignTaskTreeNode | undefined>;
+  loadNodes(reload?: boolean): Promise<XAssignTaskTreeNode[]>;
 }
 
 export class AssignTaskTree
@@ -55,11 +56,15 @@ export class AssignTaskTree
     return Promise.resolve(this.curNode);
   }
 
-  async loadNodes(reload: boolean = false): Promise<XAssignTaskTreeNode[]> {
+  async loadNodes(reload: boolean): Promise<XAssignTaskTreeNode[]> {
     return super.loadNodes(reload);
   }
 
   async loadChildren(parentId: string): Promise<XAssignTaskTreeNode[]> {
     return super.loadChildren(parentId);
+  }
+
+  loadAssignTreeSummary(rootNodeId: string): Promise<ReportTaskTreeSummary> {
+    return Promise.resolve(undefined);
   }
 }

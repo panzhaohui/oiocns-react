@@ -1,5 +1,5 @@
-import { model, schema } from '@/ts/base';
-import { IFileInfo, ITarget, IWork, XCollection } from '@/ts/core';
+import { kernel, model, schema } from '@/ts/base';
+import { IApplication, IFileInfo, IGroup, ITarget, IWork, XCollection } from '@/ts/core';
 import { AssignType, NodeType } from '@/ts/base/enum';
 import {
   XAssignTask,
@@ -13,14 +13,15 @@ import { IAssignTaskModel } from '@/ts/core/thing/standard/assignTaskModel';
 import { message } from 'antd';
 import { FileInfo } from '@/ts/core/thing/fileinfo';
 import { ReceptionStatus } from '@/ts/core/work/assign/reception/status';
+import { Work } from '@/ts/core/work/index';
 
 export interface IAssignTask extends IFileInfo<schema.XAssignTask> {
   /** 键 */
   key: string;
-  /** 接收任务空间 */
-  receiveTarget: ITarget | undefined;
-  /** 分发任务空间 */
+  /** 操作空间 */
   target: ITarget;
+  /** 任务空间 */
+  group: IGroup;
   /** 任务元数据 */
   taskData: schema.XAssignTask;
   /** 数据时期 */
@@ -37,6 +38,8 @@ export interface IAssignTask extends IFileInfo<schema.XAssignTask> {
   assignTaskModel?: IAssignTaskModel;
   /** 任务树 */
   assignTaskTree: IAssignTaskTree | undefined;
+  /** 办事对象 */
+  work: IWork | undefined;
 
   /** 分发任务 */
   distAssignTask(): Promise<boolean>;
@@ -45,7 +48,7 @@ export interface IAssignTask extends IFileInfo<schema.XAssignTask> {
   receiveAssignTask(): Promise<schema.XAssignTask>;
 
   /** 上报任务 */
-  submitAssignTask(): Promise<boolean>;
+  submitAssignTask(instanceId: string): Promise<boolean>;
 
   /** 加载分发树 */
   loadAssignTree(reload?: boolean): Promise<IAssignTaskTree | undefined>;
@@ -55,9 +58,6 @@ export interface IAssignTask extends IFileInfo<schema.XAssignTask> {
 
   /** 加载办事实例 */
   loadInstanceDetail(instanceId: string): Promise<XWorkInstance | undefined>;
-
-  /** 更新流程实例ID */
-  updateInstanceId(instanceId: string): Promise<boolean>;
 
   /** 变更 */
   change(): Promise<boolean>;
@@ -75,7 +75,7 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
     this.assignContent = metadata.assignContent;
     this.assignTaskTreeColl = this.target.resource.assignTaskTreeColl;
     this.reportTreeColl = this.target.resource.reportTreeColl;
-    this.receiveTarget = target;
+    this.group = target.targets.find((t) => t.id == this.metadata.sessionId) as IGroup;
   }
 
   assignContent: model.TaskContent | undefined;
@@ -84,9 +84,13 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
   assignType: AssignType;
   distContent: model.TaskContent | undefined;
   taskData: XAssignTask;
-  receiveTarget: ITarget | undefined;
+  group: IGroup;
+  work: IWork | undefined;
   reportTreeColl: XCollection<XReportTree> | undefined;
   assignTaskTreeColl: XCollection<XAssignTaskTree> | undefined;
+
+  private _workLoaded = false;
+  private _treeLoaded: boolean = false;
 
   get code() {
     return this.metadata.period;
@@ -103,8 +107,17 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
   get taskStatus() {
     return this.metadata.taskStatus;
   }
-
-  private _treeLoaded: boolean = false;
+  get groupTags() {
+    const tags: string[] = [
+      NodeType[this.metadata.nodeType],
+      this.metadata.name,
+      this.metadata.periodType,
+    ];
+    if (this.metadata.isAutoFill) {
+      tags.push('自动补全');
+    }
+    return tags;
+  }
 
   async distAssignTask(): Promise<boolean> {
     if (
@@ -134,6 +147,7 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
             node.period = this.period;
             node.assignContent = this.distContent;
             node.taskStatus = 'empty';
+            node.sessionId = this.target.id;
             // todo 任务节点分发到哪个空间
           });
         }
@@ -152,6 +166,7 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
             node.period = this.period;
             node.assignContent = this.distContent;
             node.taskStatus = 'empty';
+            node.sessionId = this.target.id;
             // todo 任务节点分发到哪个空间
           });
           // todo 任务树拷贝，任务节点拷贝，办事信息拷贝
@@ -192,7 +207,8 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
     return Promise.resolve(undefined);
   }
 
-  submitAssignTask(): Promise<boolean> {
+  submitAssignTask(instanceId: string): Promise<boolean> {
+    this.metadata.instanceId = instanceId;
     //复制当前空间分发树节点到集群临时空间
     return Promise.resolve(false);
   }
@@ -211,7 +227,61 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
         this._treeLoaded = true;
       }
     }
-    return Promise.resolve(this.assignTaskTree);
+    return this.assignTaskTree;
+  }
+
+  async loadWork(reload?: boolean): Promise<IWork | undefined> {
+    if (reload || !this._workLoaded) {
+      this._workLoaded = true;
+      if (!this.group) {
+        message.error('找不到任务空间，无法加载办事');
+        return;
+      }
+      const res = await this.group.resource.workDefineColl.loadResult({
+        options: {
+          match: {
+            primaryId: this.metadata.assignContent?.workId,
+            shareId: this.metadata.sessionId,
+            applicationId: {
+              _gt_: '0',
+            },
+            isDeleted: false,
+          },
+        },
+      });
+      if (res.success && res.data.length == 1) {
+        const work = new Work(res.data[0], {
+          directory: this.group.directory,
+        } as IApplication);
+        if (work) {
+          this.work = work as IWork;
+          return this.work;
+        }
+      }
+    }
+    return this.work;
+  }
+
+  change(): Promise<boolean> {
+    return Promise.resolve(false);
+  }
+
+  draft(id: string): Promise<XAssignTask | undefined> | undefined {
+    this.metadata.draftId = id;
+    // todo 更新草稿id到节点
+    return undefined;
+  }
+
+  async loadInstanceDetail(instanceId: string): Promise<XWorkInstance | undefined> {
+    const belongId = this.metadata.belongId;
+    let detail = await kernel.findInstance(this.metadata.sessionId, belongId, instanceId);
+    if (!detail) {
+      detail = await kernel.findInstance(belongId, belongId, instanceId);
+    }
+    if (detail) {
+      detail.tasks = await kernel.LoadInstanceTask(detail.shareId, belongId, instanceId);
+    }
+    return detail;
   }
 
   delete(): Promise<boolean> {
