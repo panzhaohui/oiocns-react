@@ -2451,3 +2451,20 @@ export interface WorkRecordView extends schema.XWorkRecord {
   destName?: string;
   approveType?: string;
 }
+
+// FORMULA
+export type FormulaDependency = {
+  row: number;
+  col: number;
+  from: { row: number; col: number };
+  to: { row: number; col: number };
+  sheet: string;
+};
+
+export type FormulaCellInfo = {
+  r: number;
+  c: number;
+  code: string;
+  calc_funcStr: string;
+  formulaDependency: FormulaDependency[];
+};

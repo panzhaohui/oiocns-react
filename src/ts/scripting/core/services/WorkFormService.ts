@@ -18,6 +18,7 @@ import { IReportReception } from '@/ts/core/work/assign/reception/report';
 import message from '@/utils/message';
 import { genCode } from './FormService';
 import _ from 'lodash';
+import Handsontable from 'handsontable'; 
 
 export interface FormEventMap {
   /** 内部（计算和汇总）触发的表单值变更 */
@@ -68,6 +69,8 @@ export default class WorkFormService extends mixins(
     ret.init();
     return ret;
   }
+
+  handsonTables: Dictionary<Handsontable> = {};
 
   protected autoCalculate = true;
 

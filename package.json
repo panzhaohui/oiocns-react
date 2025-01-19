@@ -83,6 +83,7 @@
     "devextreme-react": "^23.1.6",
     "emoji-mart": "^5.5.2",
     "exceljs": "^4.4.0",
+    "fast-formula-parser": "^1.0.19",
     "file-saver": "^2.0.5",
     "for-editor": "^0.3.5",
     "handsontable": "^14.0.0",
