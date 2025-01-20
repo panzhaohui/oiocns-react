@@ -7,14 +7,17 @@ import { XCells, XFloatRowsInfo, XSheet, XSheetCells } from '@/ts/base/schema';
 import { IBelong } from '@/ts/core';
 import WorkFormService from '@/ts/scripting/core/services/WorkFormService';
 
-
+import { cellToCoord } from '@/ts/scripting/core/util/report';
 export { 
   coordToCell as excelCellRef,
-  cellToCoord as parseCoordinate,
   parseRanges,
   numberToLetters,
 } from "@/ts/scripting/core/util/report";
 
+export const parseCoordinate = (cell: string): [number, number] => {
+  const c = cellToCoord(cell);
+  return [c.col, c.row];
+}
 
 export const convertARGBToCSSColor = (argb: string, includeAlpha = false) => {
   if (typeof argb !== 'string' || argb.length !== 8) {

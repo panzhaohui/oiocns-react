@@ -109,6 +109,16 @@ export default class ReportCellRefNode extends GraphNodeBase<'report-cell'> {
         cell: ref,
       });
     }
+    for (const ref of refs.currentRefs.ranges) {
+      this.refs.push({
+        type: 'report-range',
+        name: `${ref.from}:${ref.to}`,
+        formId: this.formId,
+        sheet: this.ref.sheet,
+        from: ref.from,
+        to: ref.to,
+      });
+    }
 
     for (const [sheet, cells] of Object.entries(refs.otherSheetRefs)) {
       const sheetInfo = graph.service.formInfo[sheet];
@@ -124,6 +134,16 @@ export default class ReportCellRefNode extends GraphNodeBase<'report-cell'> {
           formId: this.formId,
           sheet,
           cell,
+        });
+      }
+      for (const ref of cells.ranges) {
+        this.refs.push({
+          type: 'report-range',
+          name: `${ref.from}:${ref.to}`,
+          formId: this.formId,
+          sheet,
+          from: ref.from,
+          to: ref.to,
         });
       }
     }

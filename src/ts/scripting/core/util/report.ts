@@ -1,5 +1,12 @@
 import { XAttribute, XForm, XReport, XSheet } from "@/ts/base/schema";
+import { RangeReference } from "fast-formula-parser";
 import _ from "lodash";
+
+function* range(start: number, end: number, step = 1) {
+  for (let i = start; i <= end; i += step) {
+    yield i;
+  }
+}
 
 export function isReport(form: XForm | XReport): form is XReport {
   return form.typeName === '表格';
@@ -57,19 +64,20 @@ export const cellToCoord = (str: any) => {
     columnNumber *= 26;
     columnNumber += columnLetters.charCodeAt(i) - 'A'.charCodeAt(0);
   }
-  return [columnNumber, rowNumber - 1];
+  return { col: columnNumber, row: rowNumber - 1 };
 };
 
 /** 下标1开始的版本 */
 export function coordToCell1Base(obj: { row: number; col: number }) {
-  obj.row--;
-  obj.col--;
-  return coordToCell(obj);
+  return coordToCell({
+    col: obj.col - 1,
+    row: obj.row - 1,
+  });
 }
 
 /** 下标1开始的版本 */
 export function cellToCoord1Base(cell: string) {
-  let [col, row] = cellToCoord(cell);
+  let { col, row } = cellToCoord(cell);
   row++;
   col++;
   return { col, row };
@@ -94,6 +102,34 @@ export const numberToLetters = (number: any) => {
     number = Math.floor(number / 26);
   }
   return result;
+};
+
+export const getRangeCells = (startCell: string, endCell: string) => {
+  const { col: startColNum, row: startRowNum } = cellToCoord(startCell);
+  const { col: endColNum, row: endRowNum } = cellToCoord(endCell);
+
+  return Array.from(range(startRowNum, endRowNum)).flatMap((row) =>
+    Array.from(range(startColNum, endColNum)).map((col) =>
+      coordToCell({
+        col,
+        row,
+      }),
+    ),
+  );
+};
+
+export const getRangeCellsByRef = (ref: RangeReference) => {
+  const { col: startColNum, row: startRowNum } = ref.from;
+  const { col: endColNum, row: endRowNum } = ref.to;
+
+  return Array.from(range(startRowNum, endRowNum)).flatMap((row) =>
+    Array.from(range(startColNum, endColNum)).map((col) =>
+      coordToCell({
+        col,
+        row,
+      }),
+    ),
+  );
 };
 
 export const parseRanges = (ranges: string[]) => {
