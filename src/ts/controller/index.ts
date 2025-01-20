@@ -15,7 +15,7 @@ import { AuthProvider } from '../core/provider/auth';
 import { IReception } from '../core/work/assign/reception';
 import { HomeProvider } from '../core/provider/home';
 import { XPrint } from '@/ts/base/schema';
-import {IAssignTask} from "@/ts/core/work/assign";
+import { IAssignTask } from '@/ts/core/work/assign';
 /** 控制器基类 */
 export class Controller extends common.Emitter {
   public currentKey: string;
@@ -209,7 +209,16 @@ class IndexController extends Controller {
   /** 加载任务 */
   async loadAssignTasks(): Promise<IAssignTask[]> {
     // todo 单位空间、集群空间、个人空间加载任务列表
-    return Promise.resolve(undefined);
+    const tasks: IAssignTask[] = [];
+    const taskPromises = this.user.companys.map((belong) => belong.loadAssignTasks(true));
+    const taskResults = await Promise.all(taskPromises);
+    tasks.push(...taskResults.flat());
+    tasks.sort((a, b) => {
+      return (
+        new Date(b.metadata.period).getTime() - new Date(a.metadata.period).getTime()
+      );
+    });
+    return tasks;
   }
 }
 

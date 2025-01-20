@@ -16,6 +16,7 @@ import { ISubscriptionManager, SubscriptionManager } from '../../thing/subscribe
 import { IReception, Reception } from '../../work/assign/reception';
 import { ReportReception } from '../../work/assign/reception/report';
 import { IActivity } from '../../chat/activity';
+import { AssignTask, IAssignTask } from '@/ts/core/work/assign';
 
 /** 自归属用户接口类 */
 export interface IBelong extends ITarget {
@@ -263,6 +264,13 @@ export abstract class Belong extends Target implements IBelong {
           data.push(new Reception(item, this));
           break;
       }
+    }
+    return data;
+  }
+  protected assignConvert(result: schema.XAssignTask[]) {
+    const data: IAssignTask[] = [];
+    for (const item of result) {
+      data.push(new AssignTask(item, this));
     }
     return data;
   }

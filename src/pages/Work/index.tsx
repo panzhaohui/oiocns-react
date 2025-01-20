@@ -203,7 +203,8 @@ const WorkContent: React.FC = () => {
 
   const loadReceptions = () => {
     setLoaded(false);
-    orgCtrl.loadReceptions().then((value) => {
+    // orgCtrl.loadReceptions().then((value) => {
+    orgCtrl.loadAssignTasks().then((value) => {
       setContent(value);
       setLoaded(true);
     });
@@ -273,7 +274,6 @@ const WorkContent: React.FC = () => {
               />
             </div>
           </>
-
         );
     }
     return <></>;
@@ -281,8 +281,8 @@ const WorkContent: React.FC = () => {
   return (
     <AppLayout previewFlag={'work'}>
       <Spin spinning={!loaded} tip={'加载中...'}>
-        <div key={key} style={{marginLeft: 10, padding: 2, fontSize: 18}}>
-          <span style={{paddingLeft: 10}}>办事</span>
+        <div key={key} style={{ marginLeft: 10, padding: 2, fontSize: 18 }}>
+          <span style={{ paddingLeft: 10 }}>办事</span>
         </div>
         <DirectoryViewer
           isMenu

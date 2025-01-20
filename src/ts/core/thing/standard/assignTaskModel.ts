@@ -32,9 +32,14 @@ export class AssignTaskModel
     super(_metadata, directory, directory.resource.assignTaskModelColl);
     const resource = directory.resource;
     this.assignTaskColl = resource.assignTaskColl;
+    this.assignTaskTreeColl = resource.assignTaskTreeColl;
+    this.reportTreeColl = resource.reportTreeColl;
+    this.reportTreeNodeColl = resource.reportTreeNodeColl;
   }
-
+  reportTreeColl: XCollection<schema.XReportTree>;
+  reportTreeNodeColl: XCollection<schema.XReportTreeNode>;
   assignTaskColl: XCollection<schema.XAssignTask>;
+  assignTaskTreeColl: XCollection<schema.XAssignTaskTree>;
   assignTasks: schema.XAssignTask[] = [];
 
   get type() {
@@ -66,12 +71,13 @@ export class AssignTaskModel
     if (tasks.length > 0) {
       throw new Error(`任务 ${task.period} 已存在`);
     }
+    // todo 任务树生成
     return await this.assignTaskColl.insert({
       ...task,
       typeName: '任务',
       name: task.name ?? '' + '' + task.period,
       code: task.period,
-      assignContent: this.metadata.content,
+      distContent: this.metadata.content,
       modelId: this.id,
       periodType: this.metadata.periodType,
       receiveUserId: this.userId,
