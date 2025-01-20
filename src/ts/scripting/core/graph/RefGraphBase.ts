@@ -31,6 +31,8 @@ export default abstract class RefGraphBase<T extends GraphType> implements Itera
   getNodeByRef(ref: NodeRef): GraphNode {
     if (ref.type == 'report-cell') {
       return this.find(ref.cell, ref.sheet)!;
+    } else if (ref.type == 'report-range') {
+      return this.find(ref.name, ref.sheet)!;
     }
     return this.find(ref.name, ref.formId)!;
   }
