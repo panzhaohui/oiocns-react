@@ -203,7 +203,8 @@ const WorkContent: React.FC = () => {
 
   const loadReceptions = () => {
     setLoaded(false);
-    orgCtrl.loadReceptions().then((value) => {
+    // orgCtrl.loadReceptions().then((value) => {
+    orgCtrl.loadAssignTasks().then((value) => {
       setContent(value);
       setLoaded(true);
     });
@@ -252,15 +253,27 @@ const WorkContent: React.FC = () => {
         );
       case '任务':
         return (
-          <div className="chat-leftBar-search_more">
-            <OrgIcons
-              type="/operate/reload"
-              size={22}
-              notAvatar
-              title="重载任务"
-              onClick={() => loadContent('重载任务')}
-            />
-          </div>
+          <>
+            <div className="chat-leftBar-search_more">
+              <OrgIcons
+                type="/operate/reload"
+                size={22}
+                notAvatar
+                title="重载任务"
+                onClick={() => loadContent('重载任务')}
+              />
+            </div>
+            <div className="chat-leftBar-search_more">
+              <OrgIcons
+                type="/operate/newWork"
+                size={22}
+                notAvatar
+                title="新建任务"
+                //todo 新建任务入口，关联任务模板
+                onClick={() => loadContent('重载任务')}
+              />
+            </div>
+          </>
         );
     }
     return <></>;

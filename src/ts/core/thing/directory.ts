@@ -200,6 +200,7 @@ export class Directory extends Container<schema.XDirectory> implements IDirector
     cnt.push(...this.standard.documents);
     cnt.push(...this.standard.reportTrees);
     cnt.push(...this.standard.distributionTasks);
+    cnt.push(...this.standard.assignTaskModels);
     if (this.files.length > 0) {
       if (cnt.length > 0) {
         cnt.unshift(this.sysDirectory);

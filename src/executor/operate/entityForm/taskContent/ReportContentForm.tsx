@@ -6,10 +6,10 @@ import { ReportContent } from '@/ts/base/model';
 import { PeriodType } from '@/ts/base/enum';
 import { IDirectory, IFile, IWork } from '@/ts/core';
 import { IDistributionTask } from '@/ts/core/thing/standard/distributiontask';
-import {Form, Tag, message, Input} from 'antd';
+import { Form, Tag, message, Input } from 'antd';
 import React, { useEffect, useState } from 'react';
 import { EntityInput as _EntityInput } from '../../../../components/Common/EntityInput';
-import {AuthoritySessionIdSet} from "@/ts/core/target/authority/authority";
+import { IAssignTaskModel } from '@/ts/core/thing/standard/assignTaskModel';
 
 const EntityInput: any = _EntityInput;
 
@@ -18,7 +18,7 @@ interface Props {
   onChange: (e: ReportContent) => any;
   directory: IDirectory;
   distribute?: boolean;
-  task: IDistributionTask;
+  task: IDistributionTask | IAssignTaskModel;
 }
 
 export function ReportContentForm(props: Props) {

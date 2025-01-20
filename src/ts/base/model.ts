@@ -787,6 +787,8 @@ export type InstanceDataModel = {
   rules: model.RenderRule[];
   /** 接收任务的信息 */
   reception?: XReception;
+  /** 任务编号 */
+  assignTaskId?: string;
   /** 强审说明 */
   validation?: XValidation[];
   // 记录被更改数据
@@ -2451,3 +2453,20 @@ export interface WorkRecordView extends schema.XWorkRecord {
   destName?: string;
   approveType?: string;
 }
+
+// FORMULA
+export type FormulaDependency = {
+  row: number;
+  col: number;
+  from: { row: number; col: number };
+  to: { row: number; col: number };
+  sheet: string;
+};
+
+export type FormulaCellInfo = {
+  r: number;
+  c: number;
+  code: string;
+  calc_funcStr: string;
+  formulaDependency: FormulaDependency[];
+};

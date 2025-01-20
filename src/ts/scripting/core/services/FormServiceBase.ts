@@ -1,12 +1,12 @@
 import { Command, model } from '@/ts/base';
 import { FieldModel, FiledLookup } from '@/ts/base/model';
-import { XAttribute, XForm, XReception, XReport, XSheet, XThing } from '@/ts/base/schema';
+import { XAttribute, XForm, XReception, XThing } from '@/ts/base/schema';
 import { FunctionProvider } from '../FunctionProvider';
 import ScriptEnv from '../ScriptEnv';
 import { RefGraph } from '../graph';
 import { GraphNode } from '../graph/node';
 import { FormContextData } from '../types/rule';
-import { FormInfo, FormType, IFormDataHost, IService, XSheetInfo } from '../types/service';
+import { FormInfo, FormType, IFormDataHost, IService } from '../types/service';
 import { FormDataProxy } from '../util/FormDataProxy';
 import { IBelong, ITarget } from '@/ts/core';
 import { formatDate } from '@/ts/base/common';
@@ -16,9 +16,10 @@ import RenderHandler from '../rule/RenderHandler';
 import SplitHandler from '../rule/SplitHandler';
 import { Form } from '@/ts/core/thing/standard/form';
 import _ from 'lodash';
-import { isReport, sheetToForm } from '../util/report';
+import { isReport } from '../util/report';
 import { Report } from '@/ts/core/thing/standard/report';
 import ReportCellRefNode from '../graph/node/ReportCellRefNode';
+import { FormulaCache } from '../util/formula';
 
 export default abstract class FormServiceBase
   extends ScriptEnv
@@ -45,6 +46,8 @@ export default abstract class FormServiceBase
   readonly render: RenderHandler;
   readonly split: SplitHandler;
 
+  formulaCahces: Dictionary<FormulaCache>;
+
   formProxy: FormDataProxy;
 
   isCreate: boolean = true;
@@ -57,7 +60,9 @@ export default abstract class FormServiceBase
     return [this.executable, this.validate, this.render];
   }
   get hasReport() {
-    return this.model.node.primaryForms.some((f) => f.typeName === '报表' || f.typeName === '表格');
+    return this.model.node.primaryForms.some(
+      (f) => f.typeName === '报表' || f.typeName === '表格',
+    );
   }
 
   constructor(
@@ -73,6 +78,7 @@ export default abstract class FormServiceBase
     this.model = model;
     this.allowEdit = allowEdit;
     this.reception = reception;
+    this.formulaCahces = {};
 
     this.complete(this.model.node);
     this.executable = new ExecutableHandler(this, allowEdit);
@@ -119,7 +125,7 @@ export default abstract class FormServiceBase
         typeName: form.typeName,
         isPrimaryForm: true,
         form,
-      } as FormInfo;    
+      } as FormInfo;
 
       if (isReport(form)) {
         for (const sheet of Object.values(form.sheets)) {
@@ -131,8 +137,9 @@ export default abstract class FormServiceBase
             isPrimaryForm: true,
             reportId: form.id,
             form: sheet,
-          }; 
+          };
         }
+        this.formulaCahces[form.code] = new FormulaCache(form, this);
       }
     }
 
@@ -163,7 +170,7 @@ export default abstract class FormServiceBase
     }
 
     this._isInit = true;
-    console.warn(this)
+    console.warn(this);
     return errors.length > 0;
   }
 
@@ -229,7 +236,7 @@ export default abstract class FormServiceBase
     if (!sheet) {
       sheet = _.cloneDeep(form[node.sheetKey] || {});
     }
-    
+
     if (node.cell.rule.value?.type == '属性型') {
       const attr = node.cell.rule.value.valueString as XAttribute;
       // 创建一个单元格名称的计算属性指向实际的特性值
@@ -241,7 +248,7 @@ export default abstract class FormServiceBase
         },
         set(v) {
           console.warn('无法在计算表达式里赋值');
-        }
+        },
       });
     }
 
@@ -308,15 +315,16 @@ export default abstract class FormServiceBase
     const formInfo = this.formInfo[this.formCodeMap[formCode]];
     if (!formInfo) {
       throw new Error(`找不到表单 ${formCode}`);
-    }    
+    }
 
     if (formInfo.typeName == '工作表') {
       throw new Error(`不支持对单个表 ${formCode} 查询数据`);
     }
 
-    let form = formInfo.typeName == '表格' 
-      ? new Report(formInfo.form, this.target.directory)
-      : new Form(formInfo.form, this.target.directory);
+    let form =
+      formInfo.typeName == '表格'
+        ? new Report(formInfo.form, this.target.directory)
+        : new Form(formInfo.form, this.target.directory);
     const res = await form.loadThing({
       options: {
         match,

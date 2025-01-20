@@ -1,6 +1,8 @@
 import _ from 'lodash';
 import { IDirectory } from '../../directory';
 import {
+  XAssignTask,
+  XAssignTaskTree,
   XDistribution,
   XReportTaskTree,
   XReportTree,
@@ -8,6 +10,7 @@ import {
 } from '@/ts/base/schema';
 import { ReportTaskTree } from '@/ts/core/work/assign/taskTree/ReportTaskTree';
 import { ReportTreeBase } from '.';
+import { AssignTaskTree } from '@/ts/core/work/assignTree';
 
 export class ReportTree extends ReportTreeBase<XReportTree, XReportTreeNode> {
   constructor(_metadata: XReportTree, _directory: IDirectory) {
@@ -16,6 +19,66 @@ export class ReportTree extends ReportTreeBase<XReportTree, XReportTreeNode> {
 
   get nodeColl() {
     return this.directory.resource.reportTreeNodeColl;
+  }
+
+  async createAssignTree(
+    assignTask: XAssignTask,
+    destination?: IDirectory,
+  ): Promise<XAssignTaskTree | undefined> {
+    destination ||= this.directory;
+    const newMetaData: XAssignTaskTree = {
+      ...(_.omit(this.metadata, [
+        'id',
+        'name',
+        'code',
+        'createUser',
+        'createTime',
+        'updateUser',
+        'updateTime',
+      ]) as any),
+      modelId: assignTask.modelId,
+      period: assignTask.period,
+      assignId: assignTask.id,
+      code: this.metadata.code + assignTask.period.replace('-', ''),
+      name: this.metadata.name + ' ' + assignTask.period,
+    };
+    newMetaData.id = 'snowId()';
+
+    const treeColl = destination.resource.assignTaskTreeColl;
+
+    const data = await treeColl.replace(newMetaData);
+    if (!data) {
+      return;
+    }
+
+    console.warn(data);
+
+    // 递归克隆树节点
+    await this.loadNodes(true);
+    const root = this.nodes.find((n) => n.id == this.metadata.rootNodeId);
+    if (!root) {
+      return;
+    }
+    const tree = await this.loadSubTree(root);
+
+    const newTree = new AssignTaskTree(data, destination);
+    await newTree.cloneNodes(tree, this.nodes.length, () => {});
+
+    // 设置根节点
+    const [newRoot] = await newTree.nodeColl.loadSpace({
+      options: {
+        match: {
+          treeId: newTree.id,
+          _or_: [{ parentId: '' }, { parentId: null }, { parentId: { _exists_: false } }],
+        },
+      },
+    });
+    console.warn(newRoot);
+    newTree.metadata.rootNodeId = newRoot?.id;
+    newTree.metadata.curRootNodeId = newRoot?.id;
+    await treeColl.replace(newTree.metadata);
+
+    return newTree.metadata;
   }
 
   async createTaskTree(

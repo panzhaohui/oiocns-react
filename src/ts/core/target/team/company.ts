@@ -15,6 +15,7 @@ import { ISession } from '../../chat/session';
 import { IFile } from '../../thing/fileinfo';
 import { IActivity } from '../../chat/activity';
 import { IReception } from '@/ts/core/work/assign/reception';
+import { IAssignTask } from '@/ts/core/work/assign';
 
 /** 单位类型接口 */
 export interface ICompany extends IBelong {
@@ -26,6 +27,7 @@ export interface ICompany extends IBelong {
   departments: IDepartment[];
   /** 集群任务 */
   groupTask: IReception[];
+  assignTask: IAssignTask[];
 
   /** 退出单位 */
   exit(): Promise<boolean>;
@@ -47,6 +49,7 @@ export interface ICompany extends IBelong {
 
   /** 加载接收任务 */
   loadPublicTasks(reload?: boolean): Promise<IReception[]>;
+  loadAssignTasks(reload?: boolean): Promise<IAssignTask[]>;
 }
 
 /** 单位类型实现 */
@@ -59,6 +62,7 @@ export class Company extends Belong implements ICompany {
   stations: IStation[] = [];
   departments: IDepartment[] = [];
   groupTask: IReception[] = [];
+  assignTask: IAssignTask[] = [];
   private _groupLoaded: boolean = false;
   private _departmentLoaded: boolean = false;
 
@@ -407,5 +411,30 @@ export class Company extends Belong implements ICompany {
       this.groupTask = GroupTasks;
     }
     return this.groupTask;
+  }
+
+  async loadAssignTasks(reload?: boolean): Promise<IAssignTask[]> {
+    if (reload || !this._taskLoaded) {
+      this._taskLoaded = true;
+      const assignTasks: IAssignTask[] = [];
+      const taskPromises = this.groups.map((group) => {
+        return group.resource.assignTaskPublicColl.loadSpace({
+          options: {
+            match: {
+              isDeleted: false,
+              receiveUserId: this.userId,
+              belongId: this.id,
+              sessionId: group.id,
+            },
+          },
+        });
+      });
+      const taskResults = await Promise.all(taskPromises);
+      taskResults.forEach((res) => {
+        assignTasks.push(...this.assignConvert(res));
+      });
+      this.assignTask = assignTasks;
+    }
+    return this.assignTask;
   }
 }
