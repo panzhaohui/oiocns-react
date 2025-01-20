@@ -8,6 +8,7 @@ import { getStatus, ReceptionStatus } from '@/ts/core/work/assign/reception/stat
 import _ from 'lodash';
 import { IReportTree } from '@/ts/core';
 import ReportTreeNodeModal from './itemModal';
+import { NodeType } from '@/ts/base/enum';
 
 interface IProps<T extends schema.XReportTreeNode> {
   nodes: T[];
@@ -134,6 +135,9 @@ const ReportTree = <T extends schema.XReportTreeNode = schema.XReportTreeNode>(
     async (node: T) => {
       if (props.loadChildren) {
         const children = await props.loadChildren(node.id);
+        children.forEach((child) => {
+          child.isLeaf = child.nodeType === NodeType.Normal;
+        });
         dispatch({
           type: 'SET_TREE_DATA',
           payload: updateTreeData(treeData as T[], node.id, children),

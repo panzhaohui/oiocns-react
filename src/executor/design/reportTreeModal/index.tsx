@@ -824,7 +824,6 @@ const ReportTreeModal: React.FC<IProps> = ({ current, finished, readonly }) => {
             current={current}
             key={tkey}
             nodes={treeNodes}
-            checkable={true}
             loadChildren={loadChildren}></ReportTree>
         </div>
         <div className={cls['right-content']} style={rightContentStyle}>
