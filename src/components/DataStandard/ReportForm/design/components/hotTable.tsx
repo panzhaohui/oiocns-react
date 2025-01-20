@@ -9,7 +9,6 @@ import 'handsontable/dist/handsontable.min.css';
 import { IForm, IProperty, orgAuth } from '@/ts/core';
 import OpenFileDialog from '@/components/OpenFileDialog';
 import { Emitter } from '@/ts/base/common';
-import { HyperFormula } from 'hyperformula';
 import {
   numberToLetters,
   getRanges,
@@ -68,10 +67,6 @@ const HotTableView: React.FC<IProps> = ({
   const reportFormView = useRef<HTMLDivElement>(null);
   const [importData, setImportData] = useState<ReportSettingInfo>();
   const [defaultColWidth, setDefaultColWidth] = useState<number>(100);
-
-  const hyperformulaInstance = HyperFormula.buildEmpty({
-    licenseKey: 'internal-use-in-handsontable',
-  });
 
   const attrMap = useMemo(() => {
     return current.attributes.reduce<Dictionary<XAttribute>>((a, v) => {
@@ -1140,9 +1135,6 @@ const HotTableView: React.FC<IProps> = ({
       <HotTable
         id="hot-container"
         ref={hotRef}
-        formulas={{
-          engine: hyperformulaInstance,
-        }}
         customBorders={true}
         rowHeaders={true}
         colHeaders={true}

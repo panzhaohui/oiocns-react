@@ -45,7 +45,7 @@ function FieldSelectList(props: ListProps) {
   }, [props.data]);
 
   const triggers = useMemo(() => {
-    let list = group[props.formId] || [];
+    let list = props.formId ? group[props.formId] : props.data;
     if (searchText) {
       let text = searchText.toLowerCase();
       list = list.filter(
@@ -132,7 +132,7 @@ export function FieldSelect(props: Props) {
       <Button
         type="primary"
         onClick={() => {
-          setFormId(props.formId ? props.formId : props.data[0]?.formId || '');
+          setFormId(props.formId ? props.formId : '');
           setVisible(true);
         }}>
         {props.buttonText || '选择'}
@@ -191,7 +191,7 @@ export function FieldSelect(props: Props) {
             data={props.data}
             formId={formId}
             disabled={props.disabled}
-            isSelect={(item) => item.id == value?.id}
+            isSelect={(item) => item.id === value?.id && item.formId === value?.formId}
             onSelect={(item) => {
               setValue(item);
               setArgsCode(item.code);
