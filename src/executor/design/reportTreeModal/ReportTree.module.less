@@ -9,27 +9,42 @@
     margin-right: 5px;
   }
   .tree-title {
+    width: calc(100% - 20px);
   }
 }
 
 .tree-container{
-  .ogo-tree-treenode{
-    width: 100%;
-  }
-  .ogo-tree-node-content-wrapper{
-    width: 100%;
+  :global {
+    .ogo-tree-treenode {
+      width: 100%;
+    }
+    .ogo-tree-node-content-wrapper{
+      width: 100%;
+    }
   }
 }
 
-.tree-pop{
-  width: 200px;
+.btn-content{
+  width: 100px;
+  button{
+    text-align: left;
+  }
 }
 
 .more-button {
   cursor: pointer; 
-  font-size: 16px;
+  font-size: 18px;
   color: #666;
+  width: 20px;
   &:hover {
     color: #1890ff;
+  }
+}
+
+.modal-tree {
+  :global {
+    .ogo-tree {
+      width: 100%;
+    }
   }
 }

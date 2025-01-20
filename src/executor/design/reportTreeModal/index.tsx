@@ -218,7 +218,6 @@ const ReportTreeModal: React.FC<IProps> = ({ current, finished, readonly }) => {
   const loadAdjustmentNodes = async () => {
     try {
       await current.loadNodeById([current.metadata.rootNodeId]);
-      // 假设 current.nodes 是扁平化的数组
       const nestedNodes = buildTree(current.nodes, current.metadata.rootNodeId);
       setAdjustmentTreeNodes(nestedNodes);
       setAdjustmentNodeMap(
@@ -786,6 +785,7 @@ const ReportTreeModal: React.FC<IProps> = ({ current, finished, readonly }) => {
           </Row>
           <Row style={{ height: '50vh', overflowY: 'auto' }}>
             <ReportTree
+              current={current}
               nodes={adjustmentTreeNodes}
               loadChildren={loadAdjustmentChildren}
               onSelect={(_, info) => {
@@ -821,8 +821,10 @@ const ReportTreeModal: React.FC<IProps> = ({ current, finished, readonly }) => {
       <div className={cls['main-wrapper']}>
         <div className={cls['left-tree']} style={leftTreeStyle}>
           <ReportTree
+            current={current}
             key={tkey}
             nodes={treeNodes}
+            checkable={true}
             loadChildren={loadChildren}></ReportTree>
         </div>
         <div className={cls['right-content']} style={rightContentStyle}>
