@@ -41,7 +41,8 @@ export default class ExecutableHandler implements IService {
       this.graph.init();
       return true;
     } catch (error) {
-      console.error(error); 
+      console.error(error);
+      debugger
       (this as any).graph = new CalcRefGraph(this.service);
       return error as Error;
     }
