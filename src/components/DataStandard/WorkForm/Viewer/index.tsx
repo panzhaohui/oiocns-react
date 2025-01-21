@@ -42,7 +42,11 @@ const WorkFormViewer: React.FC<IWorkFormProps> = (props) => {
           location="after"
           locateInMenu="never"
           widget="dxButton"
-          visible={props.allowEdit && props.info?.allowSelect}
+          visible={
+            props.service.work.showSelecteButton &&
+            props.allowEdit &&
+            props.info?.allowSelect
+          }
           options={{
             text: '数据选择',
             type: 'default',

@@ -19,6 +19,7 @@ interface IWorkFormProps {
   splitDetailFormId?: string;
   tabBarExtraContent?: TabBarExtraContent;
   instanceData?: model.InstanceDataModel;
+  showSelecteButton?: boolean;
 }
 
 /** 流程节点表单 */
@@ -31,6 +32,7 @@ const WorkForm: React.FC<IWorkFormProps> = (props) => {
       service.current = new WorkFormService(props.belong, props.data, props.allowEdit);
       service.current.init();
       service.current.isCreate = props.isCreate ?? true;
+      service.current.showSelecteButton = props.showSelecteButton ?? true;
     }
     setNode(node);
   }, [props.data]);

@@ -51,6 +51,8 @@ export default abstract class FormServiceBase
   formProxy: FormDataProxy;
 
   isCreate: boolean = true;
+  // 更新界面 是否展示数据选择按钮
+  showSelecteButton: boolean = true;
 
   private _isInit = false;
 
