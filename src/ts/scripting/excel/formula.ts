@@ -1,5 +1,5 @@
 import WorkFormService from '../core/services/WorkFormService';
-import FormulaParser, { CellReference, DepParser } from 'fast-formula-parser';
+import FormulaParser, { CellReference, DepParser, FormulaError } from 'fast-formula-parser';
 import ReportCellRefNode from '../core/graph/node/ReportCellRefNode';
 import { cellToCoord1Base, coordToCell1Base } from '../core/util/report';
 import _ from 'lodash';
@@ -12,24 +12,43 @@ export default class ExcelFormulaContext {
     this.service = service;
   }
 
-  static parseRefs(formula: string, cell: Required<CellReference>) {
+  static normalize(formula: string) {
     formula = formula.trim();
     if (formula.startsWith('=')) {
       console.warn('公式不要以=开头', formula);
       formula = formula.slice(1);
     }
+    formula = formula
+      .replaceAll(/!==?/g, "<>")
+      .replaceAll(/===?/g, "=");
 
+    return formula;
+  }
+
+  static parseRefs(formula: string, cell: Required<CellReference>) {
+    formula = ExcelFormulaContext.normalize(formula);
     return this.parser.parse(formula, cell);
   }
 
   evalComputedCell<T>(cell: ReportCellRefNode, context: Dictionary<any> = {}): T {
     const fullContext = Object.assign(this.service.fns.resolve(), context);
+    const functionPairs = Object.entries(fullContext)
+      .filter(([_, value]) => typeof value === 'function');
     const fns = Object.fromEntries(
-      Object.entries(fullContext).filter(([_, value]) => typeof value === 'function'),
+      functionPairs.map(([key, value]) => [
+        // fast-formula-parser要求函数名大写
+        key.toUpperCase(), 
+        // fast-formula-parser会调整参数的格式
+        (...args: { value: any }[]) => value(...args.map(a => a.value)),
+      ]),
     );
-    const ctx = _.omit(fullContext, Object.keys(fns));
+    const ctx = _.omit(fullContext, functionPairs.map(p => p[0]));
     
-    return this.evalCellFormula(cell, fns, ctx) as T;
+    const ret = this.evalCellFormula(cell, fns, ctx);
+    if (ret instanceof FormulaError) {
+      throw ret;
+    }
+    return ret as T;
   }
 
   private evalCellFormula<T>(
@@ -58,6 +77,7 @@ export default class ExcelFormulaContext {
       },
     });
 
-    return evaluater.parse(cell.expression, cellToCoord1Base(cell.ref.cell), true);
+    const formula = ExcelFormulaContext.normalize(cell.expression);
+    return evaluater.parse(formula, cellToCoord1Base(cell.ref.cell), true);
   }
 }

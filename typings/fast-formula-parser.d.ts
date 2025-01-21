@@ -1,5 +1,35 @@
 
 
+declare module 'fast-formula-parser/formulas/error' {
+
+  class FormulaError extends Error {
+    /**
+     * @param error - error code, i.e. #NUM!
+     * @param msg - detailed error message
+     * @param details
+     */
+    constructor(error: string, msg?: string, details?: object | Error);
+
+    /**
+     * Get the error name.
+     * @returns formula error
+     */
+    get error(): string;
+    get name(): string;
+
+    static readonly DIV0: FormulaError;
+    static readonly NA: FormulaError;
+    static readonly NAME: FormulaError;
+    static readonly NULL: FormulaError;
+    static readonly NUM: FormulaError;
+    static readonly REF: FormulaError;
+    static readonly VALUE: FormulaError;
+
+  }
+
+  export = FormulaError;
+}
+
 declare module 'fast-formula-parser/grammar/dependency/hooks' {
 
   import type { FormulaReference, CellReference } from "fast-formula-parser";
@@ -22,6 +52,7 @@ declare module 'fast-formula-parser/grammar/dependency/hooks' {
 
 declare module 'fast-formula-parser' {
   import { DepParser as _DepParser } from "fast-formula-parser/grammar/dependency/hooks";
+  import _FormulaError from "fast-formula-parser/formulas/error";
 
   interface FormulaParserConfig {
     functions?: Dictionary<AnyFunction>;
@@ -57,6 +88,8 @@ declare module 'fast-formula-parser' {
 
   namespace FormulaParser {
     const DepParser: typeof _DepParser;
+    const FormulaError: typeof _FormulaError;
+
     export interface CellReference {
       row: number;
       col: number;
