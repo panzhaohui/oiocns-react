@@ -1199,6 +1199,8 @@ export interface XPageTemplate<T = any> extends XStandard {
   mode?: 'sharing' | 'trading';
   // 打开方式
   openMode: IOpenMode;
+  // 权限id
+  applyAuths: string[];
 }
 // 商城模板
 export interface XMallTemplate extends XPageTemplate<MallContent> {}
