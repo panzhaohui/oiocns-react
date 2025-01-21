@@ -97,8 +97,9 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
     return this.application.key;
   }
   get name(): string {
-    return `${this._metadata.name} ${this.flag === '版本' ? 'v' + this.metadata.version : ''
-      }`;
+    return `${this._metadata.name} ${
+      this.flag === '版本' ? 'v' + this.metadata.version : ''
+    }`;
   }
   get isUsed(): boolean {
     return !!this._metadata.applicationId;
@@ -176,7 +177,7 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
       ...this.metadata,
       name: _name,
       node: undefined,
-    })
+    });
     return res.success;
   }
   async copy(destination: IDirectory): Promise<boolean> {
@@ -315,13 +316,15 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
     await this.loadGatewayInfo(true);
     return this.forms.length > 0;
   }
-  async update(data: model.WorkDefineModel): Promise<model.ResultType<schema.XWorkDefine>> {
+  async update(
+    data: model.WorkDefineModel,
+  ): Promise<model.ResultType<schema.XWorkDefine>> {
     data.id = this.id;
     data.primaryId = this.metadata.primaryId;
     data.applicationId = this.metadata.applicationId;
     data.shareId = this.directory.target.id;
     data.belongId = this.directory.target.belongId;
-    data.updateTime = formatZhDate(new Date(), 'YYYY-MM-DD HH:mm:ss')
+    data.updateTime = formatZhDate(new Date(), 'YYYY-MM-DD HH:mm:ss');
     const res = await kernel.createWorkDefine(data);
     if (res.success && res.data.id) {
       if (res.data.id != this.id) {
@@ -462,6 +465,7 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
         node: this.node,
         rules: [],
         reception: pdata?.reception,
+        assignTask: pdata?.assignTask,
       };
       if (pdata?.primary) {
         Object.keys(pdata.primary).forEach((k) => {

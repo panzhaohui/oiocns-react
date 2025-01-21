@@ -25,6 +25,7 @@ import {
   XWorkDefine,
   XValidation,
   XReport,
+  XAssignTask,
 } from './schema';
 import { NodeType as ReportTreeNodeType } from './enum';
 import { IIdentity } from '../core';
@@ -787,8 +788,8 @@ export type InstanceDataModel = {
   rules: model.RenderRule[];
   /** 接收任务的信息 */
   reception?: XReception;
-  /** 任务编号 */
-  assignTaskId?: string;
+  /** 任务信息 */
+  assignTask?: XAssignTask;
   /** 强审说明 */
   validation?: XValidation[];
   // 记录被更改数据
