@@ -16,7 +16,11 @@ export default class ReportRangeRefNode extends GraphNodeBase<'report-range'> {
   refs: NodeRef[] = [];
   
   get value() {
-    return [] as any[];
+    const children = this.refs.map(ref => {
+      const node = this.graph.getNodeByRef(ref);
+      return node?.value;
+    });
+    return children;
   }
   set value(_: any) {
     throw new Error('无法修改单元格范围引用');
@@ -24,6 +28,7 @@ export default class ReportRangeRefNode extends GraphNodeBase<'report-range'> {
 
   readonly ref: ReportRangeRef;
   readonly model: IFormDataHost;
+  readonly graph: RefGraph;
 
   readonly sheetKey: string;
   readonly cells: (XCells & { cell: string })[];
@@ -37,6 +42,7 @@ export default class ReportRangeRefNode extends GraphNodeBase<'report-range'> {
     super('report-range');
     this.ref = ref;
     this.model = model;
+    this.graph = graph;
 
     const sheet = graph.service.formInfo[ref.sheet];
     if (!sheet || sheet.typeName !== '工作表') {

@@ -23,8 +23,36 @@ declare module 'fast-formula-parser/grammar/dependency/hooks' {
 declare module 'fast-formula-parser' {
   import { DepParser as _DepParser } from "fast-formula-parser/grammar/dependency/hooks";
 
+  interface FormulaParserConfig {
+    functions?: Dictionary<AnyFunction>;
+    functionsNeedContext?: Dictionary<(context: any, ...args: any[]) => any>;
+    onVariable?: (variable: string, sheetName?: string) => FormulaParser.FormulaReference | null;
+    onCell?: (ref: FormulaParser.CellReference & { address: string }) => any;
+    onRange?: (ref: FormulaParser.RangeReference) => any[];
+  }
+
   class FormulaParser {
-    
+    constructor(config: FormulaParserConfig);
+
+    /**
+     * Parse an excel formula.
+     * @param inputText
+     * @param position - The position of the parsed formula
+     *              e.g. {row: 1, col: 1}
+     * @param allowReturnArray - If the formula can return an array. Useful when parsing array formulas,
+     *                           or data validation formulas.
+     */
+    parse(inputText: string, position: FormulaParser.CellReference, allowReturnArray?: boolean): any;
+    /**
+     * Parse an excel formula asynchronously.
+     * Use when providing custom async functions.
+     * @param inputText
+     * @param position - The position of the parsed formula
+     *              e.g. {row: 1, col: 1}
+     * @param allowReturnArray - If the formula can return an array. Useful when parsing array formulas,
+     *                           or data validation formulas.
+     */
+    parseAsync(inputText: string, position: FormulaParser.CellReference, allowReturnArray?: boolean): Promise<any>;
   }
 
   namespace FormulaParser {
