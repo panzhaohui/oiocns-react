@@ -356,7 +356,9 @@ export class ReportReception
         value: null,
       };
       const data = detailMap[child.id] || {};
-      childWithValue.value = data['R' + sheet.attributeId][cellRef];
+      if (data['R' + sheet.attributeId]) {
+        childWithValue.value = data['R' + sheet.attributeId][cellRef] ?? '';
+      }
       result.children.push(childWithValue);
     }
     result.value = _.sumBy(result.children, (c) => c.value || 0);
