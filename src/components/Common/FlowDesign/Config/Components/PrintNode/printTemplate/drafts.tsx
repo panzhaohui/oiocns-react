@@ -315,7 +315,7 @@ const Template1: FC<IProps> = ({
       } else {
         fieldAfter = curData[attrXfieldId].filter(
           (i) => i.nodeId == instanceData?.node.id,
-        )[0];
+        )[0].after;
       }
     }
     const fieldValue = fieldAfter[0]?.[attrsObj['id']] ?? newPrimary[attrsObj['id']];
