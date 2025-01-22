@@ -271,7 +271,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
                     ) : task.approveType !== '子流程' ? (
                       task.approveType
                     ) : task.tasks?.[0]?.instance ? (
-                      <EntityIcon showName entityId={task.tasks?.[0].instance.shareId} />
+                      <EntityIcon showName entityId={task.tasks?.[0]?.instance?.shareId} />
                     ) : (
                       task.approveType
                     )}
