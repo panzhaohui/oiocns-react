@@ -5,12 +5,14 @@ import ElementFactory from '@/ts/element/ElementFactory';
 import ElementTreeManager from '@/ts/element/ElementTreeManager';
 import UploadItem from '@/executor/tools/uploadItem';
 import { schema } from '@/ts/base';
-import { IDirectory } from '@/ts/core';
+import { IAuthority, IDirectory } from '@/ts/core';
 import { IPageTemplate } from '@/ts/core/thing/standard/page';
 import { ProFormColumnsType, ProFormInstance } from '@ant-design/pro-components';
 import { Card, Col, Input, Radio, Row, Image } from 'antd';
 import React, { useState, useRef, useEffect } from 'react';
 import { generateCodeByInitials } from '@/utils/tools';
+import useAsyncLoad from '@/hooks/useAsyncLoad';
+import { DefaultOptionType } from 'antd/lib/select';
 
 interface IProps {
   formType: string;
@@ -80,6 +82,8 @@ const PageTemplateForm: React.FC<IProps> = ({ formType, current, finished }) => 
   const [center, setCenter] = useState(<></>);
   const [isHideMode, setIsHideMode] = useState<boolean>(true);
   const [template, setTemplate] = useState<string>('commonTemplate');
+  const [treeData, setTreeData] = useState<any[]>([]);
+  const [applyAuths, setApplyAuths] = useState<any[]>([]);
   let initialValue: any = { public: false, open: false };
   const formRef = useRef<ProFormInstance>();
   switch (formType) {
@@ -92,6 +96,43 @@ const PageTemplateForm: React.FC<IProps> = ({ formType, current, finished }) => 
       setIsHideMode(false);
     }
   }, []);
+  const [loaded] = useAsyncLoad(async () => {
+    const getTreeData = (targets: IAuthority[]): DefaultOptionType[] => {
+      return targets.map((item: IAuthority) => {
+        return {
+          label: item.name,
+          value: item.id,
+          children:
+            item.children && item.children.length > 0 ? getTreeData(item.children) : [],
+        };
+      });
+    };
+    const getTreeValue = (applyAuth: string, auths: IAuthority[]): string[] => {
+      const applyAuths: string[] = [];
+      if (applyAuth == '0') {
+        return ['0'];
+      }
+      for (const auth of auths) {
+        if (auth.id == applyAuth) {
+          return [auth.id];
+        }
+        const childAuth = getTreeValue(applyAuth, auth.children);
+        if (childAuth.length > 0) {
+          applyAuths.push(auth.id, ...childAuth);
+        }
+      }
+      return applyAuths;
+    };
+    let tree = await current.directory.target.space.loadSuperAuth(false);
+    if (tree) {
+      setApplyAuths(getTreeValue(initialValue.applyAuth ?? '0', [tree]));
+      setTreeData([
+        ...[{ label: '全员', value: '0', children: [] }],
+        ...getTreeData([tree]),
+      ]);
+    }
+  });
+  if (!loaded) return <></>;
   const columns: ProFormColumnsType<schema.XPageTemplate>[] = [
     {
       title: '图标',
@@ -236,6 +277,20 @@ const PageTemplateForm: React.FC<IProps> = ({ formType, current, finished }) => 
       valueType: 'switch',
       colProps: { span: 12 },
     },
+    {
+      title: '设置权限',
+      colProps: { span: 24 },
+      dataIndex: 'applyAuths',
+      valueType: 'cascader',
+      initialValue: applyAuths,
+      formItemProps: { rules: [{ required: true, message: '请选择发起权限' }] },
+      fieldProps: {
+        showCheckedStrategy: 'SHOW_CHILD',
+        changeOnSelect: true,
+        options: treeData,
+        displayRender: (labels: string[]) => labels[labels.length - 1],
+      },
+    },
 
     {
       title: '备注',
@@ -291,10 +346,7 @@ const PageTemplateForm: React.FC<IProps> = ({ formType, current, finished }) => 
           switch (formType) {
             case 'newPageTemplate': {
               const { template } = values;
-              if (
-                template === 'dataTemplate' ||
-                template === 'realTemplate'
-              ) {
+              if (template === 'dataTemplate' || template === 'realTemplate') {
                 values.typeName = '商城模板';
                 await (current as IDirectory).standard.createTemplate(values);
               } else if (template === 'spaceTemplate') {

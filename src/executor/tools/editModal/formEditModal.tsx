@@ -15,6 +15,7 @@ interface IFormEditProps {
   create: boolean;
   initialValues?: XThing;
   formData?: any;
+  showSelecteButton?: boolean;
 }
 
 const FormEditModal = async ({
@@ -23,6 +24,7 @@ const FormEditModal = async ({
   belong,
   create,
   initialValues,
+  showSelecteButton = true,
 }: IFormEditProps) => {
   if (create) {
     const res = await kernel.createThing(belong.id, [], '');
@@ -74,6 +76,7 @@ const FormEditModal = async ({
             belong={belong}
             nodeId={work.model.node.id}
             data={work.model}
+            showSelecteButton={showSelecteButton}
           />
         </div>
       ),
