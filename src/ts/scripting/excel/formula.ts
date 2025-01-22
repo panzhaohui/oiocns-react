@@ -4,6 +4,28 @@ import ReportCellRefNode from '../core/graph/node/ReportCellRefNode';
 import { cellToCoord1Base, coordToCell1Base } from '../core/util/report';
 import _ from 'lodash';
 
+function checkResult<T>(result: T): T {
+  if (result instanceof FormulaError) {
+    if (result.error == "#NULL!") {
+      return null as T;
+    }
+    throw result;
+  }
+  return result;
+}
+
+
+function wrapFunctionImpl<F extends AnyFunction>(fn: F) {
+  return (...args: { value: any }[]) => {
+    let ret: any = fn(...args.map(a => a.value));
+    // HACK: 如果函数返回的是undefined，fast-formula-parser会抛出Function xxx is not implemented.
+    if (ret === undefined) {
+      ret = null;
+    }
+    return ret;
+  };
+}
+
 export default class ExcelFormulaContext {
   readonly service: WorkFormService;
   private static parser = new DepParser({});
@@ -39,16 +61,13 @@ export default class ExcelFormulaContext {
         // fast-formula-parser要求函数名大写
         key.toUpperCase(), 
         // fast-formula-parser会调整参数的格式
-        (...args: { value: any }[]) => value(...args.map(a => a.value)),
+        wrapFunctionImpl(value),
       ]),
     );
     const ctx = _.omit(fullContext, functionPairs.map(p => p[0]));
     
-    const ret = this.evalCellFormula(cell, fns, ctx);
-    if (ret instanceof FormulaError) {
-      throw ret;
-    }
-    return ret as T;
+    const ret = this.evalCellFormula<T>(cell, fns, ctx);
+    return checkResult(ret);
   }
 
   private evalCellFormula<T>(
