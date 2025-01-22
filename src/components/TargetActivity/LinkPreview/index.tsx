@@ -69,14 +69,17 @@ const LinkPreviewComponent: React.FC<Iprops> = ({ url, isClsBase }) => {
   return (
     <div
       className={`${cls['link-content']} ${isClsBase ? cls['linkBaseContent'] : ''}`}
-      onClick={() => {
+      onClick={(e) => {
+        e.stopPropagation();
         window.open(url, '_blank');
       }}>
       {previewData.favicon && previewData.title && (
         <Image width={60} src={previewData.favicon} preview={false} fallback={ImgError} />
       )}
       <div className={cls['link-content-des']}>
-        <div dangerouslySetInnerHTML={{ __html: parseTolink(url) }}></div>
+        <div
+          dangerouslySetInnerHTML={{ __html: parseTolink(url) }}
+          onClick={(e) => e.stopPropagation()}></div>
         <div className={cls['link-content-title']}>{previewData.title}</div>
         <div>
           <Paragraph ellipsis={{ rows: 2, expandable: false }}>
