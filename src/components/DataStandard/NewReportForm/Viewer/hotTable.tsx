@@ -49,8 +49,6 @@ import { formatNumber } from '@/utils';
 import { deepClone } from '@/ts/base/common';
 import { useFixedCallback } from '@/hooks/useFixedCallback';
 import { FormChangeEvent } from '@/ts/scripting/core/types/rule';
-import { FormulaCache } from '@/ts/scripting/core/util/formula';
-import { NodeType } from '@/ts/base/enum';
 registerLanguageDictionary(zhCN);
 registerAllModules();
 
@@ -113,8 +111,6 @@ const HotTableView: React.FC<{
     }
     return reception.metadata.content as ReportStatus;
   }, [reception]);
-
-  const isSummary = reportStatus?.treeNode.nodeType == NodeType.Summary;
 
   const onValueChange = useCallback((fieldId: string, value: any) => {
     const checkHasChanged = (fieldId: string, value: any) => {
@@ -719,18 +715,20 @@ const HotTableView: React.FC<{
       message.warning('请先选择有属性的单元格');
       return;
     }
-    if (!currentCell.rule.isSummary) {
+    const attr = attrMap[currentCell.prop.id];
+    if (!attr?.options?.isSummary) {
       message.warning('当前属性不可汇总');
       return;
     }
-    if (currentCell.valueType != '数字框') {
+
+    if (attr.widget != '数字框') {
       message.warning('请选择数值型的属性');
       return;
     }
 
     let res: model.ReportSummaryTreeNodeView;
     try {
-      res = await reception!.propertySummaryDrill(currentCell, props.sheet, props.form);
+      res = await reception!.propertySummaryTree(attr, props.form);
     } catch (error) {
       console.error(error);
       message.error(error instanceof Error ? error.message : String(error));
@@ -761,7 +759,7 @@ const HotTableView: React.FC<{
                 render: (value) => <Tag color="success">{value}</Tag>,
               },
               {
-                title: excelCellRef({ row: currentCell.row, col: currentCell.col }),
+                title: attr.name,
                 dataIndex: 'value',
                 key: 'value',
                 width: 200,
@@ -770,7 +768,7 @@ const HotTableView: React.FC<{
                   if (value == null) {
                     return '';
                   }
-                  return formatNumber(value, currentCell?.accuracy ?? null, true);
+                  return formatNumber(value, attr.options?.accuracy ?? null, true);
                 },
               },
             ]}
@@ -824,22 +822,6 @@ const HotTableView: React.FC<{
               },
             });
           },
-        }}
-      />,
-    );
-  }
-  if (isSummary) {
-    buttons.push(
-      <Item
-        location="after"
-        locateInMenu="never"
-        widget="dxButton"
-        visible
-        options={{
-          text: '属性值穿透',
-          type: 'default',
-          stylingMode: 'outlined',
-          onClick: propSummaryTree,
         }}
       />,
     );

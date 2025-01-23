@@ -21,6 +21,7 @@ import DocFileForm from './docFileForm';
 import DocumentTemplateForm from './DocumentTemplateForm';
 import ReportForm from './reportForm';
 import AssignTaskModelForm from '@/executor/operate/entityForm/assignTaskModelForm';
+import ReportTaskForm from './reportTaskForm';
 interface IProps {
   cmd: string;
   entity: IEntity<schema.XEntity>;
@@ -180,6 +181,11 @@ const EntityForm: React.FC<IProps> = ({ cmd, entity, finished }) => {
     case 'newDoc':
       return (
         <DocFileForm formType={cmd} current={entity as any} finished={reloadFinish} />
+      );
+    case 'newReportTask':
+    case 'updateReportTask':
+      return (
+        <ReportTaskForm formType={cmd} current={entity as any} finished={reloadFinish} />
       );
     default: {
       return (

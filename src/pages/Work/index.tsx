@@ -312,8 +312,7 @@ const WorkContent: React.FC = () => {
                 size={22}
                 notAvatar
                 title="新建任务"
-                //todo 新建任务入口，关联任务模板
-                onClick={() => loadContent('重载任务')}
+                onClick={() => command.emitter('executor', 'newReportTask', {})}
               />
             </div>
           </>

@@ -29,6 +29,8 @@ import { IDirectory } from '@/ts/core';
 import DictFormView from './form/dictFormView';
 import ViewView from './view';
 import SpaceTemplateView from './spaceTemplate';
+import ReceptionTask from '@/components/DataPreview/task';
+import FullScreenModal from '@/components/Common/fullScreen';
 
 const audioExt = ['.mp3', '.wav', '.ogg'];
 
@@ -157,13 +159,19 @@ const ExecutorOpen: React.FC<IOpenProps> = (props: IOpenProps) => {
       case '任务模板': //todo 任务模板打开界面，展示关联模板的任务
       case '分发任务':
         return <Distribution current={props.entity as any} finished={props.finished} />;
-      case '报表树':
+      case '接收任务':
         return (
-          <ReportTreeModal
-            current={props.entity as any}
-            readonly
-            finished={props.finished}
-          />
+          <FullScreenModal
+            open
+            centered
+            fullScreen
+            width={'80vw'}
+            destroyOnClose
+            style={{ overflow: 'hidden' }}
+            title={`任务详情`}
+            onCancel={props.finished}>
+            <ReceptionTask key={props.entity.key} reception={props.entity as any} />;
+          </FullScreenModal>
         );
       case '打印模板':
         return (
