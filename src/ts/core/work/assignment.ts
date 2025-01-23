@@ -1,0 +1,386 @@
+import { kernel, model, schema } from '@/ts/base';
+import { IApplication, IFileInfo, IGroup, ITarget, IWork, XCollection } from '@/ts/core';
+import { AssignStatusType, AssignType, NodeType } from '@/ts/base/enum';
+import {
+  XAssignTask,
+  XAssignTaskTree,
+  XReportTree,
+  XWorkInstance,
+} from '@/ts/base/schema';
+import { AssignTaskTree, IAssignTaskTree } from '@/ts/core/work/assignTree';
+import orgCtrl from '@/ts/controller';
+import { IAssignTaskModel } from '@/ts/core/thing/standard/assignTaskModel';
+import { message } from 'antd';
+import { FileInfo } from '@/ts/core/thing/fileinfo';
+import { ReceptionStatus } from '@/ts/core/work/assign/reception/status';
+import { Work } from '@/ts/core/work/index';
+import { TaskContent } from '@/ts/base/model';
+
+export interface IAssignmentTask extends IFileInfo<schema.XAssignTask> {
+  /** 键 */
+  key: string;
+  /** 操作空间 */
+  target: ITarget;
+  /** 提交任务集群空间 */
+  assignGroup: IGroup | undefined;
+  /** 分发任务集群空间 */
+  distGroup: IGroup | undefined;
+  /** 数据时期 */
+  period: string;
+  /** 任务状态 */
+  taskStatus: ReceptionStatus;
+  /** 任务内容 */
+  assignContent: model.TaskContent | undefined;
+  /** 分发内容 */
+  distContent: model.TaskContent | undefined;
+  /** 分发类型 */
+  assignType: AssignType;
+  /** 任务模板 */
+  assignTaskModel?: IAssignTaskModel;
+  /** 任务树 */
+  assignTaskTree: IAssignTaskTree | undefined;
+  assignTaskPublicTree: IAssignTaskTree | undefined;
+  /** 办事对象 */
+  work: IWork | undefined;
+
+  /** 分发任务 */
+  distAssignTask(distContend?: TaskContent): Promise<boolean>;
+
+  /** 接收任务 */
+  receiveAssignTask(): Promise<schema.XAssignTask>;
+
+  /** 上报任务 */
+  submitAssignTask(instanceId: string): Promise<boolean>;
+
+  /** 加载分发树 */
+  loadAssignTree(reload?: boolean): Promise<IAssignTaskTree | undefined>;
+
+  /** 加载公共空间分发树 */
+  loadPublicAssignTree(reload?: boolean): Promise<IAssignTaskTree | undefined>;
+
+  /** 加载办事信息 */
+  loadWork(reload?: boolean): Promise<IWork | undefined>;
+
+  /** 加载办事实例 */
+  loadInstanceDetail(instanceId: string): Promise<XWorkInstance | undefined>;
+
+  /** 变更 */
+  change(): Promise<boolean>;
+
+  /** 保存草稿 ID */
+  draft(id: string): Promise<schema.XAssignTask | undefined> | undefined;
+}
+
+export class AssignmentTask
+  extends FileInfo<schema.XAssignTask>
+  implements IAssignmentTask
+{
+  constructor(metadata: schema.XAssignTask, target: ITarget) {
+    super(metadata, target.directory);
+    this.distContent = metadata.distContent;
+    this.assignType = metadata.assignType;
+    this.assignContent = metadata.assignContent;
+    this.assignTaskTreeColl = this.target.resource.assignTaskTreeColl;
+    this.reportTreeColl = this.target.resource.reportTreeColl;
+    if (this.metadata.assignContent?.sessionId) {
+      this.assignGroup = target.targets.find(
+        (t) => t.id == this.metadata.assignContent?.sessionId,
+      ) as IGroup;
+    }
+    if (this.metadata.distContent?.sessionId) {
+      this.distGroup = target.targets.find(
+        (t) => t.id == this.metadata.distContent?.sessionId,
+      ) as IGroup;
+    }
+  }
+
+  assignContent: model.TaskContent | undefined;
+  assignTaskModel: IAssignTaskModel | undefined;
+  assignTaskTree: IAssignTaskTree | undefined;
+  assignTaskPublicTree: IAssignTaskTree | undefined;
+  assignType: AssignType;
+  distContent: model.TaskContent | undefined;
+  assignGroup: IGroup | undefined;
+  distGroup: IGroup | undefined;
+  work: IWork | undefined;
+  reportTreeColl: XCollection<XReportTree> | undefined;
+  assignTaskTreeColl: XCollection<XAssignTaskTree> | undefined;
+
+  private _workLoaded = false;
+  private _treeLoaded: boolean = false;
+  private _treeLoadedPublic: boolean = false;
+
+  get code() {
+    return this.metadata.period;
+  }
+
+  get name() {
+    return this.period + this.metadata.name;
+  }
+
+  get cacheFlag() {
+    return 'assign-task';
+  }
+
+  get period() {
+    return this.metadata.period;
+  }
+
+  get taskStatus() {
+    return this.metadata.taskStatus;
+  }
+
+  get groupTags() {
+    const tags: string[] = [
+      NodeType[this.metadata.nodeType],
+      this.metadata.name,
+      this.metadata.periodType,
+    ];
+    if (this.metadata.isAutoFill) {
+      tags.push('自动补全');
+    }
+    return tags;
+  }
+
+  async distAssignTask(distContent?: TaskContent): Promise<boolean> {
+    // 判断当前任务是否需要分发
+    if (
+      this.metadata.nodeType !== NodeType.Summary ||
+      (AssignType.ALL === this.assignType && !this.metadata.modelId)
+    ) {
+      message.error('当前节点类型无需分发');
+      return false;
+    }
+    // 判断子任务节点是否存在分发内容
+    if (AssignType.STEP === this.assignType && !distContent) {
+      message.error('分发内容不能为空');
+      return false;
+    }
+    // 子任务节点赋值分发内容
+    if (distContent) {
+      this.distContent = distContent;
+      if (distContent?.sessionId) {
+        this.distGroup = this.target.targets.find(
+          (t) => t.id == this.metadata.distContent?.sessionId,
+        ) as IGroup;
+      }
+    }
+    if (!this.distGroup) {
+      message.error('请选择分发集群');
+      return false;
+    }
+    // 查询任务树
+    if (!this.assignTaskTree) {
+      await this.loadAssignTree();
+    }
+    // 生成任务树到公共空间
+    await this.distGroup.resource.assignTaskTreePublicColl.replace(
+      <XAssignTaskTree>this.assignTaskTree?.taskTreeData,
+    );
+    // 判断分发类型,生成任务节点到公共空间
+    switch (this.assignType) {
+      case AssignType.ALL:
+        {
+          const assignTreeNodes =
+            (await this.assignTaskTree?.loadNodes()) as XAssignTask[];
+          assignTreeNodes.map((node) => {
+            // 初始化节点信息
+            node.assignType = AssignType.ALL;
+            node.periodType = this.metadata.periodType;
+            node.period = this.period;
+            node.assignContent = this.distContent;
+            node.taskStatus = 'empty';
+          });
+          await this.distGroup.resource.assignTaskPublicColl.replaceMany(assignTreeNodes);
+        }
+        break;
+      case AssignType.STEP:
+        {
+          // 加载直属节点
+          const summaryNodes = (await this.assignTaskTree?.loadChildren(
+            this.id,
+          )) as XAssignTask[];
+          // 构建下级任务
+          summaryNodes.map((node) => {
+            // 初始化节点信息
+            node.assignType = AssignType.STEP;
+            node.periodType = this.metadata.periodType;
+            node.period = this.period;
+            node.assignContent = this.distContent;
+            node.taskStatus = 'empty';
+          });
+          await this.distGroup.resource.assignTaskPublicColl.replaceMany(summaryNodes);
+          // 判断当前任务空间是否为发送任务的空间
+          if (this.target.id !== this.distGroup.id) {
+            // todo 拷贝办事、报表
+          }
+        }
+        break;
+    }
+    return Promise.resolve(true);
+  }
+
+  async receiveAssignTask(): Promise<XAssignTask> {
+    if (!this.assignGroup || this.assignGroup.id !== this.target.id) {
+      message.error('当前任务空间不支持接收');
+      return {} as XAssignTask;
+    }
+    const company = orgCtrl.user.companys.find((c) => c.id == this.metadata.belongId);
+    if (!company) {
+      message.error('找不到当前节点的接收单位');
+      return {} as XAssignTask;
+    }
+    // 判断任务分发类型
+    switch (this.assignType) {
+      case AssignType.ALL:
+        {
+          // 复制任务节点到单位空间
+          await company.resource.assignTaskColl.replace(this.metadata);
+          // 复制任务树到单位空间
+          if (this.assignTaskTree) {
+            await company.resource.assignTaskTreeColl.replace(
+              this.assignTaskTree.metadata as XAssignTaskTree,
+            );
+          }
+        }
+        break;
+      case AssignType.STEP:
+        {
+          // 复制任务节点到单位空间
+          const loadNodes = await this.assignTaskTree?.loadNodes();
+          if (loadNodes) {
+            await company.resource.assignTaskColl.replaceMany(loadNodes);
+          }
+          // 复制任务树到单位空间
+          const xAssignTaskTrees = await company.resource.assignTaskTreeColl.loadSpace({
+            options: {
+              match: {
+                id: this.assignTaskTree?.id,
+              },
+            },
+          });
+          if (this.assignTaskTree && xAssignTaskTrees.length === 0) {
+            await company.resource.assignTaskTreeColl.replace(
+              this.assignTaskTree.metadata as XAssignTaskTree,
+            );
+          }
+          // todo 拷贝办事、报表
+        }
+        break;
+    }
+    return this.metadata;
+  }
+
+  async submitAssignTask(instanceId: string): Promise<boolean> {
+    this.metadata.instanceId = instanceId;
+    this.metadata.taskStatus = AssignStatusType.SUBMITTED;
+    await this.target.resource.assignTaskColl.replace(this.metadata);
+    if (this.assignGroup) {
+      await this.assignGroup.resource.assignTaskPublicColl.replace(this.metadata);
+    }
+    if (this.distGroup) {
+      await this.distGroup.resource.assignTaskColl.replace(this.metadata);
+    }
+    return true;
+  }
+
+  async loadAssignTree(reload?: boolean): Promise<IAssignTaskTree | undefined> {
+    if (reload || !this._treeLoaded) {
+      const assignTree = await this.assignTaskTreeColl?.loadSpace({
+        options: {
+          match: {
+            assignId: this.metadata.id,
+            curRootNodeId: this.id,
+          },
+        },
+      });
+      if (assignTree && assignTree.length > 0) {
+        this.assignTaskTree = new AssignTaskTree(assignTree[0], this.target?.directory);
+        this._treeLoaded = true;
+      }
+    }
+    return this.assignTaskTree;
+  }
+
+  async loadPublicAssignTree(reload?: boolean): Promise<IAssignTaskTree | undefined> {
+    if (reload || !this._treeLoadedPublic) {
+      const assignTree = await this.target.resource.assignTaskTreePublicColl?.loadSpace({
+        options: {
+          match: {
+            assignId: this.metadata.id,
+            curRootNodeId: this.id,
+          },
+        },
+      });
+      if (assignTree && assignTree.length > 0) {
+        this.assignTaskPublicTree = new AssignTaskTree(
+          assignTree[0],
+          this.target?.directory,
+        );
+        this._treeLoadedPublic = true;
+      }
+    }
+    return this.assignTaskPublicTree;
+  }
+
+  async loadWork(reload?: boolean): Promise<IWork | undefined> {
+    if (reload || !this._workLoaded) {
+      this._workLoaded = true;
+      if (!this.assignGroup) {
+        message.error('找不到任务空间，无法加载办事');
+        return;
+      }
+      const res = await this.assignGroup.resource.workDefineColl.loadResult({
+        options: {
+          match: {
+            primaryId: this.metadata.assignContent?.workId,
+            shareId: this.metadata.sessionId,
+            applicationId: {
+              _gt_: '0',
+            },
+            isDeleted: false,
+          },
+        },
+      });
+      if (res.success && res.data.length == 1) {
+        const work = new Work(res.data[0], {
+          directory: this.assignGroup.directory,
+        } as IApplication);
+        if (work) {
+          this.work = work as IWork;
+          return this.work;
+        }
+      }
+    }
+    return this.work;
+  }
+
+  change(): Promise<boolean> {
+    return Promise.resolve(false);
+  }
+
+  async draft(id: string): Promise<XAssignTask | undefined> {
+    this.metadata.draftId = id;
+    return await this.target.resource.assignTaskPublicColl.replace(this.metadata);
+  }
+
+  async loadInstanceDetail(instanceId: string): Promise<XWorkInstance | undefined> {
+    const belongId = this.metadata.belongId;
+    let detail = await kernel.findInstance(
+      this.assignContent?.sessionId,
+      belongId,
+      instanceId,
+    );
+    if (!detail) {
+      detail = await kernel.findInstance(belongId, belongId, instanceId);
+    }
+    if (detail) {
+      detail.tasks = await kernel.LoadInstanceTask(detail.shareId, belongId, instanceId);
+    }
+    return detail;
+  }
+
+  delete(): Promise<boolean> {
+    return Promise.resolve(false);
+  }
+}
