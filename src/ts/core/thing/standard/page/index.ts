@@ -23,6 +23,10 @@ export abstract class BaseTemplate<T = any>
   }
   canDesign: boolean = true;
   command: Command;
+  get isAuth(): boolean {
+    if (!this._metadata.applyAuths?.length || this._metadata.applyAuths[0] === '0') return true;
+    return this.target.hasAuthoritys(this._metadata.applyAuths);
+  }
   get cacheFlag() {
     return 'pages';
   }

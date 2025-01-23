@@ -46,6 +46,7 @@ export interface IWorkProvider {
   /** 自动审核变更 */
   tiggleAutoApproval(
     auto: boolean,
+    comment: string,
     tasks: IWorkTask[],
     message: (msg: string) => void,
   ): void;
@@ -71,6 +72,7 @@ export class WorkProvider implements IWorkProvider {
   tasks: IReception[] = [];
   autoTasks: IWorkTask[] = [];
   autoApproval: boolean = false;
+  autoApprovalComment: string = '自动通过';
   message?: (msg: string) => void;
   receptionColl: Dictionary<XCollection<schema.XReception>> = {};
   private _todoLoaded: boolean = false;
@@ -78,10 +80,12 @@ export class WorkProvider implements IWorkProvider {
 
   tiggleAutoApproval(
     auto: boolean,
+    comment: string,
     tasks: IWorkTask[],
     message: (msg: string) => void,
   ): void {
     this.autoApproval = auto;
+    this.autoApprovalComment = comment;
     this.autoTasks = this.autoApproval ? tasks : [];
     if (!Array.isArray(this.autoTasks)) {
       this.autoTasks = [];
@@ -108,7 +112,7 @@ export class WorkProvider implements IWorkProvider {
               const formData = new Map<string, model.FormEditData>();
               await executor.execute(formData);
             }
-            await item.approvalTask(TaskStatus.ApprovalStart, '自动通过');
+            await item.approvalTask(TaskStatus.ApprovalStart, this.autoApprovalComment);
             this.message?.apply(this, [item.name + '自动审核成功']);
           }
         });

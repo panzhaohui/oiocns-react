@@ -326,7 +326,7 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
       } else {
         fieldAfter = curData[attrXfieldId].filter(
           (i) => i.nodeId == current.instanceData?.node.id,
-        )[0];
+        )[0].after;
       }
     }
     const fieldValue = fieldAfter[0]?.[attrsObj['id']];

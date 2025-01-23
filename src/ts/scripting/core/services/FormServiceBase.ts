@@ -1,12 +1,18 @@
 import { Command, model } from '@/ts/base';
 import { FieldModel, FiledLookup } from '@/ts/base/model';
-import { XAttribute, XForm, XReception, XThing } from '@/ts/base/schema';
+import { XAttribute, XForm, XReception, XReport, XSheet, XThing } from '@/ts/base/schema';
 import { FunctionProvider } from '../FunctionProvider';
 import ScriptEnv from '../ScriptEnv';
 import { RefGraph } from '../graph';
 import { GraphNode } from '../graph/node';
 import { FormContextData } from '../types/rule';
-import { FormInfo, FormType, IFormDataHost, IService } from '../types/service';
+import {
+  FormInfo,
+  FormType,
+  IFormDataHost,
+  IService,
+  XSheetInfo,
+} from '../types/service';
 import { FormDataProxy } from '../util/FormDataProxy';
 import { IBelong, ITarget } from '@/ts/core';
 import { formatDate } from '@/ts/base/common';
@@ -16,10 +22,9 @@ import RenderHandler from '../rule/RenderHandler';
 import SplitHandler from '../rule/SplitHandler';
 import { Form } from '@/ts/core/thing/standard/form';
 import _ from 'lodash';
-import { isReport } from '../util/report';
+import { isReport, sheetToForm } from '../util/report';
 import { Report } from '@/ts/core/thing/standard/report';
 import ReportCellRefNode from '../graph/node/ReportCellRefNode';
-import { FormulaCache } from '../util/formula';
 
 export default abstract class FormServiceBase
   extends ScriptEnv
@@ -46,11 +51,11 @@ export default abstract class FormServiceBase
   readonly render: RenderHandler;
   readonly split: SplitHandler;
 
-  formulaCahces: Dictionary<FormulaCache>;
-
   formProxy: FormDataProxy;
 
   isCreate: boolean = true;
+  // 更新界面 是否展示数据选择按钮
+  showSelecteButton: boolean = true;
 
   private _isInit = false;
 
@@ -78,7 +83,6 @@ export default abstract class FormServiceBase
     this.model = model;
     this.allowEdit = allowEdit;
     this.reception = reception;
-    this.formulaCahces = {};
 
     this.complete(this.model.node);
     this.executable = new ExecutableHandler(this, allowEdit);
@@ -139,7 +143,6 @@ export default abstract class FormServiceBase
             form: sheet,
           };
         }
-        this.formulaCahces[form.code] = new FormulaCache(form, this);
       }
     }
 

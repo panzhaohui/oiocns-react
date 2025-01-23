@@ -210,6 +210,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
       const values = await EditModal.showFormEdit({
         form: form,
         fields: fields,
+        showSelecteButton: false,
         belong: props.service.belong,
         create: type === 'add',
         initialValues: data,
