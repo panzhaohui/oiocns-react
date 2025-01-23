@@ -98,7 +98,8 @@ export default class ReportCellRefNode extends GraphNodeBase<'report-cell'> {
       throw new ReferenceError(`表 ${this.ref.sheet} 的单元格 ${this.ref.cell} 的表达式为空`);
     }
 
-    const refs = RefParser.cellRefsV2(this.expression, this.ref.sheet);
+    const { refs, formula } = RefParser.cellRefsV2(this.expression, this.sheet, graph.service);
+    this.expression = formula;
 
     for (const ref of refs.currentRefs.cells) {
       this.refs.push({
@@ -117,6 +118,16 @@ export default class ReportCellRefNode extends GraphNodeBase<'report-cell'> {
         sheet: this.ref.sheet,
         from: ref.from,
         to: ref.to,
+      });
+    }
+    for (const ref of refs.currentRefs.columns || []) {
+      this.refs.push({
+        type: 'report-float-column',
+        name: `${ref.floatRow}$${ref.column}`,
+        formId: this.formId,
+        sheet: this.ref.sheet,
+        floatRow: ref.floatRow,
+        column: ref.column,
       });
     }
 
@@ -144,6 +155,16 @@ export default class ReportCellRefNode extends GraphNodeBase<'report-cell'> {
           sheet,
           from: ref.from,
           to: ref.to,
+        });
+      }
+      for (const ref of cells.columns || []) {
+        this.refs.push({
+          type: 'report-float-column',
+          name: `${ref.floatRow}$${ref.column}`,
+          formId: this.formId,
+          sheet,
+          floatRow: ref.floatRow,
+          column: ref.column,
         });
       }
     }

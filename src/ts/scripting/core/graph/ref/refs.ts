@@ -1,7 +1,7 @@
 import { NodeCalcRule, NodeCodeRule } from '@/ts/base/model';
 
 export type FormRefType = 'attribute' | 'user-param' | 'form';
-export type ReportRefType = 'property' | 'report-cell' | 'report-range';
+export type ReportRefType = 'property' | 'report-cell' | 'report-range' | 'report-float-column';
 export type RefType = FormRefType | ReportRefType | 'calc-rule' | 'code-rule';
 
 export interface NodeRefBase<T extends RefType> {
@@ -35,6 +35,11 @@ export interface ReportRangeRef extends NodeRefBase<'report-range'> {
   to: string;
   sheet: string;
 }
+export interface ReportFloatColumnRef extends NodeRefBase<'report-float-column'> {
+  floatRow: string;
+  column: string;
+  sheet: string;
+}
 
 export interface FormRef extends NodeRefBase<'form'> {
   formId: string;
@@ -45,6 +50,7 @@ export type NodeRef =
   | AttributeRef
   | ReportCellRef
   | ReportRangeRef
+  | ReportFloatColumnRef
   | CalcRuleRef
   | CodeRuleRef
   | FormRef;

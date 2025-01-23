@@ -56,7 +56,7 @@ declare module 'fast-formula-parser' {
 
   interface FormulaParserConfig {
     functions?: Dictionary<AnyFunction>;
-    functionsNeedContext?: Dictionary<(context: any, ...args: any[]) => any>;
+    functionsNeedContext?: Dictionary<(context: FormulaParser, ...args: any[]) => any>;
     onVariable?: (variable: string, sheetName?: string) => FormulaParser.FormulaReference | null;
     onCell?: (ref: FormulaParser.CellReference & { address: string }) => any;
     onRange?: (ref: FormulaParser.RangeReference) => any[];
