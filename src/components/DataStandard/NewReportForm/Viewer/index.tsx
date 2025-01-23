@@ -30,7 +30,6 @@ interface IProps {
 }
 
 const WorkReportViewer: React.FC<IProps> = (props) => {
-  const formulaCache = props.service.formulaCahces[props.form.code];
   const [sheetList, setSheetList] = useState<XSheet[]>([]);
   const [activeKey, setActiveKey] = useState<string>();
   const [variablesData, setVariablesData] = useState<any>();
@@ -70,12 +69,7 @@ const WorkReportViewer: React.FC<IProps> = (props) => {
         forceRender: true,
         children: (
           <Suspense fallback={<div>Loading...</div>}>
-            <HotTableView
-              {...props}
-              sheet={sheet}
-              variablesData={variablesData}
-              formulaCache={formulaCache}
-            />
+            <HotTableView {...props} sheet={sheet} variablesData={variablesData} />
           </Suspense>
         ),
       }));

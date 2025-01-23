@@ -1,6 +1,6 @@
 import * as Babel from '@babel/standalone';
 import type { PluginObj } from '@babel/core';
-import { CellRefInfo } from '../core/graph/ref/RefParser';
+import { ReportRefInfo } from '../core/graph/ref/RefParser';
 import _ from 'lodash';
 
 /* eslint-disable prettier/prettier */
@@ -13,18 +13,21 @@ function CellRefParserPlugin(): PluginObj {
     name: 'CellRefParserPlugin',
     visitor: {
       Identifier(path, state: any) {
-        const option: CellRefInfo = state?.opts ?? {
-          cellRefs: [],
+        const option: ReportRefInfo = state?.opts ?? {
+          currentRefs: {
+            cells: [],
+            ranges: []
+          },
           otherSheetRefs: {}
         };
 
         if (cellRefRegex.test(path.node.name) && !path.findParent(p => p.isCallExpression())) {
-          option.cellRefs.push(path.node.name);
+          option.currentRefs.cells.push(path.node.name);
         }
       },
       MemberExpression(path, state: any) {
-        const option: CellRefInfo = state?.opts ?? {
-          cellRefs: [],
+        const option: ReportRefInfo = state?.opts ?? {
+          currentRefs: [],
           otherSheetRefs: {}
         };
 
@@ -47,9 +50,12 @@ function CellRefParserPlugin(): PluginObj {
 
         if (cellRefRegex.test(propertyName) && !path.findParent(p => p.isCallExpression())) {
           if (!option.otherSheetRefs[objectName]) {
-            option.otherSheetRefs[objectName] = [];
+            option.otherSheetRefs[objectName] = {
+              cells: [],
+              ranges: [],
+            };
           }
-          option.otherSheetRefs[objectName].push(propertyName);
+          option.otherSheetRefs[objectName].cells.push(propertyName);
           path.skip();
         }
       }
@@ -58,10 +64,13 @@ function CellRefParserPlugin(): PluginObj {
 }
 
 
-export function parseCellRefs(expression: string): CellRefInfo {
+export function parseCellRefs(expression: string): ReportRefInfo {
     
-  const ret: CellRefInfo = {
-    cellRefs: [],
+  const ret: ReportRefInfo = {
+    currentRefs: {
+      cells: [],
+      ranges: []
+    },
     otherSheetRefs: {}
   };
 
@@ -79,9 +88,15 @@ export function parseCellRefs(expression: string): CellRefInfo {
   });
 
   return {
-    cellRefs: _.uniq(ret.cellRefs),
+    currentRefs: {
+      cells: _.uniq(ret.currentRefs.cells),
+      ranges: []
+    },
     otherSheetRefs: Object.fromEntries(
-      Object.entries(ret.otherSheetRefs).map(([key, value]) => [key, _.uniq(value)])
+      Object.entries(ret.otherSheetRefs).map(([key, value]) => [key, {
+        cells: _.uniq(value.cells),
+        ranges: []
+      }])
     )
   };
 }
