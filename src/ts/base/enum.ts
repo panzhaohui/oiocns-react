@@ -81,3 +81,19 @@ export enum AssignType {
   ALL = '全部分发',
   STEP = '逐级分发',
 }
+
+/** 分发任务状态 */
+export enum AssignStatusType {
+  // 未接收
+  EMPTY = 'empty',
+  // 已接收
+  RECEIVED = 'received',
+  // 已上报
+  SUBMITTED = 'submitted',
+  // 已退回
+  REJECTED = 'rejected',
+  // 已完结
+  FINISHED = 'finished',
+  // 已变更
+  CHANGED = 'changed',
+}
