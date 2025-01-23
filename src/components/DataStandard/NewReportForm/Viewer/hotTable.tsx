@@ -478,6 +478,26 @@ const HotTableView: React.FC<{
         }
       };
 
+      const deleteRow = (rowIndex: number) => {
+        if (subData.length > 0) {
+          subData.splice(rowIndex, 1);
+          subData.forEach((row, index) => {
+            floatSetting.rowsInfo.forEach((info: XRowsInfo) => {
+              if (info.isLineNumber) {
+                row[info.name] = index + 1;
+              }
+            });
+          });
+          pageNum = Math.ceil(subData.length / limit);
+          currentPageSpan.textContent = currentPage + '/' + pageNum;
+          const data = getCurrentPageData();
+          value.updateSettings({
+            data: data,
+          });
+          onValueChange(floatSetting.attributeId, convertArrayToObject(subData));
+        }
+      };
+
       let subContainer = document.createElement('div');
       subContainer.style.width = '100%';
       subContainer.style.height = '235px';
@@ -534,6 +554,13 @@ const HotTableView: React.FC<{
                   name: '增加行',
                   callback: function (_key: any, _options: any) {
                     insertRows();
+                  },
+                },
+                delete_row: {
+                  name: '删除行',
+                  callback: function (_key: any, options: any) {
+                    const selectedRow = options[0].start.row;
+                    deleteRow(selectedRow + (currentPage - 1) * limit);
                   },
                 },
               },
