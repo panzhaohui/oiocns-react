@@ -2314,8 +2314,8 @@ export interface TaskContentBase<T extends TaskContentType> {
 export interface ReportContent extends TaskContentBase<TaskContentType.Report> {
   /** 报表树id */
   treeId: string;
-  /** 目录id */
-  directoryId: string;
+  /** 应用id */
+  applicationId: string;
   /** 办事id */
   workId?: string;
   /** 办事名称 */
@@ -2419,6 +2419,18 @@ export interface ReportSummaryTreeNodeView extends XReportTreeNode {
   // 子节点
   children: ReportSummaryTreeNodeView[];
   reception?: XReception | null;
+  value?: number | null;
+}
+
+export interface AssignTaskView extends XAssignTask {
+  children: AssignTaskView[];
+  count: number;
+  isLeaf: boolean;
+  directionChildrenComplete?: boolean;
+}
+export interface SummaryAssignTaskView extends XAssignTask {
+  // 子节点
+  children: SummaryAssignTaskView[];
   value?: number | null;
 }
 

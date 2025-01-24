@@ -1,7 +1,14 @@
 import { kernel, model, schema } from '@/ts/base';
-import { IApplication, IFileInfo, IGroup, ITarget, IWork } from '@/ts/core';
+import { IApplication, IFileInfo, IGroup, IReport, ITarget, IWork } from '@/ts/core';
 import { AssignStatusType, AssignType, NodeType } from '@/ts/base/enum';
-import { XAssignTask, XAssignTaskTree, XWorkInstance } from '@/ts/base/schema';
+import {
+  XAssignTask,
+  XAssignTaskTree,
+  XCells,
+  XReport,
+  XSheet,
+  XWorkInstance,
+} from '@/ts/base/schema';
 import { AssignTaskTree, IAssignTaskTree } from '@/ts/core/work/assignTree';
 import orgCtrl from '@/ts/controller';
 import { IAssignTaskModel } from '@/ts/core/thing/standard/assignTaskModel';
@@ -9,7 +16,10 @@ import { message } from 'antd';
 import { FileInfo } from '@/ts/core/thing/fileinfo';
 import { ReceptionStatus } from '@/ts/core/work/assign/reception/status';
 import { Work } from '@/ts/core/work/index';
-import { TaskContent } from '@/ts/base/model';
+import { LoadOptions, SummaryAssignTaskView, TaskContent } from '@/ts/base/model';
+import { Application } from '@/ts/core/thing/standard/application';
+import { excelCellRef } from '@/components/DataStandard/NewReportForm/Utils';
+import _ from 'lodash';
 
 export interface IAssignTask extends IFileInfo<schema.XAssignTask> {
   /** 键 */
@@ -65,6 +75,16 @@ export interface IAssignTask extends IFileInfo<schema.XAssignTask> {
 
   /** 保存草稿 ID */
   draft(id: string): Promise<schema.XAssignTask | undefined> | undefined;
+
+  /** 属性值穿透 */
+  propertySummaryDrill(
+    cell: XCells,
+    sheet: XSheet,
+    form: XReport,
+  ): Promise<SummaryAssignTaskView>;
+
+  /** 直属节点汇总 */
+  summaryDirectChildren(): Promise<Dictionary<Partial<schema.XEntity>>>;
 }
 
 export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignTask {
@@ -195,7 +215,16 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
           });
           // 判断当前任务空间是否为发送任务的空间
           if (this.target.id !== this.distGroup.id) {
-            // todo 拷贝办事、报表
+            // 拷贝办事、报表
+            const applications = await this.target.resource.applicationColl.find([
+              this.assignContent?.applicationId,
+            ]);
+            if (!applications || applications.length <= 0) {
+              message.error('请绑定办事');
+              return false;
+            }
+            const application = new Application(applications[0], this.target.directory);
+            await application.copy(this.distGroup.directory);
           }
         }
         break;
@@ -256,7 +285,16 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
               this.assignTaskTree.metadata as XAssignTaskTree,
             );
           }
-          // todo 拷贝办事、报表
+          // 拷贝办事、报表
+          const applications = await this.target.resource.applicationColl.find([
+            this.assignContent?.applicationId,
+          ]);
+          if (!applications || applications.length <= 0) {
+            message.error('请绑定办事');
+            return {} as XAssignTask;
+          }
+          const application = new Application(applications[0], this.target.directory);
+          await application.copy(company.directory);
         }
         break;
     }
@@ -392,5 +430,131 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
 
   delete(): Promise<boolean> {
     return Promise.resolve(false);
+  }
+
+  async propertySummaryDrill(
+    cell: XCells,
+    sheet: XSheet,
+    form: XReport,
+  ): Promise<SummaryAssignTaskView> {
+    if (this.metadata.nodeType != NodeType.Summary) {
+      throw new Error('当前节点不可汇总');
+    }
+    if (!this.distGroup) {
+      throw new Error('当前任务不可汇总');
+    }
+    if (!this.distAssignTaskTree) {
+      const distTree = await this.loadDistAssignTree(true);
+      if (!distTree) {
+        throw new Error('找不到树形');
+      }
+      this.distAssignTaskTree = distTree;
+    }
+
+    let result: SummaryAssignTaskView = {
+      ...this.metadata,
+      children: [],
+      value: 0,
+    };
+
+    const children = (await this.distAssignTaskTree.loadChildren(
+      this.id,
+    )) as XAssignTask[];
+    if (children.length == 0) {
+      return result;
+    }
+
+    const loadOptions: LoadOptions<schema.XThing> = {
+      options: {
+        match: {
+          period: this.period,
+          nodeId: {
+            _in_: children.map((i) => i.id),
+          },
+          isDeleted: false,
+        },
+      },
+      userData: ['F' + form.id],
+    };
+    const thingColl = form.collName
+      ? this.distGroup.resource.genColl<schema.XThing>(form.collName)
+      : this.distGroup.resource.thingColl;
+    const list = await thingColl.loadSpace(loadOptions);
+
+    const detailMap = list.reduce<Dictionary<schema.XThing>>((map, row) => {
+      map[row.nodeId] = row;
+      return map;
+    }, {});
+    const cellRef = excelCellRef({ row: cell.row, col: cell.col });
+    for (const child of children) {
+      const childWithValue: SummaryAssignTaskView = {
+        ...child,
+        children: [],
+        value: null,
+      };
+      const data = detailMap[child.id] || {};
+      if (data['R' + sheet.attributeId]) {
+        childWithValue.value = data['R' + sheet.attributeId][cellRef] ?? '';
+      }
+      result.children.push(childWithValue);
+    }
+    result.value = _.sumBy(result.children, (c) => c.value || 0);
+
+    return result;
+  }
+
+  async summaryDirectChildren(): Promise<Dictionary<Partial<schema.XEntity>>> {
+    if (this.metadata.nodeType != NodeType.Summary) {
+      throw new Error('当前节点不可汇总');
+    }
+    const result: Dictionary<Partial<schema.XEntity>> = {};
+    if (!this.distGroup) {
+      throw new Error('当前任务不可汇总');
+    }
+    if (!this.distAssignTaskTree) {
+      const distTree = await this.loadDistAssignTree(true);
+      if (!distTree) {
+        throw new Error('找不到树形');
+      }
+      this.distAssignTaskTree = distTree;
+    }
+    if (!this.work) {
+      const work = await this.loadWork(true);
+      if (!work) {
+        throw new Error('找不到办事');
+      }
+      this.work = work;
+    }
+    const children = (await this.distAssignTaskTree.loadChildren(
+      this.id,
+    )) as XAssignTask[];
+    if (children.length == 0) {
+      return result;
+    }
+    const forms = [...this.work.primaryForms, ...this.work.detailForms];
+    for (const form of forms) {
+      const ids = children.flatMap((item) => {
+        return item.thingId?.[form.id] || [];
+      });
+      if (ids.length <= 0) {
+        return result;
+      }
+      let summary: { [p: string]: number | object } | undefined = {};
+      const item: any = {};
+      if (form.metadata.typeName == '表格') {
+        const reportForm = form as IReport;
+        summary = await reportForm.loadSheetSummary({ ids });
+        for (const field of reportForm.objectFields) {
+          if (summary) {
+            item[field.id] = summary[field.code];
+          }
+        }
+      }
+      if (!summary) {
+        throw new Error(`汇总 ${form.name} 失败`);
+      }
+      result[form.id] = item;
+    }
+    return result;
   }
 }

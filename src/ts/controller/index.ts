@@ -206,11 +206,26 @@ class IndexController extends Controller {
     return tasks;
   }
 
-  /** 加载任务 */
+  /** 加载单位任务 */
   async loadAssignTasks(): Promise<IAssignTask[]> {
-    // todo 单位空间、集群空间、个人空间加载任务列表
     const tasks: IAssignTask[] = [];
     const taskPromises = this.user.companys.map((belong) => belong.loadAssignTasks(true));
+    const taskResults = await Promise.all(taskPromises);
+    tasks.push(...taskResults.flat());
+    tasks.sort((a, b) => {
+      return (
+        new Date(b.metadata.period).getTime() - new Date(a.metadata.period).getTime()
+      );
+    });
+    return tasks;
+  }
+
+  /** 加载集群任务 */
+  async loadGroupAssignTasks(): Promise<IAssignTask[]> {
+    const tasks: IAssignTask[] = [];
+    const taskPromises = this.user.companys.map((belong) =>
+      belong.loadPaddingTasks(true),
+    );
     const taskResults = await Promise.all(taskPromises);
     tasks.push(...taskResults.flat());
     tasks.sort((a, b) => {

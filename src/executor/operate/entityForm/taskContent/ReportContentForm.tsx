@@ -95,10 +95,10 @@ export function ReportContentForm(props: Props) {
           <Tag color="green">{periodType}</Tag>
           <Tag color="processing">{value.type}</Tag>
         </Form.Item>
-        <Form.Item name="directoryId" label="目录" required={!props.distribute}>
+        <Form.Item name="applicationId" label="应用" required={!props.distribute}>
           <EntityInput
             readonly={props.distribute}
-            typeName="目录"
+            typeName="应用"
             directory={props.directory.target.directory}
             onValueChange={(file: any) => {
               if (file) {

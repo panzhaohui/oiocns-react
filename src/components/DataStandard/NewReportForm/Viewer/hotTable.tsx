@@ -49,7 +49,6 @@ import { formatNumber } from '@/utils';
 import { deepClone } from '@/ts/base/common';
 import { useFixedCallback } from '@/hooks/useFixedCallback';
 import { FormChangeEvent } from '@/ts/scripting/core/types/rule';
-import { FormulaCache } from '@/ts/scripting/core/util/formula';
 import { NodeType } from '@/ts/base/enum';
 registerLanguageDictionary(zhCN);
 registerAllModules();

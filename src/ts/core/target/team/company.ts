@@ -50,7 +50,11 @@ export interface ICompany extends IBelong {
 
   /** 加载接收任务 */
   loadPublicTasks(reload?: boolean): Promise<IReception[]>;
+
+  /** 加载单位任务 */
   loadAssignTasks(reload?: boolean): Promise<IAssignTask[]>;
+
+  /** 加载集群任务 */
   loadPaddingTasks(reload?: boolean): Promise<IAssignTask[]>;
 }
 
@@ -426,6 +430,7 @@ export class Company extends Belong implements ICompany {
             isDeleted: false,
             receiveUserId: this.userId,
             belongId: this.id,
+            taskStatus: { _exists_: true },
           },
         },
       });
@@ -445,6 +450,7 @@ export class Company extends Belong implements ICompany {
             match: {
               isDeleted: false,
               belongId: this.id,
+              taskStatus: { _exists_: true },
               'assignContent.sessionId': group.id,
             },
           },
