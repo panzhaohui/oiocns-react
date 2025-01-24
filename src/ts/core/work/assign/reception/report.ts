@@ -1,6 +1,6 @@
 import { LoadOptions } from '@/ts/base/model';
 import _ from 'lodash';
-import { XForm, XReportTaskTreeNode } from '@/ts/base/schema';
+import { XCells, XForm, XReport, XReportTaskTreeNode, XSheet } from '@/ts/base/schema';
 import { IReport, ITarget, XCollection } from '@/ts/core';
 import { nextTick } from '@/ts/base/common/timer';
 import { WithChildren, getAllNodes } from '@/ts/base/common/tree';
@@ -10,6 +10,7 @@ import { ITreeHolder, TreeHolder } from '@/ts/core/work/assign/taskTree/TreeHold
 import { model, schema } from '@/utils/excel';
 import { IReceptionProvider } from '@/ts/core/work/assign/IReceptionProvider';
 import { getStatus } from '@/ts/core/work/assign/reception/status';
+import { excelCellRef } from '@/components/DataStandard/NewReportForm/Utils';
 
 export interface IReportReception
   extends IReception<model.ReportStatus>,
@@ -293,6 +294,75 @@ export class ReportReception
         result[form.id] = item;
       }
     }
+    return result;
+  }
+
+  async propertySummaryDrill(
+    cell: XCells,
+    sheet: XSheet,
+    form: XReport,
+  ): Promise<model.ReportSummaryTreeNodeView> {
+    if (this.data.treeNode.nodeType != NodeType.Summary) {
+      throw new Error('当前节点不可汇总');
+    }
+    await this.holder.loadTree();
+    if (!this.work || !this.holder.tree) {
+      throw new Error('找不到树形');
+    }
+
+    const [root] = await this.holder.tree.nodeColl.find([this.data.treeNode.id]);
+    let result: model.ReportSummaryTreeNodeView = {
+      ...root,
+      children: [],
+      value: 0,
+    };
+
+    const children = (await this.holder.tree.loadChildren(
+      root.id,
+    )) as XReportTaskTreeNode[];
+    if (children.length == 0) {
+      return result;
+    }
+
+    const loadOptions: LoadOptions<schema.XThing> = {
+      options: {
+        match: {
+          taskId: this.metadata.taskId,
+          period: this.period,
+          distId: this.metadata.distId,
+          nodeId: {
+            _in_: children.map((i) => i.id),
+          },
+          isDeleted: false,
+        },
+      },
+      userData: ['F' + form.id],
+    };
+
+    const thingColl = form.collName
+      ? this.work.directory.resource.genColl<schema.XThing>(form.collName)
+      : this.work.directory.resource.thingColl;
+    const list = await thingColl.loadSpace(loadOptions);
+
+    const detailMap = list.reduce<Dictionary<schema.XThing>>((map, row) => {
+      map[row.nodeId] = row;
+      return map;
+    }, {});
+    const cellRef = excelCellRef({ row: cell.row, col: cell.col });
+    for (const child of children) {
+      const childWithValue: model.ReportSummaryTreeNodeView = {
+        ...child,
+        children: [],
+        value: null,
+      };
+      const data = detailMap[child.id] || {};
+      if (data['R' + sheet.attributeId]) {
+        childWithValue.value = data['R' + sheet.attributeId][cellRef] ?? '';
+      }
+      result.children.push(childWithValue);
+    }
+    result.value = _.sumBy(result.children, (c) => c.value || 0);
+
     return result;
   }
 
