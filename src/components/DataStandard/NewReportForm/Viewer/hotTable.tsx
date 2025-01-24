@@ -399,7 +399,7 @@ const HotTableView: React.FC<{
     value: any,
     cellProperties: Handsontable.CellProperties,
   ) => {
-    const floatSetting = cellProperties.floatSetting;
+    const floatSetting: XFloatRowsInfo = cellProperties.floatSetting;
     TD.style.padding = '0';
     while (TD.firstChild) {
       TD.removeChild(TD.firstChild);
@@ -447,7 +447,7 @@ const HotTableView: React.FC<{
       floatSetting.rowsInfo.forEach((info: XRowsInfo) => {
         columns.push({
           data: info.name,
-          readOnly: info.isOnlyRead,
+          readOnly: info.rule.value?.type == '函数型' ? true : info.isOnlyRead,
           renderer: 'customStylesRenderer',
         });
       });
@@ -596,7 +596,28 @@ const HotTableView: React.FC<{
             !props.readonly
           ) {
             changes?.forEach((change: CellChange) => {
-              subData[change[0] + (currentPage - 1) * limit][change[1]] = change[3];
+              let [row, col, _value, label] = change;
+              let canChange = false;
+              const rowInfo = floatSetting.rowsInfo[change[0]];
+              if (rowInfo && isDirectEditCell(rowInfo)) {
+                if (
+                  (rowInfo.rule.value?.type == '输入型' &&
+                    rowInfo.valueType == '数字框' && typeof label === 'string') ||
+                  (rowInfo.rule.value?.type == '函数型' &&
+                    rowInfo.rule.isVariableData &&
+                    typeof label === 'string')
+                ) {
+                  label = parseFloat(label);
+                  if (!isNaN(label)) {
+                    canChange = true;
+                  }
+                } else {
+                  canChange = true;
+                }
+              }
+              if (canChange) {
+                subData[row + (currentPage - 1) * limit][col] = label;
+              }
             });
             const data = convertArrayToObject(subData);
             onValueChange(floatSetting.attributeId, data);
