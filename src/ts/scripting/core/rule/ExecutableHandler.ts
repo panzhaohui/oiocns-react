@@ -11,20 +11,16 @@ import { TaskContentType } from '@/ts/base/model';
 import { message } from 'antd';
 import { $confirm } from '@/utils/react/antd';
 import ReportCellRefNode from '../graph/node/ReportCellRefNode';
-import ExcelFormulaContext from '../../excel/formula';
-import WorkFormService from '../services/WorkFormService';
 
 export default class ExecutableHandler implements IService {
   readonly service: FormServiceBase;
 
   readonly graph: CalcRefGraph;
   readonly isSummary: boolean;
-  readonly reportCtx: ExcelFormulaContext;
 
   constructor(service: FormServiceBase, allowEdit = true) {
     this.service = service;
     this.graph = new CalcRefGraph(service, allowEdit);
-    this.reportCtx = new ExcelFormulaContext(service as WorkFormService);
 
     if (!this.service.reception) {
       this.isSummary = false;
@@ -82,7 +78,7 @@ export default class ExecutableHandler implements IService {
       };
       let value: any;
       if (targetNode.type == 'report-cell') {
-        value = this.reportCtx.evalComputedCell(targetNode, ctx);
+        value = this.service.reportCtx.evalComputedCell(targetNode, ctx);
       } else {
         value = this.service.evalExpression(expression, ctx);
       }

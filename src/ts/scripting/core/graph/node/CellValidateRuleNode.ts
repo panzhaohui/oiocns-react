@@ -49,7 +49,7 @@ export default class CellValidateRuleNode extends GraphNodeBase<'cell-validate'>
 
   protected parseCellRef(graph: RefGraph) {
 
-    const refs = RefParser.cellRefsV2(this.rule.formula, this.sheet);
+    const refs = RefParser.cellRefs(this.rule.formula);
 
     for (const ref of refs.currentRefs.cells) {
       this.refs.push({

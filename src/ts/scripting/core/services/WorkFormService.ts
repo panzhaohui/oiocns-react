@@ -138,7 +138,7 @@ export default class WorkFormService extends mixins(
       .map((item) => item.field.id);
     for (let key in this.formInfo) {
       const formInfo = this.formInfo[key];
-      if (formInfo.typeName == '工作表') {
+      if (formInfo.typeName == '工作表' || formInfo.typeName == '浮动行') {
         continue;
       }
       let formId = formInfo.form.id;
@@ -411,7 +411,7 @@ export default class WorkFormService extends mixins(
         console.warn(`找不到表单 ${formId}，汇总数据将被忽略`);
         continue;
       }
-      if (formInfo.typeName == '工作表') {
+      if (formInfo.typeName == '工作表' || formInfo.typeName == '浮动行') {
         continue;
       }
 
@@ -456,7 +456,7 @@ export default class WorkFormService extends mixins(
         console.warn(`找不到表单 ${formId}，汇总数据将被忽略`);
         continue;
       }
-      if (formInfo.typeName == '工作表') {
+      if (formInfo.typeName == '工作表' || formInfo.typeName == '浮动行') {
         continue;
       }
 
@@ -502,7 +502,7 @@ export default class WorkFormService extends mixins(
 
     if (formType === '主表') {
       const formInfo = this.formInfo[formId];
-      if (formInfo.typeName == '工作表') {
+      if (formInfo.typeName == '工作表' || formInfo.typeName == '浮动行') {
         return;
       }
 
