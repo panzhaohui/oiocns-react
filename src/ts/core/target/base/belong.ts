@@ -92,6 +92,7 @@ export abstract class Belong extends Target implements IBelong {
   tasks: IReception[] = [];
   superAuth: IAuthority | undefined;
   _taskLoaded: boolean = false;
+  _paddingTaskLoaded: boolean = false;
   commons: schema.XCommon[] = [];
   commonsApp: schema.XCommon[] = [];
   commonsWork: schema.XCommon[] = [];

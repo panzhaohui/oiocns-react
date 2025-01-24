@@ -75,7 +75,6 @@ export class ReportTree extends ReportTreeBase<XReportTree, XReportTreeNode> {
     });
     console.warn(newRoot);
     newTree.metadata.rootNodeId = newRoot?.id;
-    newTree.metadata.curRootNodeId = newRoot?.id;
     await treeColl.replace(newTree.metadata);
 
     return newTree.metadata;

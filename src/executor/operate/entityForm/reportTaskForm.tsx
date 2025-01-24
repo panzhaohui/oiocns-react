@@ -19,6 +19,7 @@ const ReportTaskForm = (props: Iprops) => {
   let initialValue: any = {};
   const formRef = useRef<ProFormInstance>();
   const columns: ProFormColumnsType<schema.XStandard>[] = [
+    // todo 分发类型在分发时选择，这里不需要
     {
       title: '分发类型',
       dataIndex: 'assignType',
@@ -74,7 +75,7 @@ const ReportTaskForm = (props: Iprops) => {
         );
       },
     },
-
+    // todo 报表树已在任务模板中关联，这里不需要
     {
       title: '报表树',
       dataIndex: 'treeId',
@@ -121,6 +122,8 @@ const ReportTaskForm = (props: Iprops) => {
       onFinish={async (values) => {
         const file = new Blob(['\n'], { type: 'text/markdown' });
         await props.current.createFile(values.name + '.md', file);
+        // todo src/ts/core/thing/standard/assignTaskModel.ts该接口有创建任务的方法
+        // todo 根据任务模板中的报表树生成任务树，src/ts/core/thing/standard/reporttree/ReportTree.tscreateAssignTree
         props.finished();
       }}
     />

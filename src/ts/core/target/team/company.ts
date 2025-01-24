@@ -28,6 +28,7 @@ export interface ICompany extends IBelong {
   /** 集群任务 */
   groupTask: IReception[];
   assignTask: IAssignTask[];
+  paddingTask: IAssignTask[];
 
   /** 退出单位 */
   exit(): Promise<boolean>;
@@ -50,6 +51,7 @@ export interface ICompany extends IBelong {
   /** 加载接收任务 */
   loadPublicTasks(reload?: boolean): Promise<IReception[]>;
   loadAssignTasks(reload?: boolean): Promise<IAssignTask[]>;
+  loadPaddingTasks(reload?: boolean): Promise<IAssignTask[]>;
 }
 
 /** 单位类型实现 */
@@ -63,6 +65,7 @@ export class Company extends Belong implements ICompany {
   departments: IDepartment[] = [];
   groupTask: IReception[] = [];
   assignTask: IAssignTask[] = [];
+  paddingTask: IAssignTask[] = [];
   private _groupLoaded: boolean = false;
   private _departmentLoaded: boolean = false;
 
@@ -417,14 +420,32 @@ export class Company extends Belong implements ICompany {
     if (reload || !this._taskLoaded) {
       this._taskLoaded = true;
       const assignTasks: IAssignTask[] = [];
+      const xAssignTasks = await this.resource.assignTaskColl.loadSpace({
+        options: {
+          match: {
+            isDeleted: false,
+            receiveUserId: this.userId,
+            belongId: this.id,
+          },
+        },
+      });
+      assignTasks.push(...this.assignConvert(xAssignTasks));
+      this.assignTask = assignTasks;
+    }
+    return this.assignTask;
+  }
+
+  async loadPaddingTasks(reload?: boolean): Promise<IAssignTask[]> {
+    if (reload || !this._paddingTaskLoaded) {
+      this._paddingTaskLoaded = true;
+      const assignTasks: IAssignTask[] = [];
       const taskPromises = this.groups.map((group) => {
         return group.resource.assignTaskPublicColl.loadSpace({
           options: {
             match: {
               isDeleted: false,
-              receiveUserId: this.userId,
               belongId: this.id,
-              sessionId: group.id,
+              'assignContent.sessionId': group.id,
             },
           },
         });
@@ -433,8 +454,8 @@ export class Company extends Belong implements ICompany {
       taskResults.forEach((res) => {
         assignTasks.push(...this.assignConvert(res));
       });
-      this.assignTask = assignTasks;
+      this.paddingTask = assignTasks;
     }
-    return this.assignTask;
+    return this.paddingTask;
   }
 }
