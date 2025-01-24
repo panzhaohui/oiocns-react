@@ -1,12 +1,7 @@
 import { kernel, model, schema } from '@/ts/base';
-import { IApplication, IFileInfo, IGroup, ITarget, IWork, XCollection } from '@/ts/core';
+import { IApplication, IFileInfo, IGroup, ITarget, IWork } from '@/ts/core';
 import { AssignStatusType, AssignType, NodeType } from '@/ts/base/enum';
-import {
-  XAssignTask,
-  XAssignTaskTree,
-  XReportTree,
-  XWorkInstance,
-} from '@/ts/base/schema';
+import { XAssignTask, XAssignTaskTree, XWorkInstance } from '@/ts/base/schema';
 import { AssignTaskTree, IAssignTaskTree } from '@/ts/core/work/assignTree';
 import orgCtrl from '@/ts/controller';
 import { IAssignTaskModel } from '@/ts/core/thing/standard/assignTaskModel';
@@ -16,7 +11,7 @@ import { ReceptionStatus } from '@/ts/core/work/assign/reception/status';
 import { Work } from '@/ts/core/work/index';
 import { TaskContent } from '@/ts/base/model';
 
-export interface IAssignmentTask extends IFileInfo<schema.XAssignTask> {
+export interface IAssignTask extends IFileInfo<schema.XAssignTask> {
   /** 键 */
   key: string;
   /** 操作空间 */
@@ -39,8 +34,8 @@ export interface IAssignmentTask extends IFileInfo<schema.XAssignTask> {
   assignTaskModel?: IAssignTaskModel;
   /** 任务树 */
   assignTaskTree: IAssignTaskTree | undefined;
-  /** 任务树公共空间 */
-  assignTaskPublicTree: IAssignTaskTree | undefined;
+  /** 分发集群任务树 */
+  distAssignTaskTree: IAssignTaskTree | undefined;
   /** 办事对象 */
   work: IWork | undefined;
 
@@ -56,8 +51,8 @@ export interface IAssignmentTask extends IFileInfo<schema.XAssignTask> {
   /** 加载分发树 */
   loadAssignTree(reload?: boolean): Promise<IAssignTaskTree | undefined>;
 
-  /** 加载公共空间分发树 */
-  loadPublicAssignTree(reload?: boolean): Promise<IAssignTaskTree | undefined>;
+  /** 加载集群空间分发树 */
+  loadDistAssignTree(reload?: boolean): Promise<IAssignTaskTree | undefined>;
 
   /** 加载办事信息 */
   loadWork(reload?: boolean): Promise<IWork | undefined>;
@@ -72,17 +67,12 @@ export interface IAssignmentTask extends IFileInfo<schema.XAssignTask> {
   draft(id: string): Promise<schema.XAssignTask | undefined> | undefined;
 }
 
-export class AssignmentTask
-  extends FileInfo<schema.XAssignTask>
-  implements IAssignmentTask
-{
+export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignTask {
   constructor(metadata: schema.XAssignTask, target: ITarget) {
     super(metadata, target.directory);
     this.distContent = metadata.distContent;
     this.assignType = metadata.assignType;
     this.assignContent = metadata.assignContent;
-    this.assignTaskTreeColl = this.target.resource.assignTaskTreeColl;
-    this.reportTreeColl = this.target.resource.reportTreeColl;
     if (this.metadata.assignContent?.sessionId) {
       this.assignGroup = target.targets.find(
         (t) => t.id == this.metadata.assignContent?.sessionId,
@@ -98,18 +88,16 @@ export class AssignmentTask
   assignContent: model.TaskContent | undefined;
   assignTaskModel: IAssignTaskModel | undefined;
   assignTaskTree: IAssignTaskTree | undefined;
-  assignTaskPublicTree: IAssignTaskTree | undefined;
+  distAssignTaskTree: IAssignTaskTree | undefined;
   assignType: AssignType;
   distContent: model.TaskContent | undefined;
   assignGroup: IGroup | undefined;
   distGroup: IGroup | undefined;
   work: IWork | undefined;
-  reportTreeColl: XCollection<XReportTree> | undefined;
-  assignTaskTreeColl: XCollection<XAssignTaskTree> | undefined;
 
   private _workLoaded = false;
   private _treeLoaded: boolean = false;
-  private _treeLoadedPublic: boolean = false;
+  private _distTreeLoaded: boolean = false;
 
   get code() {
     return this.metadata.period;
@@ -179,44 +167,40 @@ export class AssignmentTask
       <XAssignTaskTree>this.assignTaskTree?.taskTreeData,
     );
     // 判断分发类型,生成任务节点到公共空间
+    const assignTreeNodes = (await this.assignTaskTree?.loadNodes()) as XAssignTask[];
     switch (this.assignType) {
       case AssignType.ALL:
         {
-          const assignTreeNodes =
-            (await this.assignTaskTree?.loadNodes()) as XAssignTask[];
           assignTreeNodes.map((node) => {
             // 初始化节点信息
             node.assignType = AssignType.ALL;
             node.periodType = this.metadata.periodType;
             node.period = this.period;
             node.assignContent = this.distContent;
-            node.taskStatus = 'empty';
+            node.taskStatus = AssignStatusType.EMPTY;
           });
-          await this.distGroup.resource.assignTaskPublicColl.replaceMany(assignTreeNodes);
         }
         break;
       case AssignType.STEP:
         {
           // 加载直属节点
-          const summaryNodes = (await this.assignTaskTree?.loadChildren(
-            this.id,
-          )) as XAssignTask[];
-          // 构建下级任务
-          summaryNodes.map((node) => {
+          assignTreeNodes.map((node) => {
+            if (node.parentId !== this.id) return;
             // 初始化节点信息
             node.assignType = AssignType.STEP;
             node.periodType = this.metadata.periodType;
             node.period = this.period;
             node.assignContent = this.distContent;
-            node.taskStatus = 'empty';
+            node.taskStatus = AssignStatusType.EMPTY;
           });
-          await this.distGroup.resource.assignTaskPublicColl.replaceMany(summaryNodes);
           // 判断当前任务空间是否为发送任务的空间
           if (this.target.id !== this.distGroup.id) {
             // todo 拷贝办事、报表
           }
         }
         break;
+      default:
+        await this.distGroup.resource.assignTaskPublicColl.replaceMany(assignTreeNodes);
     }
     return Promise.resolve(true);
   }
@@ -230,6 +214,13 @@ export class AssignmentTask
     if (!company) {
       message.error('找不到当前节点的接收单位');
       return {} as XAssignTask;
+    }
+    if (!this.distAssignTaskTree) {
+      const tree = await this.loadDistAssignTree(true);
+      if (!tree) {
+        message.error('找不到分发树形');
+        return {} as XAssignTask;
+      }
     }
     // 判断任务分发类型
     switch (this.assignType) {
@@ -248,7 +239,7 @@ export class AssignmentTask
       case AssignType.STEP:
         {
           // 复制任务节点到单位空间
-          const loadNodes = await this.assignTaskTree?.loadNodes();
+          const loadNodes = await this.distAssignTaskTree?.loadSubNodes(this.id);
           if (loadNodes) {
             await company.resource.assignTaskColl.replaceMany(loadNodes);
           }
@@ -256,7 +247,7 @@ export class AssignmentTask
           const xAssignTaskTrees = await company.resource.assignTaskTreeColl.loadSpace({
             options: {
               match: {
-                id: this.assignTaskTree?.id,
+                id: this.distAssignTaskTree?.id,
               },
             },
           });
@@ -282,43 +273,63 @@ export class AssignmentTask
     return true;
   }
 
+  /**
+   * 当前空间任务树
+   * 加载主界面左侧树数据
+   * @param reload
+   */
   async loadAssignTree(reload?: boolean): Promise<IAssignTaskTree | undefined> {
     if (reload || !this._treeLoaded) {
-      const assignTree = await this.assignTaskTreeColl?.loadSpace({
+      const assignTree = await this.target.resource.assignTaskTreeColl.loadSpace({
         options: {
           match: {
-            assignId: this.metadata.id,
-            curRootNodeId: this.id,
+            id: this.metadata.treeId,
           },
         },
       });
       if (assignTree && assignTree.length > 0) {
-        this.assignTaskTree = new AssignTaskTree(assignTree[0], this.target?.directory);
+        this.assignTaskTree = new AssignTaskTree(
+          assignTree[0],
+          this.target?.directory,
+          this.target.resource.assignTaskTreeColl,
+          this.target.resource.assignTaskColl,
+        );
         this._treeLoaded = true;
       }
     }
     return this.assignTaskTree;
   }
 
-  async loadPublicAssignTree(reload?: boolean): Promise<IAssignTaskTree | undefined> {
-    if (reload || !this._treeLoadedPublic) {
-      const assignTree = await this.target.resource.assignTaskTreePublicColl?.loadSpace({
-        options: {
-          match: {
-            assignId: this.metadata.id,
-            curRootNodeId: this.id,
+  /**
+   * 集群空间任务树
+   * 加载主界面左侧树数据
+   * @param reload
+   */
+  async loadDistAssignTree(reload?: boolean): Promise<IAssignTaskTree | undefined> {
+    if (!this.distGroup) {
+      message.error('当前任务未分发');
+      return {} as IAssignTaskTree;
+    }
+    if (reload || !this._distTreeLoaded) {
+      const assignTree =
+        await this.distGroup?.resource.assignTaskTreePublicColl?.loadSpace({
+          options: {
+            match: {
+              id: this.metadata.treeId,
+            },
           },
-        },
-      });
-      if (assignTree && assignTree.length > 0) {
-        this.assignTaskPublicTree = new AssignTaskTree(
+        });
+      if (assignTree && assignTree.length > 0 && this.distGroup) {
+        this.distAssignTaskTree = new AssignTaskTree(
           assignTree[0],
-          this.target?.directory,
+          this.distGroup.directory,
+          this.distGroup.resource.assignTaskTreePublicColl,
+          this.distGroup.resource.assignTaskPublicColl,
         );
-        this._treeLoadedPublic = true;
+        this._distTreeLoaded = true;
       }
     }
-    return this.assignTaskPublicTree;
+    return this.distAssignTaskTree;
   }
 
   async loadWork(reload?: boolean): Promise<IWork | undefined> {
@@ -332,7 +343,7 @@ export class AssignmentTask
         options: {
           match: {
             primaryId: this.metadata.assignContent?.workId,
-            shareId: this.metadata.sessionId,
+            shareId: this.metadata.assignContent?.sessionId,
             applicationId: {
               _gt_: '0',
             },
@@ -354,6 +365,7 @@ export class AssignmentTask
   }
 
   change(): Promise<boolean> {
+    // todo 变更任务数据
     return Promise.resolve(false);
   }
 

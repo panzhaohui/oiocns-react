@@ -1363,8 +1363,6 @@ export interface XAssignTask extends XReportTreeNode, ReceptionStatusModel {
   period: string;
   /** 分发类型:全部分发、逐级分发 */
   assignType: AssignType;
-  /** 发送任务空间 */
-  sessionId: string;
   /** 上报内容 */
   assignContent?: model.TaskContent;
   /** 分发内容 */
@@ -1376,8 +1374,6 @@ export interface XAssignTask extends XReportTreeNode, ReceptionStatusModel {
 }
 
 export interface XAssignTaskTree extends XReportTree {
-  /** 当前任务子树根节点 */
-  curRootNodeId: string;
   /** 任务模板ID */
   modelId: string;
   /** 任务ID */
