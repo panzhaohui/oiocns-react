@@ -138,6 +138,8 @@ const TypeIcon = (info: TypeIconInfo) => {
         return renderImage('types/reportTree', config);
       case '任务':
         return renderImage('types/task', config);
+      case '任务接收':
+        return renderImage('types/task', config);
       case '任务模板':
         return renderImage('types/page', config);
       case '表格':
