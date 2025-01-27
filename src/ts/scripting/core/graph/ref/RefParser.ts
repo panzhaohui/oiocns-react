@@ -38,7 +38,7 @@ export default class RefParser {
     };
 
     const result = ExcelFormulaContext.parseRefs(expression, { col: 1, row: 1, sheet });
-    console.log(result)
+    // console.log(result)
     for (const ref of result) {
       ref.sheet ||= sheet;
 

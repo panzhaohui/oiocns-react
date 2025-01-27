@@ -90,7 +90,7 @@ export default class ValidateRefGraph extends RefGraphBase<'validate'> {
 
       const node = new CellValidateRuleNode(rule, config, this, sheet.code, formId);
       if (this.nodeList[sheet.code][node.name]) {
-        console.log(`单元格校验 ${node.name}(${node.label}) 已创建`);
+        // console.log(`单元格校验 ${node.name}(${node.label}) 已创建`);
       } else {
         this.nodeList[sheet.code][node.name] = node;
         this.buildNodeChildren(node);
