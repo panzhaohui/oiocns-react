@@ -270,7 +270,7 @@ export default class FormService {
       }
       const accuracy: number | undefined = field?.options?.accuracy;
       let fieldValue = data[fieldId];
-      if (accuracy) {
+      if (accuracy && typeof fieldValue === 'number') {
         const factor: number = Math.pow(10, accuracy);
         fieldValue = Math.round(value * factor) / factor;
       }

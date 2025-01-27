@@ -76,7 +76,7 @@ export default class ExecutableHandler implements IService {
         ...this.service.createFormContext(),
       };
       value = this.service.evalExpression(expression, ctx);
-      if (accuracy) {
+      if (accuracy && typeof value === 'number') {
         const factor: number = Math.pow(10, accuracy);
         value = Math.round(value * factor) / factor;
       }
