@@ -198,7 +198,7 @@ export const getSubData = (setting: XFloatRowsInfo, data: any) => {
     const result = splitKey(key);
     if (result) {
       const info = setting.rowsInfo.find((rowInfo) => rowInfo.name === result.letter);
-      if (info?.valueType === '数字框') {
+      if (info?.valueType === '数字框' && typeof value === 'number') {
         const factor: number = Math.pow(10, info.accuracy ?? 2);
         value = Math.round((value || 0) * factor) / factor;
       }
