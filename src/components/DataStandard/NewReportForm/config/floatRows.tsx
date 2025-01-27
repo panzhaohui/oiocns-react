@@ -52,12 +52,23 @@ const FloatRowsConfig: React.FC<IRowInfoProps> = ({
               items: [
                 { key: '输入型', text: '输入型' },
                 { key: '属性型', text: '属性型' },
+                { key: '函数型', text: '函数型' },
               ],
               displayExpr: 'text',
               valueExpr: 'text',
               value: rowInfo.rule.value?.type || '输入型',
             }}
           />
+          {rowInfo?.rule.value?.type === '函数型' && (
+            <SimpleItem
+              editorType="dxTextArea"
+              dataField={`rowsInfo[${index}].rule.value.valueString`}
+              label={{ text: '数据值' }}
+              editorOptions={{
+                height: 120,
+              }}
+            />
+          )}
           {rowInfo?.rule.value?.type === '属性型' && (
             <SimpleItem label={{ text: '引用其他属性' }}>
               <Button

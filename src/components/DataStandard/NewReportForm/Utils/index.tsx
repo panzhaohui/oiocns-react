@@ -7,82 +7,18 @@ import { XCells, XFloatRowsInfo, XSheet, XSheetCells } from '@/ts/base/schema';
 import { IBelong } from '@/ts/core';
 import WorkFormService from '@/ts/scripting/core/services/WorkFormService';
 
-/** 数字转字母 */
-export const numberToLetters = (number: any) => {
-  let result = '';
-  while (number > 0) {
-    number--; // 调整偏移
-    let remainder = number % 26;
-    let letter = String.fromCharCode(65 + remainder);
-    result = letter + result;
-    number = Math.floor(number / 26);
-  }
-  return result;
-};
+import { cellToCoord } from '@/ts/scripting/core/util/report';
+export { 
+  coordToCell as excelCellRef,
+  parseRanges,
+  numberToLetters,
+  getSubData,
+} from "@/ts/scripting/core/util/report";
 
-// 坐标{col, row}转成坐标A1
-export const excelCellRef = (obj: { row: number; col: number }) => {
-  const row = obj.row + 1;
-  const col = obj.col + 1;
-
-  function colNumToLetter(num: number): string {
-    let letter = '';
-    while (num > 0) {
-      const temp = (num - 1) % 26;
-      letter = String.fromCharCode(temp + 65) + letter;
-      num = Math.floor((num - 1 - temp) / 26);
-    }
-    return letter || 'A';
-  }
-  const columnLetter = colNumToLetter(col);
-  const cellReference = `${columnLetter}${row}`;
-  return cellReference;
-};
-
-/** 解析坐标 */
-export const parseCoordinate = (str: any) => {
-  let columnLetters = str.match(/[A-Z]+/)[0];
-  let rowNumber = Number(str.match(/\d+/)[0]);
-  let columnNumber = 0;
-  for (let i = 0; i < columnLetters.length; i++) {
-    columnNumber *= 26;
-    columnNumber += columnLetters.charCodeAt(i) - 'A'.charCodeAt(0);
-  }
-  return [columnNumber, rowNumber - 1];
-};
-
-export const parseRanges = (ranges: string[]) => {
-  const result: any[] = [];
-
-  ranges.forEach((range) => {
-    const [startCell, endCell] = range.split(':');
-    const [startCol, startRow] = startCell.split('');
-    const [endCol, endRow] = endCell.split('');
-    const startColNum = getColumnNumber(startCol);
-    const endColNum = getColumnNumber(endCol);
-    const colspan = endColNum - startColNum + 1;
-    const rowspan =
-      parseInt(startRow, 10) === parseInt(endRow, 10)
-        ? 1
-        : Number(parseInt(endRow, 10)) - Number(parseInt(startRow, 10));
-    result.push({
-      row: Number(parseInt(startRow, 10)) - 1,
-      col: startColNum - 1,
-      rowspan: rowspan,
-      colspan: colspan,
-    });
-  });
-
-  return result;
-};
-
-const getColumnNumber = (colStr: any) => {
-  let result = 0;
-  for (let i = 0; i < colStr.length; i++) {
-    result = result * 26 + (colStr.charCodeAt(i) - 'A'.charCodeAt(0) + 1);
-  }
-  return result;
-};
+export const parseCoordinate = (cell: string): [number, number] => {
+  const c = cellToCoord(cell);
+  return [c.col, c.row];
+}
 
 export const convertARGBToCSSColor = (argb: string, includeAlpha = false) => {
   if (typeof argb !== 'string' || argb.length !== 8) {
@@ -406,57 +342,4 @@ export const getDefaultValue = async (cell: XCells, service: WorkFormService) =>
       break;
   }
   return value;
-};
-
-function splitKey(str: string): { letter: string; number: number } | null {
-  const matches = str.match(/[A-Z]+|[0-9]+/g);
-  if (matches && matches.length === 2) {
-    let letter = matches[0];
-    if (str.includes('_')) {
-      letter = letter + '_code';
-    }
-    const number = parseInt(matches[1], 10);
-    return { letter, number };
-  }
-  return null;
-}
-
-export const getSubData = (setting: XFloatRowsInfo, data: any) => {
-  const dataJson = data[setting.attributeId!] ?? {};
-  const maxKeyNumber = Math.max(
-    ...Object.keys(dataJson).map((key) => {
-      const match = key.match(/\d+/);
-      return match ? parseInt(match[0], 10) : 0;
-    }),
-    0,
-  );
-
-  const resultArrayLength = Math.ceil(maxKeyNumber / 10) * 10;
-  let jsonTemplate: any = {};
-  setting.rowsInfo.forEach((item: any) => {
-    if (item.rule.value.type === '属性型') {
-      jsonTemplate[item.name + '_code'] = undefined;
-    }
-    jsonTemplate[item.name] = undefined;
-  });
-  const resultArray = new Array(resultArrayLength)
-    .fill(null)
-    .map(() => ({ ...jsonTemplate }));
-
-  Object.keys(dataJson).forEach((key) => {
-    let value = dataJson[key];
-    const result = splitKey(key);
-    if (result) {
-      const info = setting.rowsInfo.find((rowInfo) => rowInfo.name === result.letter);
-      if (info?.valueType === '数字框' && typeof value === 'number') {
-        const factor: number = Math.pow(10, info.accuracy ?? 2);
-        value = Math.round(value * factor) / factor;
-      }
-      resultArray[result.number - 1][result.letter] = value;
-    } else {
-      console.warn(`Invalid key format: ${key}`);
-    }
-  });
-
-  return resultArray;
 };

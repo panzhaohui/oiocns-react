@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { IFile, IWork, IWorkTask, TaskTypeName } from '@/ts/core';
 import { command } from '@/ts/base';
 import orgCtrl from '@/ts/controller';
-import { Spin, Image } from 'antd';
+import { Spin, Image, Modal, Form as UIForm, Input } from 'antd';
 import DirectoryViewer from '@/components/Directory/views';
 import { loadFileMenus } from '@/executor/fileOperate';
 import { cleanMenus, getUuid } from '@/utils/tools';
@@ -27,6 +27,8 @@ const WorkContent: React.FC = () => {
   const [submitHanlder, clearHanlder] = useTimeoutHanlder();
   const [todoRefresh, setTodoRefresh] = useState<string>();
   const [autoApproval, setAutoApproval] = useState(false);
+  const autoApprovalComment = useRef<string>('自动通过');
+  const [center, setCenter] = useState(<></>);
   const [autoName, setAutoName] = useState('-');
   const ids: string[] = [];
   const [, key] = useFlagCmdEmitter('_commons', () => {
@@ -50,13 +52,18 @@ const WorkContent: React.FC = () => {
     });
     return () => {
       orgCtrl.work.notity.unsubscribe(id);
-      orgCtrl.work.tiggleAutoApproval(false, [], (msg) => message.info(msg));
+      orgCtrl.work.tiggleAutoApproval(false, autoApprovalComment.current, [], (msg) =>
+        message.info(msg),
+      );
     };
   }, []);
 
   useEffect(() => {
-    orgCtrl.work.tiggleAutoApproval(autoApproval, viewContent as IWorkTask[], (msg) =>
-      message.info(msg),
+    orgCtrl.work.tiggleAutoApproval(
+      autoApproval,
+      autoApprovalComment.current,
+      viewContent as IWorkTask[],
+      (msg) => message.info(msg),
     );
   }, [autoApproval, viewContent]);
 
@@ -244,7 +251,43 @@ const WorkContent: React.FC = () => {
                   size={22}
                   notAvatar
                   title={`${autoApproval ? '停止自动审核' : '开启自动审核'}`}
-                  onClick={() => setAutoApproval((pre) => !pre)}
+                  onClick={() => {
+                    if (autoApproval) {
+                      setAutoApproval((pre) => !pre);
+                      return;
+                    }
+                    setCenter(
+                      <Modal
+                        title="自动审核信息"
+                        open={true}
+                        onOk={() => {
+                          if (!autoApprovalComment.current.trim().length) {
+                            message.error('自动审批意见不允许为空！');
+                            return;
+                          }
+                          setCenter(<></>);
+                          setAutoApproval((pre) => !pre);
+                        }}
+                        onCancel={() => setCenter(<></>)}>
+                        <UIForm
+                          initialValues={{
+                            comment: '自动通过',
+                          }}
+                          autoComplete="off"
+                          onValuesChange={(values) => {
+                            const { comment } = values;
+                            autoApprovalComment.current = comment;
+                          }}>
+                          <UIForm.Item label="审批意见" name="comment">
+                            <Input
+                              placeholder="请输入审批意见"
+                              style={{ width: '100%' }}
+                            />
+                          </UIForm.Item>
+                        </UIForm>
+                      </Modal>,
+                    );
+                  }}
                 />
               </div>
             )}
@@ -324,6 +367,7 @@ const WorkContent: React.FC = () => {
           </FullScreenModal>
         )}
       </Spin>
+      {center}
     </AppLayout>
   );
 };

@@ -51,7 +51,7 @@ export default class CellValidateRuleNode extends GraphNodeBase<'cell-validate'>
 
     const refs = RefParser.cellRefs(this.rule.formula);
 
-    for (const ref of refs.cellRefs) {
+    for (const ref of refs.currentRefs.cells) {
       this.refs.push({
         type: 'report-cell',
         name: ref,
@@ -68,7 +68,7 @@ export default class CellValidateRuleNode extends GraphNodeBase<'cell-validate'>
         continue;
       }
 
-      for (const cell of cells) {
+      for (const cell of cells.cells) {
         this.refs.push({
           type: 'report-cell',
           name: cell,

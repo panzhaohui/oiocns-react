@@ -18,7 +18,6 @@ import { IReportReception } from '@/ts/core/work/assign/reception/report';
 import message from '@/utils/message';
 import { genCode } from './FormService';
 import _ from 'lodash';
-import Handsontable from 'handsontable'; 
 
 export interface FormEventMap {
   /** 内部（计算和汇总）触发的表单值变更 */
@@ -69,8 +68,6 @@ export default class WorkFormService extends mixins(
     ret.init();
     return ret;
   }
-
-  handsonTables: Dictionary<Handsontable> = {};
 
   protected autoCalculate = true;
 
@@ -141,7 +138,7 @@ export default class WorkFormService extends mixins(
       .map((item) => item.field.id);
     for (let key in this.formInfo) {
       const formInfo = this.formInfo[key];
-      if (formInfo.typeName == '工作表') {
+      if (formInfo.typeName == '工作表' || formInfo.typeName == '浮动行') {
         continue;
       }
       let formId = formInfo.form.id;
@@ -414,7 +411,7 @@ export default class WorkFormService extends mixins(
         console.warn(`找不到表单 ${formId}，汇总数据将被忽略`);
         continue;
       }
-      if (formInfo.typeName == '工作表') {
+      if (formInfo.typeName == '工作表' || formInfo.typeName == '浮动行') {
         continue;
       }
 
@@ -459,7 +456,7 @@ export default class WorkFormService extends mixins(
         console.warn(`找不到表单 ${formId}，汇总数据将被忽略`);
         continue;
       }
-      if (formInfo.typeName == '工作表') {
+      if (formInfo.typeName == '工作表' || formInfo.typeName == '浮动行') {
         continue;
       }
 
@@ -505,7 +502,7 @@ export default class WorkFormService extends mixins(
 
     if (formType === '主表') {
       const formInfo = this.formInfo[formId];
-      if (formInfo.typeName == '工作表') {
+      if (formInfo.typeName == '工作表' || formInfo.typeName == '浮动行') {
         return;
       }
 

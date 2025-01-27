@@ -41,7 +41,8 @@ export default class ExecutableHandler implements IService {
       this.graph.init();
       return true;
     } catch (error) {
-      console.error(error); 
+      console.error(error);
+      debugger
       (this as any).graph = new CalcRefGraph(this.service);
       return error as Error;
     }
@@ -75,7 +76,13 @@ export default class ExecutableHandler implements IService {
         ...this.service.createContext(node, this.graph),
         ...this.service.createFormContext(),
       };
-      value = this.service.evalExpression(expression, ctx);
+      let value: any;
+      if (targetNode.type == 'report-cell') {
+        value = this.service.reportCtx.evalComputedCell(targetNode, ctx);
+      } else {
+        value = this.service.evalExpression(expression, ctx);
+      }
+
       if (accuracy && typeof value === 'number') {
         const factor: number = Math.pow(10, accuracy);
         value = Math.round(value * factor) / factor;

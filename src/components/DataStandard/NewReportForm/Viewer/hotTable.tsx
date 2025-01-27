@@ -50,6 +50,7 @@ import { deepClone } from '@/ts/base/common';
 import { useFixedCallback } from '@/hooks/useFixedCallback';
 import { FormChangeEvent } from '@/ts/scripting/core/types/rule';
 import { FormulaCache } from '@/ts/scripting/core/util/formula';
+import { NodeType } from '@/ts/base/enum';
 registerLanguageDictionary(zhCN);
 registerAllModules();
 
@@ -73,7 +74,6 @@ const HotTableView: React.FC<{
   service: WorkFormService;
   sheet: XSheet;
   variablesData: any;
-  formulaCache: FormulaCache;
 }> = (props) => {
   props.data.name = props.form.name;
   const [editMode, setEditMode] = useState<boolean>(false);
@@ -113,6 +113,8 @@ const HotTableView: React.FC<{
     }
     return reception.metadata.content as ReportStatus;
   }, [reception]);
+
+  const isSummary = reportStatus?.treeNode.nodeType == NodeType.Summary;
 
   const onValueChange = useCallback((fieldId: string, value: any) => {
     const checkHasChanged = (fieldId: string, value: any) => {
@@ -235,8 +237,9 @@ const HotTableView: React.FC<{
 
   const updateHot = useCallback(async (setting: XSheetConfig, sheetCell: XSheetCells) => {
     const hot = hotRef.current.hotInstance;
-    props.formulaCache.hotIntsnaces[props.sheet.code] = hot;
+
     const changes = await refreshFormData(props.formData, props.sheet, 'primary');
+
     let mergeCells = setting.mergeCells ? [...setting.mergeCells] : [];
     setting?.floatRowsSetting?.forEach((infos) => {
       if (infos.isFloatRows && infos.attributeId) {
@@ -261,34 +264,33 @@ const HotTableView: React.FC<{
         const rule: any = sheetCell[key].rule.value?.valueString || {};
         let value: any;
         if (cell.rule.value?.type === '固定型') {
-          value = cell.rule.value?.valueString;
+          hot.setDataAtCell(cell.row, cell.col, cell.rule.value?.valueString);
+        } else if (
+          cell.rule.value?.type === '函数型' &&
+          cell.rule.isVariableData === true &&
+          !props.readonly
+        ) {
+          value = rule
+            .split('.')
+            .reduce((acc: any, key: string) => acc?.[key], props.variablesData);
           hot.setDataAtCell(cell.row, cell.col, value);
           data[coord] = value;
-        } else if (!props.readonly) {
-          switch (cell.rule.value?.type) {
-            case '函数型':
-              if (cell.rule.isVariableData === true) {
-                value = rule
-                  .split('.')
-                  .reduce((acc: any, key: string) => acc?.[key], props.variablesData);
-                hot.setDataAtCell(cell.row, cell.col, value);
-                data[coord] = value;
-              }
-            case '取数型':
-              value = await getAggregationDate(JSON.parse(rule), props.belong);
-              hot.setDataAtCell(cell.row, cell.col, value);
-              data[coord] = value;
-            case '属性型':
-              value = await getDefaultValue(cell, props.service);
-              if (value) {
-                data[coord] = value;
-                hot.setDataAtCell(cell.row, cell.col, value);
-              }
-            default:
-              break;
+          onValueChange(props.sheet.attributeId!, data);
+        } else if (cell.rule.value?.type === '取数型' && !props.readonly) {
+          value = await getAggregationDate(JSON.parse(rule), props.belong);
+          hot.setDataAtCell(cell.row, cell.col, value);
+          data[coord] = value;
+          onValueChange(props.sheet.attributeId!, data);
+        } else if (cell.rule.value?.type === '属性型' && !props.readonly) {
+          value = await getDefaultValue(cell, props.service);
+          if (value) {
+            data[coord] = value;
+            hot.setDataAtCell(cell.row, cell.col, value);
+            onValueChange(props.sheet.attributeId!, data);
           }
         }
       });
+
       const hotData = hot.getData();
       changes.forEach((change) => {
         const [row, col, value] = change;
@@ -296,8 +298,11 @@ const HotTableView: React.FC<{
         if (!props.readonly) {
           const coord = excelCellRef({ row: row, col: col });
           data[coord] = value;
+          onValueChange(props.sheet.attributeId!, data);
         }
       });
+      setCellsData(data);
+
       hot.updateSettings({
         data: hotData,
         minCols: setting.col_w ? setting.col_w.length : 5,
@@ -307,8 +312,6 @@ const HotTableView: React.FC<{
         cell: updataCells(sheetCell, props.readonly, reportStatus),
         mergeCells: mergeCells,
       });
-      setCellsData(data);
-      onValueChange(props.sheet.attributeId!, data);
     });
 
     const floatRowsData = setting.floatRowsSetting?.reduce((acc: any, item: any) => {
@@ -347,8 +350,6 @@ const HotTableView: React.FC<{
     // 调整列宽
     adjustColumnWidths();
 
-    //执行跨sheet表的公式
-    props.formulaCache.execlSpanSheetFormulas();
     // 设置准备状态
     setTimeout(() => {
       setReady(true);
@@ -402,7 +403,7 @@ const HotTableView: React.FC<{
     value: any,
     cellProperties: Handsontable.CellProperties,
   ) => {
-    const floatSetting = cellProperties.floatSetting;
+    const floatSetting: XFloatRowsInfo = cellProperties.floatSetting;
     TD.style.padding = '0';
     while (TD.firstChild) {
       TD.removeChild(TD.firstChild);
@@ -450,7 +451,7 @@ const HotTableView: React.FC<{
       floatSetting.rowsInfo.forEach((info: XRowsInfo) => {
         columns.push({
           data: info.name,
-          readOnly: info.isOnlyRead,
+          readOnly: info.rule.value?.type == '函数型' ? true : info.isOnlyRead,
           renderer: 'customStylesRenderer',
         });
       });
@@ -474,6 +475,26 @@ const HotTableView: React.FC<{
           value.updateSettings({
             data: data,
           });
+        }
+      };
+
+      const deleteRow = (rowIndex: number) => {
+        if (subData.length > 0) {
+          subData.splice(rowIndex, 1);
+          subData.forEach((row, index) => {
+            floatSetting.rowsInfo.forEach((info: XRowsInfo) => {
+              if (info.isLineNumber) {
+                row[info.name] = index + 1;
+              }
+            });
+          });
+          pageNum = Math.ceil(subData.length / limit);
+          currentPageSpan.textContent = currentPage + '/' + pageNum;
+          const data = getCurrentPageData();
+          value.updateSettings({
+            data: data,
+          });
+          onValueChange(floatSetting.attributeId, convertArrayToObject(subData));
         }
       };
 
@@ -535,6 +556,13 @@ const HotTableView: React.FC<{
                     insertRows();
                   },
                 },
+                delete_row: {
+                  name: '删除行',
+                  callback: function (_key: any, options: any) {
+                    const selectedRow = options[0].start.row;
+                    deleteRow(selectedRow + (currentPage - 1) * limit);
+                  },
+                },
               },
             },
           });
@@ -572,7 +600,28 @@ const HotTableView: React.FC<{
             !props.readonly
           ) {
             changes?.forEach((change: CellChange) => {
-              subData[change[0] + (currentPage - 1) * limit][change[1]] = change[3];
+              let [row, col, _value, label] = change;
+              let canChange = false;
+              const rowInfo = floatSetting.rowsInfo[change[0]];
+              if (rowInfo && isDirectEditCell(rowInfo)) {
+                if (
+                  (rowInfo.rule.value?.type == '输入型' &&
+                    rowInfo.valueType == '数字框' && typeof label === 'string') ||
+                  (rowInfo.rule.value?.type == '函数型' &&
+                    rowInfo.rule.isVariableData &&
+                    typeof label === 'string')
+                ) {
+                  label = parseFloat(label);
+                  if (!isNaN(label)) {
+                    canChange = true;
+                  }
+                } else {
+                  canChange = true;
+                }
+              }
+              if (canChange) {
+                subData[row + (currentPage - 1) * limit][col] = label;
+              }
             });
             const data = convertArrayToObject(subData);
             onValueChange(floatSetting.attributeId, data);
@@ -710,7 +759,6 @@ const HotTableView: React.FC<{
       });
       onValueChange(props.sheet.attributeId!, data);
       setCellsData(data);
-      props.formulaCache.updateCellValue(props.sheet.code, changes);
     }
   };
 
@@ -719,20 +767,18 @@ const HotTableView: React.FC<{
       message.warning('请先选择有属性的单元格');
       return;
     }
-    const attr = attrMap[currentCell.prop.id];
-    if (!attr?.options?.isSummary) {
+    if (!currentCell.rule.isSummary) {
       message.warning('当前属性不可汇总');
       return;
     }
-
-    if (attr.widget != '数字框') {
+    if (currentCell.valueType != '数字框') {
       message.warning('请选择数值型的属性');
       return;
     }
 
     let res: model.ReportSummaryTreeNodeView;
     try {
-      res = await reception!.propertySummaryTree(attr, props.form);
+      res = await reception!.propertySummaryDrill(currentCell, props.sheet, props.form);
     } catch (error) {
       console.error(error);
       message.error(error instanceof Error ? error.message : String(error));
@@ -763,7 +809,7 @@ const HotTableView: React.FC<{
                 render: (value) => <Tag color="success">{value}</Tag>,
               },
               {
-                title: attr.name,
+                title: excelCellRef({ row: currentCell.row, col: currentCell.col }),
                 dataIndex: 'value',
                 key: 'value',
                 width: 200,
@@ -772,7 +818,7 @@ const HotTableView: React.FC<{
                   if (value == null) {
                     return '';
                   }
-                  return formatNumber(value, attr.options?.accuracy ?? null, true);
+                  return formatNumber(value, currentCell?.accuracy ?? null, true);
                 },
               },
             ]}
@@ -826,6 +872,22 @@ const HotTableView: React.FC<{
               },
             });
           },
+        }}
+      />,
+    );
+  }
+  if (isSummary) {
+    buttons.push(
+      <Item
+        location="after"
+        locateInMenu="never"
+        widget="dxButton"
+        visible
+        options={{
+          text: '属性值穿透',
+          type: 'default',
+          stylingMode: 'outlined',
+          onClick: propSummaryTree,
         }}
       />,
     );

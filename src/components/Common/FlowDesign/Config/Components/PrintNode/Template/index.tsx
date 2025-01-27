@@ -137,15 +137,33 @@ const Templates: FC<IProps> = ({
     });
     if (type == 'work' && work.cacheFlag == 'worktask') {
       let tasks: any[] = [];
-      const instanceTasks = (work as IWorkTask).instance?.tasks;
-      if (Array.isArray(instanceTasks) && instanceTasks.length > 0) {
-        tasks = instanceTasks;
-      } else {
-        tasks = await (work as IWorkTask).loadTasksData();
+      try {
+        const result = await (work as IWorkTask).loadTasksData();
+        const getAllTasks = (data: any[], result: any[] = []) => {
+          data.forEach((item: any) => {
+            if (item.tasks && Array.isArray(item.tasks)) {
+              getAllTasks(item.tasks, result);
+            }
+            if (item.records && item.records.length > 0) {
+              result.push({
+                ...item,
+                tasks: undefined,
+                instance: undefined,
+              });
+            }
+          });
+          return result;
+        };
+        tasks = getAllTasks(result);
+      } catch (error) {
+        const instanceTasks = (work as IWorkTask).instance?.tasks;
+        if (Array.isArray(instanceTasks) && instanceTasks.length > 0) {
+          tasks = instanceTasks.filter((a) => a.records && a.records.length > 0);
+        }
+        console.log('error', error);
       }
       if (tasks && tasks.length > 0) {
-        const tasksData = tasks!.filter((a) => a.records && a.records.length > 0);
-        tasksData.forEach((a) => {
+        tasks.forEach((a) => {
           if (a.tasks && a.tasks.length > 0) {
             a.tasks.forEach((b) => {
               if (b.approveType == '审批') {

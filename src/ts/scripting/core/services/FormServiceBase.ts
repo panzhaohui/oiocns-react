@@ -1,12 +1,18 @@
 import { Command, model } from '@/ts/base';
 import { FieldModel, FiledLookup } from '@/ts/base/model';
-import { XAttribute, XForm, XReception, XThing } from '@/ts/base/schema';
+import { XAttribute, XForm, XReception, XReport, XSheet, XThing } from '@/ts/base/schema';
 import { FunctionProvider } from '../FunctionProvider';
 import ScriptEnv from '../ScriptEnv';
 import { RefGraph } from '../graph';
 import { GraphNode } from '../graph/node';
 import { FormContextData } from '../types/rule';
-import { FormInfo, FormType, IFormDataHost, IService } from '../types/service';
+import {
+  FormInfo,
+  FormType,
+  IFormDataHost,
+  IService,
+  XSheetInfo,
+} from '../types/service';
 import { FormDataProxy } from '../util/FormDataProxy';
 import { IBelong, ITarget } from '@/ts/core';
 import { formatDate } from '@/ts/base/common';
@@ -16,10 +22,10 @@ import RenderHandler from '../rule/RenderHandler';
 import SplitHandler from '../rule/SplitHandler';
 import { Form } from '@/ts/core/thing/standard/form';
 import _ from 'lodash';
-import { isReport } from '../util/report';
+import { isReport, sheetToForm } from '../util/report';
 import { Report } from '@/ts/core/thing/standard/report';
 import ReportCellRefNode from '../graph/node/ReportCellRefNode';
-import { FormulaCache } from '../util/formula';
+import ExcelFormulaContext from '../../excel/formula';
 
 export default abstract class FormServiceBase
   extends ScriptEnv
@@ -46,9 +52,8 @@ export default abstract class FormServiceBase
   readonly render: RenderHandler;
   readonly split: SplitHandler;
 
-  formulaCahces: Dictionary<FormulaCache>;
-
   formProxy: FormDataProxy;
+  readonly reportCtx: ExcelFormulaContext;
 
   isCreate: boolean = true;
   // 更新界面 是否展示数据选择按钮
@@ -80,7 +85,6 @@ export default abstract class FormServiceBase
     this.model = model;
     this.allowEdit = allowEdit;
     this.reception = reception;
-    this.formulaCahces = {};
 
     this.complete(this.model.node);
     this.executable = new ExecutableHandler(this, allowEdit);
@@ -88,6 +92,7 @@ export default abstract class FormServiceBase
     this.render = new RenderHandler(this);
     this.split = new SplitHandler(this);
     this.formProxy = new FormDataProxy(this);
+    this.reportCtx = new ExcelFormulaContext(this);
   }
 
   private complete(node: model.WorkNodeModel) {
@@ -131,17 +136,33 @@ export default abstract class FormServiceBase
 
       if (isReport(form)) {
         for (const sheet of Object.values(form.sheets)) {
-          this.formCodeMap[sheet.code] = sheet.code;
+          this.formCodeMap[sheet.code] = sheet.attributeId!;
           this.formInfo[sheet.code] = {
-            id: sheet.code,
+            id: sheet.attributeId!,
             code: sheet.code,
             typeName: '工作表',
             isPrimaryForm: true,
             reportId: form.id,
             form: sheet,
           };
+
+          if (sheet.sheetConfig.floatRowsSetting?.length) {
+            for (const floatRow of sheet.sheetConfig.floatRowsSetting) {
+              this.formCodeMap[floatRow.floatRowCode] = floatRow.attributeId!;
+              this.formInfo[floatRow.attributeId!] = {
+                id: floatRow.attributeId!,
+                code: floatRow.floatRowCode,
+                typeName: '浮动行',
+                isPrimaryForm: true,
+                sheet: sheet.code,
+                form: {
+                  ...floatRow,
+                  name: `浮动行${floatRow.floatRowCode}`
+                },
+              };
+            }
+          }
         }
-        this.formulaCahces[form.code] = new FormulaCache(form, this);
       }
     }
 
@@ -319,7 +340,7 @@ export default abstract class FormServiceBase
       throw new Error(`找不到表单 ${formCode}`);
     }
 
-    if (formInfo.typeName == '工作表') {
+    if (formInfo.typeName == '工作表' || formInfo.typeName == '浮动行') {
       throw new Error(`不支持对单个表 ${formCode} 查询数据`);
     }
 
