@@ -47,6 +47,10 @@ export default class ReportCellRefNode extends GraphNodeBase<'report-cell'> {
 
 
   fixValue(value: any): any {
+    if (Number.isNaN(value)) {
+      console.warn(`尝试对单元格 ${this.ref.cell} 赋值NaN，请检查计算和格式化是否有误！`);
+      return 0;
+    }
     if (value == null || value == '') {
       if (this.cell.valueType == '数字框') {
         return 0;

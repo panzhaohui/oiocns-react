@@ -25,6 +25,9 @@ function checkResult<T>(result: T): T {
     if (result.error == '#NULL!') {
       return null as T;
     }
+    if (!result.message) {
+      result.message = "公式错误：" + result.error;
+    }
     throw result;
   }
   return result;
