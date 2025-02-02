@@ -55,7 +55,7 @@ const CellConfig: React.FC<IRowInfoProps> = ({ current, cell, notifyEmitter }) =
         setDataRetrievalRue(undefined);
       }
       if (cell.rule.value?.type !== '固定型' && cell.rule.value?.type !== '取数型') {
-        setSelect(JSON.parse(cell.rule?.ruleString ?? '{}'));
+        setSelect(JSON.parse(cell.rule?.ruleString ?? '[]'));
       }
     } catch (error) {
       console.log('error', error);
@@ -260,43 +260,52 @@ const CellConfig: React.FC<IRowInfoProps> = ({ current, cell, notifyEmitter }) =
               formData?.rule.value?.type !== '取数型' && (
                 <SimpleItem
                   label={{ text: '校验规则', visible: true }}
-                  render={() =>
-                    select?.id ? (
-                      <span>
+                  render={() => {
+                    let rules = JSON.parse(formData.rule?.ruleString ?? '[]');
+                    if (!Array.isArray(rules)) {
+                      rules = [rules];
+                    }
+
+                    return (
+                      <div>
+                        {rules.map((rule: model.Rule, index: number) => (
+                          <div key={index} style={{ marginBottom: '10px' }}>
+                            <span>规则 {index + 1}: </span>
+                            <Button
+                              type="link"
+                              icon={<EditOutlined />}
+                              onClick={() => {
+                                setSelect(rule);
+                                setOpenType(1);
+                              }}>
+                              编辑
+                            </Button>
+                            <Popconfirm
+                              title="确定删除吗？"
+                              onConfirm={() => {
+                                const updatedRules = rules.filter(
+                                  (_: any, i: number) => i !== index,
+                                );
+                                formData.rule.ruleString = JSON.stringify(updatedRules);
+                                notifyEmitter.changCallback('cell', formData);
+                              }}>
+                              <Button type="link" icon={<DeleteOutlined />} danger>
+                                删除
+                              </Button>
+                            </Popconfirm>
+                          </div>
+                        ))}
                         <Button
                           type="link"
-                          icon={<EditOutlined />}
                           onClick={() => {
-                            setSelect(JSON.parse(formData.rule?.ruleString ?? '{}'));
+                            setSelect(undefined);
                             setOpenType(1);
                           }}>
-                          编辑校验规则
+                          添加校验规则
                         </Button>
-                        <Popconfirm
-                          key={'delete'}
-                          title="确定删除吗？"
-                          onConfirm={() => {
-                            if (formData.rule.ruleString) {
-                              formData.rule.ruleString = undefined;
-                            }
-                            setSelect(undefined);
-                          }}>
-                          <Button type="link" icon={<DeleteOutlined />} danger>
-                            删除校验规则
-                          </Button>
-                        </Popconfirm>
-                      </span>
-                    ) : (
-                      <Button
-                        type="link"
-                        onClick={() => {
-                          setOpenType(1);
-                          setSelect(undefined);
-                        }}>
-                        添加校验规则
-                      </Button>
-                    )
-                  }
+                      </div>
+                    );
+                  }}
                 />
               )}
           </GroupItem>
@@ -355,11 +364,21 @@ const CellConfig: React.FC<IRowInfoProps> = ({ current, cell, notifyEmitter }) =
             current={select as model.NodeValidateRule}
             targetId={getcoords()}
             onOk={(rule) => {
-              setSelect(rule);
-              if (!formData.rule) {
-                formData.rule = {};
+              let rules = JSON.parse(formData.rule?.ruleString ?? '[]');
+              if (!Array.isArray(rules)) {
+                rules = [rules];
               }
-              formData.rule.ruleString = JSON.stringify(rule);
+
+              if (select) {
+                const index = rules.findIndex((r: model.Rule) => r.id === select.id);
+                if (index !== -1) {
+                  rules[index] = rule;
+                }
+              } else {
+                rules.push(rule);
+              }
+
+              formData.rule.ruleString = JSON.stringify(rules);
               notifyEmitter.changCallback('cell', formData);
               setOpenType(0);
             }}
