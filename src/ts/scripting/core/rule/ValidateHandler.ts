@@ -100,6 +100,7 @@ export default class ValidateHandler implements IService {
           position: node.label,
           rule: node.rule,
           formId: node.formId,
+          sheet: node.type == 'cell-validate' ? node.sheet : undefined,
         } as RuleValidateError);
       }
     } else if (typeof value === 'string') {

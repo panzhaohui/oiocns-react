@@ -79,22 +79,33 @@ export default class ValidateRefGraph extends RefGraphBase<'validate'> {
         continue;
       }
 
-      let rule: NodeValidateRule;
+      let rules: NodeValidateRule[] = [];
+      let ruleConfig: NodeValidateRule | NodeValidateRule[];
       try {
-        rule = JSON.parse(config.rule.ruleString || '{}');
+        ruleConfig = JSON.parse(config.rule.ruleString || '[]');
       } catch (error) {
         console.warn('无效的校验规则配置', error);
         continue;
       }
-      
 
-      const node = new CellValidateRuleNode(rule, config, this, sheet.code, formId);
-      if (this.nodeList[sheet.code][node.name]) {
-        console.log(`单元格校验 ${node.name}(${node.label}) 已创建`);
+      if (Array.isArray(ruleConfig)) {
+        rules = ruleConfig;
       } else {
-        this.nodeList[sheet.code][node.name] = node;
-        this.buildNodeChildren(node);
-      } 
+        rules = [ruleConfig];
+      }
+      
+      for (const rule of rules) {
+        const node = new CellValidateRuleNode(rule, {
+          ...config,
+          cell
+        }, this, sheet.code, formId);
+        if (this.nodeList[sheet.code][node.name]) {
+          console.log(`单元格校验 ${node.name}(${node.label}) 已创建`);
+        } else {
+          this.nodeList[sheet.code][node.name] = node;
+          this.buildNodeChildren(node);
+        }         
+      }
     }
   }
 }
