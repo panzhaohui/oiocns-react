@@ -7,6 +7,7 @@ import ValidateRuleNode from './node/ValidateRuleNode';
 import { GLOBAL_FORM_ID } from './consts';
 import { XSheet } from '@/ts/base/schema';
 import CellValidateRuleNode from './node/CellValidateRuleNode';
+import FloatColumnValidateRuleNode from './node/FloatColumnValidateRuleNode';
 
 function filterRule(rule: Rule): rule is NodeValidateRule {
   return rule.type == 'validate';
@@ -61,6 +62,7 @@ export default class ValidateRefGraph extends RefGraphBase<'validate'> {
     const sheetInfos = Object.values(this.service.formInfo).filter((f) => f.typeName == '工作表');
     for (const sheetInfo of sheetInfos) {
       this.createReportCellNodes(sheetInfo.form, sheetInfo.reportId);
+      this.createReportFloatRowNodes(sheetInfo.form, sheetInfo.reportId);
     }
   }
 
@@ -108,4 +110,43 @@ export default class ValidateRefGraph extends RefGraphBase<'validate'> {
       }
     }
   }
+
+  private createReportFloatRowNodes(sheet: XSheet, formId: string) {
+    if (!sheet.sheetConfig.floatRowsSetting?.length) {
+      return;
+    }
+    for (const floatRow of sheet.sheetConfig.floatRowsSetting) {
+      for (const column of floatRow.rowsInfo) {
+        if (!column.rule?.ruleString) {
+          continue;
+        }
+
+        let rules: NodeValidateRule[] = [];
+        let ruleConfig: NodeValidateRule | NodeValidateRule[];
+        try {
+          ruleConfig = JSON.parse(column.rule.ruleString || '[]');
+        } catch (error) {
+          console.warn('无效的校验规则配置', error);
+          continue;
+        }
+
+        if (Array.isArray(ruleConfig)) {
+          rules = ruleConfig;
+        } else {
+          rules = [ruleConfig];
+        }
+
+        for (const rule of rules) {
+          const node = new FloatColumnValidateRuleNode(rule, column, floatRow, this, sheet.code, formId);
+          if (this.nodeList[sheet.code][node.name]) {
+            console.log(`浮动行 ${floatRow.floatRowCode} 列 ${column.name} 已创建`);
+          } else {
+            this.nodeList[sheet.code][node.name] = node;
+            this.buildNodeChildren(node);
+          }        
+        }
+      }
+    }
+  }
 }
+

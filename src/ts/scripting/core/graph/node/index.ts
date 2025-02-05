@@ -2,6 +2,7 @@ import AttributeRefNode from './AttributeRefNode';
 import CalcRuleNode from './CalcRuleNode';
 import CellValidateRuleNode from './CellValidateRuleNode';
 import CodeRuleNode from './CodeRuleNode';
+import FloatColumnValidateRuleNode from './FloatColumnValidateRuleNode';
 import FormRefNode from './FormRefNode';
 import ReportCellRefNode from './ReportCellRefNode';
 import ReportFloatColumnRefNode from './ReportFloatColumnRefNode';
@@ -14,6 +15,7 @@ interface TypeMap {
   code: CodeRuleNode;
   validate: ValidateRuleNode;
   'cell-validate': CellValidateRuleNode;
+  'float-column-validate': FloatColumnValidateRuleNode;
   form: FormRefNode;
   'report-cell': ReportCellRefNode;
   'report-range': ReportRangeRefNode;
