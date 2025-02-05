@@ -8,7 +8,7 @@ import { SumItem } from '@/ts/core/work/financial/statistics/summary';
 import { formatDate, formatNumber } from '@/utils';
 import { AnyHandler, AnySheet, Excel, generateXlsx } from '@/utils/excel';
 import { ProTable } from '@ant-design/pro-components';
-import { Button, Modal, Progress, Select, Table, Tag, message } from 'antd';
+import { Button, Modal, Progress, Select, Spin, Table, Tag, message } from 'antd';
 import moment from 'moment';
 import React, { useEffect, useState } from 'react';
 import { useEffectOnce } from 'react-use';
@@ -18,6 +18,10 @@ import '../index.less';
 import { build } from '../ledger/ledger';
 import { ChangeTable, LedgerModal } from '../ledger/ledgerModel';
 import { DepreciationTemplate } from './template';
+import Card from '@/components/PageElement/elements/widgets/card/Card';
+import { CheckCircleOutlined } from '@ant-design/icons';
+import { update } from 'lodash';
+import { finished } from 'stream';
 
 interface IProps {
   financial: IFinancial;
@@ -128,7 +132,8 @@ const Depreciation: React.FC<IProps> = ({ financial, current, config }) => {
   const [rowKeys, setRowKeys] = useState<readonly React.Key[]>([]);
   const [data, setData] = useState<common.Tree<SumItem> | undefined>();
   const [columns, setColumns] = useState<model.Column<common.Node<SumItem>>[]>([]);
-
+  const [ListData, setListData] = useState<schema.XThing[]>([]);
+  const [tablevisible, settablevisible] = useState(false);
   const waiting = async (period: IPeriod) => {
     if (period.metadata.operationId) {
       setLoading(true);
@@ -371,6 +376,7 @@ const Depreciation: React.FC<IProps> = ({ financial, current, config }) => {
     const columns = [
       {
         title: '卡片唯一标识',
+        dataIndex: 'id',
         render: (text: string, record: schema.XThing) => (text ? record.id : null),
       },
       {
@@ -379,13 +385,25 @@ const Depreciation: React.FC<IProps> = ({ financial, current, config }) => {
       },
       {
         title: '锁的来源单据标识',
-        render: (text: string, record: schema.XThing) =>
-          text ? record.locks?.exclusion.id : null,
+        render: (text: string, record: schema.XThing) => {
+          if (record.locks?.exclusion) {
+            text = record.locks?.exclusion.id;
+          } else {
+            text = '';
+          }
+          return text;
+        },
       },
       {
         title: '锁的来源办事名称',
-        render: (text: string, record: schema.XThing) =>
-          text ? record.locks?.exclusion.name : null,
+        render: (text: string, record: schema.XThing) => {
+          if (record.locks?.exclusion) {
+            text = record.locks?.exclusion.name;
+          } else {
+            text = '';
+          }
+          return text;
+        },
       },
     ];
 
@@ -404,13 +422,12 @@ const Depreciation: React.FC<IProps> = ({ financial, current, config }) => {
             columns={columns}
             dataSource={LockListData}
             pagination={{
-              pageSize: 20, // 每页显示10条数据
-              pageSizeOptions: ['10', '20', '50', '100'], // 指定每页可以显示多少条
+              pageSizeOptions: ['10', '20', '50', '100', '500'], // 指定每页可以显示多少条
               showTotal: (total) => `共 ${total} 条`, // 显示总数
-
-              current: 1, // 当前页数
-              total: LockListData.length, // 总条数
+              defaultPageSize: 20,
+              showSizeChanger: true,
             }} // 不显示分页
+            bordered={true}
             rowKey="id" // 行key设置为id
             scroll={{ y: '400px' } /* 设置垂直方向滚动条高度 */}
           />
@@ -418,7 +435,6 @@ const Depreciation: React.FC<IProps> = ({ financial, current, config }) => {
       </>
     );
   };
-
   return (
     <>
       <div className="asset-page-element">
@@ -496,16 +512,18 @@ const Depreciation: React.FC<IProps> = ({ financial, current, config }) => {
                   console.log(lockList.data);
                   let lockListData = [];
                   lockListData.push(...lockList.data);
-                  setCenter(
-                    <LockListDisplay
-                      LockListData={lockListData}
-                      onFinished={() => setCenter(<></>)}
-                    />,
-                  );
+                  setListData(lockListData);
+                  settablevisible(true);
                 }
               }}>
               查看锁定的卡片
             </Button>
+            {tablevisible && (
+              <LockListDisplay
+                LockListData={ListData}
+                onFinished={() => settablevisible(false)}
+              />
+            )}
             {!period.deprecated && (
               <Button loading={loading} onClick={() => operate('Calculate')}>
                 计算

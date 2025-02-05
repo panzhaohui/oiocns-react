@@ -1,4 +1,4 @@
-import { XAttribute, XForm, XReport, XSheet } from "@/ts/base/schema";
+import { XAttribute, XFloatRowsInfo, XForm, XReport, XSheet } from "@/ts/base/schema";
 import { RangeReference } from "fast-formula-parser";
 import _ from "lodash";
 
@@ -155,4 +155,58 @@ export const parseRanges = (ranges: string[]) => {
   });
 
   return result;
+};
+
+
+function splitKey(str: string): { letter: string; number: number } | null {
+  const matches = str.match(/[A-Z]+|[0-9]+/g);
+  if (matches && matches.length === 2) {
+    let letter = matches[0];
+    if (str.includes('_')) {
+      letter = letter + '_code';
+    }
+    const number = parseInt(matches[1], 10);
+    return { letter, number };
+  }
+  return null;
+}
+
+export const getSubData = (setting: XFloatRowsInfo, data: any) => {
+  const dataJson = data[setting.attributeId!] ?? {};
+  const maxKeyNumber = Math.max(
+    ...Object.keys(dataJson).map((key) => {
+      const match = key.match(/\d+/);
+      return match ? parseInt(match[0], 10) : 0;
+    }),
+    0,
+  );
+
+  const resultArrayLength = Math.ceil(maxKeyNumber / 10) * 10;
+  let jsonTemplate: any = {};
+  setting.rowsInfo.forEach((item: any) => {
+    if (item.rule.value.type === '属性型') {
+      jsonTemplate[item.name + '_code'] = undefined;
+    }
+    jsonTemplate[item.name] = undefined;
+  });
+  const resultArray = new Array(resultArrayLength)
+    .fill(null)
+    .map(() => ({ ...jsonTemplate }));
+
+  Object.keys(dataJson).forEach((key) => {
+    let value = dataJson[key];
+    const result = splitKey(key);
+    if (result) {
+      const info = setting.rowsInfo.find((rowInfo) => rowInfo.name === result.letter);
+      if (info?.valueType === '数字框' && typeof value === 'number') {
+        const factor: number = Math.pow(10, info.accuracy ?? 2);
+        value = Math.round((value || 0) * factor) / factor;
+      }
+      resultArray[result.number - 1][result.letter] = value;
+    } else {
+      console.warn(`Invalid key format: ${key}`);
+    }
+  });
+
+  return resultArray;
 };

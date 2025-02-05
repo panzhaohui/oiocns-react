@@ -1,6 +1,8 @@
 import ExcelFormulaContext from '@/ts/scripting/excel/formula';
 import { parseCellRefs } from '@/ts/scripting/js/CellRefParserPlugin';
 import { coordToCell1Base } from '../../util/report';
+import { XSheet } from '@/ts/base/schema';
+import FormServiceBase from '../../services/FormServiceBase';
 
 export interface SheetRef {
   cells: string[];
@@ -8,6 +10,10 @@ export interface SheetRef {
     from: string,
     to: string,
   }[];
+  columns?: {
+    column: string;
+    floatRow: string;
+  }[]
 }
 
 export interface ReportRefInfo {
@@ -28,26 +34,39 @@ export default class RefParser {
     return parseCellRefs(expression);
   }
 
-  public static cellRefsV2(expression: string, sheet: string) {
+  public static cellRefsV2(expression: string, sheet: XSheet, service: FormServiceBase) {
     const ret: ReportRefInfo = {
       currentRefs: {
         cells: [],
         ranges: [],
+        columns: [],
       },
       otherSheetRefs: {},
     };
 
-    const result = ExcelFormulaContext.parseRefs(expression, { col: 1, row: 1, sheet });
-    console.log(result)
-    for (const ref of result) {
-      ref.sheet ||= sheet;
+    const {
+      refs,
+      formula,
+    } = service.reportCtx.parseRefs(
+      expression,
+      {
+        col: 1,
+        row: 1,
+        sheet: sheet.code,
+      },
+      sheet,
+    );
+    console.log(refs)
+    for (const ref of refs) {
+      ref.sheet ||= sheet.code;
 
       let sheetRef = ret.currentRefs;
-      if (ref.sheet != sheet) {
+      if (ref.sheet != sheet.code) {
         if (!ret.otherSheetRefs[ref.sheet]) {
           ret.otherSheetRefs[ref.sheet] = {
             cells: [],
             ranges: [],
+            columns: [],
           };
         }
         sheetRef = ret.otherSheetRefs[ref.sheet];
@@ -58,13 +77,21 @@ export default class RefParser {
           from: coordToCell1Base(ref.from),
           to: coordToCell1Base(ref.to),
         });
+      } else if ('column' in ref) {
+        sheetRef.columns!.push({
+          column: ref.column,
+          floatRow: ref.floatRow,
+        });
       } else {
         sheetRef.cells.push(coordToCell1Base(ref));
       }
     }
 
 
-    return ret;
+    return {
+      formula,
+      refs: ret
+    };
   }
 
 }

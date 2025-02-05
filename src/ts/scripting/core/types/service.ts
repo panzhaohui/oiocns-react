@@ -1,4 +1,4 @@
-import { XForm, XReception, XReport, XSheet } from '@/ts/base/schema';
+import { XFloatRowsInfo, XForm, XReception, XReport, XSheet } from '@/ts/base/schema';
 import { FormContextData } from './rule';
 import { FiledLookup } from '@/ts/base/model';
 import { IBelong } from '@/ts/core';
@@ -23,7 +23,11 @@ export interface XSheetInfo extends FormInfoBase<'工作表', XSheet> {
   reportId: string;
 }
 
-export type FormInfo = XFormInfo | XReportInfo | XSheetInfo;
+export interface XFloatRowInfo extends FormInfoBase<'浮动行', XFloatRowsInfo & { name: string }> {
+  sheet: string;
+}
+
+export type FormInfo = XFormInfo | XReportInfo | XSheetInfo | XFloatRowInfo;
 
 export interface IFormDataHost {
   readonly formCodeMap: Dictionary<string>;
