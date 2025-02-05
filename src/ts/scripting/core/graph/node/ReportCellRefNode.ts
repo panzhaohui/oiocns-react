@@ -132,6 +132,7 @@ export default class ReportCellRefNode extends GraphNodeBase<'report-cell'> {
         sheet: this.ref.sheet,
         floatRow: ref.floatRow,
         column: ref.column,
+        inline: false,
       });
     }
 
@@ -169,6 +170,7 @@ export default class ReportCellRefNode extends GraphNodeBase<'report-cell'> {
           sheet,
           floatRow: ref.floatRow,
           column: ref.column,
+          inline: false,
         });
       }
     }

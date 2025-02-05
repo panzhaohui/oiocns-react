@@ -1,5 +1,6 @@
 import ExcelFormulaContext from '@/ts/scripting/excel/formula';
 import { parseCellRefs } from '@/ts/scripting/js/CellRefParserPlugin';
+import { parseColumnRefs } from '@/ts/scripting/js/ColumnRefParserPlugin';
 import { coordToCell1Base } from '../../util/report';
 import { XSheet } from '@/ts/base/schema';
 import FormServiceBase from '../../services/FormServiceBase';
@@ -21,6 +22,10 @@ export interface ReportRefInfo {
   otherSheetRefs: Dictionary<SheetRef>;
 }
 
+export interface ColumnRefInfo {
+  columns: string[];
+}
+
 
 
 export default class RefParser {
@@ -32,6 +37,10 @@ export default class RefParser {
    */
   public static cellRefs(expression: string): ReportRefInfo {
     return parseCellRefs(expression);
+  }
+
+  public static columnRefs(expression: string): ColumnRefInfo {
+    return parseColumnRefs(expression);
   }
 
   public static cellRefsV2(expression: string, sheet: XSheet, service: FormServiceBase) {

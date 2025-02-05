@@ -11,7 +11,8 @@ import { isReport } from '../util/report';
 import { XSheet } from '@/ts/base/schema';
 import { XSheetInfo } from '../types/service';
 import ReportCellRefNode from './node/ReportCellRefNode';
-import { ReportCellRef } from './ref/refs';
+import { ReportCellRef, ReportFloatColumnRef } from './ref/refs';
+import ReportFloatColumnRefNode from './node/ReportFloatColumnRefNode';
 
 function filterRule(rule: Rule): rule is ExecutableRule {
   return rule.type == 'calc' || (rule.type == 'code' && !(rule as NodeCodeRule).isManual);
@@ -81,6 +82,7 @@ export default class CalcRefGraph extends RefGraphBase<'calc'> {
     const sheetInfos = Object.values(this.service.formInfo).filter((f) => f.typeName == '工作表');
     for (const sheetInfo of sheetInfos) {
       this.createReportCellNodes(sheetInfo.form, sheetInfo.reportId);
+      this.createReportFloatRowNodes(sheetInfo.form, sheetInfo.reportId);
     }
     
   }
@@ -126,6 +128,37 @@ export default class CalcRefGraph extends RefGraphBase<'calc'> {
           this.nodeList[sheet.code][node.name] = node;
           this.buildNodeChildren(node);
         } 
+      }
+    }
+  }
+
+  private createReportFloatRowNodes(sheet: XSheet, formId: string) {
+    if (!sheet.sheetConfig.floatRowsSetting?.length) {
+      return;
+    }
+    for (const floatRow of sheet.sheetConfig.floatRowsSetting) {
+      for (const column of floatRow.rowsInfo) {
+        if (column.rule.value?.type == '函数型') {
+          if (!column.rule.value.valueString) {
+            continue;
+          }
+          const ref: ReportFloatColumnRef = {
+            type: 'report-float-column',
+            name: `${floatRow.floatRowCode}$${column.name}`,
+            sheet: sheet.code,
+            floatRow: floatRow.floatRowCode,
+            column: column.name,
+            formId,
+            inline: true,
+          };
+          const node = new ReportFloatColumnRefNode(ref, this, this.service);
+          if (this.nodeList[sheet.code][node.name]) {
+            console.log(`浮动行 ${floatRow.floatRowCode} 列 ${column.name} 已创建`);
+          } else {
+            this.nodeList[sheet.code][node.name] = node;
+            this.buildNodeChildren(node);
+          }
+        }
       }
     }
   }
