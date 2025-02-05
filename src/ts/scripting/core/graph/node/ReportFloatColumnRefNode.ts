@@ -82,7 +82,7 @@ export default class ReportFloatColumnRefNode extends GraphNodeBase<'report-floa
     for (const ref of refs.columns) {
       this.refs.push({
         type: 'report-float-column',
-        name: ref,
+        name: `${this.ref.floatRow}$${ref}-inline`,
         formId: this.formId,
         sheet: this.ref.sheet,
         floatRow: this.ref.floatRow,
