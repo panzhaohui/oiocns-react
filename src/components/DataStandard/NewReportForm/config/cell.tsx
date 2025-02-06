@@ -270,7 +270,7 @@ const CellConfig: React.FC<IRowInfoProps> = ({ current, cell, notifyEmitter }) =
                       <div>
                         {rules.map((rule: model.Rule, index: number) => (
                           <div key={index} style={{ marginBottom: '10px' }}>
-                            <span>规则 {index + 1}: </span>
+                            <span>规则 {rule.name}: </span>
                             <Button
                               type="link"
                               icon={<EditOutlined />}
