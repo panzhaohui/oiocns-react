@@ -77,13 +77,10 @@ const ReportTaskForm = (props: Iprops) => {
         }
       }}
       onFinish={async (values) => {
-        const space = OrgCtrl.user.companys.find(
-          (value) => value.id == taskModel.belongId,
-        );
+        const space = taskModel.target;
         if (!space) {
           throw new Error('未获取到模板对应组织!');
         }
-        // const space = OrgCtrl.user.directory.target.space;
         const assignTaskModel = new AssignTaskModel(
           taskModel as XAssignTaskModel,
           space.directory,

@@ -11,6 +11,8 @@ export interface IAssignTaskModel extends IStandardFileInfo<schema.XAssignTaskMo
   directoryId: string;
   /** 办事 */
   workId: string;
+  /** 报表树ID */
+  treeId: string;
   /** 类型 */
   type: TaskContentType;
 
@@ -38,15 +40,16 @@ export class AssignTaskModel
     this.assignTaskTreeColl = resource.assignTaskTreeColl;
     this.reportTreeColl = resource.reportTreeColl;
     this.reportTreeNodeColl = resource.reportTreeNodeColl;
+    this.treeId = _metadata.content.treeId;
   }
   reportTreeColl: XCollection<schema.XReportTree>;
   reportTreeNodeColl: XCollection<schema.XReportTreeNode>;
   assignTaskColl: XCollection<schema.XAssignTask>;
   assignTaskTreeColl: XCollection<schema.XAssignTaskTree>;
   assignTasks: schema.XAssignTask[] = [];
-
+  treeId: string;
   get type() {
-    return this.metadata.content.type;
+    return this._metadata.content.type;
   }
 
   get cacheFlag() {
@@ -54,11 +57,11 @@ export class AssignTaskModel
   }
 
   get directoryId() {
-    return this.metadata.content.directoryId;
+    return this._metadata.content.directoryId;
   }
 
   get workId() {
-    return this.metadata.content.workId;
+    return this._metadata.content.workId;
   }
 
   async create(task: XAssignTask): Promise<XAssignTask | undefined> {
@@ -75,6 +78,7 @@ export class AssignTaskModel
       throw new Error(`任务 ${task.period} 已存在`);
     }
     // todo 任务树生成
+    task.id = 'snowId()';
     return await this.assignTaskColl.insert({
       ...task,
       typeName: '任务',
@@ -139,8 +143,7 @@ export class AssignTaskModel
   }
 
   async loadReportTree(): Promise<XReportTree | undefined> {
-    debugger;
-    const reportTrees = await this.reportTreeColl.find([this.metadata.content.treeId]);
+    const reportTrees = await this.reportTreeColl.find([this.metadata.treeId]);
     if (reportTrees.length > 0) {
       return reportTrees[0];
     }
