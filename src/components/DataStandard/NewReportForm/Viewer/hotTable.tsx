@@ -434,7 +434,7 @@ const HotTableView: React.FC<{
             let dataJson: any = {};
             floatSetting.rowsInfo.forEach((info: XRowsInfo) => {
               if (info.isLineNumber) {
-                dataJson[info.name] = i + Number(info?.startLineNumber || 0);
+                dataJson[info.name] = i + Number(info?.startLineNumber || 1);
               } else if (info.rule.value?.type === '属性型') {
                 dataJson[info.name] = undefined; // 值
                 dataJson[info.name + '_code'] = undefined; // 值得code
@@ -484,7 +484,7 @@ const HotTableView: React.FC<{
           subData.forEach((row, index) => {
             floatSetting.rowsInfo.forEach((info: XRowsInfo) => {
               if (info.isLineNumber) {
-                row[info.name] = index + Number(info?.startLineNumber || 0);
+                row[info.name] = index + Number(info?.startLineNumber || 1);
               }
             });
           });
@@ -576,7 +576,7 @@ const HotTableView: React.FC<{
           floatSetting.rowsInfo.forEach((info: XRowsInfo) => {
             if (info.isLineNumber) {
               dataJson[info.name] =
-                i + Number(info?.startLineNumber || 0) + subDataLength;
+                i + Number(info?.startLineNumber || 1) + subDataLength;
             } else if (info.rule.value?.type === '属性型') {
               dataJson[info.name] = '';
               dataJson[info.name + '_code'] = '';
