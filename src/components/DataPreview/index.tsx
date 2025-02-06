@@ -150,15 +150,16 @@ const DataPreview: React.FC<{
     if ('score' in entity) {
       return renderEntityBody(entity, <Directory key={entity.key} root={entity} />);
     }
-    if ('period' in entity) {
-      switch (entity.data.type) {
-        case TaskContentType.Report:
-          return renderEntityBody(
-            entity,
-            <ReceptionTask key={entity.key} reception={entity as IReportReception} />,
-          );
-      }
-    }
+    // todo 主界面入口
+    // if ('period' in entity) {
+    //   switch (entity.data.type) {
+    //     case TaskContentType.Report:
+    //       return renderEntityBody(
+    //         entity,
+    //         <ReceptionTask key={entity.key} reception={entity as IReportReception} />,
+    //       );
+    //   }
+    // }
     return renderEntityBody(entity);
   }
   return argsInfo?.empty ? (

@@ -1,7 +1,7 @@
 import { IStandardFileInfo, StandardFileInfo } from '@/ts/core/thing/fileinfo';
 import { schema } from '@/ts/base';
 import { TaskContentType } from '@/ts/base/model';
-import { XAssignTask } from '@/ts/base/schema';
+import { XAssignTask, XReportTree } from '@/ts/base/schema';
 import { IDirectory, XCollection } from '@/ts/core';
 
 export interface IAssignTaskModel extends IStandardFileInfo<schema.XAssignTaskModel> {
@@ -22,6 +22,9 @@ export interface IAssignTaskModel extends IStandardFileInfo<schema.XAssignTaskMo
 
   /** 加载下发任务 */
   loadTasks(): Promise<schema.XAssignTask[]>;
+
+  /** 加载报表树 */
+  loadReportTree(): Promise<schema.XReportTree | undefined>;
 }
 
 export class AssignTaskModel
@@ -62,8 +65,8 @@ export class AssignTaskModel
     let tasks = await this.assignTaskColl.loadSpace({
       options: {
         match: {
-          modelId: task.modelId,
-          periodType: task.periodType,
+          modelId: this.metadata.id,
+          periodType: this.metadata.periodType,
           period: task.period,
         },
       },
@@ -75,9 +78,9 @@ export class AssignTaskModel
     return await this.assignTaskColl.insert({
       ...task,
       typeName: '任务',
-      name: task.name ?? '' + '' + task.period,
-      code: task.period,
-      distContent: this.metadata.content,
+      name: 'ceshi' + task.name ?? '' + '' + task.period,
+      code: 'ceshi' + task.period,
+      distContent: this.metadata.content ?? {},
       modelId: this.id,
       periodType: this.metadata.periodType,
       receiveUserId: this.userId,
@@ -133,5 +136,14 @@ export class AssignTaskModel
   override async hardDelete(notify?: boolean): Promise<boolean> {
     await this.checkTasks();
     return super.hardDelete(notify);
+  }
+
+  async loadReportTree(): Promise<XReportTree | undefined> {
+    debugger;
+    const reportTrees = await this.reportTreeColl.find([this.metadata.content.treeId]);
+    if (reportTrees.length > 0) {
+      return reportTrees[0];
+    }
+    return Promise.resolve(undefined);
   }
 }

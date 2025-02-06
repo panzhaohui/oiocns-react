@@ -141,9 +141,9 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
 
   get groupTags() {
     const tags: string[] = [
-      NodeType[this.metadata.nodeType],
+      // NodeType[this.metadata.nodeType],
       this.metadata.name,
-      this.metadata.periodType,
+      // this.metadata.periodType,
     ];
     if (this.metadata.isAutoFill) {
       tags.push('自动补全');

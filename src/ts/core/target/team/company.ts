@@ -429,8 +429,8 @@ export class Company extends Belong implements ICompany {
           match: {
             isDeleted: false,
             receiveUserId: this.userId,
-            belongId: this.id,
-            taskStatus: { _exists_: true },
+            // belongId: this.id,
+            // taskStatus: { _exists_: true },
           },
         },
       });
