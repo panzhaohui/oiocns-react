@@ -1,9 +1,15 @@
 .task-viewer {
   display: flex;
+  flex: auto;
   .directory-viewer {
     height: 100%;
     width: 1px;
     flex: 1;
+    position: relative;
+  }
+
+  .group-collapse {
+    overflow-y: auto;
   }
 
   .list-mode {

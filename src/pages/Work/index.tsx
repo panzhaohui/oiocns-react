@@ -324,18 +324,19 @@ const WorkContent: React.FC = () => {
     return <></>;
   };
   return (
-    <AppLayout previewFlag={'work'} >
+    <AppLayout previewFlag={'work'}>
       <Spin spinning={!loaded} tip={'加载中...'}>
         <div key={key} style={{ marginLeft: 10, fontSize: 18 }}>
           {/* <span style={{ paddingLeft: 10 }}>办事</span> */}
-          <Tabs className='work-switch-tab'
+          <Tabs
+            className="work-switch-tab"
             activeKey={tab}
             onChange={(key) => {
               setTab(key as any);
               currentTag.current = key == '任务' ? '任务' : '待办';
               loadContent(currentTag.current);
             }}
-            size='small'
+            size="small"
             items={[
               {
                 key: '办事',
@@ -385,7 +386,12 @@ const WorkContent: React.FC = () => {
           />
         )}
         {tab == '任务' && (
-          <TaskViewer height='calc(100% - 120px)'/>
+          <TaskViewer
+            height="calc(100vh - 72px)"
+            openReception={(reception) => {
+              clickHanlder(reception, false);
+            }}
+          />
         )}
         {selectOpen && (
           <FullScreenModal

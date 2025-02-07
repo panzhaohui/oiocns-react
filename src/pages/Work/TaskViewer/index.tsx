@@ -12,20 +12,25 @@ import {
 import ListMode from '@/components/Directory/views/listMode';
 import './index.less';
 import _ from 'lodash';
+import { IReception } from '@/ts/core/work/assign/reception';
 
 const Panel = Collapse.Panel;
 
 interface IProps {
   height?: string;
+  openReception: (reception: IReception) => void;
 }
 
 export default function TaskViewer(props: IProps) {
-  const [current, setCurrent] = useState<IGroup>();
+  const [group, setGroup] = useState<IGroup>();
   const [groups, setGroups] = useState<IGroup[]>([]);
   const [activeKey, setActiveKey] = useState('');
-
+  
   const [tasks, setTasks] = useState<IDistributionTask[]>([]);
   const [focusFile, setFocusFile] = useState<IDistributionTask>();
+  
+  const [receptions, setReceptions] = useState<IReception[]>([]);
+  const [current, setCurrent] = useState<IReception>();
 
   useEffectOnce(() => {
     loadGroups();
@@ -49,11 +54,22 @@ export default function TaskViewer(props: IProps) {
     console.warn(files);
     setTasks(files);
   }
-  function fileOpen(entity: IDistributionTask, dblclick: boolean) {
+  async function fileOpen(entity: IDistributionTask, dblclick: boolean) {
     if (dblclick) {
       return;
     } else {
       setFocusFile(entity);
+      const receptions = await group!.loadPublicTasks(entity.id);
+      console.warn(receptions);
+      setReceptions(receptions);
+    }
+  }
+  async function viewReception(entity: IReception, dblclick: boolean) {
+    if (dblclick) {
+      return;
+    } else {
+      setCurrent(entity);
+      props.openReception(entity);
     }
   }
   function contextMenu(entity: IDistributionTask): MenuProps {
@@ -64,7 +80,7 @@ export default function TaskViewer(props: IProps) {
 
   return (
     <div className="task-viewer" style={{ height: props.height || '100%' }}>
-      <div className="directory-viewer">
+      <div className="directory-viewer group-collapse">
         <Collapse
           accordion
           defaultActiveKey={activeKey}
@@ -74,30 +90,30 @@ export default function TaskViewer(props: IProps) {
             if (key) {
               const group = groups.find((g) => g.id == key);
               if (group) {
-                setCurrent(group);
+                setGroup(group);
                 loadTasks(group);
               } else {
                 debugger;
                 console.warn(`不应该发生的情况：找不到组织群 ${key}`);
               }
             } else {
-              setCurrent(undefined);
+              setGroup(undefined);
               setTasks([]);
             }
           }}>
-          {groups.map((group) => {
+          {groups.map((g) => {
             return (
               <Panel
-                header={<EntityIcon entity={group.metadata} showName />}
-                key={group.id}>
-                {current?.id == group.id &&
+                header={<EntityIcon entity={g.metadata} showName />}
+                key={g.id}>
+                {group?.id == g.id &&
                   (tasks.length > 0 ? (
                     <ListMode
                       selectFiles={[]}
                       focusFile={focusFile}
                       isMenu
                       content={tasks}
-                      directory={current.directory}
+                      directory={g.directory}
                       fileOpen={(f, d) => fileOpen(f as IDistributionTask, d)}
                       contextMenu={(f) => contextMenu(f as IDistributionTask)}
                     />
@@ -110,30 +126,26 @@ export default function TaskViewer(props: IProps) {
         </Collapse>
       </div>
       <div className="directory-viewer">
-        {/* <DirectoryViewer
+        <DirectoryViewer
           isMenu
           extraTags={false}
           currentTag={'任务'}
-          height={'100%'}
           selectFiles={[]}
           focusFile={focusFile}
-          content={content}
-          badgeCount={getBadgeCount}
+          content={receptions}
           tagChanged={(t) => {
-            setAutoApproval(false);
-            loadContent(t);
           }}
-          initTags={['任务', '未接收']}
-          fileOpen={(entity, dblclick) => clickHanlder(entity as IWorkTask, dblclick)}
-          contextMenu={(entity) => contextMenu(entity as IWorkTask)}
-          rightBars={renderMore()}
+          initTags={['任务']}
+          fileOpen={(entity, dblclick) => viewReception(entity as IReception, dblclick)}
+          contextMenu={(entity) => contextMenu(entity as any)}
+          rightBars={<></>}
           onScrollEnd={() => {}}
           onFilter={(filter) => {}}
           onFocusFile={(file) => {
-            setFocusFile(file as IFile);
+            setCurrent(file as IReception);
           }}
-          onViewChanged={(files) => setViewContent(files as IFile[])}
-        /> */}
+          onViewChanged={(files) => {}}
+        />
       </div>
     </div>
   );
