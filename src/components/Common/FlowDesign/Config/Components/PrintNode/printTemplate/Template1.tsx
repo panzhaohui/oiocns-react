@@ -661,8 +661,8 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
                           style={
                             changeIndex == cheChangeAttributes.length - 1 &&
                             item.data.length
-                              ? { borderBottom: 'none' }
-                              : {}
+                              ? { borderBottom: 'none', wordBreak: 'break-all' }
+                              : { wordBreak: 'break-all' }
                           }>
                           {changeItem.CardID}
                         </div>
@@ -671,8 +671,8 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
                           style={
                             changeIndex == cheChangeAttributes.length - 1 &&
                             item.data.length
-                              ? { borderBottom: 'none' }
-                              : {}
+                              ? { borderBottom: 'none', wordBreak: 'break-all' }
+                              : { wordBreak: 'break-all' }
                           }>
                           {changeItem.IDName}
                         </div>
@@ -681,8 +681,8 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
                           style={
                             changeIndex == cheChangeAttributes.length - 1 &&
                             item.data.length
-                              ? { borderBottom: 'none' }
-                              : {}
+                              ? { borderBottom: 'none', wordBreak: 'break-all' }
+                              : { wordBreak: 'break-all' }
                           }>
                           {changeItem.name}
                         </div>
@@ -691,8 +691,8 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
                           style={
                             changeIndex == cheChangeAttributes.length - 1 &&
                             item.data.length
-                              ? { borderBottom: 'none' }
-                              : {}
+                              ? { borderBottom: 'none', wordBreak: 'break-all' }
+                              : { wordBreak: 'break-all' }
                           }>
                           {changeItem.before}
                         </div>
@@ -701,8 +701,8 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
                           style={
                             changeIndex == cheChangeAttributes.length - 1 &&
                             item.data.length
-                              ? { borderBottom: 'none' }
-                              : {}
+                              ? { borderBottom: 'none', wordBreak: 'break-all' }
+                              : { wordBreak: 'break-all' }
                           }>
                           {changeItem.after}
                         </div>
