@@ -92,6 +92,27 @@ const ReportTaskForm = (props: Iprops) => {
       },
     },
     {
+      title: '分发类型',
+      dataIndex: 'assignType',
+      valueType: 'select',
+      initialValue: 'all',
+      fieldProps: {
+        options: [
+          {
+            value: 'all',
+            label: '全部分发',
+          },
+          {
+            value: 'step',
+            label: '逐级分发',
+          },
+        ],
+      },
+      formItemProps: {
+        rules: [{ required: true, message: '分发类型为必填项' }],
+      },
+    },
+    {
       title: '数据时期',
       dataIndex: 'period',
       valueType: 'date',
@@ -141,6 +162,7 @@ const ReportTaskForm = (props: Iprops) => {
         const assignTask = {
           ...nodes[0],
           period: values.period,
+          assignType: values.assignType,
         } as XAssignTask;
         const task = await assignTaskModel.create(assignTask);
         if (!task) {
