@@ -77,7 +77,6 @@ const DataPreview: React.FC<{
   height?: string;
   finished?: () => void;
 }> = ({ entity, flag, height, finished }) => {
-  console.log(entity, 'entity===>');
   const [argsInfo, setArgs] = useState<ArgsType>();
 
   useEffect(() => {
