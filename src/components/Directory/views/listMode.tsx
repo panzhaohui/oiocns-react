@@ -78,7 +78,7 @@ const ListMode = ({
   }
 
   return (
-    <div style={{ width: '100%', height: '100%' }}>
+    <div style={{ width: '100%', height: '100%' }} className='list-mode'>
       <DragDropContext onDragEnd={onDragEnd}>
         {/* 可放置的容器 */}
         <Droppable isDropDisabled={!droppable.current} droppableId="droppable">
