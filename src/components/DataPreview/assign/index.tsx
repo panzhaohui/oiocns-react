@@ -8,6 +8,7 @@ export interface IProps {
 export const AssignTaskContext = createContext(null as IAssignTask | null);
 
 const Assign: React.FC<IProps> = (props) => {
+  console.log(props, 'props===>');
   const [tree, setTree] = useState<AssignTask[]>([]);
 
   async function loadTree() {

@@ -25,6 +25,7 @@ import _ from 'lodash';
 import { isReport, sheetToForm } from '../util/report';
 import { Report } from '@/ts/core/thing/standard/report';
 import ReportCellRefNode from '../graph/node/ReportCellRefNode';
+import ExcelFormulaContext from '../../excel/formula';
 
 export default abstract class FormServiceBase
   extends ScriptEnv
@@ -52,6 +53,7 @@ export default abstract class FormServiceBase
   readonly split: SplitHandler;
 
   formProxy: FormDataProxy;
+  readonly reportCtx: ExcelFormulaContext;
 
   isCreate: boolean = true;
   // 更新界面 是否展示数据选择按钮
@@ -90,6 +92,7 @@ export default abstract class FormServiceBase
     this.render = new RenderHandler(this);
     this.split = new SplitHandler(this);
     this.formProxy = new FormDataProxy(this);
+    this.reportCtx = new ExcelFormulaContext(this);
   }
 
   private complete(node: model.WorkNodeModel) {
@@ -133,15 +136,32 @@ export default abstract class FormServiceBase
 
       if (isReport(form)) {
         for (const sheet of Object.values(form.sheets)) {
-          this.formCodeMap[sheet.code] = sheet.code;
+          this.formCodeMap[sheet.code] = sheet.attributeId!;
           this.formInfo[sheet.code] = {
-            id: sheet.code,
+            id: sheet.attributeId!,
             code: sheet.code,
             typeName: '工作表',
             isPrimaryForm: true,
             reportId: form.id,
             form: sheet,
           };
+
+          if (sheet.sheetConfig.floatRowsSetting?.length) {
+            for (const floatRow of sheet.sheetConfig.floatRowsSetting) {
+              this.formCodeMap[floatRow.floatRowCode] = floatRow.attributeId!;
+              this.formInfo[floatRow.attributeId!] = {
+                id: floatRow.attributeId!,
+                code: floatRow.floatRowCode,
+                typeName: '浮动行',
+                isPrimaryForm: true,
+                sheet: sheet.code,
+                form: {
+                  ...floatRow,
+                  name: `浮动行${floatRow.floatRowCode}`
+                },
+              };
+            }
+          }
         }
       }
     }
@@ -320,7 +340,7 @@ export default abstract class FormServiceBase
       throw new Error(`找不到表单 ${formCode}`);
     }
 
-    if (formInfo.typeName == '工作表') {
+    if (formInfo.typeName == '工作表' || formInfo.typeName == '浮动行') {
       throw new Error(`不支持对单个表 ${formCode} 查询数据`);
     }
 

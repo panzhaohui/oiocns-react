@@ -9,6 +9,7 @@ import _ from 'lodash';
 import { GLOBAL_FORM_ID } from './consts';
 import ReportCellRefNode from './node/ReportCellRefNode';
 import ReportRangeRefNode from './node/ReportRangeRefNode';
+import ReportFloatColumnRefNode from './node/ReportFloatColumnRefNode';
 
 export type GraphType = 'calc' | 'validate';
 export default abstract class RefGraphBase<T extends GraphType> implements Iterable<GraphNode> {
@@ -32,6 +33,8 @@ export default abstract class RefGraphBase<T extends GraphType> implements Itera
     if (ref.type == 'report-cell') {
       return this.find(ref.cell, ref.sheet)!;
     } else if (ref.type == 'report-range') {
+      return this.find(ref.name, ref.sheet)!;
+    } else if (ref.type == 'report-float-column') {
       return this.find(ref.name, ref.sheet)!;
     }
     return this.find(ref.name, ref.formId)!;
@@ -61,6 +64,16 @@ export default abstract class RefGraphBase<T extends GraphType> implements Itera
       } 
       case 'report-range': {
         child = new ReportRangeRefNode(ref, this as any as RefGraph, this.service);
+        // 单元格范围可能被多次引用
+        if (!this.nodeList[ref.sheet][child.name]) {
+          this.nodeList[ref.sheet][child.name] = child;     
+        } else {
+          child = this.nodeList[ref.sheet][child.name];
+        }
+        break;  
+      } 
+      case 'report-float-column': {
+        child = new ReportFloatColumnRefNode(ref, this as any as RefGraph, this.service);
         // 单元格范围可能被多次引用
         if (!this.nodeList[ref.sheet][child.name]) {
           this.nodeList[ref.sheet][child.name] = child;     

@@ -141,9 +141,9 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
 
   get groupTags() {
     const tags: string[] = [
-      NodeType[this.metadata.nodeType],
+      // NodeType[this.metadata.nodeType],
       this.metadata.name,
-      this.metadata.periodType,
+      // this.metadata.periodType,
     ];
     if (this.metadata.isAutoFill) {
       tags.push('自动补全');
@@ -305,8 +305,39 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
     this.metadata.instanceId = instanceId;
     this.metadata.taskStatus = AssignStatusType.SUBMITTED;
     await this.target.resource.assignTaskColl.replace(this.metadata);
-    if (this.assignGroup) {
-      await this.assignGroup.resource.assignTaskPublicColl.replace(this.metadata);
+    if (!this.assignGroup) {
+      throw new Error('任务上报集群未找到');
+    }
+    await this.assignGroup.resource.assignTaskPublicColl.replace(this.metadata);
+    // 判断当前节点是否汇总节点且为逐级分发
+    if (
+      this.metadata.nodeType === NodeType.Summary &&
+      AssignType.STEP === this.assignType &&
+      this.distGroup
+    ) {
+      // 查询子树数据
+      const newNodes = await this.assignTaskTree?.loadSubNodes(this.id);
+      // 子树上传集群临时空间
+      if (newNodes && newNodes.length > 0) {
+        await this.assignGroup.resource.assignTaskColl.replaceMany(newNodes);
+      }
+      // 查询任务下发集群空间中的things
+      // todo 查询下发集群中的thing集合名
+      const xbaseXCollection = this.distGroup.resource.genTargetColl(
+        'formdata-report-2024-12',
+      );
+      const xbases = await xbaseXCollection.loadSpace({
+        options: {
+          match: {
+            period: this.metadata.period,
+          },
+        },
+      });
+      // 上传things到集群临时空间
+      const collection = this.assignGroup.resource.genTargetColl(
+        '-formdata-report-2024-12',
+      );
+      await collection.replaceMany(xbases);
     }
     return true;
   }

@@ -438,7 +438,7 @@ export type XFloatRowsInfo = {
   // 坐标
   coords: string;
   // 代码
-  floatRowCode?: string;
+  floatRowCode: string;
   // 是否浮动行
   isFloatRows: boolean;
   // 浮动行起始行

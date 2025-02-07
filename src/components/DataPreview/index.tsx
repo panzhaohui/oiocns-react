@@ -29,6 +29,8 @@ import DraftWork from '@/executor/tools/task/start/draftWork';
 import { IReportReception } from '@/ts/core/work/assign/reception/report';
 import { TaskContentType } from '@/ts/base/model';
 import GuidancePage from './guidance';
+import Assign from './assign';
+import { IAssignTask } from '@/ts/core/work/assign';
 
 const officeExt = ['.md', '.pdf', '.xls', '.xlsx', '.doc', '.docx', '.ppt', '.pptx'];
 const videoExt = ['.mp4', '.avi', '.mov', '.mpg', '.swf', '.flv', '.mpeg'];
@@ -44,6 +46,7 @@ type EntityType =
   | IWork
   | IReception
   | IWorkDarft
+  | IAssignTask
   | undefined;
 
 type ArgsType = {
@@ -74,6 +77,7 @@ const DataPreview: React.FC<{
   height?: string;
   finished?: () => void;
 }> = ({ entity, flag, height, finished }) => {
+  console.log(entity, 'entity===>');
   const [argsInfo, setArgs] = useState<ArgsType>();
 
   useEffect(() => {
@@ -150,14 +154,19 @@ const DataPreview: React.FC<{
     if ('score' in entity) {
       return renderEntityBody(entity, <Directory key={entity.key} root={entity} />);
     }
+    // todo 主界面入口
     if ('period' in entity) {
-      switch (entity.data.type) {
-        case TaskContentType.Report:
-          return renderEntityBody(
-            entity,
-            <ReceptionTask key={entity.key} reception={entity as IReportReception} />,
-          );
-      }
+      return renderEntityBody(
+        entity,
+        <Assign key={entity.key} assignTask={entity as IAssignTask} />,
+      );
+      // switch (entity.data.type) {
+      //   case TaskContentType.Report:
+      //     return renderEntityBody(
+      //       entity,
+      //       <ReceptionTask key={entity.key} reception={entity as IReportReception} />,
+      //     );
+      // }
     }
     return renderEntityBody(entity);
   }

@@ -20,6 +20,8 @@ import {
 import React, { useEffect, useRef, useState } from 'react';
 import _ from 'lodash';
 import { setDefaultField } from '@/ts/scripting/core/services/FormService';
+import { Form } from '@/ts/core/thing/standard/form';
+import { mergeConditions } from '../design/dataAnalysisModal/utils';
 
 /** 上传业务导入模板 */
 export const uploadBusiness = (dir: IDirectory) => {
@@ -451,12 +453,32 @@ export const matching = (
       </div>
     );
   };
+
   /** 加载数据 */
   const loadThings = async () => {
+    const metaForm = new Form(form, belong.directory);
     const assetNumberField = fieldsData.find((i) => i.name === form.matchImport || '');
     const assetNumberCodes = data.map((item) => item[assetNumberField?.code!]);
+    let conditionsValues: any = [];
     const classifyExp = tryParseJson(form.options?.dataRange?.classifyExp);
-    const filterExp = tryParseJson(form.options?.dataRange?.filterExp);
+    const filterExpStr = form.options?.dataRange?.filterExp;
+    const authExpStr = form.options?.dataRange?.authExp;
+    if (filterExpStr) {
+      const filterExp =
+        typeof filterExpStr === 'string' ? JSON.parse(filterExpStr) : filterExpStr;
+
+      conditionsValues = conditionsValues
+        ? mergeConditions(filterExp, conditionsValues)
+        : filterExp;
+    }
+    if (authExpStr) {
+      const authExpResult = metaForm.parseAuthExp(authExpStr);
+      const authExp =
+        typeof authExpResult === 'string' ? JSON.parse(authExpResult) : authExpResult;
+      conditionsValues = conditionsValues
+        ? mergeConditions(authExp, conditionsValues)
+        : authExp;
+    }
     let resultData: schema.XForm[] = [];
     const loadOptions: any = {};
     loadOptions.userData = [];
@@ -469,8 +491,8 @@ export const matching = (
         isDeleted: false,
       },
     };
-    if (filterExp) {
-      loadOptions.filter = filterExp;
+    if (conditionsValues) {
+      loadOptions.filter = conditionsValues;
     }
     const formColl = belong.resource.genColl<schema.XForm>(
       form.collName ?? '_system-things',

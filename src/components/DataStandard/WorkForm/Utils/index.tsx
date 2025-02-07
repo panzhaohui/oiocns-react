@@ -112,7 +112,7 @@ export function isDirectEditable(attr: schema.XAttribute) {
 /**
  * 判断单元格是否是可以直接编辑（基元类型）
  */
-export function isDirectEditCell(cell: schema.XCells) {
+export function isDirectEditCell(cell: schema.XCells | schema.XRowsInfo) {
   if (cell.rule.value?.type === '属性型') {
     const valueType = cell.rule.value?.valueString?.property?.valueType || '描述型';
     if (['货币型', '数值型', '描述型', '日期型', '时间型'].includes(valueType)) {
