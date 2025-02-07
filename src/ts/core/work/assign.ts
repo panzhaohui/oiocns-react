@@ -207,7 +207,8 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
           assignTreeNodes.map((node) => {
             if (node.parentId !== this.id) return;
             // 初始化节点信息
-            node.assignType = AssignType.STEP;
+            node.assignType =
+              node.nodeType === NodeType.Summary ? AssignType.STEP : AssignType.ALL;
             node.periodType = this.metadata.periodType;
             node.period = this.period;
             node.assignContent = this.distContent;
