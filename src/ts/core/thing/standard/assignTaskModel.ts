@@ -3,6 +3,7 @@ import { schema } from '@/ts/base';
 import { TaskContentType } from '@/ts/base/model';
 import { XAssignTask, XReportTree } from '@/ts/base/schema';
 import { IDirectory, XCollection } from '@/ts/core';
+import { generateUuid } from '@/ts/base/common';
 
 export interface IAssignTaskModel extends IStandardFileInfo<schema.XAssignTaskModel> {
   /** 关联任务 */
@@ -77,13 +78,14 @@ export class AssignTaskModel
     if (tasks.length > 0) {
       throw new Error(`任务 ${task.period} 已存在`);
     }
-    // todo 任务树生成
-    task.id = 'snowId()';
+    task.id = generateUuid();
+    task.treeId = generateUuid();
+    this.metadata.content.treeId = task.treeId;
     return await this.assignTaskColl.insert({
       ...task,
       typeName: '任务',
-      name: 'ceshi' + task.name ?? '' + '' + task.period,
-      code: 'ceshi' + task.period,
+      name: task.name ?? '' + '' + task.period,
+      code: task.id,
       distContent: this.metadata.content ?? {},
       modelId: this.id,
       periodType: this.metadata.periodType,
@@ -143,7 +145,7 @@ export class AssignTaskModel
   }
 
   async loadReportTree(): Promise<XReportTree | undefined> {
-    const reportTrees = await this.reportTreeColl.find([this.metadata.treeId]);
+    const reportTrees = await this.reportTreeColl.find([this.treeId]);
     if (reportTrees.length > 0) {
       return reportTrees[0];
     }

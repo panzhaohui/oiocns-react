@@ -1,13 +1,18 @@
 import SchemaForm from '@/components/SchemaForm';
 import { schema } from '@/ts/base';
 import { ProFormColumnsType } from '@ant-design/pro-components';
-import React, { useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { ProFormInstance } from '@ant-design/pro-form';
 import { EntityInput as _EntityInput } from '@/components/Common/EntityInput';
 import OrgCtrl from '@/ts/controller';
 import { AssignTaskModel } from '@/ts/core/thing/standard/assignTaskModel';
-import { XAssignTask, XAssignTaskModel } from '@/ts/base/schema';
+import { XAssignTask } from '@/ts/base/schema';
 import { ReportTree } from '@/ts/core/thing/standard/reporttree/ReportTree';
+import {
+  DatePicker,
+  DatePickerProps,
+} from '@/components/Common/StringDatePickers/DatePicker';
+import { PeriodType } from '@/ts/base/enum';
 
 interface Iprops {
   formType: string;
@@ -20,20 +25,46 @@ const EntityInput: any = _EntityInput;
 */
 const ReportTaskForm = (props: Iprops) => {
   const [taskModel, setTaskModel] = useState<any>({});
+  const [modelPeriodType, setModelPeriodType] = useState<PeriodType>(PeriodType.Any);
   let title = '新建任务';
   let initialValue: any = {};
   const formRef = useRef<ProFormInstance>();
+  const createPeriodType = useMemo(() => {
+    const attrs: DatePickerProps = {
+      picker: 'date',
+      format: 'YYYY-MM-DD',
+    };
+    switch (modelPeriodType) {
+      case PeriodType.Year:
+        attrs.picker = 'year';
+        attrs.format = 'YYYY';
+        break;
+      case PeriodType.Quarter:
+        attrs.picker = 'quarter';
+        attrs.format = 'YYYY-MM';
+        break;
+      case PeriodType.Month:
+        attrs.picker = 'month';
+        attrs.format = 'YYYY-MM';
+        break;
+      case PeriodType.Week:
+        attrs.picker = 'week';
+        attrs.format = 'YYYY-MM-DD';
+        break;
+      case PeriodType.Day:
+        attrs.picker = 'date';
+        attrs.format = 'YYYY-MM-DD';
+        break;
+      default:
+        attrs.picker = 'date';
+        attrs.format = 'YYYY-MM-DD';
+        break;
+    }
+
+    return <DatePicker {...attrs} />;
+  }, [modelPeriodType]);
+
   const columns: ProFormColumnsType<schema.XStandard>[] = [
-    // todo 根据任务模板中的任务周期显示数据时期的类型
-    {
-      title: '数据时期',
-      dataIndex: 'period',
-      valueType: 'date',
-      readonly: false,
-      formItemProps: {
-        rules: [{ required: true, message: '数据时期为必填项' }],
-      },
-    },
     {
       title: '任务模板',
       dataIndex: 'assignTaskModel',
@@ -52,10 +83,24 @@ const ReportTaskForm = (props: Iprops) => {
             onValueChange={(file: any) => {
               if (file) {
                 setTaskModel(file);
+                const model = file as AssignTaskModel;
+                setModelPeriodType(model.metadata.periodType);
               }
             }}
           />
         );
+      },
+    },
+    {
+      title: '数据时期',
+      dataIndex: 'period',
+      valueType: 'date',
+      readonly: false,
+      formItemProps: {
+        rules: [{ required: true, message: '数据时期为必填项' }],
+      },
+      renderFormItem: () => {
+        return createPeriodType;
       },
     },
   ];
@@ -77,14 +122,11 @@ const ReportTaskForm = (props: Iprops) => {
         }
       }}
       onFinish={async (values) => {
-        const space = taskModel.target;
+        const assignTaskModel = taskModel as AssignTaskModel;
+        const space = assignTaskModel.target;
         if (!space) {
           throw new Error('未获取到模板对应组织!');
         }
-        const assignTaskModel = new AssignTaskModel(
-          taskModel as XAssignTaskModel,
-          space.directory,
-        );
         // 根据任务模板查询报表树
         const xReportTree = await assignTaskModel.loadReportTree();
         if (!xReportTree) {
