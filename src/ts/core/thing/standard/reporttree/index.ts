@@ -139,8 +139,12 @@ export abstract class ReportTreeBase<T extends XReportTree, N extends XReportTre
   async loadNodes(reload: boolean = false): Promise<N[]> {
     if (!this._itemLoaded || reload) {
       const res: N[] = [];
+      const pageSize = 2000;
+      const concurrencyLimit = 30;
+      let page = 0;
+      const promises: Promise<N[]>[] = [];
       while (true) {
-        const data = await this.nodeColl.loadSpace({
+        const dataPromise = this.nodeColl.loadSpace({
           options: {
             match: {
               treeId: this.id,
@@ -149,19 +153,28 @@ export abstract class ReportTreeBase<T extends XReportTree, N extends XReportTre
               code: 1,
             },
           },
-          skip: res.length,
-          take: 5000,
+          skip: page * pageSize,
+          take: pageSize,
         } as model.LoadOptions<XReportTreeNode>);
-        if (data.length == 0) {
-          break;
+
+        promises.push(dataPromise);
+
+        if (promises.length >= concurrencyLimit) {
+          const results = await Promise.all(promises);
+          results.forEach((data) => res.push(...data));
+          promises.length = 0;
+          if (results.some((data) => data.length === 0)) {
+            break;
+          }
         }
-        res.push(...data);
+        page++;
       }
       this._itemLoaded = true;
       this.nodes = res || [];
     }
     return this.nodes;
   }
+
   async createNode(data: N): Promise<N | undefined> {
     data = _.omit(data, ['parent', 'children']) as any;
     const res = await this.nodeColl.insert({
@@ -318,7 +331,6 @@ export abstract class ReportTreeBase<T extends XReportTree, N extends XReportTre
       operate: 'insert',
     });
   }
-
 
   override async move(destination: IDirectory): Promise<boolean> {
     if (this.allowMove(destination)) {
