@@ -4,6 +4,7 @@ import {
   ReportTaskTreeSummary,
 } from '../core/work/assign/reception/status';
 import {
+  AssignStatusType,
   AssignType,
   NodeType,
   PeriodType,
@@ -1368,7 +1369,7 @@ export interface XAssignTask extends XReportTreeNode, ReceptionStatusModel {
   /** 分发内容 */
   distContent?: model.TaskContent;
   /** 任务状态 */
-  taskStatus: ReceptionStatus;
+  taskStatus: AssignStatusType;
   /** 草稿 */
   draftId?: string;
 }

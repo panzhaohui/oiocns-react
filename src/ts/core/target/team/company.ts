@@ -424,17 +424,21 @@ export class Company extends Belong implements ICompany {
     if (reload || !this._taskLoaded) {
       this._taskLoaded = true;
       const assignTasks: IAssignTask[] = [];
-      const xAssignTasks = await this.resource.assignTaskColl.loadSpace({
-        options: {
-          match: {
-            isDeleted: false,
-            receiveUserId: this.userId,
-            // belongId: this.id,
-            // taskStatus: { _exists_: true },
+      const taskPromises = this.groups.map(async (group) => {
+        const value = await group.resource.assignTaskColl.loadSpace({
+          options: {
+            match: {
+              isDeleted: false,
+              receiveUserId: this.userId,
+              belongId: this.id,
+              taskStatus: { _exists_: true },
+              typeName: '任务',
+            },
           },
-        },
+        });
+        assignTasks.push(...this.assignConvert(value, group));
       });
-      assignTasks.push(...this.assignConvert(xAssignTasks));
+      await Promise.all(taskPromises);
       this.assignTask = assignTasks;
     }
     return this.assignTask;
@@ -452,6 +456,7 @@ export class Company extends Belong implements ICompany {
               belongId: this.id,
               taskStatus: { _exists_: true },
               'assignContent.sessionId': group.id,
+              typeName: '任务',
             },
           },
         });

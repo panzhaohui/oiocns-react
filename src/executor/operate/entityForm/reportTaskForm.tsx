@@ -64,7 +64,7 @@ const ReportTaskForm = (props: Iprops) => {
     return <DatePicker {...attrs} />;
   }, [modelPeriodType]);
 
-  const columns: ProFormColumnsType<schema.XStandard>[] = [
+  const columns: ProFormColumnsType<schema.XAssignTask>[] = [
     {
       title: '任务模板',
       dataIndex: 'assignTaskModel',
@@ -126,7 +126,7 @@ const ReportTaskForm = (props: Iprops) => {
     },
   ];
   return (
-    <SchemaForm<schema.XStandard>
+    <SchemaForm<schema.XAssignTask>
       formRef={formRef}
       open
       title={title}

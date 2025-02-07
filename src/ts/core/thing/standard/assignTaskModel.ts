@@ -4,6 +4,7 @@ import { TaskContentType } from '@/ts/base/model';
 import { XAssignTask, XReportTree } from '@/ts/base/schema';
 import { IDirectory, XCollection } from '@/ts/core';
 import { generateUuid } from '@/ts/base/common';
+import { AssignStatusType } from '@/ts/base/enum';
 
 export interface IAssignTaskModel extends IStandardFileInfo<schema.XAssignTaskModel> {
   /** 关联任务 */
@@ -66,6 +67,9 @@ export class AssignTaskModel
   }
 
   async create(task: XAssignTask): Promise<XAssignTask | undefined> {
+    if (task.belongId !== this.belongId) {
+      throw new Error('任务树根节点与当前任务节点归属不一致');
+    }
     let tasks = await this.assignTaskColl.loadSpace({
       options: {
         match: {
@@ -90,6 +94,7 @@ export class AssignTaskModel
       modelId: this.id,
       periodType: this.metadata.periodType,
       receiveUserId: this.userId,
+      taskStatus: AssignStatusType.RECEIVED,
     });
   }
 

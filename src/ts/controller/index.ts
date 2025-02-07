@@ -214,7 +214,8 @@ class IndexController extends Controller {
     tasks.push(...taskResults.flat());
     tasks.sort((a, b) => {
       return (
-        new Date(b.metadata.period).getTime() - new Date(a.metadata.period).getTime()
+        new Date(b.metadata.createTime).getTime() -
+        new Date(a.metadata.createTime).getTime()
       );
     });
     return tasks;
@@ -230,7 +231,8 @@ class IndexController extends Controller {
     tasks.push(...taskResults.flat());
     tasks.sort((a, b) => {
       return (
-        new Date(b.metadata.period).getTime() - new Date(a.metadata.period).getTime()
+        new Date(b.metadata.createTime).getTime() -
+        new Date(a.metadata.createTime).getTime()
       );
     });
     return tasks;

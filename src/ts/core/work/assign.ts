@@ -198,6 +198,7 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
             node.period = this.period;
             node.assignContent = this.distContent;
             node.taskStatus = AssignStatusType.EMPTY;
+            node.typeName = '任务';
           });
         }
         break;
@@ -213,6 +214,7 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
             node.period = this.period;
             node.assignContent = this.distContent;
             node.taskStatus = AssignStatusType.EMPTY;
+            node.typeName = '任务';
           });
           // 判断当前任务空间是否为发送任务的空间
           if (this.target.id !== this.distGroup.id) {

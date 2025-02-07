@@ -46,19 +46,15 @@ export class ReportTree extends ReportTreeBase<XReportTree, XReportTreeNode> {
       name: this.metadata.name + ' ' + assignTask.period,
       rootNodeId: assignTask.id,
     };
-    newMetaData.id = generateUuid();
-
     const treeColl = destination.resource.assignTaskTreeColl;
     const data = await treeColl.replace(newMetaData);
     if (!data) return;
     const newTree = new AssignTaskTree(data, destination);
-
     // 加载所有原始节点并按层级排序
     await this.loadNodes(true);
     const originalRoot = this.nodes.find((n) => n.id === this.metadata.rootNodeId);
     if (!originalRoot) return;
-
-    // 层级排序函数（BFS）
+    // BFS
     const sortNodesHierarchically = (nodes: any[], rootId: string) => {
       const sorted = [];
       const queue = [rootId];
@@ -72,16 +68,14 @@ export class ReportTree extends ReportTreeBase<XReportTree, XReportTreeNode> {
       }
       return sorted;
     };
-
     // 处理节点克隆（不包括根节点）
     const sortedNodes = sortNodesHierarchically(this.nodes, originalRoot.id);
     const idMap = new Map([[originalRoot.id, assignTask.id]]);
     const batchSize = 1000;
     const newNodes = [];
-
+    const insertPromises: Promise<XAssignTask[]>[] = [];
     for (const node of sortedNodes) {
       if (node.id === originalRoot.id) {
-        // 如果是根节点，跳过
         continue;
       }
       const uuid = generateUuid();
@@ -101,18 +95,16 @@ export class ReportTree extends ReportTreeBase<XReportTree, XReportTreeNode> {
         nodePath: newNodePath,
       };
       newNodes.push(newNode);
-
-      // 批量插入
       if (newNodes.length >= batchSize) {
-        await newTree.nodeColl.insertMany(newNodes.splice(0, batchSize) as XAssignTask[]);
+        insertPromises.push(
+          newTree.nodeColl.insertMany(newNodes.splice(0, batchSize) as XAssignTask[]),
+        );
       }
     }
-
-    // 插入剩余节点
     if (newNodes.length > 0) {
-      await newTree.nodeColl.insertMany(newNodes as XAssignTask[]);
+      insertPromises.push(newTree.nodeColl.insertMany(newNodes as XAssignTask[]));
     }
-
+    await Promise.all(insertPromises);
     return data;
   }
 

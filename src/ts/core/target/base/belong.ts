@@ -268,10 +268,10 @@ export abstract class Belong extends Target implements IBelong {
     }
     return data;
   }
-  protected assignConvert(result: schema.XAssignTask[]) {
+  protected assignConvert(result: schema.XAssignTask[], target?: ITarget) {
     const data: IAssignTask[] = [];
     for (const item of result) {
-      data.push(new AssignTask(item, this));
+      data.push(new AssignTask(item, target ?? this));
     }
     return data;
   }

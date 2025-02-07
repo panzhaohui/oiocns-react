@@ -210,7 +210,6 @@ const WorkContent: React.FC = () => {
 
   const loadReceptions = () => {
     setLoaded(false);
-    // orgCtrl.loadReceptions().then((value) => {
     orgCtrl.loadAssignTasks().then((value) => {
       setContent(value);
       setLoaded(true);
