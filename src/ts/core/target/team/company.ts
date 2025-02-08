@@ -424,7 +424,8 @@ export class Company extends Belong implements ICompany {
     if (reload || !this._taskLoaded) {
       this._taskLoaded = true;
       const assignTasks: IAssignTask[] = [];
-      const taskPromises = this.groups.map(async (group) => {
+      const belongs = [...this.groups, this];
+      const taskPromises = belongs.map(async (group) => {
         const value = await group.resource.assignTaskColl.loadSpace({
           options: {
             match: {
@@ -449,7 +450,7 @@ export class Company extends Belong implements ICompany {
       this._taskLoaded = true;
       const assignTasks: IAssignTask[] = [];
       const taskPromises = this.groups.map(async (group) => {
-        const value = await group.resource.assignTaskColl.loadSpace({
+        const value = await group.resource.assignTaskPublicColl.loadSpace({
           options: {
             match: {
               isDeleted: false,

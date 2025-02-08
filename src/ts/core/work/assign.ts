@@ -14,7 +14,6 @@ import orgCtrl from '@/ts/controller';
 import { IAssignTaskModel } from '@/ts/core/thing/standard/assignTaskModel';
 import { message } from 'antd';
 import { FileInfo } from '@/ts/core/thing/fileinfo';
-import { ReceptionStatus } from '@/ts/core/work/assign/reception/status';
 import { Work } from '@/ts/core/work/index';
 import { LoadOptions, SummaryAssignTaskView, TaskContent } from '@/ts/base/model';
 import { Application } from '@/ts/core/thing/standard/application';
@@ -33,7 +32,7 @@ export interface IAssignTask extends IFileInfo<schema.XAssignTask> {
   /** 数据时期 */
   period: string;
   /** 任务状态 */
-  taskStatus: ReceptionStatus;
+  taskStatus: AssignStatusType;
   /** 任务内容 */
   assignContent: model.TaskContent | undefined;
   /** 分发内容 */
