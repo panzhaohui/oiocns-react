@@ -20,6 +20,7 @@ export interface FormChangeEvent {
   id?: string;
   formId: string;
   sheet?: string;
+  floatRowColumn?: string;
   destId: string;
   value: any;
 }
