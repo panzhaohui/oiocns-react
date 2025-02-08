@@ -139,10 +139,7 @@ export default class ExecutableHandler implements IService {
     return [value, changes] as [any, FormChangeEvent[]];
   }
 
-  private async calculateFloatColumn(
-    node: ReportFloatColumnRefNode,
-    changes: FormChangeEvent[],
-  ) {
+  private async calculateFloatColumn(node: ReportFloatColumnRefNode, changes: FormChangeEvent[]) {
     if (!node.needCalculate) {
       return;
     }
@@ -158,9 +155,7 @@ export default class ExecutableHandler implements IService {
         if (columnRef.type != 'report-float-column') {
           continue;
         }
-        const columnRefNode = this.graph.getNodeByRef(
-          columnRef,
-        ) as ReportFloatColumnRefNode;
+        const columnRefNode = this.graph.getNodeByRef(columnRef) as ReportFloatColumnRefNode;
 
         let refValue = row[columnRef.column];
         if (columnRefNode.column.valueType == '数字框' && !refValue) {
@@ -170,7 +165,7 @@ export default class ExecutableHandler implements IService {
       }
 
       let value = this.service.evalExpression(node.expression, ctx);
-      console.warn(value);
+      console.warn(value)
 
       row[node.ref.column] = value;
     }
@@ -180,9 +175,9 @@ export default class ExecutableHandler implements IService {
       destId: node.floatRowKey,
       sheet: node.ref.sheet,
       floatRowColumn: node.ref.column,
-      value: data.map((d) => d[node.ref.column]),
+      value: data.map(d => d[node.ref.column]),
     });
-
+    
     return data;
   }
 
