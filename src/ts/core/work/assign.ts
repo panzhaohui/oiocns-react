@@ -41,10 +41,12 @@ export interface IAssignTask extends IFileInfo<schema.XAssignTask> {
   assignType: AssignType;
   /** 任务模板 */
   assignTaskModel?: IAssignTaskModel;
-  /** 任务树 */
+  /** 分发树 */
   assignTaskTree: IAssignTaskTree | undefined;
   /** 分发集群任务树 */
   distAssignTaskTree: IAssignTaskTree | undefined;
+  /** 提交集群任务树 */
+  submitAssignTaskTree: IAssignTaskTree | undefined;
   /** 办事对象 */
   work: IWork | undefined;
 
@@ -57,11 +59,17 @@ export interface IAssignTask extends IFileInfo<schema.XAssignTask> {
   /** 上报任务 */
   submitAssignTask(instanceId: string): Promise<boolean>;
 
+  /** 加载任务树 */
+  loadTree(reload?: boolean): Promise<IAssignTaskTree | undefined>;
+
   /** 加载分发树 */
   loadAssignTree(reload?: boolean): Promise<IAssignTaskTree | undefined>;
 
-  /** 加载集群空间分发树 */
+  /** 加载分发任务集群空间任务树 */
   loadDistAssignTree(reload?: boolean): Promise<IAssignTaskTree | undefined>;
+
+  /** 加载提交任务集群空间任务树 */
+  loadSubmitAssignTree(reload?: boolean): Promise<IAssignTaskTree | undefined>;
 
   /** 加载办事信息 */
   loadWork(reload?: boolean): Promise<IWork | undefined>;
@@ -108,6 +116,7 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
   assignTaskModel: IAssignTaskModel | undefined;
   assignTaskTree: IAssignTaskTree | undefined;
   distAssignTaskTree: IAssignTaskTree | undefined;
+  submitAssignTaskTree: IAssignTaskTree | undefined;
   assignType: AssignType;
   distContent: model.TaskContent | undefined;
   assignGroup: IGroup | undefined;
@@ -117,6 +126,7 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
   private _workLoaded = false;
   private _treeLoaded: boolean = false;
   private _distTreeLoaded: boolean = false;
+  private _submitTreeLoaded: boolean = false;
 
   get code() {
     return this.metadata.period;
@@ -325,6 +335,7 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
       }
       // 查询任务下发集群空间中的things
       // todo 查询下发集群中的thing集合名
+      this.work?.forms.map((form) => form.thingColl);
       const xbaseXCollection = this.distGroup.resource.genTargetColl(
         'formdata-report-2024-12',
       );
@@ -342,6 +353,27 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
       await collection.replaceMany(xbases);
     }
     return true;
+  }
+
+  async loadTree(): Promise<IAssignTaskTree | undefined> {
+    if (this.metadata.nodeType !== NodeType.Summary) {
+      throw new Error('当前任务节点为单户表');
+    }
+    const { modelId, assignType, taskStatus } = this.metadata;
+    if (
+      (modelId || assignType === AssignType.STEP) &&
+      taskStatus === AssignStatusType.RECEIVED
+    ) {
+      // 加载当前空间任务树,用于分发
+      return this.loadAssignTree();
+    }
+    if (assignType === AssignType.STEP) {
+      // 加载下发集群公共空间任务树
+      return this.loadDistAssignTree();
+    } else {
+      // 加载上报集群公共空间任务树
+      return this.loadSubmitAssignTree();
+    }
   }
 
   /**
@@ -369,6 +401,38 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
       }
     }
     return this.assignTaskTree;
+  }
+
+  /**
+   * 提交任务集群空间任务树
+   * 加载主界面左侧树数据
+   * @param reload
+   */
+  async loadSubmitAssignTree(reload?: boolean): Promise<IAssignTaskTree | undefined> {
+    if (!this.assignGroup) {
+      message.error('当前任务未找到提交集群');
+      return {} as IAssignTaskTree;
+    }
+    if (reload || !this._submitTreeLoaded) {
+      const assignTree =
+        await this.assignGroup.resource.assignTaskTreePublicColl.loadSpace({
+          options: {
+            match: {
+              id: this.metadata.treeId,
+            },
+          },
+        });
+      if (assignTree && assignTree.length > 0) {
+        this.submitAssignTaskTree = new AssignTaskTree(
+          assignTree[0],
+          this.assignGroup.directory,
+          this.assignGroup.resource.assignTaskTreePublicColl,
+          this.assignGroup.resource.assignTaskPublicColl,
+        );
+        this._submitTreeLoaded = true;
+      }
+    }
+    return this.submitAssignTaskTree;
   }
 
   /**
@@ -442,7 +506,7 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
 
   async draft(id: string): Promise<XAssignTask | undefined> {
     this.metadata.draftId = id;
-    return await this.target.resource.assignTaskPublicColl.replace(this.metadata);
+    return await this.target.resource.assignTaskColl.replace(this.metadata);
   }
 
   async loadInstanceDetail(instanceId: string): Promise<XWorkInstance | undefined> {

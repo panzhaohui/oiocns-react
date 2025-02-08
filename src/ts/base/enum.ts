@@ -88,6 +88,8 @@ export enum AssignStatusType {
   EMPTY = 'empty',
   // 已接收
   RECEIVED = 'received',
+  // 已分发
+  ASSIGNED = 'assigned',
   // 已上报
   SUBMITTED = 'submitted',
   // 已退回
