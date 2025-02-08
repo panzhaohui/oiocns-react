@@ -388,7 +388,7 @@ const WorkContent: React.FC = () => {
         {tab == '任务' && (
           <TaskViewer
             height="calc(100vh - 72px)"
-            openReception={(reception) => {
+            openTask={(reception) => {
               clickHanlder(reception, false);
             }}
           />
