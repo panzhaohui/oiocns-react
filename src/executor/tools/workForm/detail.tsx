@@ -36,6 +36,7 @@ import orgCtrl from '@/ts/controller';
 
 const pattern = /^T\d+$/;
 interface FormProps {
+  activeTabKey?:string;
   allowEdit: boolean;
   form: schema.XForm;
   info: model.FormInfo;
@@ -57,6 +58,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
     allowSelect: info?.allowSelect ?? true,
     allowSelectFile: info?.allowSelectFile ?? false,
     autoFill: info?.autoFill ?? false,
+    autoAll: info?.autoAll ?? false,
   };
   const formData = useRef(props.service.getFormData(props.form, props.node.id, '子表'));
   const [data, setData] = useState(formData.current);
@@ -142,7 +144,9 @@ const DetailTable: React.FC<FormProps> = (props) => {
       props.service?.command.unsubscribe(id!);
     };
   }, []);
-
+  useEffect(() => {
+    operateRule.autoAll && loadAutoAllData();
+  },[props.activeTabKey])
   useEffect(() => {
     if (props.instanceData) {
       const data =
@@ -178,6 +182,52 @@ const DetailTable: React.FC<FormProps> = (props) => {
     });
 
     formData.current.after = resData;
+    setData({ ...formData.current });
+  };
+
+  const loadAutoAllData = async () => {
+    const metaForm = new Form(form, props.service.belong.directory);
+    if(formData.current.after.length>0){
+      return false;
+    }
+    if(props.activeTabKey !== metaForm.id){
+      return false;
+    }
+    let skip = 0;
+    const take = 300;
+    const allData: any[] = [];
+    while (true) {
+      const loadOptions = {
+        take: take,
+        skip: skip,
+        userData: [],
+        filter: metaForm.parseFilter([]),
+        requireTotalCount: false,
+        isCountQuery: false,
+        options: {},
+      };
+      let res = await metaForm.loadThing(loadOptions);
+      const resData = res.data.map((item: { [s: string]: any }) => {
+        let newItem: any = {};
+        Object.entries(item).forEach(([_key, value]) => {
+          if (pattern.test(_key)) {
+            _key = _key.replace('T', '');
+          }
+          const item = form.attributes.find((item) => item.propId === _key);
+          if (item) {
+            newItem[item.id] = value;
+          }
+          newItem[_key] = value;
+        });
+        return newItem;
+      });
+      if (!Array.isArray(res?.data) || res.data.length === 0) {
+        break;
+      }
+      allData.push(...resData);
+      skip += take;
+    }
+    formData.current.after = allData;
     setData({ ...formData.current });
   };
 
@@ -1194,6 +1244,7 @@ const DetailForms: React.FC<IProps> = (props) => {
         label: form.name,
         children: (
           <DetailTable
+            activeTabKey={activeTabKey}
             allowEdit={props.service.allowEdit}
             info={info}
             form={form}
