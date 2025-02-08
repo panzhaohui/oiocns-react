@@ -243,6 +243,9 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
       default:
         await this.distGroup.resource.assignTaskPublicColl.replaceMany(assignTreeNodes);
     }
+    // 更新任务状态
+    this.metadata.taskStatus = AssignStatusType.ASSIGNED;
+    await this.target.resource.assignTaskColl.replace(this.metadata);
     return Promise.resolve(true);
   }
 
@@ -310,6 +313,9 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
         }
         break;
     }
+    // 更新任务状态
+    this.metadata.taskStatus = AssignStatusType.RECEIVED;
+    await this.target.resource.assignTaskColl.replace(this.metadata);
     return this.metadata;
   }
 
