@@ -3,6 +3,7 @@ import React, { createContext, useMemo, useState } from 'react';
 import { Button, message } from 'antd';
 import cls from './index.module.less';
 import { useEffectOnce } from 'react-use';
+import AssignTree from './assignTree';
 
 export interface IProps {
   assignTask: IAssignTask;
@@ -51,7 +52,14 @@ const Assign: React.FC<IProps> = (props) => {
               }}>
               {expand ? '收起' : '展开'}
             </Button>
-            {/* todo 树形 */}
+            <AssignTree
+              width={300}
+              tree={tree as any}
+              currentNode={treeNode}
+              onNodeSelect={handleNodeSelect}
+              readOnly={true}
+              summary={treeSummary}
+            />
           </div>
         ) : (
           <></>
