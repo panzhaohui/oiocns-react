@@ -192,6 +192,7 @@ export abstract class ReportTreeBase<T extends XReportTree, N extends XReportTre
     return success;
   }
   async hardDeleteNode(node: N, recursive = false): Promise<boolean> {
+    console.log(node, 'node====>');
     const recursiveDelete = async (nodes: WithChildren<N>[]) => {
       let count = nodes.length;
       await this.nodeColl.removeMany(nodes);

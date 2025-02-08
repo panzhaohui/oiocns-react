@@ -26,6 +26,7 @@ interface IProps<T extends schema.XReportTreeNode> {
   loadChildren?: (parentNodeId: string) => Promise<T[]>;
   currentTag?: string;
   searchText?: string;
+  type?: string;
 }
 
 interface TreeState<T> {
@@ -205,6 +206,7 @@ const ReportTree = <T extends schema.XReportTreeNode = schema.XReportTreeNode>(
           Modal.confirm({
             content: '确实要删除所选节点及其下级吗？',
             onOk: async () => {
+              console.log(props, 'props===>');
               await props.current?.hardDeleteNode(node, true);
               loadNodes();
             },
@@ -249,8 +251,34 @@ const ReportTree = <T extends schema.XReportTreeNode = schema.XReportTreeNode>(
     [handleActionClick, props.renderNode],
   );
 
+  function buildTree(data: T[]) {
+    const map: any = {};
+    data.forEach((item) => {
+      map[item.id] = { ...item, children: [] };
+    });
+
+    const tree: T[] = [];
+    data.forEach((item) => {
+      if (item.parentId) {
+        const parent = map[item.parentId];
+        if (parent) {
+          parent.children.push(map[item.id]);
+        }
+      } else {
+        tree.push(map[item.id]);
+      }
+    });
+    return tree;
+  }
+
   useEffect(() => {
-    dispatch({ type: 'SET_TREE_DATA', payload: props.nodes });
+    if (props.type) {
+      const nodes = buildTree(props.nodes);
+      dispatch({ type: 'SET_TREE_DATA', payload: nodes });
+      return;
+    } else {
+      dispatch({ type: 'SET_TREE_DATA', payload: props.nodes });
+    }
   }, [props.nodes]);
 
   const getBreadcrumbPath = (currentId: string): schema.XReportTreeNode[] => {

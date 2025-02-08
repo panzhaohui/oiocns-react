@@ -1,9 +1,11 @@
-import { AssignTask, IAssignTask } from '@/ts/core/work/assign';
+import { IAssignTask } from '@/ts/core/work/assign';
 import React, { createContext, useMemo, useState } from 'react';
 import { Button, message } from 'antd';
 import cls from './index.module.less';
 import { useEffectOnce } from 'react-use';
-import AssignTree from './assignTree';
+import { AssignTree } from './assignTree';
+import { XAssignTask } from '@/ts/base/schema';
+import { IAssignTaskTree } from '@/ts/core/work/assignTree';
 
 export interface IProps {
   assignTask: IAssignTask;
@@ -12,30 +14,57 @@ export const AssignTaskContext = createContext(null as IAssignTask | null);
 
 const Assign: React.FC<IProps> = (props) => {
   console.log(props, 'props===>');
-  const [tree, setTree] = useState<AssignTask[]>([]);
+  const [tree, setTree] = useState<XAssignTask[]>([]);
   const [expand, setExpand] = useState<boolean>(true);
+  const [treeNodes, setTreeNodes] = useState<XAssignTask[]>([]);
+  const [assignTree, setAssignTree] = useState<IAssignTaskTree | undefined>(undefined);
+
+  function buildTree(data: XAssignTask[]) {
+    const map: any = {};
+    data.forEach((item) => {
+      map[item.id] = { ...item, children: [] };
+    });
+
+    const tree: XAssignTask[] = [];
+    data.forEach((item) => {
+      if (item.parentId) {
+        const parent = map[item.parentId];
+        if (parent) {
+          parent.children.push(map[item.id]);
+        }
+      } else {
+        tree.push(map[item.id]);
+      }
+    });
+    return tree;
+  }
 
   async function loadTree() {
     const assignTree = await props.assignTask.loadAssignTree();
-    console.log(assignTree, 'assignTree===>');
+    setAssignTree(assignTree);
     if (!assignTree) {
       message.error('找不到当前任务树');
     }
     const loadNodes = await assignTree?.loadNodes();
-    // todo 构建树
-    // setTree(loadNodes);
+    const builtTree = buildTree(loadNodes ?? []);
+    setTreeNodes(loadNodes ?? []);
+    setTree(builtTree);
   }
 
   const showTree = useMemo(() => {
     if (tree.length == 0) {
       return false;
     }
-    // return tree[0].children.length > 0;
+    return tree[0].children!.length > 0;
   }, [tree]);
 
   useEffectOnce(() => {
     loadTree();
   });
+
+  async function handleNodeSelect(_node: XAssignTask) {
+    // toDo 加载任务内容
+  }
 
   // todo 主界面，左侧任务树，右边任务内容，兼容task文件夹下功能，根据不同场景、状态展示不同内容
   return (
@@ -53,12 +82,12 @@ const Assign: React.FC<IProps> = (props) => {
               {expand ? '收起' : '展开'}
             </Button>
             <AssignTree
+              assignTree={assignTree}
               width={300}
-              tree={tree as any}
-              currentNode={treeNode}
+              tree={treeNodes}
               onNodeSelect={handleNodeSelect}
               readOnly={true}
-              summary={treeSummary}
+              // summary={treeSummary}
             />
           </div>
         ) : (

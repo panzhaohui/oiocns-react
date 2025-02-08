@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import cls from './index.module.less';
-import { XReportTreeNode } from '@/ts/base/schema';
+import { XAssignTask, XReportTreeNode } from '@/ts/base/schema';
 import { ReportTaskTreeNodeView } from '@/ts/base/model';
 import {
   AllReceptionStatus,
@@ -19,6 +19,7 @@ import { schema } from '@/ts/base';
 import { ProFormColumnsType } from '@ant-design/pro-components';
 import { PeriodType } from '@/ts/base/enum';
 import { ReportContentForm } from '@/executor/operate/entityForm/taskContent/ReportContentForm';
+import { IAssignTaskTree } from '@/ts/core/work/assignTree';
 
 interface SummaryReceptionStatusInfo {
   status: AllReceptionStatus | 'approving' | 'approved';
@@ -37,25 +38,25 @@ const periodTypeNames: PeriodType[] = [
 ];
 
 export function AssignTree(props: {
-  tree: ReportTaskTreeNodeView[];
-  currentNode: XReportTreeNode | null;
-  onNodeSelect: (node: ReportTaskTreeNodeView) => void;
-  summary?: ReportTaskTreeSummary;
+  assignTree: IAssignTaskTree | undefined;
+  tree: XAssignTask[];
+  onNodeSelect: (node: XAssignTask) => void;
+  // summary?: ReportTaskTreeSummary;
   width?: number;
-  loadChildren?: (parentNodeId: string) => Promise<ReportTaskTreeNodeView[]>;
   readOnly?: boolean;
 }) {
+  console.log(props, 'props=====>');
   const [leftWidth, setLeftWidth] = useState(props.width ?? 430);
   const [nodeId, setNodeId] = useState('');
   const [searchText, setSearchText] = useState('');
   const [currentTag, setCurrentTag] = useState('total');
   const [open, setOpen] = useState(false);
 
-  useEffect(() => {
-    setNodeId(props.currentNode?.id || '');
-  }, [props.currentNode]);
+  // useEffect(() => {
+  //   setNodeId(props.currentNode?.id || '');
+  // }, [props.currentNode]);
 
-  function selectNode(e: ReportTaskTreeNodeView) {
+  function selectNode(e: XAssignTask) {
     setNodeId(e.id);
     props.onNodeSelect(e);
   }
@@ -223,7 +224,7 @@ export function AssignTree(props: {
         minWidth={280}
         onResize={(e) => setLeftWidth(e.width)}>
         <div className={cls['tree-wrap']}>
-          {props.summary && (
+          {/* {props.summary && (
             <>
               <div
                 className={cls['info'] + ' ' + cls['tree-tags']}
@@ -247,7 +248,7 @@ export function AssignTree(props: {
                 })}
               </div>
             </>
-          )}
+          )} */}
           <div className={cls['search-box']}>
             <Input.Search
               placeholder="搜索节点"
@@ -269,15 +270,16 @@ export function AssignTree(props: {
             )}
           </div>
           <div className={cls['tree-content']}>
-            <ReportTree<ReportTaskTreeNodeView>
+            <ReportTree<any>
               nodes={props.tree}
+              current={props.assignTree}
+              type={'assign'}
               selectedKeys={nodeId ? [nodeId] : []}
               renderNode={renderNode}
               onSelect={(_, n) => {
                 selectNode(n.node);
               }}
               checkable={true}
-              loadChildren={props.loadChildren}
               currentTag={currentTag}
               searchText={searchText}
             />
