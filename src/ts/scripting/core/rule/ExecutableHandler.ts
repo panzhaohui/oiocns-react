@@ -11,6 +11,8 @@ import { TaskContentType } from '@/ts/base/model';
 import { message } from 'antd';
 import { $confirm } from '@/utils/react/antd';
 import ReportCellRefNode from '../graph/node/ReportCellRefNode';
+import ReportFloatColumnRefNode from '../graph/node/ReportFloatColumnRefNode';
+import { getSubData } from '../util/report';
 
 export default class ExecutableHandler implements IService {
   readonly service: FormServiceBase;
@@ -130,11 +132,55 @@ export default class ExecutableHandler implements IService {
       } else {
         value = node.value;
       }
+    } else if (node.type == 'report-float-column' && node.ref.inline) {
+      value = this.calculateFloatColumn(node, changes);
     } else {
       value = node.value;
     }
     this.checkValue(value);
     return [value, changes] as [any, FormChangeEvent[]];
+  }
+
+  private async calculateFloatColumn(node: ReportFloatColumnRefNode, changes: FormChangeEvent[]) {
+    if (!node.needCalculate) {
+      return;
+    }
+
+    const form = this.service.formData.primary[node.ref.formId] || {};
+    const data = getSubData(node.floatRow, form);
+
+    for (const row of data) {
+      const ctx: Dictionary<any> = {
+        ...this.service.createFormContext(),
+      };
+      for (const columnRef of node.refs) {
+        if (columnRef.type != 'report-float-column') {
+          continue;
+        }
+        const columnRefNode = this.graph.getNodeByRef(columnRef) as ReportFloatColumnRefNode;
+
+        let refValue = row[columnRef.column];
+        if (columnRefNode.column.valueType == '数字框' && !refValue) {
+          refValue = 0;
+        }
+        ctx[columnRef.column] = refValue;
+      }
+
+      let value = this.service.evalExpression(node.expression, ctx);
+      console.warn(value)
+
+      row[node.ref.column] = value;
+    }
+
+    changes.push({
+      formId: node.formId,
+      destId: node.floatRowKey,
+      sheet: node.ref.sheet,
+      floatRowColumn: node.ref.column,
+      value: data.map(d => d[node.ref.column]),
+    });
+    
+    return data;
   }
 
   private async calculateCodeNode(node: CodeRuleNode, changes: FormChangeEvent[] = []) {
