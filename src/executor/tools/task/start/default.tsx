@@ -182,8 +182,6 @@ const DefaultWayStart: React.FC<IProps> = ({
         allData.push(...resData);
         skip += take;
       }
-      formData.after = allData;
-      formData.before = allData;
       service.current.model.data[form.id][0].after = allData;
       return formData;
     };
