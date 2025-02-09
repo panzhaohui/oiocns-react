@@ -62,7 +62,6 @@ const DetailTable: React.FC<FormProps> = (props) => {
     autoAll: info?.autoAll ?? false,
   };
   const formData = useRef(props.service.getFormData(props.form, props.node.id, '子表'));
-  console.log('formData', props);
   const [data, setData] = useState(formData.current);
   const [selectKeys, setSelectKeys] = useState<string[]>([]);
   const [differences, setDifferences] = useState<any[]>([]);
