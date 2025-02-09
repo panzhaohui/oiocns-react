@@ -148,19 +148,21 @@ const DefaultWayStart: React.FC<IProps> = ({
         '子表',
       );
       const metaForm = new Form(form, service.current.belong.directory);
-      let skip = 0;
       const take = 300;
       const allData: any[] = [];
+      let lastId = '';
       while (true) {
         const loadOptions = {
           take: take,
-          skip: skip,
           userData: [],
           filter: metaForm.parseFilter([]),
           requireTotalCount: false,
           isCountQuery: false,
-          options: {},
+          options: {
+            match: { id: { _gt_: lastId } },
+          },
         };
+
         let res = await metaForm.loadThing(loadOptions);
         const resData = res.data.map((item: { [s: string]: any }) => {
           let newItem: any = {};
@@ -178,11 +180,14 @@ const DefaultWayStart: React.FC<IProps> = ({
         });
         if (!Array.isArray(res?.data) || res.data.length === 0) {
           break;
+        } else {
+          lastId = res.data.at(-1)!.id;
         }
         allData.push(...resData);
-        skip += take;
       }
       service.current.model.data[form.id][0].after = allData;
+      (service.current.formData as any).detail[form.id] = allData;
+      formData.after = allData;
       return formData;
     };
     try {
@@ -473,18 +478,19 @@ const DefaultWayStart: React.FC<IProps> = ({
             type="primary"
             loading={btnLoading}
             onClick={async () => {
-              await loadAutoAllData();
               let errors: model.ValidateErrorInfo[] = [];
-              setTimeout(async () => {
-                await service.current.executeSubmitRule(errors);
-                await service.current.validateAll(errors);
-                setBtnLoading(false);
-                if (errors.some((e) => e.errorLevel == 'error')) {
-                  message.error('校验失败');
-                } else {
-                  setIsModalOpen(true);
+              await loadAutoAllData();
+              await service.current.validateAll(errors);
+              setBtnLoading(false);
+              if (errors.some((e) => e.errorLevel == 'error')) {
+                message.error('校验失败');
+              } else {
+                // 校验成功，保留一条数据;
+                for (const element of apply.instanceData.node.detailForms) {
+                  apply.instanceData.data[element.id][0].after = apply.instanceData.data[element.id][0].after.slice(0, 1);
                 }
-              }, 1000);
+                setIsModalOpen(true);
+              }
             }}>
             数据上报
           </Button>
