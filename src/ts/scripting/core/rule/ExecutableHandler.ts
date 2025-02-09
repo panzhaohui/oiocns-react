@@ -44,7 +44,7 @@ export default class ExecutableHandler implements IService {
       return true;
     } catch (error) {
       console.error(error);
-      debugger
+      debugger;
       (this as any).graph = new CalcRefGraph(this.service);
       return error as Error;
     }
@@ -63,16 +63,14 @@ export default class ExecutableHandler implements IService {
     return changes;
   }
 
-
-
   async calculateNode(node: GraphNode) {
     let value: any;
     let changes: FormChangeEvent[] = [];
 
     const calculateExpression = (
-      expression: string, 
-      targetNode: AttributeRefNode | ReportCellRefNode, 
-      accuracy?: number
+      expression: string,
+      targetNode: AttributeRefNode | ReportCellRefNode,
+      accuracy?: number,
     ) => {
       const ctx = {
         ...this.service.createContext(node, this.graph),
@@ -97,7 +95,7 @@ export default class ExecutableHandler implements IService {
         sheet: targetNode.type == 'report-cell' ? targetNode.sheet.code : undefined,
         value,
       });
-    }
+    };
 
     if (node.type == 'calc') {
       let targetNode: AttributeRefNode | ReportCellRefNode;
