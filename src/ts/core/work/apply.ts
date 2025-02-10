@@ -142,7 +142,7 @@ export class WorkApply implements IWorkApply {
         this.target.id,
         this.target.belongId,
         this.target.relations,
-        'work-temp-data',
+        '-work-temp-data',
         {
           match: {
             tempId: {
@@ -195,7 +195,7 @@ export class WorkApply implements IWorkApply {
       var ret = await kernel.createThing(
         this.target.belongId,
         this.target.relations,
-        'work-temp-data',
+        '-work-temp-data',
       );
       if (ret.success && ret.data.length > 0) {
         var tempId = ret.data[0].id;
@@ -207,7 +207,7 @@ export class WorkApply implements IWorkApply {
               this.target.id,
               this.target.belongId,
               this.target.relations,
-              'work-temp-data',
+              '-work-temp-data',
               things.slice(index * 200, index * 200 + 200).map((a) => {
                 return { id: 'snowId()', tempId: tempId, data: a };
               }),
@@ -221,7 +221,7 @@ export class WorkApply implements IWorkApply {
       }
     };
     for (const formDatas of Object.values(this.instanceData.data)) {
-      if (formDatas[0].after.length > 500) {
+      if (formDatas[0].after.length > 100) {
         formDatas[0].afterTempId = await _stagFormData(formDatas[0].after);
         tempIds.push(formDatas[0].afterTempId);
         formDatas[0].after = [];
