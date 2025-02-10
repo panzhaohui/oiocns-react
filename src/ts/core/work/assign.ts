@@ -56,44 +56,32 @@ export interface IAssignTask extends IFileInfo<schema.XAssignTask> {
 
   /** 分发任务 */
   distAssignTask(distContend?: TaskContent): Promise<boolean>;
-
   /** 接收任务 */
   receiveAssignTask(): Promise<schema.XAssignTask>;
-
   /** 上报任务 */
   submitAssignTask(instanceId: string): Promise<boolean>;
-
   /** 加载任务树 */
   loadTree(reload?: boolean): Promise<IAssignTaskTree | undefined>;
-
   /** 加载分发树 */
   loadAssignTree(reload?: boolean): Promise<IAssignTaskTree | undefined>;
-
   /** 加载分发任务集群空间任务树 */
   loadDistAssignTree(reload?: boolean): Promise<IAssignTaskTree | undefined>;
-
   /** 加载提交任务集群空间任务树 */
   loadSubmitAssignTree(reload?: boolean): Promise<IAssignTaskTree | undefined>;
-
   /** 加载办事信息 */
   loadWork(reload?: boolean): Promise<IWork | undefined>;
-
   /** 加载办事实例 */
   loadInstanceDetail(instanceId: string): Promise<XWorkInstance | undefined>;
-
   /** 变更 */
   change(): Promise<boolean>;
-
   /** 保存草稿 ID */
   draft(id: string): Promise<schema.XAssignTask | undefined> | undefined;
-
   /** 属性值穿透 */
   propertySummaryDrill(
     cell: XCells,
     sheet: XSheet,
     form: XReport,
   ): Promise<SummaryAssignTaskView>;
-
   /** 下级节点汇总 */
   summary(isLeafSummary?: boolean): Promise<Dictionary<Partial<schema.XEntity>>>;
 }
@@ -341,9 +329,11 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
     // 判断当前节点是否汇总节点且为逐级分发
     if (
       this.metadata.nodeType === NodeType.Summary &&
-      AssignType.STEP === this.assignType &&
-      this.distGroup
+      AssignType.STEP === this.assignType
     ) {
+      if (!this.distGroup) {
+        throw new Error('找不到分发集群');
+      }
       // 查询子树数据
       const newNodes = await this.assignTaskTree?.loadSubNodes(this.id);
       // 子树上传集群临时空间
@@ -351,23 +341,26 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
         await this.assignGroup.resource.assignTaskColl.replaceMany(newNodes);
       }
       // 查询任务下发集群空间中的things
-      // todo 查询下发集群中的thing集合名
-      this.work?.forms.map((form) => form.thingColl);
-      const xbaseXCollection = this.distGroup.resource.genTargetColl(
-        'formdata-report-2024-12',
-      );
-      const xbases = await xbaseXCollection.loadSpace({
-        options: {
-          match: {
-            period: this.metadata.period,
+      this.work?.forms.map(async (form) => {
+        if (!this.distGroup || !this.assignGroup) {
+          throw new Error('找不到上报集群');
+        }
+        const distThingColl = this.distGroup.resource.genTargetColl(
+          form.thingColl.collName,
+        );
+        const submitThingColl = this.assignGroup.resource.genTargetColl(
+          `-${form.thingColl.collName}`,
+        );
+        const things = await distThingColl.loadSpace({
+          options: {
+            match: {
+              period: this.metadata.period,
+            },
           },
-        },
+        });
+        // 上传things到集群临时空间
+        await submitThingColl.replaceMany(things);
       });
-      // 上传things到集群临时空间
-      const collection = this.assignGroup.resource.genTargetColl(
-        '-formdata-report-2024-12',
-      );
-      await collection.replaceMany(xbases);
     }
     return true;
   }
@@ -519,9 +512,16 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
     return this.work;
   }
 
-  change(): Promise<boolean> {
-    // todo 变更任务数据
-    return Promise.resolve(false);
+  async change(): Promise<boolean> {
+    if (!this.metadata.thingId) {
+      return Promise.resolve(false);
+    }
+    this.metadata.receiveUserId = this.userId;
+    this.metadata.previousInstanceId = this.metadata.instanceId;
+    this.metadata.isReject = false;
+    delete this.metadata.instanceId;
+    const data = await this.target.resource.assignTaskColl.replace(this.metadata);
+    return !!data;
   }
 
   async draft(id: string): Promise<XAssignTask | undefined> {
@@ -546,7 +546,7 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
   }
 
   delete(): Promise<boolean> {
-    return Promise.resolve(false);
+    return super.hardDelete();
   }
 
   async propertySummaryDrill(
