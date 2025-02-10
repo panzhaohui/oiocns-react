@@ -140,9 +140,33 @@ export abstract class ReportTreeBase<T extends XReportTree, N extends XReportTre
     if (!this._itemLoaded || reload) {
       const res: N[] = [];
       const pageSize = 2000;
-      const concurrencyLimit = 30;
+      let concurrencyLimit = 10;
       let page = 0;
+      const firstLoad = await this.nodeColl.loadResult({
+        options: {
+          match: {
+            treeId: this.id,
+          },
+          sort: {
+            code: 1,
+          },
+        },
+        skip: page * pageSize,
+        take: pageSize,
+        requireTotalCount: true,
+      } as model.LoadOptions<XReportTreeNode>);
+      page++;
+      if (firstLoad.success && firstLoad.data && firstLoad.totalCount) {
+        if (firstLoad.totalCount <= pageSize) {
+          this.nodes = firstLoad.data;
+          return this.nodes;
+        } else {
+          this.nodes = firstLoad.data;
+          concurrencyLimit = firstLoad.totalCount / pageSize;
+        }
+      }
       const promises: Promise<N[]>[] = [];
+      console.time('加载树节点');
       while (true) {
         const dataPromise = this.nodeColl.loadSpace({
           options: {
@@ -155,6 +179,7 @@ export abstract class ReportTreeBase<T extends XReportTree, N extends XReportTre
           },
           skip: page * pageSize,
           take: pageSize,
+          requireTotalCount: true,
         } as model.LoadOptions<XReportTreeNode>);
 
         promises.push(dataPromise);
@@ -169,8 +194,9 @@ export abstract class ReportTreeBase<T extends XReportTree, N extends XReportTre
         }
         page++;
       }
+      console.timeEnd('加载树节点');
       this._itemLoaded = true;
-      this.nodes = res || [];
+      this.nodes.push(...res);
     }
     return this.nodes;
   }
