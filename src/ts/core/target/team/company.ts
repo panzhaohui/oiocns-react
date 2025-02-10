@@ -446,8 +446,8 @@ export class Company extends Belong implements ICompany {
   }
 
   async loadPaddingTasks(reload?: boolean): Promise<IAssignTask[]> {
-    if (reload || !this._taskLoaded) {
-      this._taskLoaded = true;
+    if (reload || !this._paddingTaskLoaded) {
+      this._paddingTaskLoaded = true;
       const assignTasks: IAssignTask[] = [];
       const taskPromises = this.groups.map(async (group) => {
         const value = await group.resource.assignTaskPublicColl.loadSpace({
