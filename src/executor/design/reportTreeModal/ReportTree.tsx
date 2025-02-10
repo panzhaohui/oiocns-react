@@ -9,6 +9,7 @@ import _ from 'lodash';
 import { IReportTree } from '@/ts/core';
 import ReportTreeNodeModal from './itemModal';
 import { NodeType } from '@/ts/base/enum';
+import { XReportTreeNode } from '@/ts/base/schema';
 
 interface IProps<T extends schema.XReportTreeNode> {
   nodes: T[];
@@ -170,18 +171,24 @@ const ReportTree = <T extends schema.XReportTreeNode = schema.XReportTreeNode>(
 
   const loadNodes = useCallback(async () => {
     if (props.current) {
-      try {
-        let nodes: T[] = [];
-        if (props.current.metadata.rootNodeId) {
-          await props.current.loadNodeById([props.current.metadata.rootNodeId]);
-          nodes = props.current.nodes as T[];
-        } else {
-          nodes = (await props.current.loadNodes()) as T[];
+      if (props.type) {
+        const nodes = await props.current.loadNodes();
+        const treeData = buildTree(nodes as T[]);
+        dispatch({ type: 'SET_TREE_DATA', payload: treeData });
+      } else {
+        try {
+          let nodes: T[] = [];
+          if (props.current.metadata.rootNodeId) {
+            await props.current.loadNodeById([props.current.metadata.rootNodeId]);
+            nodes = props.current.nodes as T[];
+          } else {
+            nodes = (await props.current.loadNodes()) as T[];
+          }
+          dispatch({ type: 'SET_TREE_DATA', payload: nodes });
+          console.log('节点数据加载成功:', nodes);
+        } catch (error) {
+          console.error('加载节点数据失败:', error);
         }
-        dispatch({ type: 'SET_TREE_DATA', payload: nodes });
-        console.log('节点数据加载成功:', nodes);
-      } catch (error) {
-        console.error('加载节点数据失败:', error);
       }
     }
   }, [props.current]);
