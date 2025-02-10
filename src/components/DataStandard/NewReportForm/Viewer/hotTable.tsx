@@ -169,70 +169,83 @@ const HotTableView: React.FC<{
     for (const item of changeEvents) {
       let change: [number, number, any] | null = null;
       if (item.formId === props.form.id) {
-        if (item.sheet && item.sheet != props.sheet.code) {
-          continue;
-        }
-        let cell = cells[item.destId];
-        if (item.value || item.value == 0) {
-          if (cell.rule.value?.type === '属性型') {
-            const field = fieldMap[cell.rule.value.valueString.id];
-            switch (field?.valueType) {
-              case '分类型': {
-                const value = field.lookups?.find(
-                  (lookup) => lookup.value === item.value,
-                );
-                change = [cell.row, cell.col, value?.text];
-                break;
-              }
-              case '用户型':
-                switch (field.widget) {
-                  case '操作人':
-                  case '操作组织':
-                    // 自动生成的，不赋值
-                    continue;
-                  case '人员搜索框':
-                  case '单位搜索框':
-                  case '群组搜索框':
-                  case '组织群搜索框':
-                  case '成员选择框':
-                  case '内部机构选择框': {
-                    const result = await kernel.queryEntityById({ id: item.value });
-                    change = [cell.row, cell.col, result.data?.name];
-                    break;
-                  }
-                }
-                break;
-              default:
-                change = [cell.row, cell.col, item.value];
-                break;
-            }
-          } else {
-            change = [cell.row, cell.col, item.value];
+        if (item.floatRowColumn) {
+          let rowData = floatRowsData?.[item.destId];
+          let subData = rowData?.data;
+          if (subData) {
+            item.value.forEach((items: number, index: number) => {
+              subData[index][item.floatRowColumn!] = Number(items);
+            });
           }
-        }
+          const data = convertArrayToObject(subData);
+          props.onValuesChange?.apply(this, [item.destId, data, props.data]);
+        } else {
+          if (item.sheet && item.sheet != props.sheet.code) {
+            continue;
+          }
+          let cell = cells[item.destId];
+          if (item.value || item.value == 0) {
+            if (cell.rule.value?.type === '属性型') {
+              const field = fieldMap[cell.rule.value.valueString.id];
+              switch (field?.valueType) {
+                case '分类型': {
+                  const value = field.lookups?.find(
+                    (lookup) => lookup.value === item.value,
+                  );
+                  change = [cell.row, cell.col, value?.text];
+                  break;
+                }
+                case '用户型':
+                  switch (field.widget) {
+                    case '操作人':
+                    case '操作组织':
+                      // 自动生成的，不赋值
+                      continue;
+                    case '人员搜索框':
+                    case '单位搜索框':
+                    case '群组搜索框':
+                    case '组织群搜索框':
+                    case '成员选择框':
+                    case '内部机构选择框': {
+                      const result = await kernel.queryEntityById({ id: item.value });
+                      change = [cell.row, cell.col, result.data?.name];
+                      break;
+                    }
+                  }
+                  break;
+                default:
+                  change = [cell.row, cell.col, item.value];
+                  break;
+              }
+            } else {
+              change = [cell.row, cell.col, item.value];
+            }
+          }
 
-        if (change) {
-          changeArray.push(change);
+          if (change) {
+            changeArray.push(change);
+          }
         }
       }
     }
+    if (changeArray.length > 0) {
+      const hotData = hot.getData();
+      const data: cellsDataType = deepClone(cellsData);
+      changeArray.forEach((change) => {
+        const [row, col, value] = change;
+        hotData[row][col] = value;
+        if (!props.readonly) {
+          const coord = excelCellRef({ row: row, col: col });
+          data[coord] = value;
+        }
+      });
+      onValueChange(props.sheet.attributeId!, data);
+      setCellsData(data);
 
-    const hotData = hot.getData();
-    const data: cellsDataType = deepClone(cellsData);
-    changeArray.forEach((change) => {
-      const [row, col, value] = change;
-      hotData[row][col] = value;
-      if (!props.readonly) {
-        const coord = excelCellRef({ row: row, col: col });
-        data[coord] = value;
-      }
-    });
-    onValueChange(props.sheet.attributeId!, data);
-    setCellsData(data);
-
-    hot.updateSettings({
-      data: hotData,
-    });
+      hot.updateSettings({
+        data: hotData,
+      });
+    }
   });
 
   const updateHot = useCallback(async (setting: XSheetConfig, sheetCell: XSheetCells) => {
@@ -603,7 +616,9 @@ const HotTableView: React.FC<{
             changes?.forEach((change: CellChange) => {
               let [row, col, _value, label] = change;
               let canChange = false;
-              const rowInfo = floatSetting.rowsInfo[change[0]];
+              const rowInfo = floatSetting.rowsInfo.find(
+                (info) => info.name == change[1],
+              );
               if (rowInfo && isDirectEditCell(rowInfo)) {
                 if (
                   (rowInfo.rule.value?.type == '输入型' &&
@@ -626,7 +641,7 @@ const HotTableView: React.FC<{
               }
             });
             const data = convertArrayToObject(subData);
-            onValueChange(floatSetting.attributeId, data);
+            onValueChange(floatSetting.attributeId!, data);
           }
         },
       );

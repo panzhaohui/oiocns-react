@@ -86,6 +86,7 @@ export class WorkApply implements IWorkApply {
   get reception() {
     return this.instanceData.reception;
   }
+
   async createApply(
     applyId: string,
     content: string,
@@ -126,6 +127,7 @@ export class WorkApply implements IWorkApply {
         }
       }
     }
+    var tempIds = await this.dealInstanceData();
     const res = await kernel.createWorkInstance({
       ...this.metadata,
       applyId: applyId,
@@ -134,6 +136,27 @@ export class WorkApply implements IWorkApply {
       data: JSON.stringify(this.instanceData),
       gateways: JSON.stringify(this.gatewayData),
     });
+    if (res.success && tempIds.length > 0) {
+      // 回写实例Id
+      await kernel.collectionUpdate(
+        this.target.id,
+        this.target.belongId,
+        this.target.relations,
+        'work-temp-data',
+        {
+          match: {
+            tempId: {
+              _in_: tempIds,
+            },
+          },
+          update: {
+            _set_: {
+              instanceId: res.data.id,
+            },
+          },
+        },
+      );
+    }
     return res.data;
   }
   async staggingApply(
@@ -162,6 +185,54 @@ export class WorkApply implements IWorkApply {
       gateways: JSON.stringify(this.gatewayData),
     } as unknown as schema.XWorkInstance);
     return res;
+  }
+
+  private async dealInstanceData(): Promise<string[]> {
+    var tempIds: string[] = [];
+    var _stagFormData = async (things: schema.XThing[]): Promise<string> => {
+      var promises: Promise<model.ResultType<unknown>>[] = [];
+      // 创建tempId
+      var ret = await kernel.createThing(
+        this.target.belongId,
+        this.target.relations,
+        'work-temp-data',
+      );
+      if (ret.success && ret.data.length > 0) {
+        var tempId = ret.data[0].id;
+        var count = Math.ceil(things.length / 200);
+        for (var index = 0; index < count; index++) {
+          // 写入数据
+          promises.push(
+            kernel.collectionInsert(
+              this.target.id,
+              this.target.belongId,
+              this.target.relations,
+              'work-temp-data',
+              things.slice(index * 200, index * 200 + 200).map((a) => {
+                return { id: 'snowId()', tempId: tempId, data: a };
+              }),
+            ),
+          );
+        }
+        await Promise.all(promises);
+        return tempId;
+      } else {
+        throw new Error('创建缓存Id失败!' + ret.msg);
+      }
+    };
+    for (const formDatas of Object.values(this.instanceData.data)) {
+      if (formDatas[0].after.length > 500) {
+        formDatas[0].afterTempId = await _stagFormData(formDatas[0].after);
+        tempIds.push(formDatas[0].afterTempId);
+        formDatas[0].after = [];
+      }
+      if (formDatas[0].before.length > 500) {
+        formDatas[0].beforeTempId = await _stagFormData(formDatas[0].before);
+        tempIds.push(formDatas[0].beforeTempId);
+        formDatas[0].before = [];
+      }
+    }
+    return tempIds;
   }
   private getHideForms = () => {
     return this.instanceData.rules
