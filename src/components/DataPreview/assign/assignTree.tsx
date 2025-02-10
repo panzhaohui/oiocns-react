@@ -1,7 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import cls from './index.module.less';
 import { XAssignTask, XReportTreeNode } from '@/ts/base/schema';
-import { ReportTaskTreeNodeView } from '@/ts/base/model';
+import { ReportTaskTreeNodeView, TaskContentType } from '@/ts/base/model';
 import {
   AllReceptionStatus,
   getColorName,
@@ -12,14 +12,18 @@ import {
 } from '@/ts/core/work/assign/reception/status';
 import ReportTree from '@/executor/design/reportTreeModal/ReportTree';
 import { Resizable } from 'devextreme-react';
-import { Input, Tag } from 'antd';
+import { Form, Input, message, Select, Tag } from 'antd';
 import OrgIcons from '@/components/Common/GlobalComps/orgIcons';
 import SchemaForm from '@/components/SchemaForm';
-import { schema } from '@/ts/base';
+import { model } from '@/ts/base';
 import { ProFormColumnsType } from '@ant-design/pro-components';
-import { PeriodType } from '@/ts/base/enum';
-import { ReportContentForm } from '@/executor/operate/entityForm/taskContent/ReportContentForm';
 import { IAssignTaskTree } from '@/ts/core/work/assignTree';
+import { IAssignTask } from '@/ts/core/work/assign';
+import { EntityInput as _EntityInput } from '@/components/Common/EntityInput';
+import { IFile, IWork } from '@/ts/core';
+import orgCtrl from '@/ts/controller';
+
+const EntityInput: any = _EntityInput;
 
 interface SummaryReceptionStatusInfo {
   status: AllReceptionStatus | 'approving' | 'approved';
@@ -27,17 +31,8 @@ interface SummaryReceptionStatusInfo {
   color: string;
 }
 
-const periodTypeNames: PeriodType[] = [
-  PeriodType.Year,
-  PeriodType.Quarter,
-  PeriodType.Month,
-  PeriodType.Week,
-  PeriodType.Day,
-  PeriodType.Once,
-  PeriodType.Any,
-];
-
 export function AssignTree(props: {
+  assignTask: IAssignTask;
   assignTree: IAssignTaskTree | undefined;
   tree: XAssignTask[];
   onNodeSelect: (node: XAssignTask) => void;
@@ -45,12 +40,26 @@ export function AssignTree(props: {
   width?: number;
   readOnly?: boolean;
 }) {
-  console.log(props, 'props=====>');
   const [leftWidth, setLeftWidth] = useState(props.width ?? 430);
   const [nodeId, setNodeId] = useState('');
   const [searchText, setSearchText] = useState('');
   const [currentTag, setCurrentTag] = useState('total');
   const [open, setOpen] = useState(false);
+  const [directory, setDirectory] = useState(props.assignTask.directory);
+  const [value, setValue] = useState<model.ReportContent>(
+    props.assignTask.distContent! as model.ReportContent,
+  );
+
+  const [newForm] = Form.useForm();
+  const companys = orgCtrl.user.companys;
+  const company = useMemo(
+    () => companys.find((item) => item.belongId === props.assignTask.belongId),
+    [companys, props.assignTask.belongId],
+  );
+  const groupsProps = useMemo(
+    () => company?.targets.filter((group) => group.typeName === '组织群'),
+    [company],
+  );
 
   // useEffect(() => {
   //   setNodeId(props.currentNode?.id || '');
@@ -76,79 +85,86 @@ export function AssignTree(props: {
     );
   }
 
+  async function updateValue(v: model.ReportContent) {
+    let vClone = Object.assign(value, v);
+    setValue(vClone);
+  }
+
+  const workValidate = async (file: IFile[]): Promise<boolean> => {
+    let work = file[0] as IWork;
+    await work.loadNode();
+    let flag = work.primaryForms.some((value) => {
+      return value.typeName === '报表' || '表格';
+    });
+    if (!flag) {
+      message.warning('办事主表中未存在报表类型数据');
+    }
+    return true;
+  };
+
   const taskModal = () => {
-    const columns: ProFormColumnsType<schema.XAssignTaskModel>[] = [
+    const columns: ProFormColumnsType<model.ReportContent>[] = [
       {
-        title: '名称',
-        dataIndex: 'name',
-        readonly: false,
-        formItemProps: {
-          rules: [{ required: true, message: '任务名称为必填项' }],
-        },
-      },
-      {
-        title: '代码',
-        dataIndex: 'code',
-        readonly: false,
-        formItemProps: {
-          rules: [{ required: true, message: '任务代码为必填项' }],
-        },
-      },
-      {
-        title: '任务周期',
-        dataIndex: 'periodType',
-        valueType: 'select',
-        fieldProps: {
-          options: periodTypeNames.map((value) => ({
-            value,
-            label: value,
-          })),
-        },
-        formItemProps: {
-          rules: [{ required: true, message: '任务周期为必填项' }],
+        title: '任务详情',
+        dataIndex: 'content',
+        colProps: { span: 24 },
+        renderFormItem: () => {
+          if (!props.assignTask || !props.assignTask.distContent) {
+            return <></>;
+          }
+          newForm.setFieldsValue(value);
+
+          switch (props.assignTask.distContent?.type) {
+            case TaskContentType.Report:
+              return (
+                <div className="report-content-form" style={{ padding: '16px' }}>
+                  <Form
+                    initialValues={value}
+                    form={newForm}
+                    layout="vertical"
+                    onValuesChange={(_, v) => {
+                      updateValue(v);
+                    }}>
+                    <Form.Item name="applicationId" label="应用" required={true}>
+                      <EntityInput
+                        readonly={false}
+                        typeName="应用"
+                        directory={props.assignTask.directory.target.directory}
+                        onValueChange={(file: any) => {
+                          if (file) {
+                            setDirectory(file);
+                          }
+                        }}
+                      />
+                    </Form.Item>
+                    <Form.Item name="workId" label="办事" required={true}>
+                      <EntityInput
+                        readonly={false}
+                        typeName="办事"
+                        directory={directory}
+                        validate={workValidate}
+                      />
+                    </Form.Item>
+                    <Form.Item name="sessionId" label="集群" required={true}>
+                      <Select placeholder="请选择集群">
+                        {groupsProps?.map((option: any, index: number) => (
+                          <Select.Option key={index} value={option.id}>
+                            {option.name}
+                          </Select.Option>
+                        ))}
+                      </Select>
+                    </Form.Item>
+                  </Form>
+                </div>
+              );
+            default:
+              return <></>;
+          }
         },
       },
     ];
-
-    // columns.push({
-    //   title: '任务详情',
-    //   dataIndex: 'content',
-    //   colProps: { span: 24 },
-    //   renderFormItem: (_, __, form) => {
-    //     if (!initialValue.content) {
-    //       return (
-    //         <Button
-    //           onClick={() =>
-    //             form.setFieldValue('content', {
-    //               type: TaskContentType.Report,
-    //               directoryId: '',
-    //               treeId: '',
-    //               workId: '',
-    //             })
-    //           }>
-    //           新建
-    //         </Button>
-    //       );
-    //     }
-    //     switch (initialValue.content.type) {
-    //       case TaskContentType.Report:
-    //         return (
-    //           <ReportContentForm
-    //             task={task!}
-    //             value={initialValue.content!}
-    //             onChange={(f) => {
-    //               form.setFieldValue('content', f);
-    //             }}
-    //             directory={directory}
-    //           />
-    //         );
-    //       default:
-    //         return <></>;
-    //     }
-    //   },
-    // });
     return (
-      <SchemaForm<schema.XAssignTaskModel>
+      <SchemaForm<model.ReportContent>
         open={open}
         title={'任务分发'}
         width={640}
@@ -163,11 +179,11 @@ export function AssignTree(props: {
             setOpen(open);
           }
         }}
-        onFinish={async (values) => {
-          values = Object.assign({}, {}, values);
+        onFinish={async () => {
+          let values = Object.assign({}, {}, value);
           values.typeName = '任务模板';
-          // await task!.update(values);
-          // props.finished();
+          await props.assignTask.distAssignTask(values);
+          setOpen(false);
         }}
       />
     );
