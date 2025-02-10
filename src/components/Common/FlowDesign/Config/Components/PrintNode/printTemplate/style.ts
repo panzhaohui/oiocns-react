@@ -17,7 +17,6 @@ export const styleTemplate = `
 }
   .table-cell {
     flex: 1;
-    line-height:50px;
     border: 1px solid black;
     box-sizing: border-box;
     text-align: center;

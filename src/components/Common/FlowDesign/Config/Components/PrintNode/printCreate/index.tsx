@@ -1483,6 +1483,33 @@ const ElementProps: React.FC<EProps> = ({
       handleDataConfig(newRows);
     }
   };
+  const dataSourceDel = () => {
+    const newRows = [...items];
+    if (type == 'tableData') {
+      //数据区域
+      newRows[tableIndex].data[index].data.data[index2 - 1].dataSource = false;
+      handleDataConfig(newRows);
+    } else if (type == 'text') {
+      //文字
+      newRows[tableIndex].data[index].data.data[index2 - 1].text![index3 - 1].dataSource =
+        false;
+      handleDataConfig(newRows);
+    } else if (type == 'subtitle') {
+      newRows[tableIndex].subtitle!.dataSource = false;
+      handleDataConfig(newRows);
+    } else if (type == 'footer') {
+      newRows[tableIndex].footer!.dataSource = false;
+      handleDataConfig(newRows);
+    } else if (type == 'subText') {
+      //副标题文字
+      newRows[tableIndex].subtitle!.text![index3 - 1].dataSource = false;
+      handleDataConfig(newRows);
+    } else if (type == 'footerText') {
+      //副标题文字
+      newRows[tableIndex].footer!.text![index3 - 1].dataSource = false;
+      handleDataConfig(newRows);
+    }
+  };
   const back = (type: string) => {
     if (type == 'subText') {
       //如果是副标题文字
@@ -2168,6 +2195,16 @@ const ElementProps: React.FC<EProps> = ({
                 style={{ margin: '10px 0' }}
                 onClick={dataSourceClick}>
                 设置数据源
+              </Button>
+              <Button
+                danger
+                type="primary"
+                ghost
+                block
+                size="large"
+                style={{ margin: '10px 0' }}
+                onClick={dataSourceDel}>
+                删除数据源
               </Button>
             </div>
           );

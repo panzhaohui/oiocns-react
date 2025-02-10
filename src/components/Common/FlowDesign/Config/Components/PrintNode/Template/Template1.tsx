@@ -69,7 +69,9 @@ const Template1: FC<IProps> = ({ fields, forms, printType, print, resource }) =>
   };
   const onChangeForeignKey = (list: CheckboxValueType[]) => {
     setForeignCheckedList(list);
-    const foreignList = fields.filter((field: any) => list.includes(field.id));
+    const foreignList = fields.filter(
+      (field: any) => keysForms.includes(field.xfield.formId) && list.includes(field.id),
+    );
     setForeignCheckedKeysList(foreignList);
   };
   const onChange = (nextTargetKeys: string[]) => {
@@ -1315,7 +1317,8 @@ const Template1: FC<IProps> = ({ fields, forms, printType, print, resource }) =>
             return false;
           }
           const primaryFilter = fields.filter(
-            (field: any) => field.id == sumPrimaryValue,
+            (field: any) =>
+              keysForms.includes(field.xfield.formId) && field.id == sumPrimaryValue,
           );
           const sumFilter = [
             { id: 1, name: '序号', valueType: '数值型' },
@@ -1369,8 +1372,11 @@ const Template1: FC<IProps> = ({ fields, forms, printType, print, resource }) =>
             <div>
               主键已选择：
               {
-                fields.filter((field: any) => field.id == sumPrimaryValue)[0].xfield
-                  .caption
+                fields.filter(
+                  (field: any) =>
+                    keysForms.includes(field.xfield.formId) &&
+                    field.id == sumPrimaryValue,
+                )[0].xfield.caption
               }
             </div>
           )}
