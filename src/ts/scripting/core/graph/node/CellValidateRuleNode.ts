@@ -11,17 +11,17 @@ export default class CellValidateRuleNode extends GraphNodeBase<'cell-validate'>
     return this.rule.id;
   }
   get label() {
-    return '[单元格校验]' + this.rule.name;
+    return `[单元格校验 ${this.cell.cell}]` + this.rule.name;
   }
 
   refs: NodeRef[] = [];
-  cell: XCells;
+  cell: XCells  & { cell: string };
   sheet: string;
 
   value: any;
 
   readonly rule: NodeValidateRule;
-  constructor(rule: NodeValidateRule, cell: XCells, graph: RefGraph, sheet: string, formId: string) {
+  constructor(rule: NodeValidateRule, cell: XCells & { cell: string }, graph: RefGraph, sheet: string, formId: string) {
     super('cell-validate');
     this.rule = rule;
 

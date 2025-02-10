@@ -1,15 +1,18 @@
-import { Emitter } from '@/ts/base/common';
+import { deepClone, Emitter } from '@/ts/base/common';
 import { IProperty, IReport, orgAuth } from '@/ts/core';
 import { Form } from 'devextreme-react';
 import { GroupItem, SimpleItem } from 'devextreme-react/form';
 import React, { useState, useEffect } from 'react';
 import { ValueChangedEvent } from 'devextreme/ui/text_box';
 import useObjectUpdate from '@/hooks/useObjectUpdate';
-import { Button, message } from 'antd';
+import { Button, message, Popconfirm } from 'antd';
 import OpenFileDialog from '@/components/OpenFileDialog';
 import cls from '../design/index.module.less';
-import { XFloatRowsInfo } from '@/ts/base/schema';
+import { XFloatRowsInfo, XRowsInfo } from '@/ts/base/schema';
 import { loadwidgetOptions } from '../../WorkForm/Utils';
+import { DeleteOutlined, EditOutlined } from '@ant-design/icons';
+import { model } from '@/ts/base';
+import ValidateRule from './reportRule/modal/validateRule';
 
 interface IRowInfoProps {
   current: IReport;
@@ -25,8 +28,21 @@ const FloatRowsConfig: React.FC<IRowInfoProps> = ({
   const [key, _forceUpdate] = useObjectUpdate(current);
   const [formData, setFormData] = useState(rowInfo as XFloatRowsInfo);
   const [center, setCenter] = useState(<></>);
+  const [select, setSelect] = useState<model.Rule>();
+  const [openType, setOpenType] = useState(0);
+  const [row, setRow] = useState<XRowsInfo | undefined>(undefined);
   useEffect(() => {
-    setFormData(rowInfo as XFloatRowsInfo);
+    if (rowInfo) {
+      const data = deepClone(rowInfo);
+      data.rowsInfo.forEach((row) => {
+        if (row.rule.ruleString) {
+          row.rule.ruleString = JSON.stringify(JSON.parse(row.rule.ruleString));
+        } else {
+          row.rule.ruleString = JSON.stringify([]);
+        }
+      });
+      setFormData(data);
+    }
   }, [rowInfo]);
 
   const notityAttrChanged = () => {
@@ -37,6 +53,52 @@ const FloatRowsConfig: React.FC<IRowInfoProps> = ({
     if (!formData?.rowsInfo) {
       return <></>;
     }
+
+    const renderValidationRules = (rowInfo: XRowsInfo) => {
+      let rules = JSON.parse(rowInfo.rule.ruleString ?? '[]');
+      if (!Array.isArray(rules)) {
+        rules = [rules];
+      }
+      return (
+        <div>
+          {rules.map((rule: model.Rule, index: number) => (
+            <div key={index} style={{ marginBottom: '10px' }}>
+              <span>规则 {rule.name}: </span>
+              <Button
+                type="link"
+                icon={<EditOutlined />}
+                onClick={() => {
+                  setRow(rowInfo);
+                  setSelect(rule);
+                  setOpenType(1);
+                }}>
+                编辑
+              </Button>
+              <Popconfirm
+                title="确定删除吗？"
+                onConfirm={() => {
+                  const updatedRules = rules.filter((_: any, i: number) => i !== index);
+                  rowInfo.rule.ruleString = JSON.stringify(updatedRules);
+                  notityAttrChanged();
+                }}>
+                <Button type="link" icon={<DeleteOutlined />} danger>
+                  删除
+                </Button>
+              </Popconfirm>
+            </div>
+          ))}
+          <Button
+            type="link"
+            onClick={() => {
+              setRow(rowInfo);
+              setOpenType(1);
+              setSelect(undefined);
+            }}>
+            添加校验规则
+          </Button>
+        </div>
+      );
+    };
 
     return formData?.rowsInfo.map((rowInfo, index) => {
       return (
@@ -145,10 +207,20 @@ const FloatRowsConfig: React.FC<IRowInfoProps> = ({
             editorType="dxCheckBox"
             label={{ text: '是否序号' }}
           />
+          {rowInfo?.isLineNumber === true && (
+            <SimpleItem
+              dataField={`rowsInfo[${index}].startLineNumber`}
+              label={{ text: '序号起始值' }}
+            />
+          )}
           <SimpleItem
             dataField={`rowsInfo[${index}].isOnlyRead`}
             editorType="dxCheckBox"
             label={{ text: '是否只读' }}
+          />
+          <SimpleItem
+            label={{ text: '校验规则', visible: true }}
+            render={() => renderValidationRules(rowInfo)}
           />
         </GroupItem>
       );
@@ -203,6 +275,35 @@ const FloatRowsConfig: React.FC<IRowInfoProps> = ({
           </SimpleItem>
         )}
       </Form>
+      {openType == 1 && (
+        <ValidateRule
+          reports={[current.metadata]}
+          onCancel={() => setOpenType(0)}
+          current={select as model.NodeValidateRule}
+          targetId={rowInfo?.attributeId!}
+          onOk={(rule) => {
+            const data = deepClone(formData);
+            const rowInfo = data.rowsInfo.find((r) => r.name === row?.name);
+            if (rowInfo) {
+              let rules = JSON.parse(rowInfo.rule.ruleString ?? '[]');
+              if (!Array.isArray(rules)) {
+                rules = [rules];
+              }
+              if (select) {
+                const index = rules.findIndex((r: model.Rule) => r.id === select.id);
+                if (index !== -1) {
+                  rules[index] = rule;
+                }
+              } else {
+                rules.push(rule);
+              }
+              rowInfo.rule.ruleString = JSON.stringify(rules);
+            }
+            setFormData(data);
+            setOpenType(0);
+          }}
+        />
+      )}
       {center}
     </>
   );

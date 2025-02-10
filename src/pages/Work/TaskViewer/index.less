@@ -1,0 +1,43 @@
+.task-viewer {
+  display: flex;
+  flex-direction: column;
+  flex: auto;
+  gap: 8px;
+  .directory-viewer {
+    height: 1px;
+    width: 100%;
+    flex: 1;
+    position: relative;
+  }
+  .task-tags {
+    display: flex;
+    align-items: center;
+    height: 36px;
+    .ogo-tag {
+      white-space: nowrap;
+      border-radius: 6px;
+      padding: 1px 8px;
+      text-align: center;
+      line-height: 24px;
+      color: black;
+      background-color: #efefef;
+      cursor: pointer;
+      &.is-active {
+        color: #fff;
+        background-color: #366ef4;
+      }
+    }
+  }
+
+  .group-collapse {
+    overflow-y: auto;
+  }
+
+  .list-mode {
+    .ogo-dropdown-trigger {
+      > :last-child {
+        display: none;
+      }
+    }
+  }
+}

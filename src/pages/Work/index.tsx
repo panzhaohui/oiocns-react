@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { IFile, IWork, IWorkTask, TaskTypeName } from '@/ts/core';
+import { IFile, ITarget, IWork, IWorkTask, TaskTypeName } from '@/ts/core';
 import { command } from '@/ts/base';
 import orgCtrl from '@/ts/controller';
-import { Spin, Image, Modal, Form as UIForm, Input } from 'antd';
+import { Spin, Image, Modal, Form as UIForm, Input, Tabs } from 'antd';
 import DirectoryViewer from '@/components/Directory/views';
 import { loadFileMenus } from '@/executor/fileOperate';
 import { cleanMenus, getUuid } from '@/utils/tools';
@@ -14,10 +14,14 @@ import FullScreenModal from '@/components/Common/fullScreen';
 import OrgIcons from '@/components/Common/GlobalComps/orgIcons';
 import message from '@/utils/message';
 import { FormEditData } from '@/ts/base/model';
+import './index.less';
+import TaskViewer from './TaskViewer';
 /**
  * 办事-事项清单
  */
 const WorkContent: React.FC = () => {
+  const [tab, setTab] = useState<'办事' | '任务'>('办事');
+
   const currentTag = useRef<string>('待办');
   const [loaded, setLoaded] = useState(false);
   const [selectOpen, setSelectOpen] = useState(false);
@@ -322,41 +326,73 @@ const WorkContent: React.FC = () => {
   return (
     <AppLayout previewFlag={'work'}>
       <Spin spinning={!loaded} tip={'加载中...'}>
-        <div key={key} style={{ marginLeft: 10, padding: 2, fontSize: 18 }}>
-          <span style={{ paddingLeft: 10 }}>办事</span>
+        <div key={key} style={{ marginLeft: 10, fontSize: 18 }}>
+          {/* <span style={{ paddingLeft: 10 }}>办事</span> */}
+          <Tabs
+            className="work-switch-tab"
+            activeKey={tab}
+            onChange={(key) => {
+              setTab(key as any);
+              currentTag.current = key == '任务' ? '任务' : '待办';
+              loadContent(currentTag.current);
+            }}
+            size="small"
+            items={[
+              {
+                key: '办事',
+                label: '办事',
+                children: <></>,
+              },
+              {
+                key: '任务',
+                label: '任务',
+                children: <></>,
+              },
+            ]}
+          />
         </div>
-        <DirectoryViewer
-          isMenu
-          extraTags={false}
-          currentTag={currentTag.current}
-          height={'calc(100% - 110px)'}
-          selectFiles={[]}
-          focusFile={focusFile}
-          content={content}
-          badgeCount={getBadgeCount}
-          tagChanged={(t) => {
-            currentTag.current = t;
-            setAutoApproval(false);
-            loadContent(t);
-          }}
-          initTags={['常用', '草稿', '任务', '待办', '已办', '抄送', '已发起', '已完结']}
-          fileOpen={(entity, dblclick) => clickHanlder(entity as IWorkTask, dblclick)}
-          contextMenu={(entity) => contextMenu(entity as IWorkTask)}
-          rightBars={renderMore()}
-          onScrollEnd={() => {
-            if (['已办', '抄送', '已发起', '已完结'].includes(currentTag.current)) {
-              loadTasks(currentTag.current, content);
-            }
-          }}
-          onFilter={(filter) => {
-            setAutoName(filter);
-            setAutoApproval(false);
-          }}
-          onFocusFile={(file) => {
-            setFocusFile(file as IFile);
-          }}
-          onViewChanged={(files) => setViewContent(files as IFile[])}
-        />
+        {tab == '办事' && (
+          <DirectoryViewer
+            isMenu
+            extraTags={false}
+            currentTag={currentTag.current}
+            height={'calc(100% - 120px)'}
+            selectFiles={[]}
+            focusFile={focusFile}
+            content={content}
+            badgeCount={getBadgeCount}
+            tagChanged={(t) => {
+              currentTag.current = t;
+              setAutoApproval(false);
+              loadContent(t);
+            }}
+            initTags={['常用', '草稿', '待办', '已办', '抄送', '已发起', '已完结']}
+            fileOpen={(entity, dblclick) => clickHanlder(entity as IWorkTask, dblclick)}
+            contextMenu={(entity) => contextMenu(entity as IWorkTask)}
+            rightBars={renderMore()}
+            onScrollEnd={() => {
+              if (['已办', '抄送', '已发起', '已完结'].includes(currentTag.current)) {
+                loadTasks(currentTag.current, content);
+              }
+            }}
+            onFilter={(filter) => {
+              setAutoName(filter);
+              setAutoApproval(false);
+            }}
+            onFocusFile={(file) => {
+              setFocusFile(file as IFile);
+            }}
+            onViewChanged={(files) => setViewContent(files as IFile[])}
+          />
+        )}
+        {tab == '任务' && (
+          <TaskViewer
+            height="calc(100vh - 72px)"
+            openTask={(reception) => {
+              clickHanlder(reception, false);
+            }}
+          />
+        )}
         {selectOpen && (
           <FullScreenModal
             open

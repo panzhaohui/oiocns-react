@@ -1367,6 +1367,7 @@ export interface ValidateErrorInfo {
 export interface RuleValidateError extends ValidateErrorInfo {
   rule: Rule;
   formId?: string;
+  sheet?: string;
   expected?: any;
   actual?: any;
 }

@@ -39,6 +39,7 @@ export interface ReportFloatColumnRef extends NodeRefBase<'report-float-column'>
   floatRow: string;
   column: string;
   sheet: string;
+  inline: boolean;
 }
 
 export interface FormRef extends NodeRefBase<'form'> {

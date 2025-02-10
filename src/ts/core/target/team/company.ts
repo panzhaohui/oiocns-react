@@ -424,7 +424,11 @@ export class Company extends Belong implements ICompany {
     if (reload || !this._taskLoaded) {
       this._taskLoaded = true;
       const assignTasks: IAssignTask[] = [];
-      const taskPromises = this.groups.map(async (group) => {
+      const belongs = [...this.groups, this];
+      const taskPromises = belongs.map(async (group) => {
+        if (group.name == '存储测试集群') {
+          debugger
+        }
         const value = await group.resource.assignTaskColl.loadSpace({
           options: {
             match: {
@@ -445,11 +449,14 @@ export class Company extends Belong implements ICompany {
   }
 
   async loadPaddingTasks(reload?: boolean): Promise<IAssignTask[]> {
-    if (reload || !this._paddingTaskLoaded) {
-      this._paddingTaskLoaded = true;
+    if (reload || !this._taskLoaded) {
+      this._taskLoaded = true;
       const assignTasks: IAssignTask[] = [];
-      const taskPromises = this.groups.map((group) => {
-        return group.resource.assignTaskPublicColl.loadSpace({
+      const taskPromises = this.groups.map(async (group) => {
+        if (group.name == '存储测试集群') {
+          debugger
+        }
+        const value = await group.resource.assignTaskPublicColl.loadSpace({
           options: {
             match: {
               isDeleted: false,
@@ -460,11 +467,9 @@ export class Company extends Belong implements ICompany {
             },
           },
         });
+        assignTasks.push(...this.assignConvert(value, group));
       });
-      const taskResults = await Promise.all(taskPromises);
-      taskResults.forEach((res) => {
-        assignTasks.push(...this.assignConvert(res));
-      });
+      await Promise.all(taskPromises);
       this.paddingTask = assignTasks;
     }
     return this.paddingTask;

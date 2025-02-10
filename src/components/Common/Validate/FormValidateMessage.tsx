@@ -52,13 +52,14 @@ const FormValidateMessage: React.FC<IProps> = (props) => {
     let ret: ReactNode = error.position;
 
     let formId = (error as any).formId;
-    let formName = formId ? (
-      <Tag color="processing" style={{ marginLeft: '8px' }}>
-        {props.service.formInfo[formId]?.form.name ?? formId}
-      </Tag>
-    ) : (
-      <></>
-    );
+    let formName = <></>;
+    if (formId) {
+      formName = (
+        <Tag color="processing" style={{ marginLeft: '8px' }}>
+          {props.service.formInfo[formId]?.form.name ?? formId}
+        </Tag>
+      );
+    }
 
     if (isRequiredValidateError(error)) {
       return (
@@ -68,6 +69,16 @@ const FormValidateMessage: React.FC<IProps> = (props) => {
         </>
       );
     } else if (isRuleValidateError(error)) {
+      if (error.sheet) {
+        return (
+          <>
+            <span>{error.position}</span>
+            <Tag color="processing" style={{ marginLeft: '8px' }}>
+              {props.service.formInfo[error.sheet]?.form.name ?? error.sheet}
+            </Tag>
+          </>
+        );
+      }
       return (
         <>
           <span>规则：{error.rule.name}</span>

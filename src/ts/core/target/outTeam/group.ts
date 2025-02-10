@@ -8,6 +8,8 @@ import { targetOperates } from '../../public';
 import { ISession } from '../../chat/session';
 import { IFile } from '../../thing/fileinfo';
 import { IStorage } from './storage';
+import { IReception, Reception } from '../../work/assign/reception';
+import { ReportReception } from '../../work/assign/reception/report';
 
 /** 组织集群接口 */
 export interface IGroup extends ITarget {
@@ -23,6 +25,8 @@ export interface IGroup extends ITarget {
   loadChildren(reload?: boolean): Promise<IGroup[]>;
   /** 设立子组织集群 */
   createChildren(data: model.TargetModel): Promise<IGroup | undefined>;
+  /** 加载接收任务 */
+  loadPublicTasks(taskId: string): Promise<IReception[]>;
 }
 
 /** 组织集群实现 */
@@ -210,5 +214,34 @@ export class Group extends Target implements IGroup {
         break;
     }
     return '';
+  }
+
+  protected convert(result: schema.XReception[]) {
+    const data: IReception[] = [];
+    for (const item of result) {
+      switch (item.content.type) {
+        case '报表':
+          data.push(new ReportReception(item, this));
+          break;
+        default:
+          data.push(new Reception(item, this));
+          break;
+      }
+    }
+    return data;
+  }
+  async loadPublicTasks(taskId: string): Promise<IReception[]> {
+    const taskResults = await this.resource.publicTaskReceptionColl.loadSpace({
+      options: {
+        match: {
+          isDeleted: false,
+          receiveUserId: this.userId,
+          'content.treeNode.belongId': this.space.id,
+          sessionId: this.id,
+          taskId,
+        },
+      },
+    });
+    return this.convert(taskResults);
   }
 }
