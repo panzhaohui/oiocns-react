@@ -183,15 +183,15 @@ const DetailTable: React.FC<FormProps> = (props) => {
     formData.current.after = resData;
     setData({ ...formData.current });
   };
-  const getSource = () => {
+  const getSource = (things: schema.XThing[], tempId: string) => {
     if (operateRule.autoAll) {
       const metaForm = new Form(form, props.service.belong.directory);
 
       if (formData.current.after.length > 0) {
-        return handleHeightLight(data.after);
+        return loadFormData(things,tempId);
       }
       if (props.activeTabKey !== metaForm.id) {
-        return handleHeightLight(data.after);
+        return loadFormData(things,tempId);
       }
       return new CustomStore({
         key: 'id',
@@ -225,7 +225,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
         },
       });
     }
-    return handleHeightLight(data.after);
+    return loadFormData(things,tempId);
   };
   const findDifferentValues = (arr1: any, arr2: any) => {
     const result: any[] = []; // 存储结果的数组
@@ -694,20 +694,23 @@ const DetailTable: React.FC<FormProps> = (props) => {
 
     return texts.join('/'); // 用 '/' 分隔返回的文本
   };
-  const handleHeightLight = (things: XThing[]) => {
-    let filterRedRowExp = form.options?.dataRange?.filterRedRowExp;
-    if (!things.length) return [];
-    if (!filterRedRowExp) return things;
-    const after = cloneDeep(
-      things.map((v) => {
-        delete v.redRowFlag;
-        return v;
-      }),
-    );
+  const loadFormData = (things: schema.XThing[], tempId: string) => {
     return new CustomStore({
       key: 'id',
       async load() {
         let redRowRule = '';
+        if (tempId != undefined && tempId.length > 0) {
+          things = await props.service.loadFormData(tempId);
+        }
+        let filterRedRowExp = form.options?.dataRange?.filterRedRowExp;
+        if (!things.length) return [];
+        if (!filterRedRowExp) return things;
+        const data = cloneDeep(
+          things.map((v) => {
+            delete v.redRowFlag;
+            return v;
+          }),
+        );
         try {
           if (filterRedRowExp) {
             form.attributes.forEach((item) => {
@@ -722,14 +725,14 @@ const DetailTable: React.FC<FormProps> = (props) => {
           }
           // eslint-disable-next-line no-empty
         } catch (_e) {}
-        if (after && after.length > 0 && redRowRule) {
-          const d = await new ArrayStore({ data: after }).load({ filter: redRowRule });
+        if (data && data.length > 0 && redRowRule) {
+          const d = await new ArrayStore({ data: data }).load({ filter: redRowRule });
           d.forEach((item) => {
-            const index = after.findIndex((j) => j.id === item.id);
-            if (index > -1) after[index]['redRowFlag'] = true;
+            const index = data.findIndex((j) => j.id === item.id);
+            if (index > -1) data[index]['redRowFlag'] = true;
           });
         }
-        return { data: after ?? [], totalCount: after.length };
+        return { data: data ?? [], totalCount: data.length };
       },
     });
   };
@@ -1198,7 +1201,9 @@ const DetailTable: React.FC<FormProps> = (props) => {
         }}
         dataMenus={loadMenus()}
         remoteOperations={operateRule.autoAll ? true : false}
-        dataSource={getSource()}
+        dataSource={
+          operateRule.autoAll ? getSource(data.after, data.afterTempId) : loadFormData(data.after, data.afterTempId)
+        }
         beforeSource={data.before}
       />
       {center}

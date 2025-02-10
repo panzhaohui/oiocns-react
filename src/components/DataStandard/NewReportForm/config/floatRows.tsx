@@ -63,7 +63,7 @@ const FloatRowsConfig: React.FC<IRowInfoProps> = ({
         <div>
           {rules.map((rule: model.Rule, index: number) => (
             <div key={index} style={{ marginBottom: '10px' }}>
-              <span>规则 {index + 1}: </span>
+              <span>规则 {rule.name}: </span>
               <Button
                 type="link"
                 icon={<EditOutlined />}
@@ -207,6 +207,12 @@ const FloatRowsConfig: React.FC<IRowInfoProps> = ({
             editorType="dxCheckBox"
             label={{ text: '是否序号' }}
           />
+          {rowInfo?.isLineNumber === true && (
+            <SimpleItem
+              dataField={`rowsInfo[${index}].startLineNumber`}
+              label={{ text: '序号起始值' }}
+            />
+          )}
           <SimpleItem
             dataField={`rowsInfo[${index}].isOnlyRead`}
             editorType="dxCheckBox"
@@ -256,7 +262,6 @@ const FloatRowsConfig: React.FC<IRowInfoProps> = ({
               }}>
               <Button
                 onClick={() => {
-                  console.log(formData, 'lalla===>1123');
                   if (!formData.floatRowCode) {
                     message.error('请填写浮动行代码~');
                     return;

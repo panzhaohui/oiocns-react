@@ -957,6 +957,9 @@ const DefaultWayStart: React.FC<IProps> = ({
                 message.warn('提交失败');
                 saveStatus.current = false;
               }
+            } catch (error) {
+              message.warn('提交失败' + error);
+              saveStatus.current = false;
             } finally {
               setLoading(false);
             }
