@@ -90,8 +90,8 @@ export interface IAssignTask extends IFileInfo<schema.XAssignTask> {
     form: XReport,
   ): Promise<SummaryAssignTaskView>;
 
-  /** 直属节点汇总 */
-  summaryDirectChildren(): Promise<Dictionary<Partial<schema.XEntity>>>;
+  /** 下级节点汇总 */
+  summary(isLeafSummary?: boolean): Promise<Dictionary<Partial<schema.XEntity>>>;
 }
 
 export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignTask {
@@ -606,7 +606,7 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
     return result;
   }
 
-  async summaryDirectChildren(): Promise<Dictionary<Partial<schema.XEntity>>> {
+  async summary(isLeafSummary?: boolean): Promise<Dictionary<Partial<schema.XEntity>>> {
     if (this.metadata.nodeType != NodeType.Summary) {
       throw new Error('当前节点不可汇总');
     }
@@ -628,9 +628,11 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
       }
       this.work = work;
     }
-    const children = (await this.distAssignTaskTree.loadChildren(
-      this.id,
-    )) as XAssignTask[];
+    const children = isLeafSummary
+      ? ((await this.distAssignTaskTree.loadSubNodes(this.id))?.filter(
+          (v) => v.nodeType === NodeType.Normal,
+        ) as XAssignTask[])
+      : ((await this.distAssignTaskTree.loadChildren(this.id)) as XAssignTask[]);
     if (children.length == 0) {
       return result;
     }
