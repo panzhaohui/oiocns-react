@@ -96,13 +96,9 @@ const DefaultWayStart: React.FC<IProps> = ({
   const [members, setMembers] = useState<Members>();
   const membersRef: MutableRefObject<Map<string, schema.XTarget[]>> = useRef(new Map());
   const memberData: MutableRefObject<Map<string, string[]>> = useRef(new Map());
+  const [hasCheck] = useState<boolean>(apply.instanceData.node.forms.some((f) => f.autoAll === true));
   const hasReport = useMemo(
     () => apply.primaryForms.some((f) => f.typeName === '报表' || f.typeName === '表格'),
-    [apply.instanceData.node],
-  );
-  // 需要校验子表数据
-  const hasCheck = useMemo(
-    () => apply.instanceData.node.forms.some((f) => f.autoAll === true),
     [apply.instanceData.node],
   );
   // 是否为资产合并办事
@@ -141,23 +137,24 @@ const DefaultWayStart: React.FC<IProps> = ({
   );
   const loadAutoAllData = async () => {
     setBtnLoading(true);
-    const loadForm = async (form: schema.XForm) => {
+    const loadForm = async (form: schema.XForm,metaForm:Form) => {
       const formData = service.current.getFormData(
         form,
         apply.instanceData.node.id,
         '子表',
       );
-      const metaForm = new Form(form, service.current.belong.directory);
       const take = 300;
       const allData: any[] = [];
+      var progress = true;
       let lastId = '';
-      while (true) {
+      while (progress) {
         const loadOptions = {
           take: take,
           userData: [],
           filter: metaForm.parseFilter([]),
           requireTotalCount: false,
           isCountQuery: false,
+          sort : [{ desc: false, selector: 'id' }],
           options: {
             match: { id: { _gt_: lastId } },
           },
@@ -179,6 +176,7 @@ const DefaultWayStart: React.FC<IProps> = ({
           return newItem;
         });
         if (!Array.isArray(res?.data) || res.data.length === 0) {
+          progress = false;
           break;
         } else {
           lastId = res.data.at(-1)!.id;
@@ -191,9 +189,10 @@ const DefaultWayStart: React.FC<IProps> = ({
       return formData;
     };
     try {
-      const formPromises = apply.instanceData!.node.detailForms.map((form) =>
-        loadForm(form),
-      );
+      const formPromises = apply.instanceData!.node.detailForms.map((form) => {
+        const metaForm = new Form(form, service.current.belong.directory);
+        return loadForm(form, metaForm);
+      });
       const results = await Promise.all(formPromises);
       console.log('所有表单的数据加载完成:', results);
       return true; // 返回成功状态
