@@ -228,6 +228,10 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
             node.periodType = this.metadata.periodType;
             node.period = this.period;
             node.assignContent = this.distContent;
+            node.distContent = this.distContent;
+            if (node.distContent?.sessionId) {
+              node.distContent.sessionId = undefined;
+            }
             node.taskStatus = AssignStatusType.EMPTY;
             node.typeName = '任务';
           });
@@ -251,6 +255,7 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
     }
     // 更新任务状态
     this.metadata.taskStatus = AssignStatusType.ASSIGNED;
+    this.metadata.distContent = distContent;
     await this.target.resource.assignTaskColl.replace(this.metadata);
     return Promise.resolve(true);
   }
