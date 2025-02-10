@@ -49,6 +49,10 @@ export interface IAssignTask extends IFileInfo<schema.XAssignTask> {
   submitAssignTaskTree: IAssignTaskTree | undefined;
   /** 办事对象 */
   work: IWork | undefined;
+  /** 当前树 */
+  currentTree: IAssignTaskTree | undefined;
+  /** 当前空间 */
+  currentSpace: IGroup | undefined;
 
   /** 分发任务 */
   distAssignTask(distContend?: TaskContent): Promise<boolean>;
@@ -122,6 +126,8 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
   assignGroup: IGroup | undefined;
   distGroup: IGroup | undefined;
   work: IWork | undefined;
+  currentSpace: IGroup | undefined;
+  currentTree: IAssignTaskTree | undefined;
 
   private _workLoaded = false;
   private _treeLoaded: boolean = false;
@@ -371,15 +377,18 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
       taskStatus === AssignStatusType.RECEIVED
     ) {
       // 加载当前空间任务树,用于分发
-      return this.loadAssignTree();
+      this.currentTree = await this.loadAssignTree();
     }
     if (assignType === AssignType.STEP) {
       // 加载下发集群公共空间任务树
-      return this.loadDistAssignTree();
+      this.currentTree = await this.loadDistAssignTree();
+      this.currentSpace = this.distGroup;
     } else {
       // 加载上报集群公共空间任务树
-      return this.loadSubmitAssignTree();
+      this.currentTree = await this.loadSubmitAssignTree();
+      this.currentSpace = this.assignGroup;
     }
+    return this.currentTree;
   }
 
   /**
@@ -543,26 +552,23 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
     if (this.metadata.nodeType != NodeType.Summary) {
       throw new Error('当前节点不可汇总');
     }
-    if (!this.distGroup) {
-      throw new Error('当前任务不可汇总');
-    }
-    if (!this.distAssignTaskTree) {
-      const distTree = await this.loadDistAssignTree(true);
+    if (!this.currentTree) {
+      const distTree = await this.loadTree();
       if (!distTree) {
         throw new Error('找不到树形');
       }
-      this.distAssignTaskTree = distTree;
+      this.currentTree = distTree;
     }
-
+    if (!this.currentSpace) {
+      throw new Error('当前任务不可汇总');
+    }
     let result: SummaryAssignTaskView = {
       ...this.metadata,
       children: [],
       value: 0,
     };
 
-    const children = (await this.distAssignTaskTree.loadChildren(
-      this.id,
-    )) as XAssignTask[];
+    const children = (await this.currentTree.loadChildren(this.id)) as XAssignTask[];
     if (children.length == 0) {
       return result;
     }
@@ -580,8 +586,8 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
       userData: ['F' + form.id],
     };
     const thingColl = form.collName
-      ? this.distGroup.resource.genColl<schema.XThing>(form.collName)
-      : this.distGroup.resource.thingColl;
+      ? this.currentSpace.resource.genColl<schema.XThing>(form.collName)
+      : this.currentSpace.resource.thingColl;
     const list = await thingColl.loadSpace(loadOptions);
 
     const detailMap = list.reduce<Dictionary<schema.XThing>>((map, row) => {
@@ -611,15 +617,15 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
       throw new Error('当前节点不可汇总');
     }
     const result: Dictionary<Partial<schema.XEntity>> = {};
-    if (!this.distGroup) {
-      throw new Error('当前任务不可汇总');
-    }
-    if (!this.distAssignTaskTree) {
-      const distTree = await this.loadDistAssignTree(true);
+    if (!this.currentTree) {
+      const distTree = await this.loadTree();
       if (!distTree) {
         throw new Error('找不到树形');
       }
-      this.distAssignTaskTree = distTree;
+      this.currentTree = distTree;
+    }
+    if (!this.currentSpace) {
+      throw new Error('当前任务不可汇总');
     }
     if (!this.work) {
       const work = await this.loadWork(true);
@@ -629,10 +635,10 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
       this.work = work;
     }
     const children = isLeafSummary
-      ? ((await this.distAssignTaskTree.loadSubNodes(this.id))?.filter(
+      ? ((await this.currentTree.loadSubNodes(this.id))?.filter(
           (v) => v.nodeType === NodeType.Normal,
         ) as XAssignTask[])
-      : ((await this.distAssignTaskTree.loadChildren(this.id)) as XAssignTask[]);
+      : ((await this.currentTree.loadChildren(this.id)) as XAssignTask[]);
     if (children.length == 0) {
       return result;
     }

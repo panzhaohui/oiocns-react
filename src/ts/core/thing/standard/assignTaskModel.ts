@@ -84,6 +84,7 @@ export class AssignTaskModel
     }
     task.id = generateUuid();
     task.treeId = generateUuid();
+    task.nodePath = task.id;
     this.metadata.content.treeId = task.treeId;
     return await this.assignTaskColl.insert({
       ...task,
