@@ -186,12 +186,14 @@ const DetailTable: React.FC<FormProps> = (props) => {
   const getSource = (things: schema.XThing[], tempId: string) => {
     if (operateRule.autoAll) {
       const metaForm = new Form(form, props.service.belong.directory);
-
-      if (formData.current.after.length > 0) {
-        return loadFormData(things,tempId);
+      if (tempId || things.length > 0) {
+        return loadFormData(things, tempId);
+      }
+      if (formData.current.after.length > 0 || formData.current.before.length > 0) {
+        return loadFormData(things, tempId);
       }
       if (props.activeTabKey !== metaForm.id) {
-        return loadFormData(things,tempId);
+        return loadFormData(things, tempId);
       }
       return new CustomStore({
         key: 'id',
@@ -225,7 +227,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
         },
       });
     }
-    return loadFormData(things,tempId);
+    return loadFormData(things, tempId);
   };
   const findDifferentValues = (arr1: any, arr2: any) => {
     const result: any[] = []; // 存储结果的数组
@@ -703,8 +705,8 @@ const DetailTable: React.FC<FormProps> = (props) => {
           things = await props.service.loadFormData(tempId);
         }
         let filterRedRowExp = form.options?.dataRange?.filterRedRowExp;
-        if (!things.length) return [];
-        if (!filterRedRowExp) return things;
+        if (!things.length) return { data: [], totalCount: 0 };
+        if (!filterRedRowExp) return { data: things ?? [], totalCount: things.length };
         const data = cloneDeep(
           things.map((v) => {
             delete v.redRowFlag;
@@ -1202,7 +1204,9 @@ const DetailTable: React.FC<FormProps> = (props) => {
         dataMenus={loadMenus()}
         remoteOperations={operateRule.autoAll ? true : false}
         dataSource={
-          operateRule.autoAll ? getSource(data.after, data.afterTempId) : loadFormData(data.after, data.afterTempId)
+          operateRule.autoAll
+            ? getSource(data.after, data.afterTempId)
+            : loadFormData(data.after, data.afterTempId)
         }
         beforeSource={data.before}
       />

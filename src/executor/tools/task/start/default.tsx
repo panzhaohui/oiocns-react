@@ -485,10 +485,6 @@ const DefaultWayStart: React.FC<IProps> = ({
               if (errors.some((e) => e.errorLevel == 'error')) {
                 message.error('校验失败');
               } else {
-                // 校验成功，保留一条数据;
-                for (const element of apply.instanceData.node.detailForms) {
-                  apply.instanceData.data[element.id][0].after = apply.instanceData.data[element.id][0].after.slice(0, 1);
-                }
                 setIsModalOpen(true);
               }
             }}>
