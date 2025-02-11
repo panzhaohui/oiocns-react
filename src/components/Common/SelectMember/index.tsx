@@ -17,6 +17,7 @@ interface IProps {
 
 const SelectMember: React.FC<IProps> = ({ open, target, exclude, finished }) => {
   const [selected, setSelected] = useState<XTarget[]>([]);
+  const [selectedRowKeys, setSelectedRowKeys] = useState<string[]>([]);
   const [datasource, setDatasource] = useState<XTarget[]>([]);
   const [searchValue, setSearchValue] = useState<string>('');
   const keyWordChange = async (e: any) => {
@@ -30,13 +31,15 @@ const SelectMember: React.FC<IProps> = ({ open, target, exclude, finished }) => 
   useEffect(() => {
     const memberTarget = target.typeName === TargetType.Group ? target.space : target;
     memberTarget.loadMembers(false, searchValue).then(() => {
-      setDatasource(memberTarget.members.filter(
-        (m) =>
-          exclude.every((e) => e.id != m.id) &&
-          (m.name.includes(searchValue) ||
-            m.code.includes(searchValue) ||
-            m.remark.includes(searchValue)),
-      ));
+      setDatasource(
+        memberTarget.members.filter(
+          (m) =>
+            exclude.every((e) => e.id != m.id) &&
+            (m.name.includes(searchValue) ||
+              m.code.includes(searchValue) ||
+              m.remark.includes(searchValue)),
+        ),
+      );
     });
   }, [open, target, searchValue]);
   return (
@@ -71,20 +74,36 @@ const SelectMember: React.FC<IProps> = ({ open, target, exclude, finished }) => 
         </div>
         <div className={cls.tableContent}>
           <CardOrTableComp<schema.XTarget>
+            key={selectedRowKeys.length}
+            rowKey={'id'}
             rowSelection={{
+              type: 'checkbox',
+              selectedRowKeys,
               onSelect: (_record: any, _selected: any, selectedRows: any) => {
                 setSelected(selectedRows);
+                setSelectedRowKeys(selectedRows.map((s: any) => s.id));
               },
               onSelectAll: (_: any, selectedRows: schema.XTarget[]) => {
                 setSelected(selectedRows);
+                setSelectedRowKeys(selectedRows.map((s) => s.id));
               },
             }}
+            onRow={(record: any) => ({
+              onClick: () => {
+                if (selectedRowKeys.includes(record.id)) {
+                  setSelected(selected.filter((s) => s.id != record.id));
+                  setSelectedRowKeys(selectedRowKeys.filter((s) => s != record.id));
+                } else {
+                  setSelected([...selected, record]);
+                  setSelectedRowKeys([...selectedRowKeys, record.id]);
+                }
+              },
+            })}
             dataSource={datasource}
             params={{ filter: searchValue }}
             hideOperation={true}
             scroll={{ y: 'calc(60vh - 150px)' }}
             columns={PersonColumns}
-            rowKey={'id'}
           />
         </div>
       </div>
