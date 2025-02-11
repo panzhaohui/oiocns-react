@@ -1,4 +1,4 @@
-import { Command, model } from '@/ts/base';
+import { Command, kernel, model, schema } from '@/ts/base';
 import { FieldModel, FiledLookup } from '@/ts/base/model';
 import { XAttribute, XForm, XReception, XReport, XSheet, XThing } from '@/ts/base/schema';
 import { FunctionProvider } from '../FunctionProvider';
@@ -157,7 +157,7 @@ export default abstract class FormServiceBase
                 sheet: sheet.code,
                 form: {
                   ...floatRow,
-                  name: `浮动行${floatRow.floatRowCode}`
+                  name: `浮动行${floatRow.floatRowCode}`,
                 },
               };
             }
@@ -296,6 +296,8 @@ export default abstract class FormServiceBase
   getFormData(form: XForm, nodeId: string, type: FormType): model.FormEditData {
     var rule: model.RenderRule[] = [];
     const source: XThing[] = [];
+    var afterTempId = '';
+    var beforeTempId = '';
     let beforeSource: XThing[] = [];
     if (this.model.data && this.model.data[form.id]) {
       const beforeData = this.model.data[form.id];
@@ -310,10 +312,11 @@ export default abstract class FormServiceBase
           source.push(...beforeData.at(-1)!.after);
           rule = beforeData.at(-1)!.rules ?? [];
         }
+        afterTempId = beforeData.at(-1)?.afterTempId ?? '';
+        beforeTempId = beforeData.at(-1)?.beforeTempId ?? '';
         beforeSource = beforeData.at(-1)!.before;
       }
     }
-
     if (type == '主表') {
       this.updatePrimaryData(form.id, source[0]);
     } else {
@@ -326,6 +329,8 @@ export default abstract class FormServiceBase
       rules: rule,
       before: JSON.parse(beforeSourceJson),
       after: JSON.parse(sourceJson),
+      afterTempId: afterTempId,
+      beforeTempId: beforeTempId,
       nodeId: nodeId,
       formName: form.name,
       formCode: form.code,
@@ -358,5 +363,22 @@ export default abstract class FormServiceBase
   async getFinancial(): Promise<string> {
     await this.formProxy.model.belong.space.financial.loadContent();
     return this.formProxy.model.belong.space.financial.current || '';
+  }
+
+  async loadFormData(tempId: string): Promise<schema.XThing[]> {
+    var ret = await kernel.collectionLoad<schema.XThing[]>(
+      this.target.id,
+      this.target.belongId,
+      this.target.relations,
+      '-work-temp-data',
+      {
+        options: {
+          match: {
+            tempId: tempId,
+          },
+        },
+      },
+    );
+    return ret.data.map((a) => a.data);
   }
 }

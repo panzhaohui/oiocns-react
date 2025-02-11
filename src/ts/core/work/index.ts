@@ -515,6 +515,8 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
                 before: [],
                 after: [item],
                 rules: [],
+                beforeTempId: '',
+                afterTempId: '',
                 formName: form.name,
                 creator: this.directory.userId,
                 createTime: formatDate(new Date(), 'yyyy-MM-dd HH:mm:ss.S'),
@@ -573,6 +575,8 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
           creator: this.userId,
           createTime: formatDate(new Date(), 'yyyy-MM-dd HH:mm:ss.S'),
           rules: [],
+          afterTempId: '',
+          beforeTempId: '',
         },
       ];
     }

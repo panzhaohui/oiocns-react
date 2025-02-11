@@ -980,6 +980,10 @@ export type FormEditData = {
   createTime: string;
   /** 规则 */
   rules: RenderRule[];
+  /** 操作后的数据暂存Id */
+  afterTempId: string;
+  /** 操作前的数据暂存Id */
+  beforeTempId: string;
 };
 
 interface WorkNodeForm {

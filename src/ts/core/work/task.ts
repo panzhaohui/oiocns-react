@@ -18,16 +18,16 @@ import { ReceptionChange } from './executor/reception';
 import { getPlatFormName } from '@/utils/tools';
 import { IApplication } from '../thing/standard/application';
 import { getNodeByNodeId } from '@/utils/work';
-import { PageAll } from '@/ts/core/public/consts';
+import { PageAll } from '@/ts/core/public/consts'; 
 export type TaskTypeName = '待办' | '已办' | '抄送' | '已发起' | '已完结' | '草稿';
 
 export interface IPressedParams {
   // 实例id
-  instanceId?: string
+  instanceId?: string;
   // 催办人员id
-  targetIds?: string[]
+  targetIds?: string[];
   // 催办短信内容
-  message?: string
+  message?: string;
 }
 
 export interface IWorkTask extends IFile {
@@ -83,13 +83,15 @@ export interface IWorkTask extends IFile {
   /** 根据审核查询关联的流程实例 */
   loadAllNodes(id: string, shareId?: string): Promise<model.RelationInstanceModel>;
   /** 发送任务审核催办 */
-  sendTaskInfo(pressedParams?: IPressedParams): Promise<model.ResultType<model.RelationInstanceModel>>;
+  sendTaskInfo(
+    pressedParams?: IPressedParams,
+  ): Promise<model.ResultType<model.RelationInstanceModel>>;
   /** 递归存储流程数据 */
   loadTasksData(): Promise<model.AllTask[]>;
   /** 按照时间线排序展示 */
   getSortedRecords(tasks: model.AllTask[]): model.WorkRecordView[];
   /** 通过身份id查询成员 */
-  loadMembers(identityId: string): Promise<schema.XTarget[]>
+  loadMembers(identityId: string): Promise<schema.XTarget[]>;
 }
 
 export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
@@ -314,9 +316,45 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
   async createApply(): Promise<IWorkApply | undefined> {
     var work = await this.loadWork(this.taskdata.defineId, this.taskdata.defineShareId);
     if (work) {
+      // 补充流程实例数据数据
+      for (var form of work.forms) {
+        if (this.instanceData && this.instanceData.data[form.id]) {
+          const formData = this.instanceData!.data[form.id]?.at(-1);
+          if (formData) {
+            if (formData.afterTempId != undefined && formData.afterTempId.length > 0) {
+              var afterData: schema.XThing[] = formData.after;
+              var ret = await kernel.collectionLoad<schema.XThing[]>(
+                this.target.id,
+                this.target.belongId,
+                this.target.relations,
+                '-work-temp-data',
+                {
+                  options: {
+                    match: {
+                      tempId: formData.afterTempId,
+                    },
+                  },
+                },
+              );
+              if (ret.success) {
+                afterData = ret.data.map((a) => a.data);
+                this.instanceData!.data[form.id] = [
+                  {
+                    ...formData,
+                    after: afterData,
+                    before: [],
+                    afterTempId: '',
+                    beforeTempId: '',
+                  },
+                ];
+              }
+            }
+          }
+        }
+      }
       return await work.createApply(this.id, this.instanceData, '0');
     }
-  }
+  } 
   async loadWork(id: string, shareId: string): Promise<IWork | undefined> {
     await this.loadInstance();
     switch (this.metadata.typeName) {
@@ -497,8 +535,10 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
     return res.data;
   }
   // 发送催办短信信息
-  async sendTaskInfo(pressedParams?: IPressedParams): Promise<model.ResultType<model.RelationInstanceModel>> {
-    const instanceId = pressedParams?.instanceId || this.instance?.id || ''
+  async sendTaskInfo(
+    pressedParams?: IPressedParams,
+  ): Promise<model.ResultType<model.RelationInstanceModel>> {
+    const instanceId = pressedParams?.instanceId || this.instance?.id || '';
     const targetIds = pressedParams?.targetIds || [];
     const message = pressedParams?.message || '';
     const platName = getPlatFormName();
@@ -562,12 +602,13 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
               private: '子流程未提交',
             };
           } else {
-            let childrenTasks: model.AllTask[] = res.instance?.tasks?.map((task) => {
-              return {
-                ...task,
-                instance: res.instance,
-              };
-            }) || [];
+            let childrenTasks: model.AllTask[] =
+              res.instance?.tasks?.map((task) => {
+                return {
+                  ...task,
+                  instance: res.instance,
+                };
+              }) || [];
             if (childrenTasks?.length) {
               if (this.isExtraNode(childrenTasks)) {
                 childrenTasks = await this.findSubProcess(childrenTasks, res.instance);
@@ -583,7 +624,7 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
         }
         return {
           ...task,
-          instance
+          instance,
         };
       }),
     );
@@ -648,7 +689,7 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
     const res = await kernel.queryIdentityTargets({
       id: identityId,
       page: PageAll,
-    })
+    });
     if (res.success) {
       return res.data.result;
     }
