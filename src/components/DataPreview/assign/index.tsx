@@ -21,7 +21,9 @@ const Assign: React.FC<IProps> = (props) => {
 
   function buildTree(data: XAssignTask[]) {
     const map: any = {};
-    data.push(props.assignTask.metadata);
+    if (!data.find((value) => value.id === props.assignTask.id)) {
+      data.push(props.assignTask.metadata);
+    }
     data.forEach((item) => {
       map[item.id] = { ...item, children: [] };
     });
@@ -41,7 +43,7 @@ const Assign: React.FC<IProps> = (props) => {
   }
 
   async function loadTree() {
-    const assignTree = await props.assignTask.loadAssignTree();
+    const assignTree = await props.assignTask.loadTree();
     setAssignTree(assignTree);
     if (!assignTree) {
       message.error('找不到当前任务树');

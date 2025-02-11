@@ -424,7 +424,7 @@ export class Company extends Belong implements ICompany {
     if (reload || !this._taskLoaded) {
       this._taskLoaded = true;
       const assignTasks: IAssignTask[] = [];
-      const belongs = [this];
+      const belongs = this.groups;
       const taskPromises = belongs.map(async (group) => {
         const value = await group.resource.assignTaskColl.loadSpace({
           options: {

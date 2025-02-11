@@ -19,6 +19,7 @@ import { LoadOptions, SummaryAssignTaskView, TaskContent } from '@/ts/base/model
 import { Application } from '@/ts/core/thing/standard/application';
 import { excelCellRef } from '@/components/DataStandard/NewReportForm/Utils';
 import _ from 'lodash';
+import { deepClone } from '@/ts/base/common';
 
 export interface IAssignTask extends IFileInfo<schema.XAssignTask> {
   /** 键 */
@@ -155,6 +156,7 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
   }
 
   async distAssignTask(distContent?: TaskContent): Promise<boolean> {
+    debugger;
     // 判断当前任务是否需要分发
     if (
       this.metadata.nodeType !== NodeType.Summary ||
@@ -173,7 +175,7 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
       this.distContent = distContent;
       if (distContent?.sessionId) {
         this.distGroup = this.target.targets.find(
-          (t) => t.id == this.metadata.distContent?.sessionId,
+          (t) => t.id == distContent.sessionId,
         ) as IGroup;
       }
     }
@@ -199,7 +201,7 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
             node.assignType = AssignType.ALL;
             node.periodType = this.metadata.periodType;
             node.period = this.period;
-            node.assignContent = this.distContent;
+            node.assignContent = deepClone(this.distContent);
             node.taskStatus = AssignStatusType.EMPTY;
             node.typeName = '任务';
           });
@@ -215,8 +217,8 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
               node.nodeType === NodeType.Summary ? AssignType.STEP : AssignType.ALL;
             node.periodType = this.metadata.periodType;
             node.period = this.period;
-            node.assignContent = this.distContent;
-            node.distContent = this.distContent;
+            node.assignContent = deepClone(this.distContent);
+            node.distContent = deepClone(this.distContent);
             if (node.distContent?.sessionId) {
               node.distContent.sessionId = undefined;
             }
@@ -238,12 +240,10 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
           }
         }
         break;
-      default:
-        await this.distGroup.resource.assignTaskPublicColl.replaceMany(assignTreeNodes);
     }
+    await this.distGroup.resource.assignTaskPublicColl.replaceMany(assignTreeNodes);
     // 更新任务状态
     this.metadata.taskStatus = AssignStatusType.ASSIGNED;
-    this.metadata.distContent = distContent;
     await this.target.resource.assignTaskColl.replace(this.metadata);
     return Promise.resolve(true);
   }
@@ -366,6 +366,7 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
   }
 
   async loadTree(): Promise<IAssignTaskTree | undefined> {
+    debugger;
     if (this.metadata.nodeType !== NodeType.Summary) {
       throw new Error('当前任务节点为单户表');
     }
@@ -376,8 +377,9 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
     ) {
       // 加载当前空间任务树,用于分发
       this.currentTree = await this.loadAssignTree();
+      return this.currentTree;
     }
-    if (assignType === AssignType.STEP) {
+    if (assignType === AssignType.STEP || (assignType === AssignType.ALL && modelId)) {
       // 加载下发集群公共空间任务树
       this.currentTree = await this.loadDistAssignTree();
       this.currentSpace = this.distGroup;

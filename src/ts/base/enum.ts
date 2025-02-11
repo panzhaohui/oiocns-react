@@ -78,8 +78,10 @@ export enum ReceptionType {
 
 /** 分发任务类型 */
 export enum AssignType {
-  ALL = '全部分发',
-  STEP = '逐级分发',
+  // 全部分发
+  ALL = 'all',
+  // 逐级分发
+  STEP = 'step',
 }
 
 /** 分发任务状态 */
