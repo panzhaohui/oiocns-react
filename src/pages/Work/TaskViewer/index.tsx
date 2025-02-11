@@ -77,7 +77,9 @@ export default function TaskViewer(props: IProps) {
 
   function contextMenu(entity: IAssignTask): MenuProps {
     if (tag == '单位任务') {
-      return {};
+      return {
+        items: []
+      };
     }
     return {
       items: operatesToMenus([
