@@ -189,11 +189,12 @@ const DefaultWayStart: React.FC<IProps> = ({
       return formData;
     };
     try {
-      const formPromises = apply.instanceData!.node.detailForms.map((form) => {
+      const results: any[] = [];
+      for (const form of apply.instanceData!.node.detailForms) {
         const metaForm = new Form(form, service.current.belong.directory);
-        return loadForm(form, metaForm);
-      });
-      const results = await Promise.all(formPromises);
+        const result = await loadForm(form, metaForm);
+        results.push(result);
+      }
       console.log('所有表单的数据加载完成:', results);
       return true; // 返回成功状态
     } catch (error) {
