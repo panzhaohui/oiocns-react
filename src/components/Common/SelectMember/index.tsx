@@ -79,16 +79,20 @@ const SelectMember: React.FC<IProps> = ({ open, target, exclude, finished }) => 
             rowSelection={{
               type: 'checkbox',
               selectedRowKeys,
-              onSelect: (_record: any, _selected: any, selectedRows: any) => {
+              onSelect: (
+                _record: schema.XTarget,
+                _selected: schema.XTarget,
+                selectedRows: schema.XTarget[],
+              ) => {
                 setSelected(selectedRows);
-                setSelectedRowKeys(selectedRows.map((s: any) => s.id));
+                setSelectedRowKeys(selectedRows.map((s) => s.id));
               },
               onSelectAll: (_: any, selectedRows: schema.XTarget[]) => {
                 setSelected(selectedRows);
                 setSelectedRowKeys(selectedRows.map((s) => s.id));
               },
             }}
-            onRow={(record: any) => ({
+            onRow={(record: schema.XTarget) => ({
               onClick: () => {
                 if (selectedRowKeys.includes(record.id)) {
                   setSelected(selected.filter((s) => s.id != record.id));
