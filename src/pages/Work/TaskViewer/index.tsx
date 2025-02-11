@@ -67,7 +67,7 @@ export default function TaskViewer(props: IProps) {
 
   async function receiveTask(entity: IAssignTask) {
     const ret = await entity.receiveAssignTask();
-    if (!ret.id) {
+    if (!ret) {
       return;
     }
     console.log(ret)
