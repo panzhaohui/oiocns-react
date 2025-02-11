@@ -209,7 +209,7 @@ export class WorkApply implements IWorkApply {
               this.target.relations,
               '-work-temp-data',
               things.slice(index * 200, index * 200 + 200).map((a) => {
-                return { id: 'snowId()', tempId: tempId, data: a };
+                return { ...a, tempId: tempId, thingId: a.id, id: 'snowId()' };
               }),
             ),
           );

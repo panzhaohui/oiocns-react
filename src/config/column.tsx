@@ -197,9 +197,9 @@ export const FullEntityColumns = (fields: model.FieldModel[], typeName?: string)
       remark: '由系统生成的唯一标记,无实义.',
       options: {
         fixed: true,
-        visible: true,
+        visible: fields.every((a) => a.id != 'thingId'),
       },
-    },
+    } as model.FieldModel,
   ];
   if (typeName == '报表') {
     result.push({
