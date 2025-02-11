@@ -129,7 +129,8 @@ export function AssignTree(props: {
                       <EntityInput
                         readonly={false}
                         typeName="应用"
-                        directory={props.assignTask.directory.target.directory}
+                        directory={orgCtrl.user.directory}
+                        rootKey={'disk'}
                         onValueChange={(file: any) => {
                           if (file) {
                             setDirectory(file);
