@@ -337,7 +337,14 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
                 },
               );
               if (ret.success) {
-                afterData = ret.data.map((a) => a.data);
+                afterData = ret.data.map((a) => {
+                  if ('thingId' in a) {
+                    a.id = a.thingId;
+                    delete a.thingId;
+                    delete a.tempId;
+                  }
+                  return a;
+                });
                 this.instanceData!.data[form.id] = [
                   {
                     ...formData,
