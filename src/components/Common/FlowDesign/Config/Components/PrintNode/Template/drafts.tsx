@@ -48,85 +48,45 @@ const Templates: FC<IProps> = ({
         });
       });
       fields.push(
-        ...xfields.map((a) => {
-          const name = `${form.name}--${a.name}`;
-          switch (a.valueType) {
-            case '数值型':
-            case '货币型':
-              return {
-                ...a,
-                xfield: {
-                  name: xform.id + '-' + a.id,
-                  caption: name,
-                  formId: xform.id,
-                  dataField: a.code,
-                  dataType: 'number',
-                },
-              };
-            case '日期型':
-              return {
-                ...a,
-                xfield: {
-                  name: xform.id + '-' + a.id,
-                  caption: name,
-                  dataField: a.code,
-                  dataType: 'date',
-                },
-              };
-            case '时间型':
-              return {
-                ...a,
-                xfield: {
-                  name: xform.id + '-' + a.id,
-                  caption: name,
-                  formId: xform.id,
-                  dataField: a.code,
-                  dataType: 'datetime',
-                },
-              };
-            case '选择型':
-            case '分类型':
-              return {
-                ...a,
-                xfield: {
-                  name: xform.id + '-' + a.id,
-                  formId: xform.id,
-                  caption: name,
-                  dataField: a.code,
-                  dataType: 'string',
-                  lookup: {
-                    displayExpr: 'text',
-                    valueExpr: 'value',
-                    allowClearing: true,
-                    dataSource: a.lookups,
-                  },
-                },
-              };
-            default:
-              return {
-                ...a,
-                xfield: {
-                  name: xform.id + '-' + a.id,
-                  caption: name,
-                  dataField: xform.id + '-' + a.id,
-                  dataType: 'string',
-                },
-              };
-          }
-        }),
-        {
-          code: '111',
-          id: '111',
-          lookups: [],
-          name: '审核意见',
-          valueType: '描述型',
-          xfield: {
-            name: '111-111',
-            caption: '审核意见',
-            dataField: '111-111',
-            dataType: 'string',
-          },
-        },
+        ...xfields
+          .map((a) => {
+            const name = `${form.name}--${a.name}`;
+            const baseField = {
+              ...a,
+              xfield: {
+                name: xform.id + '-' + a.id,
+                caption: name,
+                formId: xform.id,
+                dataField: a.code,
+                dataType: 'string',
+              },
+            };
+            switch (a.valueType) {
+              case '数值型':
+              case '货币型':
+                baseField.xfield.dataType = 'number';
+                return baseField;
+              case '日期型':
+                baseField.xfield.dataType = 'date';
+                return baseField;
+              case '时间型':
+                baseField.xfield.dataType = 'datetime';
+                return baseField;
+              case '选择型':
+              case '分类型':
+                baseField.xfield.lookup = {
+                  displayExpr: 'text',
+                  valueExpr: 'value',
+                  allowClearing: true,
+                  dataSource: a.lookups,
+                };
+                return baseField;
+              default:
+                baseField.xfield.dataType = 'string';
+                return baseField;
+            }
+          })
+          .flat(),
       );
     }
     tgs.push(

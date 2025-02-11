@@ -327,7 +327,7 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
                 this.target.id,
                 this.target.belongId,
                 this.target.relations,
-                'work-temp-data',
+                '-work-temp-data',
                 {
                   options: {
                     match: {
