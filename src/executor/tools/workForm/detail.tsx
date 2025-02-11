@@ -1202,7 +1202,6 @@ const DetailTable: React.FC<FormProps> = (props) => {
           ],
         }}
         dataMenus={loadMenus()}
-        remoteOperations={operateRule.autoAll ? true : false}
         dataSource={
           operateRule.autoAll
             ? getSource(data.after, data.afterTempId)
