@@ -6,6 +6,8 @@ import { useEffectOnce } from 'react-use';
 import { AssignTree } from './assignTree';
 import { XAssignTask } from '@/ts/base/schema';
 import { IAssignTaskTree } from '@/ts/core/work/assignTree';
+import AssignView from './assignView';
+import ReceptionTask from '@/components/DataPreview/task';
 
 export interface IProps {
   assignTask: IAssignTask;
@@ -70,7 +72,7 @@ const Assign: React.FC<IProps> = (props) => {
   async function handleNodeSelect(_node: XAssignTask) {
     // toDo 加载任务内容
   }
-
+  console.log('props.assignTask', props.assignTask);
   // todo 主界面，左侧任务树，右边任务内容，兼容task文件夹下功能，根据不同场景、状态展示不同内容
   return (
     <div className={cls['assign']}>
@@ -99,7 +101,10 @@ const Assign: React.FC<IProps> = (props) => {
         ) : (
           <></>
         )}
-        <div className={cls['assign-wrap']}>{/* toDo 内容展示 */}</div>
+        <div className={cls['assign-wrap']}>
+          {/* toDo 内容展示 */}
+          <AssignView  assignTask={props.assignTask} />
+        </div>
       </div>
     </div>
   );

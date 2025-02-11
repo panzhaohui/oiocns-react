@@ -134,7 +134,6 @@ export default function TaskViewer(props: IProps) {
                 setSpace(unit);
                 loadTasks(unit);
               } else {
-                debugger;
                 console.warn(`不应该发生的情况：找不到组织群 ${key}`);
               }
             } else {

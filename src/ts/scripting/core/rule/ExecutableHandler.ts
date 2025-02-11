@@ -44,7 +44,6 @@ export default class ExecutableHandler implements IService {
       return true;
     } catch (error) {
       console.error(error);
-      debugger;
       (this as any).graph = new CalcRefGraph(this.service);
       return error as Error;
     }
@@ -177,7 +176,7 @@ export default class ExecutableHandler implements IService {
       floatRowColumn: node.ref.column,
       value: data.map(d => d[node.ref.column]),
     });
-    
+
     return data;
   }
 

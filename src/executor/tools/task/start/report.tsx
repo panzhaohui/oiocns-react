@@ -56,19 +56,8 @@ const DefaultWayStart: React.FC<IProps> = ({
   const [members, setMembers] = useState<Members>();
   const membersRef: MutableRefObject<Map<string, schema.XTarget[]>> = useRef(new Map());
   const memberData: MutableRefObject<Map<string, string[]>> = useRef(new Map());
-  // 是否为资产合并办事
-
-  // 是否为主子表赋值规则
-  // 是否字段赋值
-
   // 资产拆分提交校验
 
-  const removePrintIframe = () => {
-    const oldIframe = document.getElementById('printedIframe');
-    if (oldIframe) {
-      oldIframe.remove();
-    }
-  };
   const saveStatus = useRef<boolean>(false);
   useEffect(() => {
     saveStatus.current = false;
@@ -83,9 +72,6 @@ const DefaultWayStart: React.FC<IProps> = ({
         service.current.handlingResult([mapErrorToValidateInfo(ret, '初始化')]);
       }
     }
-    return () => {
-      removePrintIframe();
-    };
   }, []);
   useEffect(() => {
     // 获取设置默认身份后的成员
