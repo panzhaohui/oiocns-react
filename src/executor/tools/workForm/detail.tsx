@@ -60,6 +60,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
     allowSelectFile: info?.allowSelectFile ?? false,
     autoFill: info?.autoFill ?? false,
     autoAll: info?.autoAll ?? false,
+    isAutoAll: info?.isAutoAll ?? false,
   };
   const formData = useRef(props.service.getFormData(props.form, props.node.id, '子表'));
   const [data, setData] = useState(formData.current);
@@ -772,6 +773,12 @@ const DetailTable: React.FC<FormProps> = (props) => {
       },
     });
   };
+  const getLoding = () => {
+    if(operateRule.autoAll && !operateRule.isAutoAll && !data.afterTempId){
+      return true;
+    }
+    return (data.afterTempId != undefined && data.afterTempId.length > 0)
+  };
   return (
     <>
       <GenerateThingTable
@@ -789,7 +796,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
               }
             : undefined
         }
-        remoteOperations={data.afterTempId != undefined && data.afterTempId.length > 0}
+        remoteOperations={getLoding()}
         differences={differences}
         onSelectionChanged={(e) => setSelectKeys(e.selectedRowKeys)}
         onExporting={async (e) => {

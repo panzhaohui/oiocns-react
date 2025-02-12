@@ -1154,6 +1154,8 @@ export type FormInfo = {
   autoFill?: boolean;
   // 自动带出全部数据
   autoAll?: boolean;
+  // 当前是否带出状态
+  isAutoAll?: boolean;
   // 允许选择文件
   allowSelectFile?: boolean;
   // 选择单位空间
