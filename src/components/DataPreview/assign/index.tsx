@@ -7,7 +7,7 @@ import { AssignTree } from './assignTree';
 import { XAssignTask } from '@/ts/base/schema';
 import { IAssignTaskTree } from '@/ts/core/work/assignTree';
 import AssignView from './assignView';
-import ReceptionTask from '@/components/DataPreview/task';
+import { getEmptySummary } from '@/ts/core/work/assign/assignTask/status';
 
 export interface IProps {
   assignTask: IAssignTask;
@@ -15,7 +15,6 @@ export interface IProps {
 export const AssignTaskContext = createContext(null as IAssignTask | null);
 
 const Assign: React.FC<IProps> = (props) => {
-  console.log(props, 'props===>');
   const [tree, setTree] = useState<XAssignTask[]>([]);
   const [expand, setExpand] = useState<boolean>(true);
   const [treeNodes, setTreeNodes] = useState<XAssignTask[]>([]);
@@ -65,6 +64,36 @@ const Assign: React.FC<IProps> = (props) => {
     return tree[0].children!.length > 0;
   }, [tree]);
 
+  const treeSummary = useMemo(() => {
+    let summary = getEmptySummary();
+    treeNodes.forEach((node) => {
+      if (node.taskStatus) {
+        switch (node.taskStatus) {
+          case 'received':
+            summary.received++;
+            break;
+          case 'submitted':
+            summary.submitted++;
+            break;
+          case 'finished':
+            summary.finished++;
+            break;
+          case 'rejected':
+            summary.rejected++;
+            break;
+          case 'changed':
+            summary.changed++;
+            break;
+          default:
+            summary.empty++;
+            break;
+        }
+      }
+      summary.total++;
+    });
+    return summary;
+  }, [treeNodes]);
+
   useEffectOnce(() => {
     loadTree();
   });
@@ -95,7 +124,7 @@ const Assign: React.FC<IProps> = (props) => {
               tree={treeNodes}
               onNodeSelect={handleNodeSelect}
               readOnly={true}
-              // summary={treeSummary}
+              summary={treeSummary}
             />
           </div>
         ) : (
@@ -103,7 +132,7 @@ const Assign: React.FC<IProps> = (props) => {
         )}
         <div className={cls['assign-wrap']}>
           {/* toDo 内容展示 */}
-          <AssignView  assignTask={props.assignTask} />
+          <AssignView assignTask={props.assignTask} />
         </div>
       </div>
     </div>

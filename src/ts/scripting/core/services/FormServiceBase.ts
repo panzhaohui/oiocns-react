@@ -363,22 +363,5 @@ export default abstract class FormServiceBase
   async getFinancial(): Promise<string> {
     await this.formProxy.model.belong.space.financial.loadContent();
     return this.formProxy.model.belong.space.financial.current || '';
-  }
-
-  async loadFormData(tempId: string): Promise<schema.XThing[]> {
-    var ret = await kernel.collectionLoad<schema.XThing[]>(
-      this.target.id,
-      this.target.belongId,
-      this.target.relations,
-      '-work-temp-data',
-      {
-        options: {
-          match: {
-            tempId: tempId,
-          },
-        },
-      },
-    );
-    return ret.data.map((a) => a.data);
-  }
+  } 
 }

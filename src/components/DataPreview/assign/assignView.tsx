@@ -17,7 +17,7 @@ const AssignView: React.FC<AssignViewType> = ({ assignTask }) => {
 
     return assignTask.work!.createApply(undefined, undefined);
   });
-  if (!apply) return <>11</>;
+  if (!apply) return <>加载中</>;
   return (
     <>
       <DefaultWayStart
