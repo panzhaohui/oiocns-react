@@ -1,4 +1,4 @@
-import { IAssignTask } from '@/ts/core/work/assign';
+import { AssignTask, IAssignTask } from '@/ts/core/work/assign';
 import React, { createContext, useMemo, useState } from 'react';
 import { Button, message } from 'antd';
 import cls from './index.module.less';
@@ -19,7 +19,7 @@ const Assign: React.FC<IProps> = (props) => {
   const [expand, setExpand] = useState<boolean>(true);
   const [treeNodes, setTreeNodes] = useState<XAssignTask[]>([]);
   const [assignTree, setAssignTree] = useState<IAssignTaskTree | undefined>(undefined);
-
+  const [currentTask, setCurrentTask] = useState<IAssignTask | undefined>(undefined);
   function buildTree(data: XAssignTask[]) {
     const map: any = {};
     if (!data.find((value) => value.id === props.assignTask.id)) {
@@ -99,6 +99,10 @@ const Assign: React.FC<IProps> = (props) => {
   });
 
   async function handleNodeSelect(_node: XAssignTask) {
+    console.log('444', _node, props.assignTask);
+    const NewAssignTask = new AssignTask(_node, props.assignTask.target);
+    setCurrentTask(NewAssignTask);
+
     // toDo 加载任务内容
   }
   console.log('props.assignTask', props.assignTask);
@@ -132,7 +136,7 @@ const Assign: React.FC<IProps> = (props) => {
         )}
         <div className={cls['assign-wrap']}>
           {/* toDo 内容展示 */}
-          <AssignView assignTask={props.assignTask} />
+          <AssignView assignTask={currentTask || props.assignTask} />
         </div>
       </div>
     </div>

@@ -1,6 +1,5 @@
 // todo 任务查看、提交组件，通过参数确认展示数据和按钮
 import React from 'react';
-import { Button } from 'antd';
 import DefaultWayStart from '@/executor/tools/task/start/report';
 import { IAssignTask } from '@/ts/core/work/assign';
 import useAsyncLoad from '@/hooks/useAsyncLoad';
@@ -9,37 +8,37 @@ interface AssignViewType {
   assignTask: IAssignTask;
 }
 const AssignView: React.FC<AssignViewType> = ({ assignTask }) => {
-  console.log('打印assignView');
+  console.log('打印assignView', assignTask);
   const [loaded, apply] = useAsyncLoad(async () => {
     await assignTask.loadWork();
 
-    console.log('ddd',assignTask.work);
+    console.log('ddd', assignTask.work);
 
     return assignTask.work!.createApply(undefined, undefined);
   });
-  if (!apply) return <>加载中</>;
+  if (!loaded) return <>加载中...</>;
+  if (!apply) return <>办事加载异常</>;
   return (
     <>
       <DefaultWayStart
-        key={'123'}
+        key={assignTask.key}
         curTreeNode={undefined}
         apply={apply}
         work={assignTask.work!}
-        content={assignTask.period + '-' + assignTask.currentTree?.name}
+        content={assignTask.period}
         onStagging={async (instanceId) => {
+          //TODO: 保存草稿
           // await reception.draft(instanceId);
           // setKey(generateUuid());
         }}
         finished={(success, instanceId) => {
+          //TODO: 提交数据
           // if (success && instanceId) {
           //   onFinished(success, instanceId);
           // }
         }}>
         <div>
-          {/* <div>{assignTask.period}</div>
-          <Tag color="processing">{metadata.periodType}</Tag>
-          <Tag color="orange">{metadata.content.type}</Tag>
-          {children ? children : <></>} */}
+          <div>{assignTask.period}</div>
         </div>
       </DefaultWayStart>
     </>

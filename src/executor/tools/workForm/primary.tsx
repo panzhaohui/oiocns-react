@@ -159,6 +159,25 @@ const PrimaryForms: React.FC<IProps> = (props) => {
     }
     return items;
   };
+  //TODO: 是否需要提供一个新的组件？??
+  if (
+    props.node.primaryForms.length == 1 &&
+    props.node.primaryForms[0].typeName == '表格'
+  ) {
+    const form = props.node.primaryForms[0];
+    let info =
+      props.node.forms.find((item) => item.id == form.id) ?? ({} as model.FormInfo);
+    return (
+      <PrimaryForm
+        allowEdit={props.service.allowEdit}
+        info={info}
+        form={form}
+        service={props.service}
+        node={props.node}
+        instanceData={props.instanceData}
+      />
+    );
+  }
   return (
     <Tabs
       items={loadItems()}

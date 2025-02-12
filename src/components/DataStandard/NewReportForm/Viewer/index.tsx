@@ -1,6 +1,6 @@
 import React, { useState, useEffect, lazy, Suspense, useMemo } from 'react';
 import { IBelong } from '@/ts/core';
-import { Tabs } from 'antd';
+import { Button, Space, Tabs } from 'antd';
 import { XSheet } from '@/ts/base/schema';
 import { model, schema } from '@/ts/base';
 import WorkFormService from '@/ts/scripting/core/services/WorkFormService';
@@ -76,12 +76,24 @@ const WorkReportViewer: React.FC<IProps> = (props) => {
   }, [sheetList, variablesData, props]);
 
   if (!loaded) return null;
-
   return (
     <div>
       <Tabs
-        tabPosition="bottom"
+        tabPosition="top"
         items={tabItems}
+        tabBarExtraContent={
+          <Space size={'small'}>
+            <Button type="primary" size="small">
+              打印
+            </Button>
+            <Button type="primary" size="small">
+              计算
+            </Button>
+            <Button type="primary" size="small">
+              校验
+            </Button>
+          </Space>
+        }
         activeKey={activeKey}
         onChange={setActiveKey}
       />
