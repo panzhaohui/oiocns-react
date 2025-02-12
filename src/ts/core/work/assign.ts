@@ -20,6 +20,7 @@ import { Application } from '@/ts/core/thing/standard/application';
 import { excelCellRef } from '@/components/DataStandard/NewReportForm/Utils';
 import _ from 'lodash';
 import { deepClone } from '@/ts/base/common';
+import { statusMap, taskStatus } from '@/ts/core/work/assign/assignTask/status';
 
 export interface IAssignTask extends IFileInfo<schema.XAssignTask> {
   /** 键 */
@@ -149,6 +150,9 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
       this.metadata.name,
       this.metadata.periodType,
     ];
+    if (this.metadata.taskStatus) {
+      tags.push(statusMap[this.metadata.taskStatus as taskStatus].label);
+    }
     if (this.metadata.isAutoFill) {
       tags.push('自动补全');
     }
@@ -156,7 +160,6 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
   }
 
   async distAssignTask(distContent?: TaskContent): Promise<boolean> {
-    debugger;
     // 判断当前任务是否需要分发
     if (
       this.metadata.nodeType !== NodeType.Summary ||
@@ -226,7 +229,7 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
             node.typeName = '任务';
           });
           // 判断当前任务空间是否为发送任务的空间
-          if (this.target.id !== this.distGroup.id) {
+          if (this.target.id !== this.distGroup.belongId) {
             // 拷贝办事、报表
             const applications = await this.target.resource.applicationColl.find([
               this.distContent?.applicationId,
@@ -271,7 +274,11 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
         {
           // 复制任务节点到单位空间
           this.metadata.receiveUserId = orgCtrl.user.id;
-          await company.resource.assignTaskColl.replace(this.metadata);
+          const newVar = await company.resource.assignTaskColl.replace(this.metadata);
+          if (!newVar) {
+            message.error('请单位管理员接收');
+            return;
+          }
           // 复制任务树到单位空间
           if (this.assignTaskTree) {
             await company.resource.assignTaskTreeColl.replace(
@@ -285,7 +292,13 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
           // 复制任务节点到单位空间
           const loadNodes = await this.assignTaskTree?.loadPublicNodes(this.id);
           if (loadNodes) {
-            await company.resource.assignTaskColl.replaceMany(loadNodes);
+            const xAssignTasks = await company.resource.assignTaskColl.replaceMany(
+              loadNodes,
+            );
+            if (xAssignTasks.length <= 0) {
+              message.error('请单位管理员接收');
+              return;
+            }
           }
           // 复制任务树到单位空间
           const xAssignTaskTrees = await company.resource.assignTaskTreeColl.loadSpace({
