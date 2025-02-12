@@ -30,7 +30,7 @@ const Assign: React.FC<IProps> = (props) => {
 
     const tree: XAssignTask[] = [];
     data.forEach((item) => {
-      if (item.parentId) {
+      if (item.parentId && map[item.parentId]) {
         const parent = map[item.parentId];
         if (parent) {
           parent.children.push(map[item.id]);

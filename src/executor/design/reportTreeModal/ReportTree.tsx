@@ -265,7 +265,7 @@ const ReportTree = <T extends schema.XReportTreeNode = schema.XReportTreeNode>(
 
     const tree: T[] = [];
     data.forEach((item) => {
-      if (item.parentId) {
+      if (item.parentId && map[item.parentId]) {
         const parent = map[item.parentId];
         if (parent) {
           parent.children.push(map[item.id]);

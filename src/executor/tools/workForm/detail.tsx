@@ -63,7 +63,27 @@ const DetailTable: React.FC<FormProps> = (props) => {
   const [selectKeys, setSelectKeys] = useState<string[]>([]);
   const [differences, setDifferences] = useState<any[]>([]);
   const [center, setCenter] = useState(<></>);
-
+  const loadFields = () => {
+    const newFields: model.FieldModel[] = props.service.model.fields[form.id];
+    if (
+      data.afterTempId != undefined &&
+      data.afterTempId.length > 0 &&
+      newFields.every((a) => a.id != 'thingId')
+    ) {
+      newFields.unshift({
+        id: 'thingId',
+        code: 'thingId',
+        name: '唯一标识',
+        valueType: '描述型',
+        remark: '由系统生成的唯一标记,无实义.',
+        options: {
+          fixed: true,
+          visible: true,
+        },
+      } as model.FieldModel);
+    }
+    return newFields;
+  };
   useEffect(() => {
     var after = formData?.current.after.at(-1);
     if (after) {
@@ -647,46 +667,60 @@ const DetailTable: React.FC<FormProps> = (props) => {
     }
 
     return texts.join('/'); // 用 '/' 分隔返回的文本
-  }; 
+  };
   const loadFormData = (things: schema.XThing[], tempId: string) => {
     return new CustomStore({
       key: 'id',
-      async load() {
-        let redRowRule = '';
+      async load(loadOptions: any) {
         if (tempId != undefined && tempId.length > 0) {
-          things = await props.service.loadFormData(tempId);
-        }
-        let filterRedRowExp = form.options?.dataRange?.filterRedRowExp;
-        if (!things.length) return [];
-        if (!filterRedRowExp) return things;
-        const data = cloneDeep(
-          things.map((v) => {
-            delete v.redRowFlag;
-            return v;
-          }),
-        );
-        try {
-          if (filterRedRowExp) {
-            form.attributes.forEach((item) => {
-              if (filterRedRowExp!.includes(item.property!.id)) {
-                filterRedRowExp = filterRedRowExp!.replaceAll(
-                  `T${item.property!.id}`,
-                  item.id,
-                );
-              }
+          loadOptions.userData = [];
+          loadOptions.options = loadOptions.options || {};
+          loadOptions.options.match = {
+            ...loadOptions.options.match,
+            tempId: tempId,
+            isDeleted: false,
+          };
+          return await kernel.collectionLoad<XThing[]>(
+            props.service.target.id,
+            props.service.target.belongId,
+            props.service.target.relations,
+            '-work-temp-data',
+            loadOptions,
+          );
+        } else {
+          let redRowRule = '';
+          let filterRedRowExp = form.options?.dataRange?.filterRedRowExp;
+          if (!things.length) return [];
+          if (!filterRedRowExp) return things;
+          const data = cloneDeep(
+            things.map((v) => {
+              delete v.redRowFlag;
+              return v;
+            }),
+          );
+          try {
+            if (filterRedRowExp) {
+              form.attributes.forEach((item) => {
+                if (filterRedRowExp!.includes(item.property!.id)) {
+                  filterRedRowExp = filterRedRowExp!.replaceAll(
+                    `T${item.property!.id}`,
+                    item.id,
+                  );
+                }
+              });
+              redRowRule = JSON.parse(filterRedRowExp);
+            }
+            // eslint-disable-next-line no-empty
+          } catch (_e) {}
+          if (data && data.length > 0 && redRowRule) {
+            const d = await new ArrayStore({ data: data }).load({ filter: redRowRule });
+            d.forEach((item) => {
+              const index = data.findIndex((j) => j.id === item.id);
+              if (index > -1) data[index]['redRowFlag'] = true;
             });
-            redRowRule = JSON.parse(filterRedRowExp);
           }
-          // eslint-disable-next-line no-empty
-        } catch (_e) {}
-        if (data && data.length > 0 && redRowRule) {
-          const d = await new ArrayStore({ data: data }).load({ filter: redRowRule });
-          d.forEach((item) => {
-            const index = data.findIndex((j) => j.id === item.id);
-            if (index > -1) data[index]['redRowFlag'] = true;
-          });
+          return { data: data ?? [], totalCount: data.length };
         }
-        return { data: data ?? [], totalCount: data.length };
       },
     });
   };
@@ -694,7 +728,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
     <>
       <GenerateThingTable
         form={props.form}
-        fields={fields}
+        fields={loadFields()}
         height={500}
         dataIndex={'attribute'}
         selection={
@@ -707,6 +741,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
               }
             : undefined
         }
+        remoteOperations={data.afterTempId != undefined && data.afterTempId.length > 0}
         differences={differences}
         onSelectionChanged={(e) => setSelectKeys(e.selectedRowKeys)}
         onExporting={async (e) => {

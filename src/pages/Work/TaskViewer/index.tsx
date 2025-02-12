@@ -67,7 +67,7 @@ export default function TaskViewer(props: IProps) {
 
   async function receiveTask(entity: IAssignTask) {
     const ret = await entity.receiveAssignTask();
-    if (!ret.id) {
+    if (!ret) {
       return;
     }
     console.log(ret)
@@ -77,7 +77,9 @@ export default function TaskViewer(props: IProps) {
 
   function contextMenu(entity: IAssignTask): MenuProps {
     if (tag == '单位任务') {
-      return {};
+      return {
+        items: []
+      };
     }
     return {
       items: operatesToMenus([
