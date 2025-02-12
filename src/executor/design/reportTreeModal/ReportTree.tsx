@@ -84,8 +84,10 @@ const ReportTree = <T extends schema.XReportTreeNode = schema.XReportTreeNode>(
     const result: ReportTaskTreeNodeView[] = [];
     for (const item of data) {
       const newItem = { ...item };
-      let s = getStatus(item.reception);
-
+      let s: any = getStatus(item.reception);
+      if (props.type) {
+        s = item.taskStatus || 'empty';
+      }
       let exsit = isMatchStatus(s, props.currentTag);
       if (exsit && item.reception?.instanceId) {
         ids.push(item.reception.instanceId);

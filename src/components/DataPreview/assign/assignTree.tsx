@@ -232,32 +232,31 @@ export function AssignTree(props: {
         minWidth={280}
         onResize={(e) => setLeftWidth(e.width)}>
         <div className={cls['tree-wrap']}>
-          {props.assignTask.metadata.nodeType === NodeType.Summary &&
-            props.assignTask.metadata.taskStatus !== 'received' && (
-              <>
-                <div
-                  className={cls['info'] + ' ' + cls['tree-tags']}
-                  style={{ marginBottom: '8px' }}>
-                  {renderTag({
-                    status: 'total',
-                    label: '全部',
-                    color: '',
-                  })}
-                  {renderTag(statusMap.empty)}
-                  {renderTag(statusMap.received)}
-                  {renderTag({
-                    status: 'approving',
-                    label: '审核中',
-                    color: statusMap.submitted.color,
-                  })}
-                  {renderTag({
-                    status: 'approved',
-                    label: '已审核',
-                    color: statusMap.finished.color,
-                  })}
-                </div>
-              </>
-            )}
+          {props.assignTask.metadata.nodeType === NodeType.Summary && (
+            <>
+              <div
+                className={cls['info'] + ' ' + cls['tree-tags']}
+                style={{ marginBottom: '8px' }}>
+                {renderTag({
+                  status: 'total',
+                  label: '全部',
+                  color: '',
+                })}
+                {renderTag(statusMap.empty)}
+                {renderTag(statusMap.received)}
+                {renderTag({
+                  status: 'approving',
+                  label: '审核中',
+                  color: statusMap.submitted.color,
+                })}
+                {renderTag({
+                  status: 'approved',
+                  label: '已审核',
+                  color: statusMap.finished.color,
+                })}
+              </div>
+            </>
+          )}
           <div className={cls['search-box']}>
             <Input.Search
               placeholder="搜索节点"
