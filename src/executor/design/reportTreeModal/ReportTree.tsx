@@ -224,57 +224,96 @@ const ReportTree = <T extends schema.XReportTreeNode = schema.XReportTreeNode>(
     },
     [loadNodes, props.current],
   );
-
+  const [openPopoverNodeId, setOpenPopoverNodeId] = useState<string | null>(null);
   const treeTitleRender = useCallback(
     (node: T) => {
+      const handleClosePopover = () => {
+        setOpenPopoverNodeId(null);
+      };
+
       const content = (
         <div className={cls['btn-content']}>
-          <Button type="text" block onClick={() => handleActionClick('编辑', node)}>
+          <Button
+            type="text"
+            block
+            onClick={() => {
+              handleActionClick('编辑', node);
+              handleClosePopover();
+            }}>
             编辑节点
           </Button>
-          <Button type="text" block onClick={() => handleActionClick('新增', node)}>
+          <Button
+            type="text"
+            block
+            onClick={() => {
+              handleActionClick('新增', node);
+              handleClosePopover();
+            }}>
             新增子节点
           </Button>
-          <Button type="text" block onClick={() => handleActionClick('调整', node)}>
+          <Button
+            type="text"
+            block
+            onClick={() => {
+              handleActionClick('调整', node);
+              handleClosePopover();
+            }}>
             调整上下级
           </Button>
-          <Button type="text" danger onClick={() => handleActionClick('删除', node)}>
+          <Button
+            type="text"
+            danger
+            block
+            onClick={() => {
+              handleActionClick('删除', node);
+              handleClosePopover();
+            }}>
             删除节点
           </Button>
         </div>
       );
       return (
         <div className={cls['tree-title-wrapper']}>
-          <div className={cls['tree-title']}>{props.renderNode?.(node) ?? node.name}</div>
+          <div className={cls['tree-title']}>
+            {props.renderNode?.(node) ?? node.name}
+          </div>
           {props.checkable && (
-            <Popover content={content} trigger="click" placement="bottomRight">
+            <Popover
+              content={content}
+              trigger="click"
+              placement="bottomRight"
+              open={openPopoverNodeId === node.id}
+              onOpenChange={(visible) => {
+                if (visible) {
+                  setOpenPopoverNodeId(node.id);
+                } else {
+                  setOpenPopoverNodeId(null);
+                }
+              }}>
               <AiOutlineMore className={cls['more-button']} />
             </Popover>
           )}
         </div>
       );
     },
-    [handleActionClick, props.renderNode],
+    [handleActionClick, props.renderNode, openPopoverNodeId],
   );
 
-  function buildTree(data: T[]) {
-    const map: any = {};
+  function buildTree<T extends schema.XReportTreeNode>(data: T[]): T[] {
+    const map: Record<string, T> = {};
     data.forEach((item) => {
       map[item.id] = { ...item, children: [] };
     });
 
-    const tree: T[] = [];
+    const result: T[] = [];
     data.forEach((item) => {
       if (item.parentId && map[item.parentId]) {
-        const parent = map[item.parentId];
-        if (parent) {
-          parent.children.push(map[item.id]);
-        }
+        map[item.parentId].children?.push(map[item.id]);
       } else {
-        tree.push(map[item.id]);
+        result.push(map[item.id]);
       }
     });
-    return tree;
+    return result;
   }
 
   useEffect(() => {
@@ -311,6 +350,26 @@ const ReportTree = <T extends schema.XReportTreeNode = schema.XReportTreeNode>(
 
     switch (activeModel) {
       case 'add':
+        return (
+          <ReportTreeNodeModal
+            open
+            data={item}
+            current={props.current!}
+            typeName={props.current?.typeName!}
+            operateType="add"
+            handleCancel={() => {
+              setActiveModel('');
+              setItem(undefined);
+            }}
+            handleOk={(success: boolean) => {
+              if (success) {
+                message.success('操作成功');
+                setActiveModel('');
+                loadNodes();
+              }
+            }}
+          />
+        );
       case 'edit':
         return (
           <ReportTreeNodeModal
@@ -318,7 +377,7 @@ const ReportTree = <T extends schema.XReportTreeNode = schema.XReportTreeNode>(
             data={item}
             current={props.current!}
             typeName={props.current?.typeName!}
-            operateType={activeModel}
+            operateType="edit"
             handleCancel={() => {
               setActiveModel('');
               setItem(undefined);
@@ -402,7 +461,7 @@ const ReportTree = <T extends schema.XReportTreeNode = schema.XReportTreeNode>(
               style={{ height: '50vh', overflowY: 'auto' }}>
               <ReportTree
                 current={props.current}
-                nodes={props.nodes}
+                nodes={buildTree(props.nodes)}
                 loadChildren={props.loadChildren}
                 onSelect={(_, info) => {
                   setParentId(info.node.id);

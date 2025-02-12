@@ -10,6 +10,7 @@ import { ISpecies, TargetType } from '@/ts/core';
 import { SpeciesItemSelect } from './SpeciesItemSelect';
 import { Radio } from 'antd';
 import { EntityInput } from '@/components/Common/EntityInput';
+import {generateUuid} from "@/ts/base/common";
 
 interface Iprops {
   open: boolean;
@@ -86,7 +87,7 @@ const ReportTreeNodeModal = ({
         rules: [{ required: true, message: '节点类型为必填项' }],
       },
     },
-    {
+    operateType !== 'edit' && {
       title: '上级节点',
       dataIndex: 'parentId', // 设置为父节点 ID
       valueType: 'treeSelect', // 使用 TreeSelect 类型
@@ -194,7 +195,7 @@ const ReportTreeNodeModal = ({
       valueType: 'textarea',
       colProps: { span: 24 },
     },
-  ];
+  ].filter(Boolean); // 使用filter(Boolean)来去除undefined项
 
   return (
     <SchemaForm<schema.XReportTreeNode>
@@ -218,6 +219,9 @@ const ReportTreeNodeModal = ({
         } else {
           if (data) {
             values.parentId = data.id;
+            let uuid = generateUuid();
+            values.nodePath = data.nodePath + '/' + uuid;
+            values.id = uuid;
           }
           handleOk((await current.createNode(values)) != undefined);
         }
