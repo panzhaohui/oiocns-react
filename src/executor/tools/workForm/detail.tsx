@@ -33,9 +33,11 @@ import CustomStore from 'devextreme/data/custom_store';
 import ArrayStore from 'devextreme/data/array_store';
 import { ITarget } from '@/ts/core';
 import orgCtrl from '@/ts/controller';
+import { userFormatFilter } from '@/utils/tools';
 
 const pattern = /^T\d+$/;
 interface FormProps {
+  activeTabKey?: string;
   allowEdit: boolean;
   form: schema.XForm;
   info: model.FormInfo;
@@ -57,6 +59,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
     allowSelect: info?.allowSelect ?? true,
     allowSelectFile: info?.allowSelectFile ?? false,
     autoFill: info?.autoFill ?? false,
+    autoAll: info?.autoAll ?? false,
   };
   const formData = useRef(props.service.getFormData(props.form, props.node.id, '子表'));
   const [data, setData] = useState(formData.current);
@@ -200,7 +203,52 @@ const DetailTable: React.FC<FormProps> = (props) => {
     formData.current.after = resData;
     setData({ ...formData.current });
   };
-
+  const getSource = (things: schema.XThing[], tempId: string) => {
+    if (operateRule.autoAll) {
+      const metaForm = new Form(form, props.service.belong.directory);
+      if (tempId || things.length > 0) {
+        return loadFormData(things, tempId);
+      }
+      if (formData.current.after.length > 0 || formData.current.before.length > 0) {
+        return loadFormData(things, tempId);
+      }
+      if (props.activeTabKey !== metaForm.id) {
+        return loadFormData(things, tempId);
+      }
+      return new CustomStore({
+        key: 'id',
+        async load(loadOptions: any) {
+          loadOptions.filter = await userFormatFilter(loadOptions.filter, metaForm);
+          const filtter = loadOptions.filter;
+          loadOptions.filter = metaForm.parseFilter(filtter);
+          const classify = metaForm.parseClassify();
+          if (loadOptions.filter.length == 0 && Object.keys(classify).length == 0) {
+            return { data: [], totalCount: 0 };
+          }
+          loadOptions.userData = [];
+          loadOptions.options = loadOptions.options || {};
+          loadOptions.options.match = loadOptions.options.match || {};
+          let res = await metaForm.loadThing(loadOptions);
+          res.data = res.data.map((item: { [s: string]: any }) => {
+            let newItem: any = {};
+            Object.entries(item).forEach(([_key, value]) => {
+              if (pattern.test(_key)) {
+                _key = _key.replace('T', '');
+              }
+              const item = form.attributes.find((item) => item.propId === _key);
+              if (item) {
+                newItem[item.id] = value;
+              }
+              newItem[_key] = value;
+            });
+            return newItem;
+          });
+          return res;
+        },
+      });
+    }
+    return loadFormData(things, tempId);
+  };
   const findDifferentValues = (arr1: any, arr2: any) => {
     const result: any[] = []; // 存储结果的数组
     arr1.forEach((obj1: any) => {
@@ -690,8 +738,8 @@ const DetailTable: React.FC<FormProps> = (props) => {
         } else {
           let redRowRule = '';
           let filterRedRowExp = form.options?.dataRange?.filterRedRowExp;
-          if (!things.length) return [];
-          if (!filterRedRowExp) return things;
+          if (!things.length) return { data: [], totalCount: 0 };
+          if (!filterRedRowExp) return { data: things, totalCount: things.length };
           const data = cloneDeep(
             things.map((v) => {
               delete v.redRowFlag;
@@ -1189,7 +1237,11 @@ const DetailTable: React.FC<FormProps> = (props) => {
           ],
         }}
         dataMenus={loadMenus()}
-        dataSource={loadFormData(data.after, data.afterTempId)}
+        dataSource={
+          operateRule.autoAll
+            ? getSource(data.after, data.afterTempId)
+            : loadFormData(data.after, data.afterTempId)
+        }
         beforeSource={data.before}
       />
       {center}
@@ -1232,6 +1284,7 @@ const DetailForms: React.FC<IProps> = (props) => {
         label: form.name,
         children: (
           <DetailTable
+            activeTabKey={activeTabKey}
             allowEdit={props.service.allowEdit}
             info={info}
             form={form}

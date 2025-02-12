@@ -158,6 +158,7 @@ export const FormOption = (props: {
       {props.operateRule.typeName === '子表' && (
         <Space>
           {loadOperateRule('带出数据', props.operateRule, 'autoFill')}
+          {loadOperateRule('带出全部数据', props.operateRule, 'autoAll')}
           <Button
             size="small"
             onClick={() =>
