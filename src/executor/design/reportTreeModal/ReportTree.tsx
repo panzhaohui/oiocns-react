@@ -9,7 +9,6 @@ import _ from 'lodash';
 import { IReportTree } from '@/ts/core';
 import ReportTreeNodeModal from './itemModal';
 import { NodeType } from '@/ts/base/enum';
-import { XReportTreeNode } from '@/ts/base/schema';
 
 interface IProps<T extends schema.XReportTreeNode> {
   nodes: T[];
@@ -274,9 +273,7 @@ const ReportTree = <T extends schema.XReportTreeNode = schema.XReportTreeNode>(
       );
       return (
         <div className={cls['tree-title-wrapper']}>
-          <div className={cls['tree-title']}>
-            {props.renderNode?.(node) ?? node.name}
-          </div>
+          <div className={cls['tree-title']}>{props.renderNode?.(node) ?? node.name}</div>
           {props.checkable && (
             <Popover
               content={content}
@@ -320,7 +317,6 @@ const ReportTree = <T extends schema.XReportTreeNode = schema.XReportTreeNode>(
     if (props.type) {
       const nodes = buildTree(props.nodes);
       dispatch({ type: 'SET_TREE_DATA', payload: nodes });
-      return;
     } else {
       dispatch({ type: 'SET_TREE_DATA', payload: props.nodes });
     }

@@ -103,7 +103,6 @@ export function AssignTree(props: {
           if (!props.assignTask || !props.assignTask.distContent) {
             return <></>;
           }
-          newForm.setFieldsValue(value);
 
           switch (props.assignTask.distContent?.type) {
             case TaskContentType.Report:
@@ -200,27 +199,27 @@ export function AssignTree(props: {
       );
     };
 
-    if (info.status == 'approving' && !child) {
-      tagValue = sum.submitted + sum.changed;
-      return (
-        <div className={cls['tag-wrap']}>
-          {e()}
-          {renderTag(statusMap.submitted, true)}
-          {renderTag(statusMap.changed, true)}
-        </div>
-      );
-    } else if (info.status == 'approved' && !child) {
-      tagValue = sum.finished + sum.rejected;
-      return (
-        <div className={cls['tag-wrap']}>
-          {e()}
-          {renderTag(statusMap.finished, true)}
-          {renderTag(statusMap.rejected, true)}
-        </div>
-      );
-    } else {
-      return e();
-    }
+    // if (info.status == 'approving' && !child) {
+    //   tagValue = sum.submitted + sum.changed;
+    //   return (
+    //     <div className={cls['tag-wrap']}>
+    //       {e()}
+    //       {renderTag(statusMap.submitted, true)}
+    //       {renderTag(statusMap.changed, true)}
+    //     </div>
+    //   );
+    // } else if (info.status == 'approved' && !child) {
+    //   tagValue = sum.finished + sum.rejected;
+    //   return (
+    //     <div className={cls['tag-wrap']}>
+    //       {e()}
+    //       {renderTag(statusMap.finished, true)}
+    //       {renderTag(statusMap.rejected, true)}
+    //     </div>
+    //   );
+    // } else {
+    return e();
+    // }
   };
 
   return (
