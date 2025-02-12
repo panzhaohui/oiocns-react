@@ -1,18 +1,17 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import cls from './index.module.less';
-import { XAssignTask, XReportTreeNode } from '@/ts/base/schema';
-import { ReportTaskTreeNodeView, TaskContentType } from '@/ts/base/model';
+import { XAssignTask } from '@/ts/base/schema';
+import { TaskContentType } from '@/ts/base/model';
 import {
-  AllReceptionStatus,
+  TaskTreeSummary,
   getColorName,
-  getStatus,
-  ReceptionStatus,
-  ReportTaskTreeSummary,
+  taskAllStatus,
+  taskStatus,
   statusMap,
-} from '@/ts/core/work/assign/reception/status';
+} from '@/ts/core/work/assign/assignTask/status';
 import ReportTree from '@/executor/design/reportTreeModal/ReportTree';
 import { Resizable } from 'devextreme-react';
-import { Form, Input, message, Select, Tag } from 'antd';
+import { Form, Input, message, Select } from 'antd';
 import OrgIcons from '@/components/Common/GlobalComps/orgIcons';
 import SchemaForm from '@/components/SchemaForm';
 import { model } from '@/ts/base';
@@ -26,7 +25,7 @@ import orgCtrl from '@/ts/controller';
 const EntityInput: any = _EntityInput;
 
 interface SummaryReceptionStatusInfo {
-  status: AllReceptionStatus | 'approving' | 'approved';
+  status: taskAllStatus | 'approving' | 'approved';
   label: string;
   color: string;
 }
@@ -36,10 +35,11 @@ export function AssignTree(props: {
   assignTree: IAssignTaskTree | undefined;
   tree: XAssignTask[];
   onNodeSelect: (node: XAssignTask) => void;
-  // summary?: ReportTaskTreeSummary;
+  summary?: TaskTreeSummary;
   width?: number;
   readOnly?: boolean;
 }) {
+  console.log(props.assignTree, 'assignTree====>');
   const [leftWidth, setLeftWidth] = useState(props.width ?? 430);
   const [nodeId, setNodeId] = useState('');
   const [searchText, setSearchText] = useState('');
@@ -61,26 +61,17 @@ export function AssignTree(props: {
     [company],
   );
 
-  // useEffect(() => {
-  //   setNodeId(props.currentNode?.id || '');
-  // }, [props.currentNode]);
-
   function selectNode(e: XAssignTask) {
     setNodeId(e.id);
     props.onNodeSelect(e);
   }
 
-  function renderNode(node: ReportTaskTreeNodeView) {
-    let status = getStatus(node.reception);
-    let color = getColorName(statusMap[status]?.color);
+  function renderNode(node: XAssignTask) {
+    const taskStatus = (node.taskStatus ?? 'empty') as taskStatus;
+    let color = getColorName(statusMap[taskStatus]?.color);
     return (
       <>
         <span style={{ color }}>{node.name}</span>
-        {node.reception?.isAutoFill && (
-          <Tag color="green" style={{ marginLeft: 6 }}>
-            自动补全
-          </Tag>
-        )}
       </>
     );
   }
@@ -192,7 +183,7 @@ export function AssignTree(props: {
 
   const renderTag = (info: SummaryReceptionStatusInfo, child = false) => {
     const sum = props.summary!;
-    let tagValue = sum[info.status as ReceptionStatus] || 0;
+    let tagValue = sum[info.status as taskStatus] || 0;
 
     const e = () => {
       return (
@@ -241,50 +232,53 @@ export function AssignTree(props: {
         minWidth={280}
         onResize={(e) => setLeftWidth(e.width)}>
         <div className={cls['tree-wrap']}>
-          {/* {props.summary && (
-            <>
-              <div
-                className={cls['info'] + ' ' + cls['tree-tags']}
-                style={{ marginBottom: '8px' }}>
-                {renderTag({
-                  status: 'total',
-                  label: '全部',
-                  color: '',
-                })}
-                {renderTag(statusMap.empty)}
-                {renderTag(statusMap.received)}
-                {renderTag({
-                  status: 'approving',
-                  label: '审核中',
-                  color: statusMap.submitted.color,
-                })}
-                {renderTag({
-                  status: 'approved',
-                  label: '已审核',
-                  color: statusMap.finished.color,
-                })}
-              </div>
-            </>
-          )} */}
+          {props.assignTask.metadata.taskStatus === 'received' &&
+            props.assignTask.metadata.nodeType === 1 && (
+              <>
+                <div
+                  className={cls['info'] + ' ' + cls['tree-tags']}
+                  style={{ marginBottom: '8px' }}>
+                  {renderTag({
+                    status: 'total',
+                    label: '全部',
+                    color: '',
+                  })}
+                  {renderTag(statusMap.empty)}
+                  {renderTag(statusMap.received)}
+                  {renderTag({
+                    status: 'approving',
+                    label: '审核中',
+                    color: statusMap.submitted.color,
+                  })}
+                  {renderTag({
+                    status: 'approved',
+                    label: '已审核',
+                    color: statusMap.finished.color,
+                  })}
+                </div>
+              </>
+            )}
           <div className={cls['search-box']}>
             <Input.Search
               placeholder="搜索节点"
               allowClear
               onSearch={(e) => setSearchText(e)}
             />
-            {props.readOnly && (
-              <div className="chat-leftBar-search_more" style={{ marginLeft: '5px' }}>
-                <OrgIcons
-                  type="/operate/newWork"
-                  size={22}
-                  notAvatar
-                  title="分发界面"
-                  onClick={() => {
-                    setOpen(true);
-                  }}
-                />
-              </div>
-            )}
+            {props.assignTask.metadata.nodeType === 1 &&
+              props.assignTask.metadata.taskStatus === 'received' &&
+              props.assignTask.metadata.assignType === 'step' && (
+                <div className="chat-leftBar-search_more" style={{ marginLeft: '5px' }}>
+                  <OrgIcons
+                    type="/operate/newWork"
+                    size={22}
+                    notAvatar
+                    title="分发界面"
+                    onClick={() => {
+                      setOpen(true);
+                    }}
+                  />
+                </div>
+              )}
           </div>
           <div className={cls['tree-content']}>
             <ReportTree<any>

@@ -213,7 +213,6 @@ const ReportTree = <T extends schema.XReportTreeNode = schema.XReportTreeNode>(
           Modal.confirm({
             content: '确实要删除所选节点及其下级吗？',
             onOk: async () => {
-              console.log(props, 'props===>');
               await props.current?.hardDeleteNode(node, true);
               loadNodes();
             },
