@@ -1,10 +1,6 @@
-export type taskStatus =
-  | 'empty'
-  | 'received'
-  | 'submitted'
-  | 'finished'
-  | 'rejected'
-  | 'changed';
+import { AssignStatusType } from '@/ts/base/enum';
+
+export type taskStatus = AssignStatusType;
 
 const antdColorMap: Dictionary<string> = {
   processing: '#4984e4',
@@ -12,6 +8,7 @@ const antdColorMap: Dictionary<string> = {
   error: '#f76c6f',
   info: '',
   warning: '#d46b08',
+  assigned: '#616b18',
 };
 
 export interface taskStatusInfo {
@@ -23,12 +20,13 @@ export interface taskStatusInfo {
 export type taskAllStatus = taskStatus | 'total';
 
 export const statusList: taskStatusInfo[] = [
-  { status: 'empty', label: '未接收', color: '' },
-  { status: 'received', label: '已接收', color: 'processing' },
-  { status: 'submitted', label: '已上报', color: 'warning' },
-  { status: 'finished', label: '已完结', color: 'success' },
-  { status: 'rejected', label: '已退回', color: 'error' },
-  { status: 'changed', label: '已变更', color: 'warning' },
+  { status: AssignStatusType.EMPTY, label: '未接收', color: '' },
+  { status: AssignStatusType.RECEIVED, label: '已接收', color: 'processing' },
+  { status: AssignStatusType.SUBMITTED, label: '已上报', color: 'warning' },
+  { status: AssignStatusType.FINISHED, label: '已完结', color: 'success' },
+  { status: AssignStatusType.REJECTED, label: '已退回', color: 'error' },
+  { status: AssignStatusType.CHANGED, label: '已变更', color: 'warning' },
+  { status: AssignStatusType.ASSIGNED, label: '已分发', color: 'assigned' },
 ];
 
 export const statusMap: Record<taskStatus, taskStatusInfo> = statusList.reduce((a, v) => {
@@ -46,12 +44,13 @@ export type TaskTreeSummary = {
 
 export function getEmptySummary(): TaskTreeSummary {
   return {
+    [AssignStatusType.EMPTY]: 0,
+    [AssignStatusType.RECEIVED]: 0,
+    [AssignStatusType.SUBMITTED]: 0,
+    [AssignStatusType.FINISHED]: 0,
+    [AssignStatusType.REJECTED]: 0,
+    [AssignStatusType.CHANGED]: 0,
+    [AssignStatusType.ASSIGNED]: 0,
     total: 0,
-    empty: 0,
-    received: 0,
-    submitted: 0,
-    finished: 0,
-    rejected: 0,
-    changed: 0,
   };
 }

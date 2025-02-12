@@ -151,7 +151,10 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
       this.metadata.periodType,
     ];
     if (this.metadata.taskStatus) {
-      tags.push(statusMap[this.metadata.taskStatus as taskStatus].label);
+      tags.push(
+        statusMap[this.metadata.taskStatus as taskStatus].label ??
+          this.metadata.taskStatus,
+      );
     }
     if (this.metadata.isAutoFill) {
       tags.push('自动补全');
