@@ -74,6 +74,7 @@ const ReportTree = <T extends schema.XReportTreeNode = schema.XReportTreeNode>(
   const [state, dispatch] = useReducer(treeReducer, initialState);
   const { selectedKeys, expandedKeys, treeData, filterTreeData } = state;
   const [activeModel, setActiveModel] = useState<string>('');
+  const [curRootNodeId, setCurRootNodeId] = useState<string>('');
   const [item, setItem] = useState<schema.XReportTreeNode>();
   const [parentId, setParentId] = useState('');
   const [adjustmentNodeMap, setAdjustmentNodeMap] = useState<
@@ -173,7 +174,10 @@ const ReportTree = <T extends schema.XReportTreeNode = schema.XReportTreeNode>(
   const loadNodes = useCallback(async () => {
     if (props.current) {
       if (props.type) {
-        const nodes = await props.current.loadNodes();
+        const nodes =
+          curRootNodeId === ''
+            ? await props.current.loadNodes()
+            : await props.current.loadSubNodes(curRootNodeId, true);
         const treeData = buildTree(nodes as T[]);
         dispatch({ type: 'SET_TREE_DATA', payload: treeData });
       } else {
@@ -318,6 +322,7 @@ const ReportTree = <T extends schema.XReportTreeNode = schema.XReportTreeNode>(
   useEffect(() => {
     if (props.type) {
       const nodes = buildTree(props.nodes);
+      setCurRootNodeId(nodes[0].id);
       dispatch({ type: 'SET_TREE_DATA', payload: nodes });
     } else {
       dispatch({ type: 'SET_TREE_DATA', payload: props.nodes });
