@@ -9,7 +9,6 @@ import _ from 'lodash';
 import { IReportTree } from '@/ts/core';
 import ReportTreeNodeModal from './itemModal';
 import { NodeType } from '@/ts/base/enum';
-import { XReportTreeNode } from '@/ts/base/schema';
 
 interface IProps<T extends schema.XReportTreeNode> {
   nodes: T[];
@@ -75,6 +74,7 @@ const ReportTree = <T extends schema.XReportTreeNode = schema.XReportTreeNode>(
   const [state, dispatch] = useReducer(treeReducer, initialState);
   const { selectedKeys, expandedKeys, treeData, filterTreeData } = state;
   const [activeModel, setActiveModel] = useState<string>('');
+  const [curRootNodeId, setCurRootNodeId] = useState<string>('');
   const [item, setItem] = useState<schema.XReportTreeNode>();
   const [parentId, setParentId] = useState('');
   const [adjustmentNodeMap, setAdjustmentNodeMap] = useState<
@@ -85,8 +85,10 @@ const ReportTree = <T extends schema.XReportTreeNode = schema.XReportTreeNode>(
     const result: ReportTaskTreeNodeView[] = [];
     for (const item of data) {
       const newItem = { ...item };
-      let s = getStatus(item.reception);
-
+      let s: any = getStatus(item.reception);
+      if (props.type) {
+        s = item.taskStatus || 'empty';
+      }
       let exsit = isMatchStatus(s, props.currentTag);
       if (exsit && item.reception?.instanceId) {
         ids.push(item.reception.instanceId);
@@ -172,7 +174,10 @@ const ReportTree = <T extends schema.XReportTreeNode = schema.XReportTreeNode>(
   const loadNodes = useCallback(async () => {
     if (props.current) {
       if (props.type) {
-        const nodes = await props.current.loadNodes();
+        const nodes =
+          curRootNodeId === ''
+            ? await props.current.loadNodes()
+            : await props.current.loadSubNodes(curRootNodeId, true);
         const treeData = buildTree(nodes as T[]);
         dispatch({ type: 'SET_TREE_DATA', payload: treeData });
       } else {
@@ -274,9 +279,7 @@ const ReportTree = <T extends schema.XReportTreeNode = schema.XReportTreeNode>(
       );
       return (
         <div className={cls['tree-title-wrapper']}>
-          <div className={cls['tree-title']}>
-            {props.renderNode?.(node) ?? node.name}
-          </div>
+          <div className={cls['tree-title']}>{props.renderNode?.(node) ?? node.name}</div>
           {props.checkable && (
             <Popover
               content={content}
@@ -319,8 +322,8 @@ const ReportTree = <T extends schema.XReportTreeNode = schema.XReportTreeNode>(
   useEffect(() => {
     if (props.type) {
       const nodes = buildTree(props.nodes);
+      setCurRootNodeId(nodes[0].id);
       dispatch({ type: 'SET_TREE_DATA', payload: nodes });
-      return;
     } else {
       dispatch({ type: 'SET_TREE_DATA', payload: props.nodes });
     }

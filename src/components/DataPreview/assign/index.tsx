@@ -88,6 +88,8 @@ const Assign: React.FC<IProps> = (props) => {
             summary.empty++;
             break;
         }
+      } else {
+        summary.empty++;
       }
       summary.total++;
     });

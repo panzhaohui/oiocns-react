@@ -104,7 +104,6 @@ export function AssignTree(props: {
           if (!props.assignTask || !props.assignTask.distContent) {
             return <></>;
           }
-          newForm.setFieldsValue(value);
 
           switch (props.assignTask.distContent?.type) {
             case TaskContentType.Report:
@@ -201,27 +200,27 @@ export function AssignTree(props: {
       );
     };
 
-    if (info.status == 'approving' && !child) {
-      tagValue = sum.submitted + sum.changed;
-      return (
-        <div className={cls['tag-wrap']}>
-          {e()}
-          {renderTag(statusMap.submitted, true)}
-          {renderTag(statusMap.changed, true)}
-        </div>
-      );
-    } else if (info.status == 'approved' && !child) {
-      tagValue = sum.finished + sum.rejected;
-      return (
-        <div className={cls['tag-wrap']}>
-          {e()}
-          {renderTag(statusMap.finished, true)}
-          {renderTag(statusMap.rejected, true)}
-        </div>
-      );
-    } else {
-      return e();
-    }
+    // if (info.status == 'approving' && !child) {
+    //   tagValue = sum.submitted + sum.changed;
+    //   return (
+    //     <div className={cls['tag-wrap']}>
+    //       {e()}
+    //       {renderTag(statusMap.submitted, true)}
+    //       {renderTag(statusMap.changed, true)}
+    //     </div>
+    //   );
+    // } else if (info.status == 'approved' && !child) {
+    //   tagValue = sum.finished + sum.rejected;
+    //   return (
+    //     <div className={cls['tag-wrap']}>
+    //       {e()}
+    //       {renderTag(statusMap.finished, true)}
+    //       {renderTag(statusMap.rejected, true)}
+    //     </div>
+    //   );
+    // } else {
+    return e();
+    // }
   };
 
   return (
@@ -233,32 +232,31 @@ export function AssignTree(props: {
         minWidth={280}
         onResize={(e) => setLeftWidth(e.width)}>
         <div className={cls['tree-wrap']}>
-          {props.assignTask.metadata.nodeType === NodeType.Summary &&
-            props.assignTask.metadata.taskStatus !== 'received' && (
-              <>
-                <div
-                  className={cls['info'] + ' ' + cls['tree-tags']}
-                  style={{ marginBottom: '8px' }}>
-                  {renderTag({
-                    status: 'total',
-                    label: '全部',
-                    color: '',
-                  })}
-                  {renderTag(statusMap.empty)}
-                  {renderTag(statusMap.received)}
-                  {renderTag({
-                    status: 'approving',
-                    label: '审核中',
-                    color: statusMap.submitted.color,
-                  })}
-                  {renderTag({
-                    status: 'approved',
-                    label: '已审核',
-                    color: statusMap.finished.color,
-                  })}
-                </div>
-              </>
-            )}
+          {props.assignTask.metadata.nodeType === NodeType.Summary && (
+            <>
+              <div
+                className={cls['info'] + ' ' + cls['tree-tags']}
+                style={{ marginBottom: '8px' }}>
+                {renderTag({
+                  status: 'total',
+                  label: '全部',
+                  color: '',
+                })}
+                {renderTag(statusMap.empty)}
+                {renderTag(statusMap.received)}
+                {renderTag({
+                  status: 'approving',
+                  label: '审核中',
+                  color: statusMap.submitted.color,
+                })}
+                {renderTag({
+                  status: 'approved',
+                  label: '已审核',
+                  color: statusMap.finished.color,
+                })}
+              </div>
+            </>
+          )}
           <div className={cls['search-box']}>
             <Input.Search
               placeholder="搜索节点"
