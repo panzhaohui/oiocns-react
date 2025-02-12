@@ -111,7 +111,7 @@ const MemberBox: React.FC<MemberBoxProps> = (props) => {
                           return (
                             i.name.includes(searchValue) ||
                             i.code.includes(searchValue) ||
-                            i.remark.includes(searchValue)
+                            i?.remark?.includes(searchValue)
                           );
                         });
                       }
