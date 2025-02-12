@@ -3,11 +3,11 @@ import cls from './index.module.less';
 import { XAssignTask } from '@/ts/base/schema';
 import { TaskContentType } from '@/ts/base/model';
 import {
-  TaskTreeSummary,
   getColorName,
+  statusMap,
   taskAllStatus,
   taskStatus,
-  statusMap,
+  TaskTreeSummary,
 } from '@/ts/core/work/assign/assignTask/status';
 import ReportTree from '@/executor/design/reportTreeModal/ReportTree';
 import { Resizable } from 'devextreme-react';
@@ -21,6 +21,7 @@ import { IAssignTask } from '@/ts/core/work/assign';
 import { EntityInput as _EntityInput } from '@/components/Common/EntityInput';
 import { IFile, IWork } from '@/ts/core';
 import orgCtrl from '@/ts/controller';
+import { NodeType } from '@/ts/base/enum';
 
 const EntityInput: any = _EntityInput;
 
@@ -231,8 +232,8 @@ export function AssignTree(props: {
         minWidth={280}
         onResize={(e) => setLeftWidth(e.width)}>
         <div className={cls['tree-wrap']}>
-          {props.assignTask.metadata.taskStatus === 'received' &&
-            props.assignTask.metadata.nodeType === 1 && (
+          {props.assignTask.metadata.nodeType === NodeType.Summary &&
+            props.assignTask.metadata.taskStatus !== 'received' && (
               <>
                 <div
                   className={cls['info'] + ' ' + cls['tree-tags']}
@@ -263,7 +264,7 @@ export function AssignTree(props: {
               allowClear
               onSearch={(e) => setSearchText(e)}
             />
-            {props.assignTask.metadata.nodeType === 1 &&
+            {props.assignTask.metadata.nodeType === NodeType.Summary &&
               props.assignTask.metadata.taskStatus === 'received' &&
               props.assignTask.metadata.assignType === 'step' && (
                 <div className="chat-leftBar-search_more" style={{ marginLeft: '5px' }}>
