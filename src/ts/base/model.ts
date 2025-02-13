@@ -1370,7 +1370,10 @@ export interface ValidateErrorInfo {
 export interface RuleValidateError extends ValidateErrorInfo {
   rule: Rule;
   formId?: string;
+  cell?: string;
   sheet?: string;
+  floatRowColumn?: string;
+  rowIndex?: number;
   expected?: any;
   actual?: any;
 }

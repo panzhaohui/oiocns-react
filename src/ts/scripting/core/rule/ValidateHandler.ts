@@ -1,5 +1,5 @@
 import { ValidateRefGraph } from '../graph';
-import { GraphNode } from '../graph/node';
+import { GraphNode, ValidateNode } from '../graph/node';
 import FormServiceBase from '../services/FormServiceBase';
 import { ValidateResult } from '../types/rule';
 import { IService } from '../types/service';
@@ -11,7 +11,9 @@ import {
 import { AssertResult } from '../util/AssertResult';
 import { XValidation } from '@/ts/base/schema';
 import _ from 'lodash';
-import { isReport } from '../util/report';
+import { getSubData, isReport } from '../util/report';
+import FloatColumnValidateRuleNode from '../graph/node/FloatColumnValidateRuleNode';
+import ReportFloatColumnRefNode from '../graph/node/ReportFloatColumnRefNode';
 
 export function isRequiredValidateError(
   error: ValidateErrorInfo,
@@ -79,39 +81,108 @@ export default class ValidateHandler implements IService {
   }
 
   validateNode(node: GraphNode) {
-    if (node.type != 'validate' && node.type != 'cell-validate') {
+    if (
+      node.type != 'validate' &&
+      node.type != 'cell-validate' &&
+      node.type != 'float-column-validate'
+    ) {
       return [];
     }
 
     let errors: ValidateErrorInfo[] = [];
 
-    const ctx = {
-      ...this.service.createContext(node, this.graph),
-      ...this.service.createFormContext(),
+    if (node.type == 'float-column-validate') {
+      const value = this.validateFloatColumn(node);
+      for (const row of value) {
+        const result = this.convertValidateResult(node, row.result);
+        if (result.length > 0) {
+          for (const error of result) {
+            (error as RuleValidateError).rowIndex = row.row;
+            error.message = `第${row.row + 1}行：` + error.message;
+          }
+          errors.push(...result);
+        }
+      }
+    } else {
+      const ctx = {
+        ...this.service.createContext(node, this.graph),
+        ...this.service.createFormContext(),
+      };
+      const value = this.service.evalExpression<ValidateResult>(node.rule.formula, ctx);
+
+      errors.push(...this.convertValidateResult(node, value));      
+    }
+    return errors;
+  }
+
+  private validateFloatColumn(node: FloatColumnValidateRuleNode) {
+    const form = this.service.formData.primary[node.formId] || {};
+    const data = getSubData(node.floatRow, form);
+
+    const ret: { row: number, result: ValidateResult }[] = [];
+    for (let i = 0; i < data.length; i++) {
+      const row = data[i];
+
+      const ctx: Dictionary<any> = {
+        ...this.service.createFormContext(),
+      };
+      for (const columnRef of node.refs) {
+        if (columnRef.type != 'report-float-column') {
+          continue;
+        }
+        const columnRefNode = this.graph.getNodeByRef(
+          columnRef,
+        ) as ReportFloatColumnRefNode;
+
+        let refValue = row[columnRef.column];
+        if (columnRefNode.column.valueType == '数字框' && !refValue) {
+          refValue = 0;
+        }
+        ctx[columnRef.column] = refValue;
+      }
+
+      let value = this.service.evalExpression<ValidateResult>(node.rule.formula, ctx);
+
+      ret.push({
+        row: i,
+        result: value,
+      });
+    }
+
+    return ret;
+  }
+
+  private convertValidateResult(node: ValidateNode, value: ValidateResult): ValidateErrorInfo[] {
+    let errors: ValidateErrorInfo[] = [];
+
+    let error: Partial<RuleValidateError> = {
+      errorLevel: node.rule.errorLevel,
+      errorCode: `ERR_VALIDATE_${node.formId || ''}_${node.name}`,
+      position: node.label,
+      rule: node.rule,
+      formId: node.formId,
     };
-    const value = this.service.evalExpression<ValidateResult>(node.rule.formula, ctx);
+    if (node.type != 'validate') {
+      error.sheet = node.sheet;
+      if (node.type == 'float-column-validate') {
+        error.floatRowColumn = node.floatRow.floatRowCode;
+      } else {
+        error.cell = node.cell.cell;
+      }
+    }
 
     if (typeof value === 'boolean') {
       if (value === false) {
         errors.push({
-          errorLevel: node.rule.errorLevel,
-          errorCode: `ERR_VALIDATE_${node.formId || ''}_${node.name}`,
           message: node.rule.message,
-          position: node.label,
-          rule: node.rule,
-          formId: node.formId,
-          sheet: node.type == 'cell-validate' ? node.sheet : undefined,
+          ...error,
         } as RuleValidateError);
       }
     } else if (typeof value === 'string') {
       if (value) {
         errors.push({
-          errorLevel: node.rule.errorLevel,
-          errorCode: `ERR_VALIDATE_${node.formId || ''}_${node.name}`,
           message: value,
-          position: node.label,
-          rule: node.rule,
-          formId: node.formId,
+          ...error,
         } as RuleValidateError);
       }
     } else if (Array.isArray(value)) {
@@ -119,14 +190,10 @@ export default class ValidateHandler implements IService {
     } else if (value instanceof AssertResult) {
       if (!value.success) {
         errors.push({
-          errorLevel: node.rule.errorLevel,
-          errorCode: `ERR_VALIDATE_${node.formId || ''}_${node.name}`,
           message: node.rule.message + value.message,
-          position: node.label,
-          rule: node.rule,
-          formId: node.formId,
           expected: value.expected,
           actual: value.actual,
+          ...error,
         } as RuleValidateError);
       }
     } else if (value?.message) {

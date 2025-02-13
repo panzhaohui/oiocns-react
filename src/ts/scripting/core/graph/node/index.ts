@@ -24,3 +24,6 @@ interface TypeMap {
 
 export type NodeType = keyof TypeMap;
 export type GraphNode = TypeMap[NodeType];
+
+
+export type ValidateNode = ValidateRuleNode | CellValidateRuleNode | FloatColumnValidateRuleNode;

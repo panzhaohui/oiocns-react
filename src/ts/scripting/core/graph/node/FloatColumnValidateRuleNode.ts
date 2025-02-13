@@ -3,6 +3,7 @@ import { NodeRef } from '../ref/refs';
 import { GraphNodeBase } from './GraphNodeBase';
 import { XCells, XFloatRowsInfo, XRowsInfo } from '@/ts/base/schema';
 import { RefGraph } from '..';
+import RefParser from '../ref/RefParser';
 
 export default class FloatColumnValidateRuleNode extends GraphNodeBase<'float-column-validate'> {
   // 计算规则本身没有编码
@@ -40,7 +41,18 @@ export default class FloatColumnValidateRuleNode extends GraphNodeBase<'float-co
   }
 
   protected parseRef(graph: RefGraph) {
-
+    const refs = RefParser.columnRefs(this.rule.formula);
+    for (const ref of refs.columns) {
+      this.refs.push({
+        type: 'report-float-column',
+        name: `${this.floatRow.floatRowCode}$${ref}-inline`,
+        formId: this.formId,
+        sheet: this.sheet,
+        floatRow: this.floatRow.floatRowCode,
+        column: ref,
+        inline: true,
+      });
+    }
   }
 
 }
