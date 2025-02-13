@@ -1,16 +1,14 @@
 import React, { useState, useEffect, lazy, Suspense, useMemo, useContext } from 'react';
 import { IBelong } from '@/ts/core';
-import { Button, message, Space, Tabs } from 'antd';
+import { Button, Dropdown, message, Space, Tabs } from 'antd';
 import { XSheet } from '@/ts/base/schema';
 import { model, schema } from '@/ts/base';
 import WorkFormService from '@/ts/scripting/core/services/WorkFormService';
 import useAsyncLoad from '@/hooks/useAsyncLoad';
 import { getAggregationDate } from '../Utils/index';
-import { delay } from '@/ts/base/common/timer';
 import { mapErrorToValidateInfo } from '@/ts/scripting/js/util';
-import { ReceptionContext } from '@/components/DataPreview/task';
 import { AssignTaskContext } from '@/components/DataPreview/assign';
-import { IReportReception } from '@/ts/core/work/assign/reception/report';
+import { MoreOutlined } from '@ant-design/icons';
 
 const HotTableView = lazy(() => import('./hotTable'));
 
@@ -98,13 +96,10 @@ const WorkReportViewer: React.FC<IProps> = (props) => {
         items={tabItems}
         tabBarExtraContent={
           <Space size={'small'}>
-            {/*todo 打印*/}
-            <Button type="primary" size="small">
-              打印
-            </Button>
             <Button
               type="primary"
               size="small"
+              ghost
               onClick={async () => {
                 try {
                   await props.service.calculateAll();
@@ -119,6 +114,7 @@ const WorkReportViewer: React.FC<IProps> = (props) => {
             <Button
               type="primary"
               size="small"
+              ghost
               onClick={async () => {
                 const errors = await props.service.validateAll();
                 if (errors.some((e) => e.errorLevel == 'error')) {
@@ -131,36 +127,82 @@ const WorkReportViewer: React.FC<IProps> = (props) => {
               }}>
               校验
             </Button>
-            {/*todo 数据选择*/}
-            {/*todo 从hotTable中的buttons中拿*/}
-            <Button type="primary" size="small">
-              数据选择
-            </Button>
-            <Button type="primary" size="small">
-              属性值穿透
-            </Button>
-            <Button
-              type="primary"
-              size="small"
-              onClick={async () => {
-                try {
-                  if (assignTask) {
-                    const changes = await props.service.summaryDirectChildren(assignTask);
-                    if (changes.length > 0) {
-                      message.success('汇总成功');
-                    } else {
-                      message.success('没有可汇总的数据');
-                    }
-                  } else {
-                    message.error('汇总失败');
-                  }
-                } catch (error) {
-                  console.error(error);
-                  message.error('汇总失败');
-                }
+            <Dropdown
+              trigger={['click']}
+              menu={{
+                items: [
+                  {
+                    key: 'summaryDirectChildren',
+                    label: '直属下级汇总',
+                    onClick: async () => {
+                      try {
+                        if (assignTask) {
+                          const changes = await props.service.summary(assignTask, false);
+                          if (changes.length > 0) {
+                            message.success('汇总成功');
+                          } else {
+                            message.success('没有可汇总的数据');
+                          }
+                        } else {
+                          message.error('汇总失败');
+                        }
+                      } catch (error) {
+                        console.error(error);
+                        message.error('汇总失败');
+                      }
+                    },
+                  },
+                  {
+                    key: 'summaryLeafChildren',
+                    label: '叶子节点汇总',
+                    onClick: async () => {
+                      try {
+                        if (assignTask) {
+                          const changes = await props.service.summary(assignTask, true);
+                          if (changes.length > 0) {
+                            message.success('汇总成功');
+                          } else {
+                            message.success('没有可汇总的数据');
+                          }
+                        } else {
+                          message.error('汇总失败');
+                        }
+                      } catch (error) {
+                        console.error(error);
+                        message.error('汇总失败');
+                      }
+                    },
+                  },
+                ],
               }}>
-              汇总
-            </Button>
+              <Button type="primary" size="small" ghost>
+                汇总
+              </Button>
+            </Dropdown>
+            <Dropdown
+              trigger={['click']}
+              menu={{
+                items: [
+                  {
+                    key: 'queryData',
+                    label: '取数',
+                  },
+                  //todo 数据选择
+                  //todo 从hotTable中的buttons中拿
+                  {
+                    key: 'dataSelect',
+                    label: '数据选择',
+                  },
+                  {
+                    key: 'drill',
+                    label: '属性值穿透',
+                  },
+                ],
+              }}>
+              <Button type="primary" size="small" ghost>
+                <MoreOutlined />
+              </Button>
+            </Dropdown>
           </Space>
         }
         activeKey={activeKey}

@@ -16,10 +16,10 @@ import React, {
   useState,
 } from 'react';
 import { getWidget, isDirectEditCell } from '../../../DataStandard/WorkForm/Utils';
-import { floatInfo, floatRowsData, cellsDataType, coord } from '../types';
+import { cellsDataType, coord, floatInfo, floatRowsData } from '../types';
 import CellItem from './cellItem';
 import WorkFormService from '@/ts/scripting/core/services/WorkFormService';
-import Toolbar, { Item } from 'devextreme-react/toolbar';
+import { Item } from 'devextreme-react/toolbar';
 import { EditModal } from '@/executor/tools/editModal';
 import {
   XAttribute,
@@ -33,23 +33,26 @@ import {
 } from '@/ts/base/schema';
 import { CellChange, ChangeSource } from 'handsontable/common';
 import {
-  refreshFormData,
-  isSelectWidget,
-  updataCells,
-  excelCellRef,
   convertArrayToObject,
+  excelCellRef,
   getAggregationDate,
   getDefaultValue,
   getSubData,
+  isSelectWidget,
+  refreshFormData,
+  updataCells,
 } from './../Utils';
 import { ReportReception } from '@/ts/core/work/assign/reception/report';
 import { ReportStatus } from '@/ts/base/model';
-import { Modal, Table, Tag, message } from 'antd';
+import { message, Modal, Table, Tag } from 'antd';
 import { formatNumber } from '@/utils';
 import { deepClone } from '@/ts/base/common';
 import { useFixedCallback } from '@/hooks/useFixedCallback';
 import { FormChangeEvent } from '@/ts/scripting/core/types/rule';
 import { NodeType } from '@/ts/base/enum';
+import { AssignTaskContext } from '@/components/DataPreview/assign';
+import { IAssignTask } from '@/ts/core/work/assign';
+
 registerLanguageDictionary(zhCN);
 registerAllModules();
 
@@ -112,8 +115,11 @@ const HotTableView: React.FC<{
     }
     return reception.metadata.content as ReportStatus;
   }, [reception]);
+  const assignTask = useContext(AssignTaskContext) as IAssignTask | null;
 
-  const isSummary = reportStatus?.treeNode.nodeType == NodeType.Summary;
+  const isSummary =
+    assignTask?.metadata.nodeType == NodeType.Summary ||
+    reportStatus?.treeNode.nodeType == NodeType.Summary;
 
   const onValueChange = useCallback((fieldId: string, value: any) => {
     const checkHasChanged = (fieldId: string, value: any) => {
@@ -778,6 +784,73 @@ const HotTableView: React.FC<{
     }
   };
 
+  async function propSummaryDrill() {
+    if (!currentCell) {
+      message.warning('请先选择有属性的单元格');
+      return;
+    }
+    if (!currentCell.rule.isSummary) {
+      message.warning('当前属性不可汇总');
+      return;
+    }
+    if (currentCell.valueType != '数字框') {
+      message.warning('请选择数值型的属性');
+      return;
+    }
+
+    let res: model.ReportSummaryTreeNodeView;
+    try {
+      res = await assignTask!.propertySummaryDrill(currentCell, props.sheet, props.form);
+    } catch (error) {
+      console.error(error);
+      message.error(error instanceof Error ? error.message : String(error));
+      return;
+    }
+
+    Modal.info({
+      width: 800,
+      title: '属性值汇总穿透',
+      content: (
+        <div style={{ height: '60vh' }}>
+          <Table
+            size="small"
+            bordered
+            pagination={false}
+            scroll={{ y: '50vh' }}
+            columns={[
+              {
+                title: '节点名称',
+                dataIndex: 'name',
+                key: 'name',
+              },
+              {
+                title: '节点类型',
+                dataIndex: 'nodeTypeName',
+                key: 'nodeTypeName',
+                width: 120,
+                render: (value) => <Tag color="success">{value}</Tag>,
+              },
+              {
+                title: excelCellRef({ row: currentCell.row, col: currentCell.col }),
+                dataIndex: 'value',
+                key: 'value',
+                width: 200,
+                align: 'right',
+                render: (value) => {
+                  if (value == null) {
+                    return '';
+                  }
+                  return formatNumber(value, currentCell?.accuracy ?? null, true);
+                },
+              },
+            ]}
+            dataSource={[res]}
+          />
+        </div>
+      ),
+    });
+  }
+
   async function propSummaryTree() {
     if (!currentCell) {
       message.warning('请先选择有属性的单元格');
@@ -903,7 +976,7 @@ const HotTableView: React.FC<{
           text: '属性值穿透',
           type: 'default',
           stylingMode: 'outlined',
-          onClick: propSummaryTree,
+          onClick: propSummaryDrill,
         }}
       />,
     );

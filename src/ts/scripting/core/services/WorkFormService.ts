@@ -402,12 +402,57 @@ export default class WorkFormService extends mixins(
   }
 
   /**
+   * 汇总
+   * @param report 报表实例
+   * @param isLeafNode 是否叶子节点
+   * @returns 变更对象
+   */
+  async summary(report: IAssignTask, isLeafNode: boolean) {
+    const sum = await report.summary(isLeafNode);
+    const changes: FormChangeEvent[] = [];
+    for (const [formId, data] of Object.entries(sum)) {
+      const formInfo = this.formInfo[formId];
+      if (!formInfo) {
+        console.warn(`找不到表单 ${formId}，汇总数据将被忽略`);
+        continue;
+      }
+      if (formInfo.typeName == '工作表' || formInfo.typeName == '浮动行') {
+        continue;
+      }
+
+      const form = formInfo.form;
+      const attrs = form.attributes.map((a) => a.id);
+      for (const [attrId, value] of Object.entries(data)) {
+        if (value == null) {
+          continue;
+        }
+        if (!attrs.includes(attrId)) {
+          continue;
+        }
+        const find = Object.values(form.sheets).find(
+          (item) => item.attributeId == attrId,
+        );
+        for (const [cell, cellValue] of Object.entries(value)) {
+          changes.push({
+            formId,
+            sheet: find.code,
+            destId: cell,
+            value: cellValue,
+          });
+        }
+      }
+    }
+    this.dispatchEvent('batchUpdate', changes);
+    return changes;
+  }
+
+  /**
    * 直属下级汇总
    * @param svc 报表实例
    * @returns 变更对象
    */
-  async summaryDirectChildren(report: IAssignTask) {
-    const sum = await report.summary(false);
+  async summaryDirectChildren(report: IReportReception) {
+    const sum = await report.summaryDirectChildren();
     const changes: FormChangeEvent[] = [];
     for (const [formId, data] of Object.entries(sum)) {
       const formInfo = this.formInfo[formId];

@@ -265,7 +265,8 @@ export function AssignTree(props: {
             />
             {props.assignTask.metadata.nodeType === NodeType.Summary &&
               props.assignTask.metadata.taskStatus === 'received' &&
-              props.assignTask.metadata.assignType === 'step' && (
+              (props.assignTask.metadata.assignType === 'step' ||
+                props.assignTask.metadata.modelId) && (
                 <div className="chat-leftBar-search_more" style={{ marginLeft: '5px' }}>
                   <OrgIcons
                     type="/operate/newWork"

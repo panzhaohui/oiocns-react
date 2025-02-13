@@ -242,7 +242,7 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
               return false;
             }
             const application = new Application(applications[0], this.target.directory);
-            await application.distribute(this.distGroup.directory);
+            await application.copy(this.distGroup.directory);
           }
         }
         break;
@@ -325,7 +325,7 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
             return {} as XAssignTask;
           }
           const application = new Application(applications[0], this.target.directory);
-          await application.distribute(company.directory);
+          await application.copy(company.directory);
         }
         break;
     }
@@ -382,6 +382,97 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
       });
     }
     return true;
+  }
+
+  async change(): Promise<boolean> {
+    if (!this.metadata.thingId) {
+      return Promise.resolve(false);
+    }
+    this.metadata.receiveUserId = this.userId;
+    this.metadata.previousInstanceId = this.metadata.instanceId;
+    this.metadata.isReject = false;
+    delete this.metadata.instanceId;
+    const data = await this.target.resource.assignTaskColl.replace(this.metadata);
+    return !!data;
+  }
+
+  async draft(id: string): Promise<XAssignTask | undefined> {
+    this.metadata.draftId = id;
+    return await this.target.resource.assignTaskColl.replace(this.metadata);
+  }
+
+  delete(): Promise<boolean> {
+    return super.hardDelete();
+  }
+
+  async loadWork(reload?: boolean): Promise<IWork | undefined> {
+    if (reload || !this._workLoaded) {
+      this._workLoaded = true;
+      if (this.metadata.modelId) {
+        const res = await this.target.resource.workDefineColl.loadResult({
+          options: {
+            match: {
+              primaryId: this.metadata.distContent?.workId,
+              applicationId: {
+                _gt_: '0',
+              },
+              isDeleted: false,
+            },
+          },
+        });
+        if (res.success && res.data.length == 1) {
+          const work = new Work(res.data[0], {
+            directory: this.target.directory,
+          } as IApplication);
+          if (work) {
+            this.work = work as IWork;
+            return this.work;
+          }
+        }
+      }
+      if (!this.assignGroup) {
+        message.error('找不到任务空间，无法加载办事');
+        return;
+      }
+      const res = await this.assignGroup.resource.workDefineColl.loadResult({
+        options: {
+          match: {
+            primaryId: this.metadata.assignContent?.workId,
+            // shareId: this.metadata.assignContent?.sessionId,
+            applicationId: {
+              _gt_: '0',
+            },
+            isDeleted: false,
+          },
+        },
+      });
+      if (res.success && res.data.length == 1) {
+        const work = new Work(res.data[0], {
+          directory: this.assignGroup.directory,
+        } as IApplication);
+        if (work) {
+          this.work = work as IWork;
+          return this.work;
+        }
+      }
+    }
+    return this.work;
+  }
+
+  async loadInstanceDetail(instanceId: string): Promise<XWorkInstance | undefined> {
+    const belongId = this.metadata.belongId;
+    let detail = await kernel.findInstance(
+      this.assignContent?.sessionId,
+      belongId,
+      instanceId,
+    );
+    if (!detail) {
+      detail = await kernel.findInstance(belongId, belongId, instanceId);
+    }
+    if (detail) {
+      detail.tasks = await kernel.LoadInstanceTask(detail.shareId, belongId, instanceId);
+    }
+    return detail;
   }
 
   async loadTree(): Promise<IAssignTaskTree | undefined> {
@@ -496,98 +587,6 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
       }
     }
     return this.distAssignTaskTree;
-  }
-
-  async loadWork(reload?: boolean): Promise<IWork | undefined> {
-    if (reload || !this._workLoaded) {
-      this._workLoaded = true;
-      if (this.metadata.modelId) {
-        const res = await this.target.resource.workDefineColl.loadResult({
-          options: {
-            match: {
-              primaryId: this.metadata.distContent?.workId,
-              applicationId: {
-                _gt_: '0',
-              },
-              isDeleted: false,
-            },
-          },
-        });
-        if (res.success && res.data.length == 1) {
-          const work = new Work(res.data[0], {
-            directory: this.target.directory,
-          } as IApplication);
-          if (work) {
-            this.work = work as IWork;
-            return this.work;
-          }
-        }
-      }
-      if (!this.assignGroup) {
-        message.error('找不到任务空间，无法加载办事');
-        return;
-      }
-      debugger;
-      const res = await this.assignGroup.resource.workDefineColl.loadResult({
-        options: {
-          match: {
-            primaryId: this.metadata.assignContent?.workId,
-            // shareId: this.metadata.assignContent?.sessionId,
-            applicationId: {
-              _gt_: '0',
-            },
-            isDeleted: false,
-          },
-        },
-      });
-      if (res.success && res.data.length == 1) {
-        const work = new Work(res.data[0], {
-          directory: this.assignGroup.directory,
-        } as IApplication);
-        if (work) {
-          this.work = work as IWork;
-          return this.work;
-        }
-      }
-    }
-    return this.work;
-  }
-
-  async change(): Promise<boolean> {
-    if (!this.metadata.thingId) {
-      return Promise.resolve(false);
-    }
-    this.metadata.receiveUserId = this.userId;
-    this.metadata.previousInstanceId = this.metadata.instanceId;
-    this.metadata.isReject = false;
-    delete this.metadata.instanceId;
-    const data = await this.target.resource.assignTaskColl.replace(this.metadata);
-    return !!data;
-  }
-
-  async draft(id: string): Promise<XAssignTask | undefined> {
-    this.metadata.draftId = id;
-    return await this.target.resource.assignTaskColl.replace(this.metadata);
-  }
-
-  async loadInstanceDetail(instanceId: string): Promise<XWorkInstance | undefined> {
-    const belongId = this.metadata.belongId;
-    let detail = await kernel.findInstance(
-      this.assignContent?.sessionId,
-      belongId,
-      instanceId,
-    );
-    if (!detail) {
-      detail = await kernel.findInstance(belongId, belongId, instanceId);
-    }
-    if (detail) {
-      detail.tasks = await kernel.LoadInstanceTask(detail.shareId, belongId, instanceId);
-    }
-    return detail;
-  }
-
-  delete(): Promise<boolean> {
-    return super.hardDelete();
   }
 
   async propertySummaryDrill(
