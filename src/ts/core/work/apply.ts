@@ -207,6 +207,7 @@ export class WorkApply implements IWorkApply {
 
   private async dealInstanceData(): Promise<string[]> {
     var tempIds: string[] = [];
+    let totalLength = 0; //多个子表总量超过500也要全部存储在暂存箱
     var _stagFormData = async (things: schema.XThing[]): Promise<string> => {
       var promises: Promise<model.ResultType<unknown>>[] = [];
       // 创建tempId
@@ -239,12 +240,14 @@ export class WorkApply implements IWorkApply {
       }
     };
     for (const formDatas of Object.values(this.instanceData.data)) {
-      if (formDatas[0].after.length > 100) {
+      totalLength += formDatas[0].after.length;
+      totalLength += formDatas[0].before.length;
+      if (totalLength > 500) {
         formDatas[0].afterTempId = await _stagFormData(formDatas[0].after);
         tempIds.push(formDatas[0].afterTempId);
         formDatas[0].after = [];
       }
-      if (formDatas[0].before.length > 500) {
+      if (totalLength > 500) {
         formDatas[0].beforeTempId = await _stagFormData(formDatas[0].before);
         tempIds.push(formDatas[0].beforeTempId);
         formDatas[0].before = [];
