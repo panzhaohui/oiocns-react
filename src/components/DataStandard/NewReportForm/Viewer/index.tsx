@@ -38,6 +38,7 @@ const WorkReportViewer: React.FC<IProps> = (props) => {
   const [sheetList, setSheetList] = useState<XSheet[]>([]);
   const [activeKey, setActiveKey] = useState<string>();
   const [variablesData, setVariablesData] = useState<any>();
+  const [reportHeight, setReportHeight] = useState<any>();
 
   useEffect(() => {
     const sheetListData: XSheet[] = Object.values(props.form?.sheets || {});
@@ -45,7 +46,8 @@ const WorkReportViewer: React.FC<IProps> = (props) => {
     if (sheetListData.length > 0) {
       setActiveKey(sheetListData[0]?.code);
     }
-  }, [props.form]);
+    setReportHeight(props.height || 'calc(100vh - 220px)');
+  }, [props.form, props.height]);
 
   const assignTask = useContext(AssignTaskContext);
 
@@ -76,7 +78,12 @@ const WorkReportViewer: React.FC<IProps> = (props) => {
         forceRender: true,
         children: (
           <Suspense fallback={<div>Loading...</div>}>
-            <HotTableView {...props} sheet={sheet} variablesData={variablesData} />
+            <HotTableView
+              {...props}
+              height={reportHeight || 'calc(100vh - 220px)'}
+              sheet={sheet}
+              variablesData={variablesData}
+            />
           </Suspense>
         ),
       }));

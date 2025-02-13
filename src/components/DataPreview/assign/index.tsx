@@ -8,6 +8,7 @@ import { XAssignTask } from '@/ts/base/schema';
 import { IAssignTaskTree } from '@/ts/core/work/assignTree';
 import AssignView from './assignView';
 import { getEmptySummary } from '@/ts/core/work/assign/assignTask/status';
+import { MenuFoldOutlined, MenuUnfoldOutlined } from '@ant-design/icons';
 
 export interface IProps {
   assignTask: IAssignTask;
@@ -124,7 +125,7 @@ const Assign: React.FC<IProps> = (props) => {
               onClick={() => {
                 setExpand(!expand);
               }}>
-              {expand ? '收起' : '展开'}
+              {expand ? <MenuFoldOutlined color="#154AD8" /> : <MenuUnfoldOutlined />}
             </Button>
             <AssignTree
               assignTask={props.assignTask}

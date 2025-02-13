@@ -922,7 +922,7 @@ const HotTableView: React.FC<{
         colHeaders={true}
         manualColumnResize={true}
         manualRowResize={true}
-        height={props?.height ?? '740px'}
+        height={props?.height ?? '100%'}
         language={zhCN.languageCode}
         persistentState={true}
         stretchH="all"
