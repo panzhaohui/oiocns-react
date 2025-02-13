@@ -4,6 +4,7 @@ import DefaultWayStart from '@/executor/tools/task/start/report';
 import { IAssignTask } from '@/ts/core/work/assign';
 import useAsyncLoad from '@/hooks/useAsyncLoad';
 import { FormEditData, InstanceDataModel } from '@/ts/base/model';
+import { AssignTaskContext } from '@/components/DataPreview/assign/index';
 
 interface AssignViewType {
   assignTask: IAssignTask;
@@ -36,27 +37,29 @@ const AssignView: React.FC<AssignViewType> = ({ assignTask }) => {
   if (!apply) return <>办事加载异常</>;
   return (
     <>
-      <DefaultWayStart
-        key={assignTask.key}
-        curTreeNode={undefined}
-        apply={apply}
-        work={assignTask.work!}
-        content={assignTask.period}
-        onStagging={async (instanceId) => {
-          //TODO: 保存草稿
-          // await reception.draft(instanceId);
-          // setKey(generateUuid());
-        }}
-        finished={(success, instanceId) => {
-          //TODO: 提交数据
-          // if (success && instanceId) {
-          //   onFinished(success, instanceId);
-          // }
-        }}>
-        <div>
-          <div>{assignTask.period}</div>
-        </div>
-      </DefaultWayStart>
+      <AssignTaskContext.Provider value={assignTask}>
+        <DefaultWayStart
+          key={assignTask.key}
+          curTreeNode={undefined}
+          apply={apply}
+          work={assignTask.work!}
+          content={assignTask.period}
+          onStagging={async (instanceId) => {
+            //TODO: 保存草稿
+            // await reception.draft(instanceId);
+            // setKey(generateUuid());
+          }}
+          finished={(success, instanceId) => {
+            //TODO: 提交数据
+            // if (success && instanceId) {
+            //   onFinished(success, instanceId);
+            // }
+          }}>
+          <div>
+            <div>{assignTask.period}</div>
+          </div>
+        </DefaultWayStart>
+      </AssignTaskContext.Provider>
     </>
   );
 };

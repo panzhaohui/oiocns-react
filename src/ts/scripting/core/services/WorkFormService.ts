@@ -18,6 +18,7 @@ import { IReportReception } from '@/ts/core/work/assign/reception/report';
 import message from '@/utils/message';
 import { genCode } from './FormService';
 import _ from 'lodash';
+import {IAssignTask} from "@/ts/core/work/assign";
 
 export interface FormEventMap {
   /** 内部（计算和汇总）触发的表单值变更 */
@@ -405,8 +406,8 @@ export default class WorkFormService extends mixins(
    * @param svc 报表实例
    * @returns 变更对象
    */
-  async summaryDirectChildren(report: IReportReception) {
-    const sum = await report.summaryDirectChildren();
+  async summaryDirectChildren(report: IAssignTask) {
+    const sum = await report.summary(false);
     const changes: FormChangeEvent[] = [];
     for (const [formId, data] of Object.entries(sum)) {
       const formInfo = this.formInfo[formId];

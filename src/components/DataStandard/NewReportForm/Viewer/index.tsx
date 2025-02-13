@@ -1,11 +1,16 @@
-import React, { useState, useEffect, lazy, Suspense, useMemo } from 'react';
+import React, { useState, useEffect, lazy, Suspense, useMemo, useContext } from 'react';
 import { IBelong } from '@/ts/core';
-import { Button, Space, Tabs } from 'antd';
+import { Button, message, Space, Tabs } from 'antd';
 import { XSheet } from '@/ts/base/schema';
 import { model, schema } from '@/ts/base';
 import WorkFormService from '@/ts/scripting/core/services/WorkFormService';
 import useAsyncLoad from '@/hooks/useAsyncLoad';
 import { getAggregationDate } from '../Utils/index';
+import { delay } from '@/ts/base/common/timer';
+import { mapErrorToValidateInfo } from '@/ts/scripting/js/util';
+import { ReceptionContext } from '@/components/DataPreview/task';
+import { AssignTaskContext } from '@/components/DataPreview/assign';
+import { IReportReception } from '@/ts/core/work/assign/reception/report';
 
 const HotTableView = lazy(() => import('./hotTable'));
 
@@ -41,6 +46,8 @@ const WorkReportViewer: React.FC<IProps> = (props) => {
       setActiveKey(sheetListData[0]?.code);
     }
   }, [props.form]);
+
+  const assignTask = useContext(AssignTaskContext);
 
   const [loaded] = useAsyncLoad(async () => {
     let datas: any = {};
@@ -83,14 +90,68 @@ const WorkReportViewer: React.FC<IProps> = (props) => {
         items={tabItems}
         tabBarExtraContent={
           <Space size={'small'}>
+            {/*todo 打印*/}
             <Button type="primary" size="small">
               打印
             </Button>
-            <Button type="primary" size="small">
+            <Button
+              type="primary"
+              size="small"
+              onClick={async () => {
+                try {
+                  await props.service.calculateAll();
+                  message.success('计算成功');
+                } catch (error) {
+                  console.error(error);
+                  props.service.handlingResult([mapErrorToValidateInfo(error, '计算')]);
+                }
+              }}>
               计算
             </Button>
-            <Button type="primary" size="small">
+            <Button
+              type="primary"
+              size="small"
+              onClick={async () => {
+                const errors = await props.service.validateAll();
+                if (errors.some((e) => e.errorLevel == 'error')) {
+                  message.error('校验失败');
+                } else if (errors.length > 0) {
+                  message.warning(`校验通过，但存在 ${errors.length} 个问题，请核实`);
+                } else {
+                  message.success('校验成功');
+                }
+              }}>
               校验
+            </Button>
+            {/*todo 数据选择*/}
+            {/*todo 从hotTable中的buttons中拿*/}
+            <Button type="primary" size="small">
+              数据选择
+            </Button>
+            <Button type="primary" size="small">
+              属性值穿透
+            </Button>
+            <Button
+              type="primary"
+              size="small"
+              onClick={async () => {
+                try {
+                  if (assignTask) {
+                    const changes = await props.service.summaryDirectChildren(assignTask);
+                    if (changes.length > 0) {
+                      message.success('汇总成功');
+                    } else {
+                      message.success('没有可汇总的数据');
+                    }
+                  } else {
+                    message.error('汇总失败');
+                  }
+                } catch (error) {
+                  console.error(error);
+                  message.error('汇总失败');
+                }
+              }}>
+              汇总
             </Button>
           </Space>
         }
