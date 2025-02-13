@@ -307,7 +307,7 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
           const xAssignTaskTrees = await company.resource.assignTaskTreeColl.loadSpace({
             options: {
               match: {
-                id: this.distAssignTaskTree?.id,
+                id: this.assignTaskTree?.id,
               },
             },
           });

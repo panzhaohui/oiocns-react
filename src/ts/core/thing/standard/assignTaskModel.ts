@@ -40,8 +40,8 @@ export class AssignTaskModel
     const resource = directory.resource;
     this.assignTaskColl = resource.assignTaskColl;
     this.assignTaskTreeColl = resource.assignTaskTreeColl;
-    this.reportTreeColl = resource.reportTreeColl;
-    this.reportTreeNodeColl = resource.reportTreeNodeColl;
+    this.reportTreeColl = directory.target.resource.reportTreeColl;
+    this.reportTreeNodeColl = directory.target.resource.reportTreeNodeColl;
     this.treeId = _metadata.content.treeId;
   }
   reportTreeColl: XCollection<schema.XReportTree>;

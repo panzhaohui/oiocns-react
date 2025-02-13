@@ -195,7 +195,7 @@ export function AssignTree(props: {
             backgroundColor: info.status === currentTag ? '#154ad8' : '#F0F0F0',
           }}
           onClick={() => setCurrentTag(info.status)}>
-          <div>{info.label}</div> <strong>{tagValue}</strong>
+          <div style={{ fontSize: '11px' }}>{info.label}</div> <strong>{tagValue}</strong>
         </div>
       );
     };

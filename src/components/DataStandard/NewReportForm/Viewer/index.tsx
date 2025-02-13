@@ -93,6 +93,7 @@ const WorkReportViewer: React.FC<IProps> = (props) => {
   return (
     <div>
       <Tabs
+        size={'small'}
         tabPosition="top"
         items={tabItems}
         tabBarExtraContent={
