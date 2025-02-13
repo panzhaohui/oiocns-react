@@ -102,7 +102,10 @@ const Assign: React.FC<IProps> = (props) => {
 
   async function handleNodeSelect(_node: XAssignTask) {
     console.log('444', _node, props.assignTask);
-    const NewAssignTask = new AssignTask(_node, props.assignTask.target);
+    const NewAssignTask = new AssignTask(
+      _node,
+      assignTree ? assignTree.directory.target : props.assignTask.target,
+    );
     setCurrentTask(NewAssignTask);
 
     // toDo 加载任务内容

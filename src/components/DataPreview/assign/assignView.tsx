@@ -3,6 +3,7 @@ import React from 'react';
 import DefaultWayStart from '@/executor/tools/task/start/report';
 import { IAssignTask } from '@/ts/core/work/assign';
 import useAsyncLoad from '@/hooks/useAsyncLoad';
+import { FormEditData, InstanceDataModel } from '@/ts/base/model';
 
 interface AssignViewType {
   assignTask: IAssignTask;
@@ -10,11 +11,26 @@ interface AssignViewType {
 const AssignView: React.FC<AssignViewType> = ({ assignTask }) => {
   console.log('打印assignView', assignTask);
   const [loaded, apply] = useAsyncLoad(async () => {
-    await assignTask.loadWork();
-
+    const work = await assignTask.loadWork(true);
+    if (!work) {
+      return;
+    }
+    const node = await work.loadNode();
+    if (!node) {
+      return;
+    }
+    let data: Dictionary<FormEditData[]> = {};
+    let instance: InstanceDataModel = {
+      data,
+      fields: {},
+      primary: {},
+      node: node,
+      rules: [],
+      assignTask: assignTask.metadata,
+    };
     console.log('ddd', assignTask.work);
 
-    return assignTask.work!.createApply(undefined, undefined);
+    return work.createApply(undefined, instance, '0', false);
   });
   if (!loaded) return <>加载中...</>;
   if (!apply) return <>办事加载异常</>;
