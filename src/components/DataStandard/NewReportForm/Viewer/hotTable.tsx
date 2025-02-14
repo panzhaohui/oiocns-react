@@ -1010,9 +1010,9 @@ const HotTableView: React.FC<{
 
   return (
     <div className="report-form-viewer">
-      <Toolbar height={60} visible={buttons.length > 0}>
-        {buttons}
-      </Toolbar>
+      {/*<Toolbar height={60} visible={buttons.length > 0}>*/}
+      {/*  {buttons}*/}
+      {/*</Toolbar>*/}
       <HotTable
         ref={hotRef as any}
         readOnly={true}
