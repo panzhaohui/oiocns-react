@@ -9,6 +9,7 @@ import { isSnowflakeId } from '@/ts/base/common';
 import orgCtrl from '@/ts/controller';
 import { formatZhDate } from '@/utils/tools';
 import LoadingView from '@/components/Common/Loading';
+import { getWorkNodes, fetchTasks } from '../printTemplate/utils';
 
 interface IProps {
   work: IWork | IWorkTask;
@@ -109,32 +110,7 @@ const Templates: FC<IProps> = ({
       },
     });
     if (type == 'work' && 'cacheFlag' in work && work.cacheFlag == 'worktask') {
-      let tasks: any[] = [];
-      try {
-        const result = await (work as IWorkTask).loadTasksData();
-        const getAllTasks = (data: any[], result: any[] = []) => {
-          data.forEach((item: any) => {
-            if (item.tasks && Array.isArray(item.tasks)) {
-              getAllTasks(item.tasks, result);
-            }
-            if (item.records && item.records.length > 0) {
-              result.push({
-                ...item,
-                tasks: undefined,
-                instance: undefined,
-              });
-            }
-          });
-          return result;
-        };
-        tasks = getAllTasks(result);
-      } catch (error) {
-        const instanceTasks = (work as IWorkTask).instance?.tasks;
-        if (Array.isArray(instanceTasks) && instanceTasks.length > 0) {
-          tasks = instanceTasks.filter((a) => a.records && a.records.length > 0);
-        }
-        console.log('error', error);
-      }
+      const tasks: any[] = await fetchTasks(work as IWorkTask);
       if (tasks && tasks.length > 0) {
         tasks.forEach((a) => {
           if (a.tasks && a.tasks.length > 0) {
@@ -246,23 +222,7 @@ const Templates: FC<IProps> = ({
         });
       }
     } else if (type === 'design') {
-      const workNode: any[] = [];
-      const convertProcessNode = (data: any) => {
-        if (data.id && data.type === '审批') {
-          workNode.push({
-            id: data.primaryId,
-            name: data.name,
-            type: data.type,
-            destId: data?.destId,
-            destType: data?.destType,
-            destName: data?.destName,
-          });
-        }
-        if (data.children) {
-          convertProcessNode(data.children);
-        }
-      };
-      convertProcessNode(resource);
+      const workNode: any[] = await getWorkNodes(resource);
       workNode.forEach((item) => {
         const prefix_text = `[${item.type}：${item.destType} - ${item.destName}]`;
         fields.push({

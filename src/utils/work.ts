@@ -361,7 +361,8 @@ const convertNode = (
         containCompany: resource.containCompany,
         forms: resource.forms ?? [],
         mallOrderSyncRules: resource?.mallOrderSyncRules ?? {},
-        defaultRoleIds: resource.defaultRoleIds
+        defaultRoleIds: resource.defaultRoleIds,
+        destWorkId: resource.destWorkId,
       }),
     };
   }
@@ -370,14 +371,14 @@ const convertBranch = (resource: any, validation: ValidationInfo) => {
   return {
     conditions: resource.conditions
       ? resource.conditions.map((item: any) => {
-        return {
-          paramKey: item.paramKey,
-          key: item.key,
-          type: item.type,
-          val: item.val != undefined ? String(item.val) : undefined,
-          display: item.display,
-        };
-      })
+          return {
+            paramKey: item.paramKey,
+            key: item.key,
+            type: item.type,
+            val: item.val != undefined ? String(item.val) : undefined,
+            display: item.display,
+          };
+        })
       : [],
     children: convertNode(resource.children, validation),
   };
@@ -393,15 +394,15 @@ const loadBranch = (resource: any, parentCode: string, parentType: string) => {
       type: parentType as AddNodeType,
       conditions: resource.conditions
         ? resource.conditions.map((item: any, index: number) => {
-          return {
-            paramKey: item.paramKey,
-            key: item.key,
-            type: item.type,
-            val: item.val != undefined ? String(item.val) : undefined,
-            pos: index,
-            display: item.display,
-          };
-        })
+            return {
+              paramKey: item.paramKey,
+              key: item.key,
+              type: item.type,
+              val: item.val != undefined ? String(item.val) : undefined,
+              pos: index,
+              display: item.display,
+            };
+          })
         : [],
       children: loadResource(resource.children, code),
     };
@@ -424,6 +425,7 @@ const loadResource = (resource: any, parentCode: string = ''): any => {
       destShareId: resource.destShareId,
       destName: resource.destName,
       type: resource.type as AddNodeType,
+      destWorkId: nodeResource.destWorkId,
       primaryForms: nodeResource.primaryForms ?? resource.primaryForms ?? [],
       detailForms: nodeResource.detailForms ?? resource.detailForms ?? [],
       executors: nodeResource.executors ?? [],
@@ -450,11 +452,11 @@ const loadResource = (resource: any, parentCode: string = ''): any => {
         }) || [],
       children: isBranchNode(resource.type)
         ? {
-          code: code,
-          parentCode: parentCode,
-          type: AddNodeType.EMPTY,
-          children: loadResource(resource.children, code),
-        }
+            code: code,
+            parentCode: parentCode,
+            type: AddNodeType.EMPTY,
+            children: loadResource(resource.children, code),
+          }
         : loadResource(resource.children, resource.code),
     };
   }
@@ -644,9 +646,9 @@ const _deepTreeItems = (
               text: `${v.name}(身份)`,
               parentId: item.id,
               value: v.id,
-              instance: v
-            }
-          })
+              instance: v,
+            };
+          }),
         );
       }
     }
@@ -686,7 +688,7 @@ const convertToFields = (node: schema.XWorkNode, target: ITarget): model.FieldMo
             teamId: node.destId,
           };
           field.lookups = _deepTreeItems(node, [target]);
-          field.defaultRoleIds = resource.defaultRoleIds || []
+          field.defaultRoleIds = resource.defaultRoleIds || [];
           break;
         default:
           if (TargetType.Group === target.typeName) {
@@ -859,21 +861,23 @@ const uniqueFunc = (arr: schema.XTarget[]) => {
 
 // 加载身份下的成员
 const loadMembers = async (identityIds: string[]) => {
-  const res = await Promise.all(identityIds.map(async identityId => {
-    const res = await kernel.queryIdentityTargets({
-      id: identityId,
-      page: PageAll,
-    })
-    if (res.success && res.data.result) {
-      return res.data.result;
-    }
-    return []
-  }))
-  const members = res.flat(1)
+  const res = await Promise.all(
+    identityIds.map(async (identityId) => {
+      const res = await kernel.queryIdentityTargets({
+        id: identityId,
+        page: PageAll,
+      });
+      if (res.success && res.data.result) {
+        return res.data.result;
+      }
+      return [];
+    }),
+  );
+  const members = res.flat(1);
   if (members?.length) {
-    return uniqueFunc(members)
+    return uniqueFunc(members);
   }
-  return []
+  return [];
 };
 
 export {

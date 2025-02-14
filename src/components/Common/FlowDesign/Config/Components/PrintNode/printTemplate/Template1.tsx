@@ -5,9 +5,16 @@ import { IWorkTask, TaskStatus, TaskStatusZhMap } from '@/ts/core';
 import orgCtrl from '@/ts/controller';
 import { schema } from '@/ts/base';
 import QrCode from 'qrcode.react';
-import { formatZhDate, findNodeByKey } from '@/utils/tools';
+import { formatZhDate } from '@/utils/tools';
 import { isSnowflakeId } from '@/ts/base/common';
-import { formatNumber, mergeData, buildTree, findParentNodeByIdAndLevel } from './utils';
+import {
+  formatNumber,
+  mergeData,
+  buildTree,
+  findParentNodeByIdAndLevel,
+  getWorkNodes,
+  fetchTasks,
+} from './utils';
 
 interface IProps {
   printData: any;
@@ -280,6 +287,8 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
       }
     }
     const fieldValue = fieldAfter[0]?.[attrsObj['id']];
+    const [tasks, setTasks] = useState<any[]>([]);
+    const [allNodes, setAllNodes] = useState<any[]>([]);
     useEffect(() => {
       if (type === '用户型') {
         (async () => {
@@ -287,6 +296,12 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
           setUserDetail({ ...userDetail, [fieldValue]: res?.name });
         })();
       }
+      (async () => {
+        const nodes = await getWorkNodes(current!.instanceData!.node);
+        const tasks = await fetchTasks(current);
+        setAllNodes(nodes);
+        setTasks(tasks);
+      })();
     }, []);
     if (type === '数值型') {
       return <span>{fieldValue !== undefined ? formatNumber(fieldValue) : 0}</span>;
@@ -388,19 +403,14 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
             );
           }
 
-          if (
-            (current as IWorkTask).instance &&
-            (current as IWorkTask).instance!.tasks &&
-            (current as IWorkTask).instance!.tasks!.length > 0
-          ) {
-            const item = findNodeByKey(
-              current!.instanceData!.node,
-              attrsObj.extra.id,
-              'primaryId',
-            );
+          if (tasks.length > 0) {
+            const item = allNodes.find((item) => item.id == attrsObj.extra.id);
             if (item) {
-              const taskData: any = (current as IWorkTask).instance!.tasks!.find(
-                (v) => v.nodeId === item.id && v.records && v.records.length > 0,
+              const taskData: any = tasks.find(
+                (v) =>
+                  v.nodeId === item.id ||
+                  v.identityId === item.destId ||
+                  v.title.includes(item.destName),
               );
               if (taskData) {
                 if (attrsObj.field) {
