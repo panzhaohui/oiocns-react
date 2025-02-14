@@ -19,6 +19,7 @@ import message from '@/utils/message';
 import { genCode } from './FormService';
 import _ from 'lodash';
 import {IAssignTask} from "@/ts/core/work/assign";
+import {XReport, XThing} from "@/ts/base/schema";
 
 export interface FormEventMap {
   /** 内部（计算和汇总）触发的表单值变更 */
@@ -399,6 +400,34 @@ export default class WorkFormService extends mixins(
   async executeValidateRule(rule: NodeValidateRule) {
     const node = new ValidateRuleNode(rule);
     return this.validate.validateNode(node);
+  }
+
+  /**
+   * 数据选择
+   * @param form 选择的数据
+   * @param report 报表数据
+   * @param formId 表单id
+   */
+  async onDataSelect(form: XThing, report: XReport, formId: string) {
+    const fieldUpdates: FormChangeEvent[] = [];
+    const sheets = report.sheets;
+    Object.entries(sheets).forEach(([,sheetValue]) => {
+      debugger
+      if (sheetValue.attributeId && sheetValue.attributeId in form) {
+        const sheet = form[sheetValue.attributeId] || {};
+        for (const [cell] of Object.entries(sheetValue.cells)) {
+          debugger
+          fieldUpdates.push({
+            formId: formId,
+            sheet: sheetValue.code,
+            destId: cell,
+            value: sheet[cell],
+          });
+        }
+      }
+    })
+    this.dispatchEvent('batchUpdate', fieldUpdates);
+    return fieldUpdates;
   }
 
   /**

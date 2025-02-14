@@ -9,6 +9,7 @@ import { getAggregationDate } from '../Utils/index';
 import { mapErrorToValidateInfo } from '@/ts/scripting/js/util';
 import { AssignTaskContext } from '@/components/DataPreview/assign';
 import { MoreOutlined } from '@ant-design/icons';
+import { EditModal } from '@/executor/tools/editModal';
 
 const HotTableView = lazy(() => import('./hotTable'));
 
@@ -199,12 +200,25 @@ const WorkReportViewer: React.FC<IProps> = (props) => {
                       }
                     },
                   },
-                  //todo 数据选择
-                  //todo 从hotTable中的buttons中拿
                   {
                     key: 'dataSelect',
                     label: '数据选择',
+                    onClick: async () => {
+                      EditModal.showFormSelect({
+                        form: props.form,
+                        fields: props.fields,
+                        belong: props.service.target,
+                        multiple: false,
+                        onSave: (values) => {
+                          if (values.length > 0 && props.info?.id) {
+                            const form = values[0];
+                            props.service.onDataSelect(form, props.form, props.info.id);
+                          }
+                        },
+                      });
+                    },
                   },
+                  //todo 从hotTable中的buttons中拿
                   {
                     key: 'drill',
                     label: '属性值穿透',

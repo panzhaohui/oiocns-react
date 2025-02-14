@@ -19,7 +19,7 @@ import { getWidget, isDirectEditCell } from '../../../DataStandard/WorkForm/Util
 import { cellsDataType, coord, floatInfo, floatRowsData } from '../types';
 import CellItem from './cellItem';
 import WorkFormService from '@/ts/scripting/core/services/WorkFormService';
-import { Item } from 'devextreme-react/toolbar';
+import Toolbar, { Item } from 'devextreme-react/toolbar';
 import { EditModal } from '@/executor/tools/editModal';
 import {
   XAttribute,
@@ -977,7 +977,7 @@ const HotTableView: React.FC<{
             EditModal.showFormSelect({
               form: props.form,
               fields: props.fields,
-              belong: props.service.target.space,
+              belong: props.service.target,
               multiple: false,
               onSave: (values) => {
                 if (values.length > 0) {
@@ -1010,9 +1010,9 @@ const HotTableView: React.FC<{
 
   return (
     <div className="report-form-viewer">
-      {/*<Toolbar height={60} visible={buttons.length > 0}>*/}
-      {/*  {buttons}*/}
-      {/*</Toolbar>*/}
+      <Toolbar height={60} visible={buttons.length > 0}>
+        {buttons}
+      </Toolbar>
       <HotTable
         ref={hotRef as any}
         readOnly={true}
