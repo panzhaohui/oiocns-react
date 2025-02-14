@@ -1,5 +1,7 @@
 import orgCtrl from '@/ts/controller';
-import { schema } from '@/ts/base';
+import { kernel, schema } from '@/ts/base';
+import { IWorkTask } from '@/ts/core';
+import { XWorkTask } from '@/ts/base/schema';
 
 export const formatNumber = (num: number) => {
   return Number(Number(num).toFixed(2));
@@ -112,3 +114,89 @@ export const getUserDetail = async (
   const res = await orgCtrl.user.findMetadata<schema.XEntity>(value);
   setUserDetail({ ...{}, [value]: res?.name });
 };
+
+/**
+ * 根据设计流程获取审批节点
+ * @param resource
+ * @returns
+ */
+export async function getWorkNodes(resource: any): Promise<any[]> {
+  const workNode: any[] = [];
+  const fetchOtherNodes = async (destShareId: string, destWorkId: string) => {
+    const result = await kernel.queryWorkNodes({
+      id: destWorkId,
+      shareId: destShareId,
+    });
+    return result.success ? result.data : [];
+  };
+  const addWorkNode = (data: any) => {
+    workNode.push({
+      id: data.primaryId,
+      name: data.name,
+      type: data.type,
+      destId: data?.destId,
+      destType: data?.destType,
+      destName: data?.destName,
+    });
+  };
+  const convertProcessNode = async (data: any) => {
+    if (data.id && data.destType === '身份' && data.type === '审批') {
+      addWorkNode(data);
+    }
+    if (data.id && data.type === '条件' && data.branches.length > 0) {
+      await Promise.all(
+        data.branches.map(async (item: any) => {
+          if (item.children) {
+            await convertProcessNode(item.children);
+          }
+        }),
+      );
+    }
+    if (data.destType === '其他办事') {
+      const resourceData = data.resource ? JSON.parse(data.resource) : {};
+      const defineId = data.destWorkId ?? resourceData.destWorkId;
+      const otherBusinessNodes = await fetchOtherNodes(data.destShareId, defineId);
+      await convertProcessNode(otherBusinessNodes);
+    }
+    if (data.children) {
+      await convertProcessNode(data.children);
+    }
+  };
+  await convertProcessNode(resource);
+  return workNode;
+}
+
+const extractTasks = (data: any[], taskKey = 'tasks', recordKey = 'records'): any[] => {
+  const result: any[] = [];
+  const traverse = (items: any[]) => {
+    items.forEach((item) => {
+      if (item[taskKey] && Array.isArray(item[taskKey])) {
+        traverse(item[taskKey]);
+      }
+      if (item[recordKey] && item[recordKey].length > 0) {
+        result.push({
+          ...item,
+          [taskKey]: undefined,
+          instance: undefined,
+        });
+      }
+    });
+  };
+  traverse(data);
+  return result;
+};
+
+/**
+ * 获取办事任务
+ * @param work
+ * @returns
+ */
+export async function fetchTasks(work: IWorkTask): Promise<XWorkTask[]> {
+  try {
+    const result = await work.loadTasksData();
+    return extractTasks(result);
+  } catch (error) {
+    const instanceTasks = work.instance?.tasks ?? [];
+    return extractTasks(instanceTasks);
+  }
+}
