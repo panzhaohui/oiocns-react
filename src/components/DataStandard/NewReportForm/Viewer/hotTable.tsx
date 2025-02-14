@@ -253,6 +253,32 @@ const HotTableView: React.FC<{
     }
   });
 
+  useEffect(() => {
+    if (Object.keys(cells).length === 0) return;
+    const hot = hotRef.current.hotInstance;
+    hot.batch(() => {
+      const data: cellsDataType = deepClone(cellsData);
+      Object.keys(cells).forEach(async (key) => {
+        const cell = cells[key];
+        const coord = excelCellRef({ row: cell.row, col: cell.col });
+        const rule: any = cells[key].rule.value?.valueString || {};
+        let value: any;
+        if (
+          cell.rule.value?.type === '函数型' &&
+          cell.rule.isVariableData === true &&
+          !props.readonly
+        ) {
+          value = rule
+            .split('.')
+            .reduce((acc: any, key: string) => acc?.[key], props.variablesData);
+          hot.setDataAtCell(cell.row, cell.col, value);
+          data[coord] = value;
+          onValueChange(props.sheet.attributeId!, data);
+        }
+      });
+    });
+  }, [props.variablesData]);
+
   const updateHot = useCallback(async (setting: XSheetConfig, sheetCell: XSheetCells) => {
     const hot = hotRef.current.hotInstance;
 

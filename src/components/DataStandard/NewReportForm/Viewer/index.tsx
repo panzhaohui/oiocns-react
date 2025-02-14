@@ -50,6 +50,10 @@ const WorkReportViewer: React.FC<IProps> = (props) => {
   const assignTask = useContext(AssignTaskContext);
 
   const [loaded] = useAsyncLoad(async () => {
+    await getVariableData();
+  }, [props.form]);
+
+  const getVariableData = async () => {
     let datas: any = {};
     if (!props.readonly) {
       const variables = props.form.variables ?? {};
@@ -65,7 +69,7 @@ const WorkReportViewer: React.FC<IProps> = (props) => {
       await Promise.all(promises);
     }
     setVariablesData(datas);
-  }, [props.form]);
+  };
 
   const tabItems = useMemo(() => {
     return sheetList
@@ -186,6 +190,14 @@ const WorkReportViewer: React.FC<IProps> = (props) => {
                   {
                     key: 'queryData',
                     label: '取数',
+                    onClick: async () => {
+                      try {
+                        await getVariableData();
+                        message.success('取数成功');
+                      } catch (error) {
+                        console.error(error);
+                      }
+                    },
                   },
                   //todo 数据选择
                   //todo 从hotTable中的buttons中拿
