@@ -374,42 +374,52 @@ export const generating = (
     );
   };
   const createThings = async (data: el.schema.XThing[], onAdd: () => void) => {
-    const existIds = data.filter((item) => item.id).map((item) => item.id);
-    const existThings: { [key: string]: el.schema.XThing } = {};
-    if (existIds.length > 0) {
-      const res = await kernel.loadThing(belong.id, belong.id, [belong.id], {
-        options: { match: { id: { _in_: existIds } } },
-      });
-      if (res.success) {
-        res.data.forEach((item) => {
-          for (const field of fields) {
-            item[field.id] = item[field.code];
-          }
-          existThings[item.id] = item;
-        });
+    const generatedNum = data.length;
+    const getThings = async () => {
+      if (generatedNum <= 5000) {
+        return await kernel.createThing(belong.id, [belong.id], formName, generatedNum);
       }
-    }
-    const generatedNum = data.length - Object.keys(existThings).length;
-    const generatedThing = await kernel.createThing(
-      belong.id,
-      [belong.id],
-      formName,
-      generatedNum,
-    );
+
+      let things = [];
+      const num = Math.ceil(generatedNum / 5000);
+
+      for (let i = 0; i < num; i++) {
+        const batchSize = i === num - 1 ? generatedNum % 5000 : 5000;
+        const res = await kernel.createThing(belong.id, [belong.id], formName, batchSize);
+        things.push(...res.data);
+      }
+
+      return { data: things };
+    };
+
+    const generatedThing = await getThings()
+
     let offset = 0;
+    let lis = []
     for (const item of data) {
       let merge: el.schema.XThing;
-      if (existThings[item.id]) {
-        merge = { ...existThings[item.id], ...item };
-      } else {
-        merge = { ...item, ...generatedThing.data[offset] };
-        await setDefaultField(merge, fields, belong, conditions, cardconditions);
-        offset += 1;
-      }
-      formData.before.push(merge);
-      formData.after.push(merge);
-      onAdd();
+      merge = { ...item, ...generatedThing.data[offset] };
+      lis.push(merge)
+      offset += 1;
     }
+
+    const num = Math.ceil(lis.length / 1000);
+
+    for (let i = 0; i < num; i++) {
+      let res = await setDefaultField(lis[i], fields, belong, conditions, cardconditions, lis);
+      res.map((item: any) => {
+        let data = lis.find(i => i.id === item[0].id)
+        item.map((i: any) => {
+          data![i.destId] = i.value
+        })
+      })
+    }
+    console.log('最终的值 = ', lis)
+    lis.map(i => {
+      formData.before.push(i);
+      formData.after.push(i);
+      onAdd();
+    })
   };
   const modal = Modal.info({
     icon: <></>,

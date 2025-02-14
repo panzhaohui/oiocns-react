@@ -6,7 +6,10 @@ import message from '@/utils/message';
 
 export interface ISequence extends IStandardFileInfo<schema.XSequence> {
   /** 生成序列号 */
-  genValue(): Promise<string>;
+  genValue(
+    flag: number,
+    serial?: number
+  ): Promise<string>;
 }
 export class Sequence extends StandardFileInfo<schema.XSequence> implements ISequence {
   constructor(_metadata: schema.XSequence, _directory: IDirectory) {
@@ -84,7 +87,7 @@ export class Sequence extends StandardFileInfo<schema.XSequence> implements ISeq
     }
     return false;
   }
-  async genValue(): Promise<string> {
+  async genValue(flag: number = 0, serial?: number): Promise<string> {
     const prefixZero = (num: number): string => {
       if (Number(num).toFixed().length > Number(this.metadata.length))
         return num.toString();
@@ -92,17 +95,46 @@ export class Sequence extends StandardFileInfo<schema.XSequence> implements ISeq
         -Number(this.metadata.length),
       );
     };
-    var reset = await this.resetValue();
+
     var curValue = this.metadata.initValue;
-    if (!reset) {
-      const ret = await this.coll.update(this.id, {
+    const getRet = async (num: number = 1) => {
+      return await this.coll.update(this.id, {
         _inc_: {
-          value: this.metadata.increament,
+          value: this.metadata.increament * num,
         },
         _set_: {
           updateTime: 'sysdate()',
         },
       });
+    }
+    var reset
+    switch (flag) {
+      case 0:
+        reset = await this.resetValue();
+        break;
+      case 1:
+        reset = await this.resetValue()
+        return !reset ? '1' : '0';
+    };
+    let ret: schema.XSequence | undefined
+    if (!reset) {
+      switch (flag) {
+        case 0:
+        case 1:
+          ret = await getRet()
+          break;
+        case 2:
+          ret = await getRet(serial)
+          let lis = []
+          if (serial !== undefined) {
+            lis.unshift(...Array.from(
+              { length: serial },
+              (_, i) => ret!.value - i,
+            ));
+          }
+          lis.length > 0 ? lis.map(i => prefixZero(i)) : '';
+          return lis.join(',')
+      }
       if (ret) {
         curValue = ret?.value;
       } else {
