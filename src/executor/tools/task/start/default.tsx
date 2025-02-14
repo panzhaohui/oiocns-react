@@ -479,6 +479,9 @@ const DefaultWayStart: React.FC<IProps> = ({
             loading={btnLoading}
             onClick={async () => {
               let errors: model.ValidateErrorInfo[] = [];
+              for (const element of apply.instanceData!.node.forms) {
+                element.isAutoAll = true;
+              }
               await loadAutoAllData();
               await service.current.validateAll(errors);
               setBtnLoading(false);
