@@ -129,7 +129,7 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
   }
 
   get name() {
-    return this.period + this.metadata.name;
+    return '[' + this.period + ']' + this.metadata.assignName;
   }
 
   get cacheFlag() {
@@ -210,6 +210,7 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
             node.assignContent = deepClone(this.distContent);
             node.taskStatus = AssignStatusType.EMPTY;
             node.typeName = '任务';
+            node.assignName = this.metadata.assignName;
           });
         }
         break;
@@ -230,6 +231,7 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
             }
             node.taskStatus = AssignStatusType.EMPTY;
             node.typeName = '任务';
+            node.assignName = this.metadata.assignName;
           });
           // 判断当前任务空间是否为发送任务的空间
           if (this.target.id !== this.distGroup.belongId) {

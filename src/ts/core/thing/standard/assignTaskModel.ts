@@ -89,13 +89,13 @@ export class AssignTaskModel
     return await this.assignTaskColl.insert({
       ...task,
       typeName: '任务',
-      name: task.name ?? '' + '' + task.period,
       code: task.id,
       distContent: this.metadata.content ?? {},
       modelId: this.id,
       periodType: this.metadata.periodType,
       receiveUserId: this.userId,
       taskStatus: AssignStatusType.RECEIVED,
+      assignName: this.metadata.name,
     });
   }
 

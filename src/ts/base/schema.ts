@@ -1372,6 +1372,8 @@ export interface XAssignTask extends XReportTreeNode, ReceptionStatusModel {
   taskStatus: AssignStatusType;
   /** 草稿 */
   draftId?: string;
+  /** 任务名称 */
+  assignName: string;
 }
 
 export interface XAssignTaskTree extends XReportTree {
