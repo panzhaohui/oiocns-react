@@ -186,6 +186,9 @@ const ReportTreeModal: React.FC<IProps> = ({ current, finished, readonly }) => {
   const excel = useRef<el.Excel>(null!);
   const [uploadOpen, setUploadOpen] = useState(false);
 
+  const [nodeId, setNodeId] = useState('');
+  const [searchText, setSearchText] = useState('');
+
   const leftTreeStyle = collapsed
     ? { transform: 'translateX(-300px)' }
     : { transform: 'translateX(0px)' };
