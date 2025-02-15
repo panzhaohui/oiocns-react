@@ -22,6 +22,7 @@ import {
   Typography,
   message,
   Breadcrumb,
+  Input,
 } from 'antd';
 import React, { useMemo, useRef, useState } from 'react';
 import cls from './index.module.less';
@@ -37,6 +38,7 @@ import _ from 'lodash';
 import { EntityInput } from '@/components/Common/EntityInput';
 import { SpeciesItemSelect } from './SpeciesItemSelect';
 import { MergeModal } from './MergeModal';
+import { ReportTaskTreeNodeView } from '@/ts/base/model';
 
 type IProps = {
   current: IReportTree;
@@ -197,14 +199,14 @@ const ReportTreeModal: React.FC<IProps> = ({ current, finished, readonly }) => {
   }, [filterNodes]);
 
   const loadNodes = async () => {
-    if (!current.metadata.rootNodeId) {
-      const xReportTreeNodes = await current.loadNodes();
-      setFilterNodes(xReportTreeNodes);
-      setTreeNodes(xReportTreeNodes);
-    } else {
-      await current.loadNodeById([current.metadata.rootNodeId]);
-      setFilterNodes(current.nodes);
-      setTreeNodes(current.nodes);
+    await current.loadNodes();
+    setFilterNodes(current.nodes);
+    let rootNode = current.nodes.find((item) => {
+      return item.id == current.metadata.rootNodeId;
+    });
+    if (rootNode) {
+      let subTree = await current.loadSubTree(rootNode);
+      setTreeNodes(subTree);
     }
     tforceUpdate();
   };
@@ -218,6 +220,7 @@ const ReportTreeModal: React.FC<IProps> = ({ current, finished, readonly }) => {
   const loadAdjustmentNodes = async () => {
     try {
       await current.loadNodeById([current.metadata.rootNodeId]);
+      // 假设 current.nodes 是扁平化的数组
       const nestedNodes = buildTree(current.nodes, current.metadata.rootNodeId);
       setAdjustmentTreeNodes(nestedNodes);
       setAdjustmentNodeMap(
@@ -786,12 +789,10 @@ const ReportTreeModal: React.FC<IProps> = ({ current, finished, readonly }) => {
           <Row style={{ height: '50vh', overflowY: 'auto' }}>
             <ReportTree
               current={current}
-              nodes={adjustmentTreeNodes}
-              loadChildren={loadAdjustmentChildren}
+              nodes={treeNodes}
               onSelect={(_, info) => {
                 setParentId(info.node.id);
-              }}
-            />
+              }}></ReportTree>
           </Row>
         </Modal>
       );
@@ -820,11 +821,26 @@ const ReportTreeModal: React.FC<IProps> = ({ current, finished, readonly }) => {
       footer={[]}>
       <div className={cls['main-wrapper']}>
         <div className={cls['left-tree']} style={leftTreeStyle}>
-          <ReportTree
+          <Input.Search
+            placeholder="搜索节点"
+            allowClear
+            style={{ marginBottom: '8px' }}
+            onSearch={(e) => setSearchText(e)}
+          />
+          <ReportTree<ReportTaskTreeNodeView>
             current={current}
             key={tkey}
             nodes={treeNodes}
-            loadChildren={loadChildren}></ReportTree>
+            selectedKeys={nodeId ? [nodeId] : []}
+            searchText={searchText}
+            currentTag={'total'}
+            onSelect={(_, n) => {
+              setNodeId(n.node.id);
+              setFilterNodes([
+                n.node,
+                ...current.nodes.filter((x) => x.parentId == n.node.id),
+              ]);
+            }}></ReportTree>
         </div>
         <div className={cls['right-content']} style={rightContentStyle}>
           <EntityInfo

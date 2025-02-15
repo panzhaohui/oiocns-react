@@ -268,6 +268,7 @@ const ApprovalNode: React.FC<IProps> = (props) => {
                 props.current.destId = work.metadata.primaryId;
                 props.current.destShareId = work.metadata.shareId;
                 props.current.destName = name;
+                props.current.destWorkId = work.metadata.id;
                 setCurrentData({ id: work.id, name: name });
               } else {
                 setCurrentData({

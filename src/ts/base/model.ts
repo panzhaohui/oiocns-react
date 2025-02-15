@@ -1063,6 +1063,8 @@ export type WorkNodeModel = {
   destName: string;
   // 节点目标共享组织Id
   destShareId: string;
+  // 节点目标流程Id
+  destWorkId: string;
   // 节点归属组织
   belongId: string;
   // 节点归属定义Id
@@ -1157,6 +1159,8 @@ export type FormInfo = {
   autoFill?: boolean;
   // 自动带出全部数据
   autoAll?: boolean;
+  // 当前是否带出状态
+  isAutoAll?: boolean;
   // 允许选择文件
   allowSelectFile?: boolean;
   // 选择单位空间
@@ -1373,7 +1377,10 @@ export interface ValidateErrorInfo {
 export interface RuleValidateError extends ValidateErrorInfo {
   rule: Rule;
   formId?: string;
+  cell?: string;
   sheet?: string;
+  floatRowColumn?: string;
+  rowIndex?: number;
   expected?: any;
   actual?: any;
 }
