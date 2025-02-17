@@ -160,7 +160,7 @@ export abstract class ReportTreeBase<T extends XReportTree, N extends XReportTre
   async loadNodes(reload: boolean = false): Promise<N[]> {
     if (!this._itemLoaded || reload) {
       const res: N[] = [];
-      const pageSize = 2000;
+      const pageSize = 1000;
       let concurrencyLimit = 10;
       let page = 0;
       const firstLoad = await this.nodeColl.loadResult({

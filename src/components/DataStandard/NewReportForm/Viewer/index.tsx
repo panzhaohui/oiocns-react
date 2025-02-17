@@ -223,6 +223,10 @@ const WorkReportViewer: React.FC<IProps> = (props) => {
                     key: 'drill',
                     label: '属性值穿透',
                   },
+                  {
+                    key: 'fill',
+                    label: '数据补全',
+                  },
                 ],
               }}>
               <Button type="primary" size="small" ghost>

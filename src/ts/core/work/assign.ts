@@ -156,6 +156,9 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
           this.metadata.taskStatus,
       );
     }
+    if (this.metadata.assignType) {
+      tags.push(this.metadata.assignType === AssignType.ALL ? '全部分发' : '逐级分发');
+    }
     if (this.metadata.isAutoFill) {
       tags.push('自动补全');
     }
@@ -482,6 +485,7 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
       return;
     }
     const { modelId, assignType, taskStatus } = this.metadata;
+    debugger;
     if (
       (modelId || assignType === AssignType.STEP) &&
       taskStatus === AssignStatusType.RECEIVED
