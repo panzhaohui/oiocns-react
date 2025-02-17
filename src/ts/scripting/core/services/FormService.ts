@@ -16,8 +16,141 @@ export async function setDefaultField(
   belong: IBelong,
   conditions: ConditionsType = 'allnew',
   cardconditions: CardConditionsType = 'allnew',
-  data: any[] = [],
 ): Promise<Omit<FormChangeEvent, 'formId'>[]> {
+  const changes: Omit<FormChangeEvent, 'formId'>[] = [];
+
+  function onChange(destId: string, value: any) {
+    changes.push({ destId, value });
+  }
+
+  for (const field of fields) {
+    if (field.options?.changeWithCode && field.options?.changeWithCode.length > 0) {
+      const changeWithCodeField = fields.find(
+        (i) => i.options?.changeWithCodeField === true,
+      );
+      if (changeWithCodeField && thing[changeWithCodeField.id]) {
+        const meta = field.options?.changeWithCode[0];
+        const form = new Form(meta, belong.directory);
+        let running = true;
+        let loadOptions: any = {
+          take: 20,
+          skip: 0,
+        };
+        loadOptions.options = loadOptions.options || {};
+        loadOptions.options.match = {
+          [changeWithCodeField.code]: thing[changeWithCodeField.id],
+        };
+        while (running) {
+          const formData = await form.loadThing(loadOptions);
+          if (formData.data.length === 0) {
+            running = false;
+          } else {
+            loadOptions.skip += loadOptions.take;
+            if (formData.success) {
+              thing[field.id] = formData.data[0][field.code];
+              onChange(field.id, formData.data[0][field.code]);
+            }
+          }
+        }
+      }
+    }
+
+    switch (field.options?.defaultType) {
+      case 'currentPeriod':
+        await belong.financial.loadContent();
+        thing[field.id] = belong?.financial.current;
+        onChange(field.id, belong?.financial.current);
+        break;
+      case 'currentTime':
+        {
+          const format =
+            field.valueType == '日期型' ? 'YYYY-MM-DD' : 'YYYY-MM-DD HH:mm:ss';
+          thing[field.id] = dayjs(new Date()).format(format);
+          onChange(field.id, thing[field.id]);
+        }
+        break;
+      default:
+        if (field.options?.defaultValue || field.options?.defaultValue === 0) {
+          thing[field.id] = field.options.defaultValue;
+          onChange(field.id, field.options.defaultValue);
+        }
+        break;
+    }
+    switch (field.widget) {
+      case '操作人':
+        thing[field.id] = belong.userId;
+        onChange(field.id, belong.userId);
+        break;
+      case '操作组织':
+        thing[field.id] = belong.id;
+        onChange(field.id, belong.id);
+        break;
+      case '文本框':
+        switch (conditions) {
+          case 'allnew': {
+            if (field.name !== '卡片编号') {
+              let result = await genCode(field, belong);
+              if (result) {
+                thing[field.id] = result;
+                onChange(field.id, result);
+              }
+            }
+            break;
+          }
+          case 'partnew':
+            if (!thing[field.id]) {
+              if (field.name !== '卡片编号') {
+                let result = await genCode(field, belong);
+                if (result) {
+                  thing[field.id] = result;
+                  onChange(field.id, result);
+                }
+              }
+            }
+            break;
+          default:
+            break;
+        }
+        switch (cardconditions) {
+          case 'allnew': {
+            switch (field.name) {
+              case '卡片编号':
+                let result = await genCode(field, belong);
+                if (result) {
+                  thing[field.id] = result;
+                  onChange(field.id, result);
+                }
+            }
+            break;
+          }
+          case 'partnew':
+            if (!thing[field.id]) {
+              switch (field.name) {
+                case '卡片编号':
+                  let result = await genCode(field, belong);
+                  if (result) {
+                    thing[field.id] = result;
+                    onChange(field.id, result);
+                  }
+              }
+            }
+            break;
+          default:
+            break;
+        }
+        break;
+    }
+  }
+  return changes;
+}
+
+export async function setDefaultFields(
+  fields: model.FieldModel[],
+  belong: IBelong,
+  conditions: ConditionsType = 'allnew',
+  cardconditions: CardConditionsType = 'allnew',
+  data: any[] = [],
+): Promise<any> {
   let sequence: model.FieldModel[] = []
   const getChanges = async (item: schema.XThing, flag: number = 0, serial?: number) => {
     const changes: Omit<FormChangeEvent, 'formId'>[] = [];
@@ -103,19 +236,6 @@ export async function setDefaultField(
               }
               break;
             }
-            case 'partnew':
-              if (!item[field.id]) {
-                switch (field.name) {
-                  case '资产编号':
-                    flag === 1 ? sequence.push({ ...field, thingId: item.id }) : ''
-                    let result = await genCode(field, belong, flag, serial);
-                    if (result) {
-                      item[field.id] = result;
-                      onChange(field.id, result);
-                    }
-                }
-              }
-              break;
             default:
               break;
           }
@@ -132,19 +252,6 @@ export async function setDefaultField(
               }
               break;
             }
-            case 'partnew':
-              if (!item[field.id]) {
-                switch (field.name) {
-                  case '卡片编号':
-                    flag === 1 ? sequence.push({ ...field, thingId: item.id }) : ''
-                    let result = await genCode(field, belong, flag, serial);
-                    if (result) {
-                      item[field.id] = result;
-                      onChange(field.id, result);
-                    }
-                }
-              }
-              break;
             default:
               break;
           }
@@ -164,28 +271,18 @@ export async function setDefaultField(
       return res;
     }));
     cacheData = deepClone(sequence)
-    let num = new Map;
     let serial: any[] = [];
-    cacheData.filter(i => !num.has(i.id) ? num.set(i.id, 1) : num.set(i.id, num.get(i.id) + 1))
     cacheData.filter(i => serial.findIndex(j => i.id === j.id) === -1 && serial.push(i))
-    serial.map(i => num.has(i.id) && (i.num = num.get(i.id)));
     await getChanges(data[0], 2)
 
     for (let item of serial) {
-      let tempData = []
-      let res = (await genCode(item, belong, 2, item.num) as string).split(',');
+      let res = (await genCode(item, belong, 2, data.length) as string).split(',');
 
-      for (let index = 0; index < handleData.length; index++) {
-        let datas = handleData[index].find((i: any) => i.destId === item.id);
-        datas !== undefined ? tempData.push(datas) : ''
-      }
-      res.map((i, j) => {
-        tempData[j].value = res[j]
+      data.map((i, j) => {
+        i[item.id] = res[j]
       })
     }
-    return handleData;
-  } else {
-    return await getChanges(thing);
+    return data;
   }
 }
 
@@ -208,7 +305,6 @@ export async function genCode(field: model.FieldModel, belong: IBelong, flag?: n
           var se
           switch (flag) {
             case 0:
-            case 1:
               se = await new Sequence(rule.sequence, belong.directory).genValue(flag)
               break;
             case 2:

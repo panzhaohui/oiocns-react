@@ -19,7 +19,7 @@ import {
 } from 'antd';
 import React, { useEffect, useRef, useState } from 'react';
 import _ from 'lodash';
-import { setDefaultField } from '@/ts/scripting/core/services/FormService';
+import { setDefaultFields } from '@/ts/scripting/core/services/FormService';
 import { Form } from '@/ts/core/thing/standard/form';
 import { mergeConditions } from '../design/dataAnalysisModal/utils';
 
@@ -147,7 +147,7 @@ export const Uploader: React.FC<IProps> = ({
         <Button onClick={async () => el.generateXlsx(excel, templateName)}>
           {templateName}下载
         </Button>
-        {type && type === 'add' && (
+        {/* {type && type === 'add' && (
           <div style={{ marginTop: '20px' }}>
             资产编号配置：
             <Select
@@ -178,7 +178,7 @@ export const Uploader: React.FC<IProps> = ({
               ]}
             />
           </div>
-        )}
+        )} */}
       </div>
       <Spin spinning={loading}>
         <Upload
@@ -373,52 +373,33 @@ export const generating = (
       </div>
     );
   };
+
   const createThings = async (data: el.schema.XThing[], onAdd: () => void) => {
     const generatedNum = data.length;
     const getThings = async () => {
-      if (generatedNum <= 5000) {
-        return await kernel.createThing(belong.id, [belong.id], formName, generatedNum);
-      }
-
       let things = [];
+      let lis: any = []
       const num = Math.ceil(generatedNum / 5000);
 
       for (let i = 0; i < num; i++) {
         const batchSize = i === num - 1 ? generatedNum % 5000 : 5000;
         const res = await kernel.createThing(belong.id, [belong.id], formName, batchSize);
         things.push(...res.data);
+        let offset = 0;
+        data.slice(i * 5000, 5000).map(item => {
+          let merge: el.schema.XThing;
+          merge = { ...item, ...res.data[offset] };
+          lis.push(merge)
+          offset += 1;
+        })
+        lis = await setDefaultFields(fields, belong, conditions, cardconditions, lis);
       }
-
-      return { data: things };
+      formData.before.push(...lis)
+      formData.after.push(...lis)
+      onAdd()
     };
 
-    const generatedThing = await getThings()
-
-    let offset = 0;
-    let lis = []
-    for (const item of data) {
-      let merge: el.schema.XThing;
-      merge = { ...item, ...generatedThing.data[offset] };
-      lis.push(merge)
-      offset += 1;
-    }
-
-    const num = Math.ceil(lis.length / 1000);
-
-    for (let i = 0; i < num; i++) {
-      let res = await setDefaultField(lis[i], fields, belong, conditions, cardconditions, lis);
-      res.map((item: any) => {
-        let data = lis.find(i => i.id === item[0].id)
-        item.map((i: any) => {
-          data![i.destId] = i.value
-        })
-      })
-    }
-    console.log('最终的值 = ', lis)
-    lis.map(i => {
-      formData.before.push(i);
-      formData.after.push(i);
-      onAdd();
+    await getThings().then(() => {
     })
   };
   const modal = Modal.info({

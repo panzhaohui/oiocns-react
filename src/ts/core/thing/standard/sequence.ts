@@ -108,30 +108,23 @@ export class Sequence extends StandardFileInfo<schema.XSequence> implements ISeq
       });
     }
     var reset
-    switch (flag) {
-      case 0:
-        reset = await this.resetValue();
-        break;
-      case 1:
-        reset = await this.resetValue()
-        return !reset ? '1' : '0';
-    };
+    reset = await this.resetValue();
     let ret: schema.XSequence | undefined
     if (!reset) {
       switch (flag) {
         case 0:
-        case 1:
           ret = await getRet()
           break;
         case 2:
           ret = await getRet(serial)
           let lis = []
           if (serial !== undefined) {
-            lis.unshift(...Array.from(
+            lis.push(...Array.from(
               { length: serial },
               (_, i) => ret!.value - i,
             ));
           }
+          lis.sort((a,b)=>a-b)
           lis.length > 0 ? lis.map(i => prefixZero(i)) : '';
           return lis.join(',')
       }
