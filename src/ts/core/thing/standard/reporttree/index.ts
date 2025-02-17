@@ -60,6 +60,8 @@ export interface IReportTree extends IStandardFileInfo<XReportTree> {
   loadChildrenSelect(parentId: string): Promise<XReportTreeNode[]>;
   /** 遍历所有节点并更新路径 */
   updateAllNodePaths(): Promise<void>;
+  /** 根据名称搜索树节点 */
+  searchNodesByName(keyword: string): Promise<XReportTreeNode[]>;
 }
 
 export abstract class ReportTreeBase<T extends XReportTree, N extends XReportTreeNode>
@@ -319,7 +321,6 @@ export abstract class ReportTreeBase<T extends XReportTree, N extends XReportTre
     });
   }
 
-
   override async move(destination: IDirectory): Promise<boolean> {
     if (this.allowMove(destination)) {
       return await super.moveTo(
@@ -500,6 +501,27 @@ export abstract class ReportTreeBase<T extends XReportTree, N extends XReportTre
     }
     await processBatch(updatedNodes);
     console.log('所有节点路径已成功更新');
+  }
+
+  async searchNodesByName(keyword: string): Promise<N[]> {
+    try {
+      if (!keyword || keyword.trim() === '') {
+        return this.nodes;
+      }
+      const data = await this.nodeColl.loadSpace({
+        options: {
+          match: {
+            name: {
+              $regex: keyword,
+              $options: 'i',
+            },
+          },
+        },
+      });
+      return data;
+    } catch (error) {
+      return this.nodes;
+    }
   }
 
   async hasChildren(node: N): Promise<boolean> {
