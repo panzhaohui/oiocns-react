@@ -26,7 +26,7 @@ import { NodeType } from '@/ts/base/enum';
 const EntityInput: any = _EntityInput;
 
 interface SummaryReceptionStatusInfo {
-  status: taskAllStatus | 'approving' | 'approved';
+  status: taskAllStatus;
   label: string;
   color: string;
 }
@@ -40,7 +40,6 @@ export function AssignTree(props: {
   width?: number;
   readOnly?: boolean;
 }) {
-  console.log(props.assignTree, 'assignTree====>');
   const [leftWidth, setLeftWidth] = useState(props.width ?? 430);
   const [nodeId, setNodeId] = useState('');
   const [searchText, setSearchText] = useState('');
@@ -244,16 +243,8 @@ export function AssignTree(props: {
                 })}
                 {renderTag(statusMap.empty)}
                 {renderTag(statusMap.received)}
-                {renderTag({
-                  status: 'approving',
-                  label: '审核中',
-                  color: statusMap.submitted.color,
-                })}
-                {renderTag({
-                  status: 'approved',
-                  label: '已审核',
-                  color: statusMap.finished.color,
-                })}
+                {renderTag(statusMap.submitted)}
+                {renderTag(statusMap.finished)}
               </div>
             </>
           )}
