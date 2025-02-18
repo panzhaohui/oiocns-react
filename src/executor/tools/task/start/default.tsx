@@ -44,6 +44,8 @@ import type { MutableRefObject } from 'react';
 import { WorkTask } from '@/ts/core/work/task';
 import { DocumentContent } from '../document';
 import { Form } from '@/ts/core/thing/standard/form';
+import { AssignTaskContext } from '@/components/DataPreview/assign';
+import { IAssignTask } from '@/ts/core/work/assign';
 const pattern = /^T\d+$/;
 
 // 卡片渲染
@@ -96,7 +98,9 @@ const DefaultWayStart: React.FC<IProps> = ({
   const [members, setMembers] = useState<Members>();
   const membersRef: MutableRefObject<Map<string, schema.XTarget[]>> = useRef(new Map());
   const memberData: MutableRefObject<Map<string, string[]>> = useRef(new Map());
-  const [hasCheck] = useState<boolean>(apply.instanceData.node.forms.some((f) => f.autoAll === true));
+  const [hasCheck] = useState<boolean>(
+    apply.instanceData.node.forms.some((f) => f.autoAll === true),
+  );
   const hasReport = useMemo(
     () => apply.primaryForms.some((f) => f.typeName === '报表' || f.typeName === '表格'),
     [apply.instanceData.node],
@@ -137,7 +141,7 @@ const DefaultWayStart: React.FC<IProps> = ({
   );
   const loadAutoAllData = async () => {
     setBtnLoading(true);
-    const loadForm = async (form: schema.XForm,metaForm:Form) => {
+    const loadForm = async (form: schema.XForm, metaForm: Form) => {
       const formData = service.current.getFormData(
         form,
         apply.instanceData.node.id,
@@ -154,7 +158,7 @@ const DefaultWayStart: React.FC<IProps> = ({
           filter: metaForm.parseFilter([]),
           requireTotalCount: false,
           isCountQuery: false,
-          sort : [{ desc: false, selector: 'id' }],
+          sort: [{ desc: false, selector: 'id' }],
           options: {
             match: { id: { _gt_: lastId } },
           },
@@ -220,6 +224,7 @@ const DefaultWayStart: React.FC<IProps> = ({
   };
 
   const reception = useContext(ReceptionContext);
+  const assignTask = useContext(AssignTaskContext);
   const reportStatus = useMemo(() => {
     if (!reception) {
       return null;
@@ -769,27 +774,31 @@ const DefaultWayStart: React.FC<IProps> = ({
                   if (gateways.length > 0) {
                     setGatewayFields(gateways);
                     // 如果当前提交的节点是自由节点且为权限控制,设为报表树的上级节点
+                    debugger;
                     const fieldModel = gateways[0];
                     let backWork = work as IWorkTask;
                     if (
                       fieldModel.nodeType === '自由节点' &&
                       fieldModel.widget === '内部机构选择框' &&
-                      curTreeNode
+                      assignTask
                     ) {
                       try {
+                        // const taskTree = await (
+                        //   reception as IReportReception
+                        // ).holder.loadTree();
                         const taskTree = await (
-                          reception as IReportReception
-                        ).holder.loadTree();
-                        if (!curTreeNode?.parentId) {
+                          assignTask as IAssignTask
+                        ).loadSubmitAssignTree();
+                        if (!assignTask.metadata.parentId) {
                           await taskTree
-                            ?.loadNodeById([curTreeNode.id])
+                            ?.loadNodeById([assignTask.id])
                             .then((curTreeNodeInfo) => {
                               let xReportTreeNode = curTreeNodeInfo[0];
-                              curTreeNode.parentId = xReportTreeNode.parentId;
+                              assignTask.metadata.parentId = xReportTreeNode.parentId;
                             });
                         }
                         await taskTree
-                          ?.loadNodeById([curTreeNode?.parentId as string])
+                          ?.loadNodeById([assignTask.metadata.parentId as string])
                           .then((treeNode) => {
                             if (treeNode.length === 1) {
                               gatewayData.current.set(fieldModel.id, [

@@ -208,6 +208,7 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
           assignTreeNodes.map((node) => {
             if (node.id === this.id) {
               node.distContent = deepClone(this.distContent);
+              node.taskStatus = AssignStatusType.ASSIGNED;
               return;
             }
             // 初始化节点信息
@@ -225,6 +226,11 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
         {
           // 加载直属节点
           assignTreeNodes.map((node) => {
+            if (node.id === this.id) {
+              node.distContent = deepClone(this.distContent);
+              node.taskStatus = AssignStatusType.ASSIGNED;
+              return;
+            }
             if (node.parentId !== this.id) return;
             // 初始化节点信息
             node.assignType =

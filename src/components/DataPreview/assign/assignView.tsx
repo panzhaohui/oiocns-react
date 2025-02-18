@@ -1,6 +1,7 @@
 // todo 任务查看、提交组件，通过参数确认展示数据和按钮
 import React from 'react';
-import DefaultWayStart from '@/executor/tools/task/start/report';
+// import DefaultWayStart from '@/executor/tools/task/start/report';
+import DefaultWayStart from '@/executor/tools/task/start/default';
 import { IAssignTask } from '@/ts/core/work/assign';
 import useAsyncLoad from '@/hooks/useAsyncLoad';
 import { FormEditData, InstanceDataModel } from '@/ts/base/model';
