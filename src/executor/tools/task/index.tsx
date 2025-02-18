@@ -15,7 +15,7 @@ import {
 } from 'antd';
 import React, { useEffect, useRef, useState } from 'react';
 import cls from './index.module.less';
-import { IWorkTask, TaskStatus } from '@/ts/core';
+import { IWorkTask, TaskStatus, IBelong } from '@/ts/core';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
 import WorkForm from '@/executor/tools/workForm';
 import { WorkNodeDisplayModel, loadWorkStatus, loadMembers } from '@/utils/work';
@@ -94,7 +94,11 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
     if (!current.instanceData) {
       return null;
     }
-    const svc = new WorkFormService(current.belong, current.instanceData, false);
+    let space = current.belong;
+    if(current.belong.typeName == '人员'){
+      space = orgCtrl.targets.find((item)=> item.id == current.taskdata.shareId) as IBelong
+    }
+    const svc = new WorkFormService(space, current.instanceData, false);
     svc.init();
     return svc;
   });

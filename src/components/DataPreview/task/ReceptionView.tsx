@@ -10,7 +10,7 @@ import { InstanceDataModel } from '@/ts/base/model';
 import WorkForm from '@/executor/tools/workForm';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
 import { statusMap } from '@/ts/core/work/assign/reception/status';
-import { TaskStatus } from '@/ts/core';
+import { TaskStatus, IPerson, ICompany } from '@/ts/core';
 
 export interface IProps {
   reception: IReception;
@@ -98,6 +98,9 @@ export function ReceptionView({ reception, children }: IProps) {
     );
   }
 
+  if(combine.data.node.forms.some((f) => f.autoAll === true)){
+    combine.belong = orgCtrl.targets.find((item)=> item.id == reception.metadata.shareId) as IPerson | ICompany
+  }
   /** 渲染表单 */
   const renderWorkTasks = () => {
     const instanceList = [];
