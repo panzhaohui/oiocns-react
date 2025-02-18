@@ -206,6 +206,10 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
       case AssignType.ALL:
         {
           assignTreeNodes.map((node) => {
+            if (node.id === this.id) {
+              node.distContent = deepClone(this.distContent);
+              return;
+            }
             // 初始化节点信息
             node.assignType = AssignType.ALL;
             node.periodType = this.metadata.periodType;
@@ -236,21 +240,29 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
             node.typeName = '任务';
             node.assignName = this.metadata.assignName;
           });
-          // 判断当前任务空间是否为发送任务的空间
-          if (this.target.id !== this.distGroup.belongId) {
-            // 拷贝办事、报表
-            const applications = await this.target.resource.applicationColl.find([
-              this.distContent?.applicationId,
-            ]);
-            if (!applications || applications.length <= 0) {
-              message.error('请绑定办事');
-              return false;
-            }
-            const application = new Application(applications[0], this.target.directory);
-            await application.copy(this.distGroup.directory);
-          }
         }
         break;
+    }
+    // 判断当前任务空间是否为发送任务的空间
+    let isSameBelong = false;
+    if (this.target.belongId == this.distGroup?.belongId) {
+      let thisStoreId = this.target.storeId || this.target.space.storeId;
+      let destStoreId = this.distGroup.storeId || this.distGroup.space.storeId;
+      if (thisStoreId == destStoreId) {
+        isSameBelong = true;
+      }
+    }
+    if (!isSameBelong) {
+      // 拷贝办事、报表
+      const applications = await this.target.resource.applicationColl.find([
+        this.distContent?.applicationId,
+      ]);
+      if (!applications || applications.length <= 0) {
+        message.error('请绑定办事');
+        return false;
+      }
+      const application = new Application(applications[0], this.target.directory);
+      await application.copy(this.distGroup.directory);
     }
     await this.distGroup.resource.assignTaskPublicColl.replaceMany(assignTreeNodes);
     // 更新任务状态
@@ -322,15 +334,25 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
             );
           }
           // 拷贝办事、报表
-          const applications = await this.target.resource.applicationColl.find([
-            this.assignContent?.applicationId,
-          ]);
-          if (!applications || applications.length <= 0) {
-            message.error('请绑定办事');
-            return {} as XAssignTask;
+          let isSameBelong = false;
+          if (this.target.belongId == company.belongId) {
+            let thisStoreId = this.target.storeId || this.target.space.storeId;
+            let destStoreId = company.storeId || company.space.storeId;
+            if (thisStoreId == destStoreId) {
+              isSameBelong = true;
+            }
           }
-          const application = new Application(applications[0], this.target.directory);
-          await application.copy(company.directory);
+          if (!isSameBelong) {
+            const applications = await this.target.resource.applicationColl.find([
+              this.assignContent?.applicationId,
+            ]);
+            if (!applications || applications.length <= 0) {
+              message.error('请绑定办事');
+              return {} as XAssignTask;
+            }
+            const application = new Application(applications[0], this.target.directory);
+            await application.copy(company.directory);
+          }
         }
         break;
     }
@@ -485,7 +507,6 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
       return;
     }
     const { modelId, assignType, taskStatus } = this.metadata;
-    debugger;
     if (
       (modelId || assignType === AssignType.STEP) &&
       taskStatus === AssignStatusType.RECEIVED

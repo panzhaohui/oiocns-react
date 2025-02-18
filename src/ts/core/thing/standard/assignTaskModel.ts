@@ -37,19 +37,18 @@ export class AssignTaskModel
 {
   constructor(_metadata: schema.XAssignTaskModel, directory: IDirectory) {
     super(_metadata, directory, directory.resource.assignTaskModelColl);
+    this._metadata = _metadata;
     const resource = directory.resource;
     this.assignTaskColl = resource.assignTaskColl;
     this.assignTaskTreeColl = resource.assignTaskTreeColl;
     this.reportTreeColl = directory.target.resource.reportTreeColl;
     this.reportTreeNodeColl = directory.target.resource.reportTreeNodeColl;
-    this.treeId = _metadata.content.treeId;
   }
   reportTreeColl: XCollection<schema.XReportTree>;
   reportTreeNodeColl: XCollection<schema.XReportTreeNode>;
   assignTaskColl: XCollection<schema.XAssignTask>;
   assignTaskTreeColl: XCollection<schema.XAssignTaskTree>;
   assignTasks: schema.XAssignTask[] = [];
-  treeId: string;
   get type() {
     return this._metadata.content.type;
   }
@@ -64,6 +63,10 @@ export class AssignTaskModel
 
   get workId() {
     return this._metadata.content.workId;
+  }
+
+  get treeId() {
+    return this._metadata.content.treeId;
   }
 
   async create(task: XAssignTask): Promise<XAssignTask | undefined> {

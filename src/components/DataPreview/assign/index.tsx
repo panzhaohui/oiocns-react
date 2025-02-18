@@ -9,6 +9,7 @@ import { IAssignTaskTree } from '@/ts/core/work/assignTree';
 import AssignView from './assignView';
 import { getEmptySummary } from '@/ts/core/work/assign/assignTask/status';
 import { MenuFoldOutlined, MenuUnfoldOutlined } from '@ant-design/icons';
+import { NodeType } from '@/ts/base/enum';
 
 export interface IProps {
   assignTask: IAssignTask;
@@ -98,7 +99,9 @@ const Assign: React.FC<IProps> = (props) => {
   }, [treeNodes]);
 
   useEffectOnce(() => {
-    loadTree();
+    if (props.assignTask.metadata.nodeType === NodeType.Summary) {
+      loadTree();
+    }
   });
 
   async function handleNodeSelect(_node: XAssignTask) {
