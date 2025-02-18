@@ -3,7 +3,7 @@ import DirectoryViewer from '@/components/Directory/views';
 import { ICompany, IFile, IGroup } from '@/ts/core';
 import { useEffectOnce } from 'react-use';
 import orgCtrl from '@/ts/controller';
-import { Collapse, Empty, MenuProps, message, Space, Tag } from 'antd';
+import { Collapse, Empty, MenuProps, message, Space, Spin, Tag } from 'antd';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
 import ListMode from '@/components/Directory/views/listMode';
 import './index.less';
@@ -31,6 +31,7 @@ export default function TaskViewer(props: IProps) {
   const [focusFile, setFocusFile] = useState<IAssignTask>();
 
   const [tag, setTag] = useState('单位任务');
+  const [loading, setLoading] = useState(false);
 
   useEffectOnce(() => {
     loadCompanys();
@@ -47,12 +48,12 @@ export default function TaskViewer(props: IProps) {
     setSpaces(companys);
   }
 
-  async function loadTasks(company: ICompany) {
+  async function loadTasks(company: ICompany, reload = false) {
     setTasks([]);
     const tasks =
       tag == '单位任务'
-        ? await company.loadAssignTasks()
-        : await company.loadPaddingTasks();
+        ? await company.loadAssignTasks(reload)
+        : await company.loadPaddingTasks(reload);
     console.warn(tasks);
     setTasks(tasks);
   }
@@ -107,6 +108,25 @@ export default function TaskViewer(props: IProps) {
           </Tag>
         ))}
         <div style={{ flex: 'auto' }}></div>
+        <div className="chat-leftBar-search_more">
+          <div className="chat-leftBar-search_more">
+            <OrgIcons
+              type="/operate/reload"
+              size={22}
+              notAvatar
+              title="重载任务"
+              onClick={async () => {
+                try {
+                  setLoading(true);
+                  setActiveKey('');
+                  await Promise.all(spaces.map(s => loadTasks(s, true)));
+                } finally {
+                  setLoading(false);
+                }
+              }}
+            />
+          </div>
+        </div>
         {tag == '单位任务' && (
           <div className="chat-leftBar-search_more">
             <div className="chat-leftBar-search_more">
@@ -122,9 +142,10 @@ export default function TaskViewer(props: IProps) {
         )}
       </div>
       <div className="directory-viewer group-collapse">
+        {loading && <Spin spinning className='loading-spin'/>}
         <Collapse
           accordion
-          defaultActiveKey={activeKey}
+          activeKey={activeKey}
           destroyInactivePanel
           onChange={(key) => {
             setActiveKey(key as string);
