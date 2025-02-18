@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { Card, Divider } from 'antd';
+import { Card, Divider, Space } from 'antd';
 import cls from './index.module.less';
 import { WorkNodeDisplayModel } from '@/utils/work';
 import { IBelong, IPrint, IWork } from '@/ts/core';
 import OpenFileDialog from '@/components/OpenFileDialog';
 import { model } from '@/ts/base';
-import { SelectBox } from 'devextreme-react';
+import { SelectBox, Switch } from 'devextreme-react';
 import { getUuid } from '@/utils/tools';
 import Rule from '../../Components/Rule';
 import ExecutorShowComp from '@/components/Common/ExecutorShowComp';
@@ -174,50 +174,75 @@ const RootNode: React.FC<IProps> = (props) => {
               </a>
             </>
           }>
-          <SelectBox
-            showClearButton
-            value={printType}
-            placeholder={loading ? '加载默认打印模板中...' : '请选择打印模板'}
-            dataSource={loading ? [] : primaryPrints}
-            displayExpr={'name'}
-            valueExpr={'id'}
-            onFocusIn={() => {
-              setPrintType('');
-            }}
-            onValueChange={(e) => {
-              props.current.printData.type = e;
-              setPrintType(e);
-              if (e == '默认无') {
-                setPrintModal(false);
-              } else if (e == null) {
-                setPrintModal(false);
-              } else {
-                setPrintModal(true);
-              }
-            }}
-            itemRender={(data) => (
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ whiteSpace: 'nowrap' }}>{data.name}</span>
-                <CloseOutlined
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    if (data.id == '默认无') {
-                      return false;
-                    }
-                    const newPrintData = primaryPrints.filter(
-                      (option) => option.id !== data.id,
-                    );
-                    const newPrintData2 = props.current.printData.attributes.filter(
-                      (option) => option.title !== data.id,
-                    );
-                    props.current.print = newPrintData;
-                    setPrimaryPrints([...newPrintData]);
-                    props.current.printData.attributes = newPrintData2;
-                  }}
-                />
-              </div>
-            )}
-          />
+          <Space
+            direction="vertical"
+            style={{
+              width: '100%',
+            }}>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+              }}>
+              <div style={{ fontSize: 14 }}>审批节点打印控制设置：</div>
+              <Switch
+                style={{
+                  width: '150px',
+                }}
+                defaultValue={props.current.allowAllNodesPrint??true}
+                onValueChange={(value)=>{
+                  props.current.allowAllNodesPrint = value;
+                }}
+                switchedOnText="允许所有节点打印"
+                switchedOffText="仅允许流程结束后打印"
+              />
+            </div>
+
+            <SelectBox
+              showClearButton
+              value={printType}
+              placeholder={loading ? '加载默认打印模板中...' : '请选择打印模板'}
+              dataSource={loading ? [] : primaryPrints}
+              displayExpr={'name'}
+              valueExpr={'id'}
+              onFocusIn={() => {
+                setPrintType('');
+              }}
+              onValueChange={(e) => {
+                props.current.printData.type = e;
+                setPrintType(e);
+                if (e == '默认无') {
+                  setPrintModal(false);
+                } else if (e == null) {
+                  setPrintModal(false);
+                } else {
+                  setPrintModal(true);
+                }
+              }}
+              itemRender={(data) => (
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <span style={{ whiteSpace: 'nowrap' }}>{data.name}</span>
+                  <CloseOutlined
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (data.id == '默认无') {
+                        return false;
+                      }
+                      const newPrintData = primaryPrints.filter(
+                        (option) => option.id !== data.id,
+                      );
+                      const newPrintData2 = props.current.printData.attributes.filter(
+                        (option) => option.title !== data.id,
+                      );
+                      props.current.print = newPrintData;
+                      setPrimaryPrints([...newPrintData]);
+                      props.current.printData.attributes = newPrintData2;
+                    }}
+                  />
+                </div>
+              )}
+            />
+          </Space>
         </Card>
         {executorModal ? (
           <ExecutorConfigModal
