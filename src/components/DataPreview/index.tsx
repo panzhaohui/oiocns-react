@@ -29,8 +29,10 @@ import DraftWork from '@/executor/tools/task/start/draftWork';
 import { IReportReception } from '@/ts/core/work/assign/reception/report';
 import { TaskContentType } from '@/ts/base/model';
 import GuidancePage from './guidance';
-import Assign from './assign';
+import Assign, { EmptyAssign } from './assign';
 import { IAssignTask } from '@/ts/core/work/assign';
+import { is } from '@/ts/base/common/lang/type';
+import { AssignStatusType } from '@/ts/base/enum';
 
 const officeExt = ['.md', '.pdf', '.xls', '.xlsx', '.doc', '.docx', '.ppt', '.pptx'];
 const videoExt = ['.mp4', '.avi', '.mov', '.mpg', '.swf', '.flv', '.mpeg'];
@@ -154,11 +156,18 @@ const DataPreview: React.FC<{
       return renderEntityBody(entity, <Directory key={entity.key} root={entity} />);
     }
     // todo 主界面入口
-    if ('period' in entity) {
-      return renderEntityBody(
-        entity,
-        <Assign key={entity.key} assignTask={entity as IAssignTask} />,
-      );
+    if (is<IAssignTask>(entity, 'period' in entity)) {
+      if (entity.taskStatus == AssignStatusType.EMPTY) {
+        return renderEntityBody(
+          entity,
+          <EmptyAssign key={entity.key} assignTask={entity} />,
+        );
+      } else {
+        return renderEntityBody(
+          entity,
+          <Assign key={entity.key} assignTask={entity} />,
+        );        
+      }
       // switch (entity.data.type) {
       //   case TaskContentType.Report:
       //     return renderEntityBody(

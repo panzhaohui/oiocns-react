@@ -1,6 +1,6 @@
 import { AssignTask, IAssignTask } from '@/ts/core/work/assign';
 import React, { createContext, useMemo, useState } from 'react';
-import { Button, message } from 'antd';
+import { Button, message, Result } from 'antd';
 import cls from './index.module.less';
 import { useEffectOnce } from 'react-use';
 import { AssignTree } from './assignTree';
@@ -153,3 +153,36 @@ const Assign: React.FC<IProps> = (props) => {
 };
 
 export default Assign;
+
+export const EmptyAssign = (props: IProps) => {
+  const [loading, setLoading] = useState(false);
+
+  return (
+    <div className={cls['assign']}>
+      <div className={cls['content']}>
+        <div className={cls['empty-assign']}>
+          <Result status="info" title="任务未接收">
+            <Button
+              type="primary"
+              loading={loading}
+              onClick={async () => {
+                try {
+                  setLoading(true);
+                  const ret = await props.assignTask.receiveAssignTask();
+                  if (!ret) {
+                    return;
+                  }
+                  console.log(ret)
+                  message.success('接收任务成功');
+                } finally {
+                  setLoading(false);
+                }
+              }}>
+              接收任务
+            </Button>
+          </Result>
+        </div>
+      </div>
+    </div>
+  );
+};
