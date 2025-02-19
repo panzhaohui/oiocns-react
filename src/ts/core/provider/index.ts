@@ -16,6 +16,8 @@ export class DataProvider {
   constructor(emiter: common.Emitter) {
     this._emiter = emiter;
     this._auth = new AuthProvider(async (data) => {
+      //@ts-ignore
+      sensors_sw.login(data.id);
       await this._loadUser(data);
     });
   }

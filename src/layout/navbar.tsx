@@ -115,6 +115,8 @@ const Navbar: React.FC = () => {
           <div
             className={styles['navbar-exit']}
             onClick={() => {
+              //@ts-ignore
+              sensors_sw.logout();
               localStorage.removeItem('assetmoduleId');
             }}>
             退出
