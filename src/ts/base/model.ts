@@ -1082,6 +1082,8 @@ export type WorkNodeModel = {
   detailForms: XForm[];
   // 编码
   encodes: Encode[];
+  // 允许所有节点打印
+  allowAllNodesPrint: boolean;
   //打印的html数据
   print: { id: string; name: string }[];
   //打印的数据源数据
