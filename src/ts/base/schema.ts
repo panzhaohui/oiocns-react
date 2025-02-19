@@ -1145,6 +1145,8 @@ export type XWorkTask = {
   title: string;
   // 审核类型
   approveType: string;
+  // 审批目标类型
+  destType: string;
   // 任务类型
   taskType: string;
   // 审核人数
