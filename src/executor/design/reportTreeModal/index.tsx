@@ -187,7 +187,7 @@ const ReportTreeModal: React.FC<IProps> = ({ current, finished, readonly }) => {
   const [uploadOpen, setUploadOpen] = useState(false);
   const [nodeId, setNodeId] = useState('');
   const [searchText, setSearchText] = useState('');
-
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const leftTreeStyle = collapsed
     ? { transform: 'translateX(-300px)' }
     : { transform: 'translateX(0px)' };
@@ -532,7 +532,7 @@ const ReportTreeModal: React.FC<IProps> = ({ current, finished, readonly }) => {
       key: 'Items',
     },
   ];
-
+  let isProcessing = false;
   const loadReportTreeNodeModal = () => {
     if (activeModel == 'add' || (activeModel == 'edit' && item != undefined)) {
       return (
@@ -547,11 +547,16 @@ const ReportTreeModal: React.FC<IProps> = ({ current, finished, readonly }) => {
             setItem(undefined);
           }}
           handleOk={(success: boolean) => {
+            if (isProcessing) return;
             if (success) {
+              isProcessing = true;
               message.success('操作成功');
               setItem(undefined);
               setActiveModel('');
               loadNodes();
+              setTimeout(() => {
+                isProcessing = false;
+              }, 1000);
             }
           }}
         />
