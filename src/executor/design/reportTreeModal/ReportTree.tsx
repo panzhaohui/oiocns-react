@@ -305,12 +305,12 @@ const ReportTree = <T extends schema.XReportTreeNode = schema.XReportTreeNode>(
   function buildTree<T extends schema.XReportTreeNode>(data: T[]): T[] {
     const map: Record<string, T> = {};
     data.forEach((item) => {
+      item.isLeaf = item.nodeType == NodeType.Normal;
       map[item.id] = { ...item, children: [] };
     });
 
     const result: T[] = [];
     data.forEach((item) => {
-      item.isLeaf = item.nodeType == NodeType.Normal;
       if (item.parentId && map[item.parentId]) {
         map[item.parentId].children?.push(map[item.id]);
       } else {

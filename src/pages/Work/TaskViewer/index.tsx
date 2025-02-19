@@ -1,17 +1,16 @@
 import React, { useEffect, useState } from 'react';
-import DirectoryViewer from '@/components/Directory/views';
-import { ICompany, IFile, IGroup } from '@/ts/core';
+import { ICompany, IFile } from '@/ts/core';
 import { useEffectOnce } from 'react-use';
 import orgCtrl from '@/ts/controller';
-import { Collapse, Empty, MenuProps, message, Space, Spin, Tag } from 'antd';
+import { Collapse, Empty, message, Spin, Tag } from 'antd';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
 import ListMode from '@/components/Directory/views/listMode';
 import './index.less';
-import _ from 'lodash';
 import { IAssignTask } from '@/ts/core/work/assign';
 import OrgIcons from '@/components/Common/GlobalComps/orgIcons';
 import { command } from '@/ts/base';
-import { operatesToMenus } from '@/executor/fileOperate';
+import { loadFileMenus, operatesToMenus } from '@/executor/fileOperate';
+import { cleanMenus } from '@/utils/tools';
 
 const Panel = Collapse.Panel;
 
@@ -71,33 +70,38 @@ export default function TaskViewer(props: IProps) {
     if (!ret) {
       return;
     }
-    console.log(ret)
     message.success('接收任务成功');
     await loadTasks(space!);
   }
 
-  function contextMenu(entity: IAssignTask): MenuProps {
-    if (tag == '单位任务') {
+  const contextMenu = (file?: IFile) => {
+    if (tag == '集群任务') {
       return {
-        items: []
+        items: operatesToMenus(
+          [
+            {
+              sort: 1,
+              cmd: 'receiveTask',
+              label: '接收任务',
+              iconType: 'restore',
+            },
+          ],
+          file as IAssignTask,
+        ),
+        onClick: ({ key }: { key: string }) => {
+          if (key === 'receiveTask') {
+            receiveTask(file as IAssignTask);
+          }
+        },
       };
     }
     return {
-      items: operatesToMenus([
-        {
-          sort: 1,
-          cmd: 'receiveTask',
-          label: '接收任务',
-          iconType: 'restore',
-        }
-      ], entity),
-      onClick: ({ key }) => {
-        if (key === 'receiveTask') {
-          receiveTask(entity);
-        }
+      items: cleanMenus(loadFileMenus(file)) || [],
+      onClick: ({ key }: { key: string }) => {
+        command.emitter('executor', key, file);
       },
     };
-  }
+  };
 
   return (
     <div className="task-viewer" style={{ height: props.height || '100%' }}>
@@ -119,7 +123,7 @@ export default function TaskViewer(props: IProps) {
                 try {
                   setLoading(true);
                   setActiveKey('');
-                  await Promise.all(spaces.map(s => loadTasks(s, true)));
+                  await Promise.all(spaces.map((s) => loadTasks(s, true)));
                 } finally {
                   setLoading(false);
                 }
@@ -142,7 +146,7 @@ export default function TaskViewer(props: IProps) {
         )}
       </div>
       <div className="directory-viewer group-collapse">
-        {loading && <Spin spinning className='loading-spin'/>}
+        {loading && <Spin spinning className="loading-spin" />}
         <Collapse
           accordion
           activeKey={activeKey}

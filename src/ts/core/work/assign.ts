@@ -21,6 +21,7 @@ import { excelCellRef } from '@/components/DataStandard/NewReportForm/Utils';
 import _ from 'lodash';
 import { deepClone } from '@/ts/base/common';
 import { statusMap, taskStatus } from '@/ts/core/work/assign/assignTask/status';
+import { entityOperates } from '@/ts/core/public';
 
 export interface IAssignTask extends IFileInfo<schema.XAssignTask> {
   /** 键 */
@@ -163,6 +164,12 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
       tags.push('自动补全');
     }
     return tags;
+  }
+
+  override operates(): model.OperateModel[] {
+    const operates = [];
+    operates.push(entityOperates.Delete);
+    return operates;
   }
 
   async distAssignTask(distContent?: TaskContent): Promise<boolean> {
@@ -434,8 +441,29 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
     return await this.target.resource.assignTaskColl.replace(this.metadata);
   }
 
-  delete(): Promise<boolean> {
-    return super.hardDelete();
+  override async delete(): Promise<boolean> {
+    if (
+      this.taskStatus !== AssignStatusType.RECEIVED &&
+      this.metadata.receiveUserId !== orgCtrl.user.id
+    ) {
+      message.warn('当前任务状态不支持删除');
+      return false;
+    }
+    await super.hardDelete();
+    if (this.assignGroup) {
+      const update = {
+        _set_: {
+          receiveUserId: undefined,
+          taskStatus: undefined,
+        },
+      };
+      const newVar = await this.assignGroup.resource.assignTaskPublicColl.update(
+        this.id,
+        update,
+      );
+      return newVar !== undefined;
+    }
+    return true;
   }
 
   async loadWork(reload?: boolean): Promise<IWork | undefined> {
