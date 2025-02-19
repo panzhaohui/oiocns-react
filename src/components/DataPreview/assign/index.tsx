@@ -1,12 +1,16 @@
 import { AssignTask, IAssignTask } from '@/ts/core/work/assign';
-import React, { createContext, useMemo, useState } from 'react';
+import React, { createContext, useEffect, useMemo, useState } from 'react';
 import { Button, Empty, message, Result } from 'antd';
 import cls from './index.module.less';
 import { useEffectOnce } from 'react-use';
 import { AssignTree } from './assignTree';
 import { XAssignTask } from '@/ts/base/schema';
 import { IAssignTaskTree } from '@/ts/core/work/assignTree';
-import { getEmptySummary } from '@/ts/core/work/assign/assignTask/status';
+import {
+  getColorName,
+  getEmptySummary,
+  taskStatus,
+} from '@/ts/core/work/assign/assignTask/status';
 import { MenuFoldOutlined, MenuUnfoldOutlined } from '@ant-design/icons';
 import { NodeType } from '@/ts/base/enum';
 import { AssignDataView } from '@/components/DataPreview/assign/assignDataView';
@@ -14,6 +18,7 @@ import AssignStart from '@/components/DataPreview/assign/assignStart';
 import { AssignView } from '@/components/DataPreview/assign/assignView';
 import orgCtrl from '@/ts/controller';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
+import { delay } from '@/ts/base/common/timer';
 
 export interface IProps {
   assignTask: IAssignTask;
@@ -111,12 +116,57 @@ const Assign: React.FC<IProps> = (props) => {
   });
   async function handleNodeSelect(_node: XAssignTask) {
     setCurrentTask(undefined);
+    await delay(10);
     const NewAssignTask = new AssignTask(
       _node,
       assignTree ? assignTree.directory.target : props.assignTask.target,
     );
     setCurrentTask(NewAssignTask);
   }
+  const renderContent = React.useMemo(() => {
+    if (!currentTask) {
+      return <Empty />;
+    }
+
+    if (currentTask.metadata.isReject) {
+      return (
+        <AssignStart
+          assignTask={currentTask}
+          finished={() =>
+            handleNodeSelect(currentTask?.metadata || props.assignTask.metadata)
+          }
+        />
+      );
+    }
+
+    if (currentTask.metadata.instanceId) {
+      return <AssignView assignTask={currentTask} />;
+    }
+
+    if (currentTask.metadata.isAutoFill) {
+      return <AssignDataView assignTask={currentTask} />;
+    }
+
+    if (currentTask.metadata.receiveUserId !== orgCtrl.user.id) {
+      return (
+        <Empty>
+          当前任务正在等待
+          <EntityIcon entityId={currentTask.metadata.receiveUserId} showName />
+          办理
+        </Empty>
+      );
+    }
+
+    return (
+      <AssignStart
+        assignTask={currentTask}
+        finished={() =>
+          handleNodeSelect(currentTask?.metadata || props.assignTask.metadata)
+        }
+      />
+    );
+  }, [currentTask]);
+
   return (
     <div className={cls['assign']}>
       <div className={cls['content']}>
@@ -144,37 +194,7 @@ const Assign: React.FC<IProps> = (props) => {
         ) : (
           <></>
         )}
-        <div className={cls['assign-wrap']}>
-          {currentTask ? (
-            currentTask.metadata.isReject ? (
-              <AssignStart
-                assignTask={currentTask || props.assignTask}
-                finished={() => {
-                  handleNodeSelect(currentTask?.metadata || props.assignTask.metadata);
-                }}
-              />
-            ) : currentTask.metadata.instanceId ? (
-              <AssignView assignTask={currentTask || props.assignTask} />
-            ) : currentTask.metadata.isAutoFill ? (
-              <AssignDataView assignTask={currentTask || props.assignTask} />
-            ) : currentTask.metadata.receiveUserId != orgCtrl.user.id ? (
-              <Empty>
-                当前任务正在等待
-                <EntityIcon entityId={currentTask.metadata.receiveUserId} showName />
-                办理
-              </Empty>
-            ) : (
-              <AssignStart
-                assignTask={currentTask || props.assignTask}
-                finished={() => {
-                  handleNodeSelect(currentTask?.metadata || props.assignTask.metadata);
-                }}
-              />
-            )
-          ) : (
-            <Empty></Empty>
-          )}
-        </div>
+        <div className={cls['assign-wrap']}>{renderContent}</div>
       </div>
     </div>
   );
