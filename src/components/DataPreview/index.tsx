@@ -155,7 +155,6 @@ const DataPreview: React.FC<{
     if ('score' in entity) {
       return renderEntityBody(entity, <Directory key={entity.key} root={entity} />);
     }
-    // todo 主界面入口
     if (is<IAssignTask>(entity, 'period' in entity)) {
       if (entity.taskStatus == AssignStatusType.EMPTY) {
         return renderEntityBody(
@@ -163,18 +162,8 @@ const DataPreview: React.FC<{
           <EmptyAssign key={entity.key} assignTask={entity} />,
         );
       } else {
-        return renderEntityBody(
-          entity,
-          <Assign key={entity.key} assignTask={entity} />,
-        );        
+        return renderEntityBody(entity, <Assign key={entity.key} assignTask={entity} />);
       }
-      // switch (entity.data.type) {
-      //   case TaskContentType.Report:
-      //     return renderEntityBody(
-      //       entity,
-      //       <ReceptionTask key={entity.key} reception={entity as IReportReception} />,
-      //     );
-      // }
     }
     return renderEntityBody(entity);
   }

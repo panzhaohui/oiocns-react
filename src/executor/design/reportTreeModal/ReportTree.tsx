@@ -1,4 +1,4 @@
-import React, { ReactNode, useCallback, useReducer, useEffect, useState } from 'react';
+import React, { ReactNode, useCallback, useEffect, useReducer, useState } from 'react';
 import { AiOutlineMore } from 'react-icons/ai';
 import cls from './ReportTree.module.less';
 import { schema } from '@/utils/excel';
@@ -310,6 +310,7 @@ const ReportTree = <T extends schema.XReportTreeNode = schema.XReportTreeNode>(
 
     const result: T[] = [];
     data.forEach((item) => {
+      item.isLeaf = item.nodeType == NodeType.Normal;
       if (item.parentId && map[item.parentId]) {
         map[item.parentId].children?.push(map[item.id]);
       } else {

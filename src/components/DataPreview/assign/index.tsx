@@ -1,6 +1,6 @@
 import { AssignTask, IAssignTask } from '@/ts/core/work/assign';
 import React, { createContext, useMemo, useState } from 'react';
-import { Button, message, Result } from 'antd';
+import { Button, Empty, message, Result } from 'antd';
 import cls from './index.module.less';
 import { useEffectOnce } from 'react-use';
 import { AssignTree } from './assignTree';
@@ -12,6 +12,8 @@ import { NodeType } from '@/ts/base/enum';
 import { AssignDataView } from '@/components/DataPreview/assign/assignDataView';
 import AssignStart from '@/components/DataPreview/assign/assignStart';
 import { AssignView } from '@/components/DataPreview/assign/assignView';
+import orgCtrl from '@/ts/controller';
+import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
 
 export interface IProps {
   assignTask: IAssignTask;
@@ -23,7 +25,9 @@ const Assign: React.FC<IProps> = (props) => {
   const [expand, setExpand] = useState<boolean>(true);
   const [treeNodes, setTreeNodes] = useState<XAssignTask[]>([]);
   const [assignTree, setAssignTree] = useState<IAssignTaskTree | undefined>(undefined);
-  const [currentTask, setCurrentTask] = useState<IAssignTask | undefined>(undefined);
+  const [currentTask, setCurrentTask] = useState<IAssignTask | undefined>(
+    props.assignTask,
+  );
   function buildTree(data: XAssignTask[]) {
     const map: any = {};
     if (!data.find((value) => value.id === props.assignTask.id)) {
@@ -106,13 +110,13 @@ const Assign: React.FC<IProps> = (props) => {
     }
   });
   async function handleNodeSelect(_node: XAssignTask) {
+    setCurrentTask(undefined);
     const NewAssignTask = new AssignTask(
       _node,
       assignTree ? assignTree.directory.target : props.assignTask.target,
     );
     setCurrentTask(NewAssignTask);
   }
-  // todo 主界面，左侧任务树，右边任务内容，兼容task文件夹下功能，根据不同场景、状态展示不同内容
   return (
     <div className={cls['assign']}>
       <div className={cls['content']}>
@@ -141,10 +145,35 @@ const Assign: React.FC<IProps> = (props) => {
           <></>
         )}
         <div className={cls['assign-wrap']}>
-          {/* toDo 内容展示 */}
-          <AssignStart assignTask={currentTask || props.assignTask} />
-          <AssignView assignTask={currentTask || props.assignTask} />
-          <AssignDataView assignTask={currentTask || props.assignTask} />
+          {currentTask ? (
+            currentTask.metadata.isReject ? (
+              <AssignStart
+                assignTask={currentTask || props.assignTask}
+                finished={() => {
+                  handleNodeSelect(currentTask?.metadata || props.assignTask.metadata);
+                }}
+              />
+            ) : currentTask.metadata.instanceId ? (
+              <AssignView assignTask={currentTask || props.assignTask} />
+            ) : currentTask.metadata.isAutoFill ? (
+              <AssignDataView assignTask={currentTask || props.assignTask} />
+            ) : currentTask.metadata.receiveUserId != orgCtrl.user.id ? (
+              <Empty>
+                当前任务正在等待
+                <EntityIcon entityId={currentTask.metadata.receiveUserId} showName />
+                办理
+              </Empty>
+            ) : (
+              <AssignStart
+                assignTask={currentTask || props.assignTask}
+                finished={() => {
+                  handleNodeSelect(currentTask?.metadata || props.assignTask.metadata);
+                }}
+              />
+            )
+          ) : (
+            <Empty></Empty>
+          )}
         </div>
       </div>
     </div>

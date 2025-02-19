@@ -237,12 +237,12 @@ const WorkReportViewer: React.FC<IProps> = (props) => {
                     {
                       key: 'drill',
                       label: '属性值穿透',
+                      disabled: assignTask?.metadata.nodeType !== NodeType.Summary,
                     },
                     {
                       key: 'fill',
                       label: '数据补全',
-                      disabled:
-                        !assignTask || assignTask?.metadata.nodeType == NodeType.Summary,
+                      disabled: assignTask?.metadata.nodeType !== NodeType.Summary,
                     },
                   ],
                 }}>

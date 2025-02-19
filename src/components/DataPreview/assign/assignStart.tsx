@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import DefaultWayStart from '@/executor/tools/task/start/default';
 import { IAssignTask } from '@/ts/core/work/assign';
 import useAsyncLoad from '@/hooks/useAsyncLoad';
-import { FormEditData, InstanceDataModel, ReportTaskTreeNodeView } from '@/ts/base/model';
+import { FormEditData, InstanceDataModel } from '@/ts/base/model';
 import { AssignTaskContext } from '@/components/DataPreview/assign/index';
 import { Empty } from 'antd';
 import LoadingView from '@/components/Common/Loading';
@@ -12,9 +12,8 @@ import { generateUuid } from '@/ts/base/common';
 interface AssignViewType {
   assignTask: IAssignTask;
   finished?: () => void;
-  curTreeNode?: ReportTaskTreeNodeView;
 }
-const AssignStart: React.FC<AssignViewType> = ({ assignTask, finished, curTreeNode }) => {
+const AssignStart: React.FC<AssignViewType> = ({ assignTask, finished }) => {
   const [key, setKey] = useState(generateUuid());
   const [loaded, combine] = useAsyncLoad(async () => {
     const work = await assignTask.loadWork(true);
@@ -83,10 +82,9 @@ const AssignStart: React.FC<AssignViewType> = ({ assignTask, finished, curTreeNo
       <AssignTaskContext.Provider value={assignTask}>
         <DefaultWayStart
           key={key}
-          curTreeNode={curTreeNode}
           apply={combine.apply}
           work={combine.work}
-          content={assignTask.period + '-' + assignTask.name}
+          content={assignTask.period + '-' + assignTask.metadata.name}
           onStagging={async (instanceId) => {
             await assignTask.draft(instanceId);
             setKey(generateUuid());
