@@ -224,6 +224,7 @@ const WorkReportViewer: React.FC<IProps> = (props) => {
                           fields: props.fields,
                           belong: props.service.target,
                           multiple: false,
+                          nodeBelong: assignTask?.metadata.belongId,
                           onSave: (values) => {
                             if (values.length > 0 && props.info?.id) {
                               const form = values[0];

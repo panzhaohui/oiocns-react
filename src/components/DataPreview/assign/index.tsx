@@ -1,16 +1,12 @@
 import { AssignTask, IAssignTask } from '@/ts/core/work/assign';
-import React, { createContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useMemo, useState } from 'react';
 import { Button, Empty, message, Result } from 'antd';
 import cls from './index.module.less';
 import { useEffectOnce } from 'react-use';
 import { AssignTree } from './assignTree';
 import { XAssignTask } from '@/ts/base/schema';
 import { IAssignTaskTree } from '@/ts/core/work/assignTree';
-import {
-  getColorName,
-  getEmptySummary,
-  taskStatus,
-} from '@/ts/core/work/assign/assignTask/status';
+import { getEmptySummary } from '@/ts/core/work/assign/assignTask/status';
 import { MenuFoldOutlined, MenuUnfoldOutlined } from '@ant-design/icons';
 import { NodeType } from '@/ts/base/enum';
 import { AssignDataView } from '@/components/DataPreview/assign/assignDataView';
