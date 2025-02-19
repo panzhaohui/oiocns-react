@@ -6,10 +6,12 @@ import { useEffectOnce } from 'react-use';
 import { AssignTree } from './assignTree';
 import { XAssignTask } from '@/ts/base/schema';
 import { IAssignTaskTree } from '@/ts/core/work/assignTree';
-import AssignView from './assignView';
 import { getEmptySummary } from '@/ts/core/work/assign/assignTask/status';
 import { MenuFoldOutlined, MenuUnfoldOutlined } from '@ant-design/icons';
 import { NodeType } from '@/ts/base/enum';
+import { AssignDataView } from '@/components/DataPreview/assign/assignDataView';
+import AssignStart from '@/components/DataPreview/assign/assignStart';
+import { AssignView } from '@/components/DataPreview/assign/assignView';
 
 export interface IProps {
   assignTask: IAssignTask;
@@ -103,18 +105,13 @@ const Assign: React.FC<IProps> = (props) => {
       loadTree();
     }
   });
-
   async function handleNodeSelect(_node: XAssignTask) {
-    console.log('444', _node, props.assignTask);
     const NewAssignTask = new AssignTask(
       _node,
       assignTree ? assignTree.directory.target : props.assignTask.target,
     );
     setCurrentTask(NewAssignTask);
-
-    // toDo 加载任务内容
   }
-  console.log('props.assignTask', props.assignTask);
   // todo 主界面，左侧任务树，右边任务内容，兼容task文件夹下功能，根据不同场景、状态展示不同内容
   return (
     <div className={cls['assign']}>
@@ -145,7 +142,9 @@ const Assign: React.FC<IProps> = (props) => {
         )}
         <div className={cls['assign-wrap']}>
           {/* toDo 内容展示 */}
+          <AssignStart assignTask={currentTask || props.assignTask} />
           <AssignView assignTask={currentTask || props.assignTask} />
+          <AssignDataView assignTask={currentTask || props.assignTask} />
         </div>
       </div>
     </div>
@@ -172,7 +171,6 @@ export const EmptyAssign = (props: IProps) => {
                   if (!ret) {
                     return;
                   }
-                  console.log(ret)
                   message.success('接收任务成功');
                 } finally {
                   setLoading(false);

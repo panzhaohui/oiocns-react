@@ -1,4 +1,4 @@
-import React, { useState, useEffect, lazy, Suspense, useMemo, useContext } from 'react';
+import React, { lazy, Suspense, useContext, useEffect, useMemo, useState } from 'react';
 import { IBelong } from '@/ts/core';
 import { Button, Dropdown, message, Space, Tabs } from 'antd';
 import { XSheet } from '@/ts/base/schema';
@@ -10,6 +10,8 @@ import { mapErrorToValidateInfo } from '@/ts/scripting/js/util';
 import { AssignTaskContext } from '@/components/DataPreview/assign';
 import { MoreOutlined } from '@ant-design/icons';
 import { EditModal } from '@/executor/tools/editModal';
+import LoadingView from '@/components/Common/Loading';
+import { NodeType } from '@/ts/base/enum';
 
 const HotTableView = lazy(() => import('./hotTable'));
 
@@ -55,21 +57,20 @@ const WorkReportViewer: React.FC<IProps> = (props) => {
   }, [props.form]);
 
   const getVariableData = async () => {
-    let datas: any = {};
+    let variableData: any = {};
     if (!props.readonly) {
       const variables = props.form.variables ?? {};
       const promises = Object.keys(variables).map(async (key) => {
         if (variables[key].value?.type === '取数型') {
-          const result = await getAggregationDate(
-            variables[key].value.valueString,
+          variableData[key] = await getAggregationDate(
+            variables[key].value?.valueString,
             props.belong,
           );
-          datas[key] = result;
         }
       });
       await Promise.all(promises);
     }
-    setVariablesData(datas);
+    setVariablesData(variableData);
   };
 
   const tabItems = useMemo(() => {
@@ -80,7 +81,12 @@ const WorkReportViewer: React.FC<IProps> = (props) => {
         label: sheet.name,
         forceRender: true,
         children: (
-          <Suspense fallback={<div>Loading...</div>}>
+          <Suspense
+            fallback={
+              <div className="loading-page">
+                <LoadingView text="信息加载中..." />
+              </div>
+            }>
             <HotTableView
               {...props}
               height={reportHeight || 'calc(100vh - 220px)'}
@@ -100,140 +106,152 @@ const WorkReportViewer: React.FC<IProps> = (props) => {
         tabPosition="top"
         items={tabItems}
         tabBarExtraContent={
-          <Space size={'small'}>
-            <Button
-              type="primary"
-              size="small"
-              ghost
-              onClick={async () => {
-                try {
-                  await props.service.calculateAll();
-                  message.success('计算成功');
-                } catch (error) {
-                  console.error(error);
-                  props.service.handlingResult([mapErrorToValidateInfo(error, '计算')]);
-                }
-              }}>
-              计算
-            </Button>
-            <Button
-              type="primary"
-              size="small"
-              ghost
-              onClick={async () => {
-                const errors = await props.service.validateAll();
-                if (errors.some((e) => e.errorLevel == 'error')) {
-                  message.error('校验失败');
-                } else if (errors.length > 0) {
-                  message.warning(`校验通过，但存在 ${errors.length} 个问题，请核实`);
-                } else {
-                  message.success('校验成功');
-                }
-              }}>
-              校验
-            </Button>
-            <Dropdown
-              trigger={['click']}
-              menu={{
-                items: [
-                  {
-                    key: 'summaryDirectChildren',
-                    label: '直属下级汇总',
-                    onClick: async () => {
-                      try {
-                        if (assignTask) {
-                          const changes = await props.service.summary(assignTask, false);
-                          if (changes.length > 0) {
-                            message.success('汇总成功');
-                          } else {
-                            message.success('没有可汇总的数据');
-                          }
-                        } else {
-                          message.error('汇总失败');
-                        }
-                      } catch (error) {
-                        console.error(error);
-                        message.error('汇总失败');
-                      }
-                    },
-                  },
-                  {
-                    key: 'summaryLeafChildren',
-                    label: '叶子节点汇总',
-                    onClick: async () => {
-                      try {
-                        if (assignTask) {
-                          const changes = await props.service.summary(assignTask, true);
-                          if (changes.length > 0) {
-                            message.success('汇总成功');
-                          } else {
-                            message.success('没有可汇总的数据');
-                          }
-                        } else {
-                          message.error('汇总失败');
-                        }
-                      } catch (error) {
-                        console.error(error);
-                        message.error('汇总失败');
-                      }
-                    },
-                  },
-                ],
-              }}>
-              <Button type="primary" size="small" ghost>
-                汇总
+          props.allowEdit && (
+            <Space size={'small'}>
+              <Button
+                type="primary"
+                size="small"
+                ghost
+                onClick={async () => {
+                  try {
+                    await props.service.calculateAll();
+                    message.success('计算成功');
+                  } catch (error) {
+                    console.error(error);
+                    props.service.handlingResult([mapErrorToValidateInfo(error, '计算')]);
+                  }
+                }}>
+                计算
               </Button>
-            </Dropdown>
-            <Dropdown
-              trigger={['click']}
-              menu={{
-                items: [
-                  {
-                    key: 'queryData',
-                    label: '取数',
-                    onClick: async () => {
-                      try {
-                        await getVariableData();
-                        message.success('取数成功');
-                      } catch (error) {
-                        console.error(error);
-                      }
-                    },
-                  },
-                  {
-                    key: 'dataSelect',
-                    label: '数据选择',
-                    onClick: async () => {
-                      EditModal.showFormSelect({
-                        form: props.form,
-                        fields: props.fields,
-                        belong: props.service.target,
-                        multiple: false,
-                        onSave: (values) => {
-                          if (values.length > 0 && props.info?.id) {
-                            const form = values[0];
-                            props.service.onDataSelect(form, props.form, props.info.id);
+              <Button
+                type="primary"
+                size="small"
+                ghost
+                onClick={async () => {
+                  const errors = await props.service.validateAll();
+                  if (errors.some((e) => e.errorLevel == 'error')) {
+                    message.error('校验失败');
+                  } else if (errors.length > 0) {
+                    message.warning(`校验通过，但存在 ${errors.length} 个问题，请核实`);
+                  } else {
+                    message.success('校验成功');
+                  }
+                }}>
+                校验
+              </Button>
+              {assignTask?.metadata.nodeType == NodeType.Summary && (
+                <Dropdown
+                  trigger={['click']}
+                  menu={{
+                    items: [
+                      {
+                        key: 'summaryDirectChildren',
+                        label: '直属下级汇总',
+                        onClick: async () => {
+                          try {
+                            if (assignTask) {
+                              const changes = await props.service.summary(
+                                assignTask,
+                                false,
+                              );
+                              if (changes.length > 0) {
+                                message.success('汇总成功');
+                              } else {
+                                message.success('没有可汇总的数据');
+                              }
+                            } else {
+                              message.error('汇总失败');
+                            }
+                          } catch (error) {
+                            console.error(error);
+                            message.error('汇总失败');
                           }
                         },
-                      });
+                      },
+                      {
+                        key: 'summaryLeafChildren',
+                        label: '叶子节点汇总',
+                        onClick: async () => {
+                          try {
+                            if (assignTask) {
+                              const changes = await props.service.summary(
+                                assignTask,
+                                true,
+                              );
+                              if (changes.length > 0) {
+                                message.success('汇总成功');
+                              } else {
+                                message.success('没有可汇总的数据');
+                              }
+                            } else {
+                              message.error('汇总失败');
+                            }
+                          } catch (error) {
+                            console.error(error);
+                            message.error('汇总失败');
+                          }
+                        },
+                      },
+                    ],
+                  }}>
+                  <Button type="primary" size="small" ghost>
+                    汇总
+                  </Button>
+                </Dropdown>
+              )}
+              <Dropdown
+                trigger={['click']}
+                menu={{
+                  items: [
+                    {
+                      key: 'queryData',
+                      label: '取数',
+                      onClick: async () => {
+                        try {
+                          await getVariableData();
+                          message.success('取数成功');
+                        } catch (error) {
+                          console.error(error);
+                        }
+                      },
                     },
-                  },
-                  //todo 从hotTable中的buttons中拿
-                  {
-                    key: 'drill',
-                    label: '属性值穿透',
-                  },
-                  {
-                    key: 'fill',
-                    label: '数据补全',
-                  },
-                ],
-              }}>
-              <Button type="primary" size="small" ghost>
-                <MoreOutlined />
-              </Button>
-            </Dropdown>
-          </Space>
+                    {
+                      key: 'dataSelect',
+                      label: '数据选择',
+                      onClick: async () => {
+                        EditModal.showFormSelect({
+                          form: props.form,
+                          fields: props.fields,
+                          belong: props.service.target,
+                          multiple: false,
+                          onSave: (values) => {
+                            if (values.length > 0 && props.info?.id) {
+                              const form = values[0];
+                              props.service.onDataSelect(form, props.form, props.info.id);
+                            }
+                          },
+                        });
+                      },
+                    },
+                    //todo 从hotTable中的buttons中拿
+                    {
+                      key: 'drill',
+                      label: '属性值穿透',
+                    },
+                    {
+                      key: 'fill',
+                      label: '数据补全',
+                      disabled:
+                        !assignTask || assignTask?.metadata.nodeType == NodeType.Summary,
+                    },
+                  ],
+                }}>
+                <Button type="primary" size="small" ghost>
+                  <MoreOutlined />
+                </Button>
+              </Dropdown>
+            </Space>
+          )
         }
         activeKey={activeKey}
         onChange={setActiveKey}

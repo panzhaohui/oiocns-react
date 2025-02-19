@@ -1,68 +1,62 @@
-// todo 任务查看、提交组件，通过参数确认展示数据和按钮
-import React from 'react';
-// import DefaultWayStart from '@/executor/tools/task/start/report';
-import DefaultWayStart from '@/executor/tools/task/start/default';
-import { IAssignTask } from '@/ts/core/work/assign';
 import useAsyncLoad from '@/hooks/useAsyncLoad';
-import { FormEditData, InstanceDataModel } from '@/ts/base/model';
-import { AssignTaskContext } from '@/components/DataPreview/assign/index';
+import { AssignTaskContext } from '.';
+import { Empty } from 'antd';
+import React from 'react';
+import orgCtrl from '@/ts/controller';
+import { InstanceDataModel } from '@/ts/base/model';
+import WorkForm from '@/executor/tools/workForm';
+import { IAssignTask } from '@/ts/core/work/assign';
+import LoadingView from '@/components/Common/Loading';
 
-interface AssignViewType {
+export interface IProps {
   assignTask: IAssignTask;
 }
-const AssignView: React.FC<AssignViewType> = ({ assignTask }) => {
-  console.log('打印assignView', assignTask);
-  const [loaded, apply] = useAsyncLoad(async () => {
-    const work = await assignTask.loadWork(true);
-    if (!work) {
-      return;
-    }
-    const node = await work.loadNode();
-    if (!node) {
-      return;
-    }
-    let data: Dictionary<FormEditData[]> = {};
-    let instance: InstanceDataModel = {
-      data,
-      fields: {},
-      primary: {},
-      node: node,
-      rules: [],
-      assignTask: assignTask.metadata,
-    };
-    console.log('ddd', assignTask.work);
 
-    return work.createApply(undefined, instance, '0', false);
+export function AssignView({ assignTask }: IProps) {
+  const belongId = assignTask.metadata.belongId;
+
+  const [loaded, combine] = useAsyncLoad(async () => {
+    let detail = await assignTask.loadInstanceDetail(assignTask.metadata.instanceId!);
+    if (!detail) {
+      detail = await orgCtrl.work.loadInstanceDetail(
+        assignTask.metadata.instanceId!,
+        belongId,
+        belongId,
+      );
+    }
+    if (!detail) {
+      return;
+    }
+
+    const data: InstanceDataModel = JSON.parse(detail.data || '{}');
+
+    const belong = orgCtrl.user.companys.find((a) => a.id == belongId) || orgCtrl.user;
+    return { instance: detail, data, belong };
   });
-  if (!loaded) return <>加载中...</>;
-  if (!apply) return <>办事加载异常</>;
-  return (
-    <>
-      <AssignTaskContext.Provider value={assignTask}>
-        <DefaultWayStart
-          key={assignTask.key}
-          curTreeNode={undefined}
-          apply={apply}
-          work={assignTask.work!}
-          content={assignTask.period}
-          onStagging={async (instanceId) => {
-            //TODO: 保存草稿
-            // await reception.draft(instanceId);
-            // setKey(generateUuid());
-          }}
-          finished={(success, instanceId) => {
-            //TODO: 提交数据
-            // if (success && instanceId) {
-            //   onFinished(success, instanceId);
-            // }
-          }}>
-          <div>
-            <div>{assignTask.period}</div>
-          </div>
-        </DefaultWayStart>
-      </AssignTaskContext.Provider>
-    </>
-  );
-};
 
-export default AssignView;
+  if (!loaded) {
+    return (
+      <div className="loading-page">
+        <LoadingView text="信息加载中..." />
+      </div>
+    );
+  }
+  if (!combine) {
+    return (
+      <div style={{ width: '100%', height: '100%' }}>
+        <Empty description="找不到关联办事" />
+      </div>
+    );
+  }
+
+  return (
+    <AssignTaskContext.Provider value={assignTask}>
+      <WorkForm
+        allowEdit={false}
+        belong={combine.belong}
+        nodeId={combine.data.node.id}
+        data={combine.data}
+      />
+    </AssignTaskContext.Provider>
+  );
+}
