@@ -358,8 +358,8 @@ export const generating = (
     const counting = useRef(0);
     const [progress, setProgress] = useState(0);
     useEffect(() => {
-      createThings(data, () => {
-        counting.current += 1;
+      createThings(data, (count: number) => {
+        counting.current += count;
         setProgress((counting.current * 100) / data.length);
       }).then(() => {
         modal.destroy();
@@ -374,33 +374,30 @@ export const generating = (
     );
   };
 
-  const createThings = async (data: el.schema.XThing[], onAdd: () => void) => {
-    const generatedNum = data.length;
-    const getThings = async () => {
-      let things = [];
-      let lis: any = []
-      const num = Math.ceil(generatedNum / 5000);
-
-      for (let i = 0; i < num; i++) {
-        const batchSize = i === num - 1 ? generatedNum % 5000 : 5000;
-        const res = await kernel.createThing(belong.id, [belong.id], formName, batchSize);
-        things.push(...res.data);
-        let offset = 0;
-        data.slice(i * 5000, 5000).map(item => {
-          let merge: el.schema.XThing;
-          merge = { ...item, ...res.data[offset] };
-          lis.push(merge)
-          offset += 1;
-        })
-        lis = await setDefaultFields(fields, belong, conditions, cardconditions, lis);
+  const createThings = async (
+    data: el.schema.XThing[],
+    onAdd: (count: number) => void,
+  ) => {
+    const num = Math.ceil(data.length / 5000);
+    for (let i = 0; i < num; i++) {
+      const batchSize = i === num - 1 ? data.length % 5000 : 5000;
+      const res = await kernel.createThing(belong.id, [belong.id], formName, batchSize);
+      var newData: schema.XThing[] = [];
+      var sliceData = data.slice(i * 5000, i * 5000 + 5000);
+      for (var index = 0; index < sliceData.length; index++) {
+        newData.push({ ...sliceData[index], ...res.data[index] });
       }
-      formData.before.push(...lis)
-      formData.after.push(...lis)
-      onAdd()
-    };
-
-    await getThings().then(() => {
-    })
+      newData = await setDefaultFields(
+        fields,
+        belong,
+        conditions,
+        cardconditions,
+        newData,
+      );
+      formData.before.push(...newData);
+      formData.after.push(...newData);
+      onAdd(newData.length);
+    }
   };
   const modal = Modal.info({
     icon: <></>,
