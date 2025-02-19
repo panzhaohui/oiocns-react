@@ -652,7 +652,7 @@ const HotTableView: React.FC<{
             for (var i = 0; i < floatSetting.rowsInfo.length; i++) {
               if (i === coords.col) {
                 const cell = floatSetting.rowsInfo[i];
-                if (cell.rule.value.type === '属性型') {
+                if (cell.rule.value?.type === '属性型') {
                   if (
                     isSelectWidget(
                       getWidget(
@@ -665,24 +665,24 @@ const HotTableView: React.FC<{
                     floatSet.data = subData;
                     floatSet.currentPage = currentPage;
                     floatSet.pageNum = pageNum;
-                    newDataStructure[floatSetting.id] = floatSet;
+                    newDataStructure[floatSetting.attributeId!] = floatSet;
                     setFloatRowsData(newDataStructure);
                     setCoordinate({
                       row: floatSetting.mergeCells.xMin,
                       col: floatSetting.mergeCells.yMin,
                     });
                     setFloatInfo({
-                      code: floatSetting.code,
+                      code: floatSetting.code!,
                       col: coords.col,
                       row: coords.row + (currentPage - 1) * limit,
                       name: cell.name,
                     });
-                    setFieldId(floatSetting.id);
+                    setFieldId(floatSetting.attributeId!);
                     setReportType('floatForm');
                     setEditMode(true);
                     setSelectValue(undefined);
                     props.fields.map((it) => {
-                      if (it.propId == cell.rule.value.valueString.propId) {
+                      if (it.propId == cell.rule.value?.valueString.propId) {
                         setField(it);
                       }
                     });
@@ -693,6 +693,7 @@ const HotTableView: React.FC<{
           }
         },
       );
+
       cellProperties.subTable = {
         instance: value,
       };
@@ -934,6 +935,15 @@ const HotTableView: React.FC<{
         licenseKey="non-commercial-and-evaluation"
         afterOnCellMouseDown={afterOnCellMouseDown}
         afterSelection={afterSelection}
+        beforeKeyDown={(e) => {
+          const hot = hotRef.current.hotInstance;
+          const selected = hot.getSelected() || [];
+          const cellMeta = hot.getCellMeta(selected[0][0], selected[0][1]);
+          if (cellMeta.subTable) {
+            e.stopImmediatePropagation();
+            return false;
+          }
+        }}
       />
       {editMode && (
         <CellItem
