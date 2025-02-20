@@ -286,7 +286,7 @@ export async function setDefaultFields(
   }
 }
 
-export async function genCode(field: model.FieldModel, belong: IBelong, flag?: number, serial?: number) {
+export async function genCode(field: model.FieldModel, belong: IBelong, flag: number = 0, serial?: number) {
   if (field.options?.asyncGeneateConditions?.length) {
     let ret = '';
     for (const rule of field.options.asyncGeneateConditions.sort(
