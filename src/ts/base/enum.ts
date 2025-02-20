@@ -27,11 +27,11 @@ export enum ReportTreeNodeTypes {
 // 节点类型
 export enum NodeType {
   // 单户
-  'Normal',
+  'Normal' = 0,
   // 汇总
-  'Summary',
+  'Summary' = 1,
   // 差额
-  'Balance',
+  'Balance' = 2,
 }
 
 export enum ReportTreeTypes {

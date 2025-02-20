@@ -371,6 +371,10 @@ export type XSheet = {
   attributeId?: string;
   // sheet页的配置
   sheetConfig: XSheetConfig;
+  // sheet页的类别
+  category?: number;
+  // sheet页的图标
+  icon?: string;
 };
 
 //报表sheet单元格配置

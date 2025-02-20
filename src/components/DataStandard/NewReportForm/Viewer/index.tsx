@@ -8,10 +8,11 @@ import useAsyncLoad from '@/hooks/useAsyncLoad';
 import { getAggregationDate } from '../Utils/index';
 import { mapErrorToValidateInfo } from '@/ts/scripting/js/util';
 import { AssignTaskContext } from '@/components/DataPreview/assign';
-import { MoreOutlined } from '@ant-design/icons';
+import Icon, { MoreOutlined } from '@ant-design/icons';
 import { EditModal } from '@/executor/tools/editModal';
 import LoadingView from '@/components/Common/Loading';
 import { NodeType } from '@/ts/base/enum';
+import * as icons from '@ant-design/icons';
 
 const HotTableView = lazy(() => import('./hotTable'));
 
@@ -76,9 +77,23 @@ const WorkReportViewer: React.FC<IProps> = (props) => {
   const tabItems = useMemo(() => {
     return sheetList
       .filter((sheet) => sheet.code !== 'variableSheet')
+      .filter((sheet) => {
+        if (assignTask?.metadata.nodeType != undefined && sheet.category !== undefined) {
+          return assignTask.metadata.nodeType === sheet.category;
+        } else {
+          return true;
+        }
+      })
       .map((sheet) => ({
         key: sheet.code,
-        label: sheet.name,
+        label: sheet.icon ? (
+          <>
+            <Icon component={icons[sheet.icon[0]]} style={{ marginRight: '0px' }} />
+            {sheet.name}
+          </>
+        ) : (
+          sheet.name
+        ),
         forceRender: true,
         children: (
           <Suspense
@@ -105,6 +120,7 @@ const WorkReportViewer: React.FC<IProps> = (props) => {
         size={'small'}
         tabPosition="top"
         items={tabItems}
+        addIcon
         tabBarExtraContent={
           props.allowEdit && (
             <Space size={'small'}>
