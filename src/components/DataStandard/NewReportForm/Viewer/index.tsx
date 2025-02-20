@@ -78,11 +78,13 @@ const WorkReportViewer: React.FC<IProps> = (props) => {
     return sheetList
       .filter((sheet) => sheet.code !== 'variableSheet')
       .filter((sheet) => {
+        if (props.service.model.assignTask?.nodeType && sheet.category !== undefined) {
+          return props.service.model.assignTask.nodeType === sheet.category;
+        }
         if (assignTask?.metadata.nodeType != undefined && sheet.category !== undefined) {
           return assignTask.metadata.nodeType === sheet.category;
-        } else {
-          return true;
         }
+        return true;
       })
       .map((sheet) => ({
         key: sheet.code,

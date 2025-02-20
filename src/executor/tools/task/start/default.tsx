@@ -97,10 +97,6 @@ const DefaultWayStart: React.FC<IProps> = ({
   const [hasCheck] = useState<boolean>(
     apply.instanceData.node.forms.some((f) => f.autoAll === true),
   );
-  const hasReport = useMemo(
-    () => apply.primaryForms.some((f) => f.typeName === '报表' || f.typeName === '表格'),
-    [apply.instanceData.node],
-  );
   // 是否为资产合并办事
   const hasMerge = useMemo(
     () =>
