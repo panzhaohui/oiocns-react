@@ -1,4 +1,3 @@
-import { ReceptionContext } from '@/components/DataPreview/task';
 import FormValidateMessage from '@/components/Common/Validate/FormValidateMessage';
 import FormItem from '@/components/DataStandard/WorkForm/Viewer/formItem';
 import Confirm from '@/executor/open/reconfirm';
@@ -11,11 +10,10 @@ import {
   ReportTaskTreeNodeView,
   WorkNodeButton,
 } from '@/ts/base/model';
-import { NodeType } from '@/ts/base/enum';
 import orgCtrl from '@/ts/controller';
 import { IWork, IWorkApply, IWorkTask } from '@/ts/core';
 import { DealGatewayFields, loadMembers } from '@/utils/work';
-import { Button, Dropdown, Input, Modal, Spin, message, InputNumber, Select } from 'antd';
+import { Button, Input, Modal, Spin, message, InputNumber, Select } from 'antd';
 import 'lodash';
 import React, {
   ReactElement,
@@ -29,11 +27,9 @@ import './default.less';
 import WorkFormService from '@/ts/scripting/core/services/WorkFormService';
 import { IWorkDarft } from '@/ts/core/work/draft';
 import { mapErrorToValidateInfo } from '@/ts/scripting/js/util';
-import { IReportReception } from '@/ts/core/work/assign/reception/report';
-import { delay } from '@/ts/base/common/timer';
 import OpenFileDialog from '@/components/OpenFileDialog';
 import { SelectBox } from 'devextreme-react';
-import { CloseOutlined, DownOutlined } from '@ant-design/icons';
+import { CloseOutlined } from '@ant-design/icons';
 import PrintConfigModal from '@/components/Common/FlowDesign/Config/Components/PrintNode/PrintModal';
 import { createRoot } from 'react-dom/client';
 import PrintTemplate from '@/components/Common/FlowDesign/Config/Components/PrintNode/printTemplate';
@@ -223,14 +219,7 @@ const DefaultWayStart: React.FC<IProps> = ({
     return result;
   };
 
-  const reception = useContext(ReceptionContext);
   const assignTask = useContext(AssignTaskContext);
-  const reportStatus = useMemo(() => {
-    if (!reception) {
-      return null;
-    }
-    return reception.metadata.content;
-  }, [reception]);
 
   function updateData(obj1: schema.XThing, obj2: schema.XThing) {
     for (let key in obj2) {
@@ -280,46 +269,6 @@ const DefaultWayStart: React.FC<IProps> = ({
       }
     } catch (e) {
       console.error(e);
-    }
-  }
-
-  async function summaryAll(recursive = false, mode: 1 | 2) {
-    try {
-      setLoading(true);
-      const changes = await service.current.summaryAll(
-        reception as IReportReception,
-        recursive,
-        mode,
-      );
-      if (changes.length > 0) {
-        message.success('汇总成功');
-      } else {
-        message.success('没有可汇总的数据');
-      }
-    } catch (error) {
-      console.error(error);
-      message.error('汇总失败');
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  async function summaryDirectChildren() {
-    try {
-      setLoading(true);
-      const changes = await service.current.summaryDirectChildren(
-        reception as IReportReception,
-      );
-      if (changes.length > 0) {
-        message.success('汇总成功');
-      } else {
-        message.success('没有可汇总的数据');
-      }
-    } catch (error) {
-      console.error(error);
-      message.error('汇总失败');
-    } finally {
-      setLoading(false);
     }
   }
 
@@ -668,91 +617,8 @@ const DefaultWayStart: React.FC<IProps> = ({
                 保存草稿
               </Button>
             )}
-            {hasReport && reportStatus?.treeNode.nodeType == NodeType.Summary && (
-              <Dropdown
-                trigger={['click']}
-                menu={{
-                  items: [
-                    // {
-                    //   key: 'summary',
-                    //   label: '汇总',
-                    //   onClick: () => {
-                    //     summaryAll(false, 1);
-                    //   },
-                    // },
-                    // {
-                    //   key: 'summary2',
-                    //   label: '汇总（模式2）',
-                    //   onClick: () => {
-                    //     summaryAll(false, 2);
-                    //   },
-                    // },
-                    // {
-                    //   key: 'summaryAll',
-                    //   label: '逐级汇总',
-                    //   onClick: () => {
-                    //     summaryAll(true, 1);
-                    //   },
-                    // },
-                    // {
-                    //   key: 'summaryAll2',
-                    //   label: '逐级汇总（模式2）',
-                    //   onClick: () => {
-                    //     summaryAll(true, 2);
-                    //   },
-                    // },
-                    {
-                      key: 'summaryDirectChildren',
-                      label: '直属下级汇总',
-                      onClick: () => {
-                        summaryDirectChildren();
-                      },
-                    },
-                  ],
-                }}>
-                <Button>
-                  汇总 <DownOutlined />
-                </Button>
-              </Dropdown>
-            )}
-            {hasReport && (
-              <Button
-                onClick={async () => {
-                  try {
-                    setLoading(true);
-                    // 等待loading显示出来
-                    await delay(10);
-                    await service.current.calculateAll();
-                    message.success('计算成功');
-                  } catch (error) {
-                    console.error(error);
-                    service.current.handlingResult([
-                      mapErrorToValidateInfo(error, '计算'),
-                    ]);
-                  } finally {
-                    setLoading(false);
-                  }
-                }}>
-                计算
-              </Button>
-            )}
             {hasSplit.length > 0 && (
               <Button onClick={() => setOpensplit(true)}>拆分重新计算</Button>
-            )}
-            {hasReport && (
-              <Button
-                onClick={async () => {
-                  const errors = await service.current.validateAll();
-                  if (errors.some((e) => e.errorLevel == 'error')) {
-                    message.error('校验失败');
-                  } else if (errors.length > 0) {
-                    message.warning(`校验通过，但存在 ${errors.length} 个问题，请核实`);
-                  } else {
-                    message.success('校验成功');
-                  }
-                }}>
-                校验
-              </Button>
             )}
             {<DocumentContent current={work as WorkTask} service={service.current} />}
             {loadRecallApply()}
@@ -774,7 +640,6 @@ const DefaultWayStart: React.FC<IProps> = ({
                   if (gateways.length > 0) {
                     setGatewayFields(gateways);
                     // 如果当前提交的节点是自由节点且为权限控制,设为报表树的上级节点
-                    debugger;
                     const fieldModel = gateways[0];
                     let backWork = work as IWorkTask;
                     if (
@@ -783,20 +648,9 @@ const DefaultWayStart: React.FC<IProps> = ({
                       assignTask
                     ) {
                       try {
-                        // const taskTree = await (
-                        //   reception as IReportReception
-                        // ).holder.loadTree();
                         const taskTree = await (
                           assignTask as IAssignTask
                         ).loadSubmitAssignTree();
-                        if (!assignTask.metadata.parentId) {
-                          await taskTree
-                            ?.loadNodeById([assignTask.id])
-                            .then((curTreeNodeInfo) => {
-                              let xReportTreeNode = curTreeNodeInfo[0];
-                              assignTask.metadata.parentId = xReportTreeNode.parentId;
-                            });
-                        }
                         await taskTree
                           ?.loadNodeById([assignTask.metadata.parentId as string])
                           .then((treeNode) => {
