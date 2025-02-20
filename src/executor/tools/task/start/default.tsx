@@ -37,6 +37,9 @@ import { CloseOutlined, DownOutlined } from '@ant-design/icons';
 import PrintConfigModal from '@/components/Common/FlowDesign/Config/Components/PrintNode/PrintModal';
 import { createRoot } from 'react-dom/client';
 import PrintTemplate from '@/components/Common/FlowDesign/Config/Components/PrintNode/printTemplate';
+import {
+  getWorkNodes,
+} from '@/components/Common/FlowDesign/Config/Components/PrintNode/printTemplate/utils';
 import { EditModal } from '../../editModal';
 import { XPrint } from '@/ts/base/schema';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
@@ -557,6 +560,7 @@ const DefaultWayStart: React.FC<IProps> = ({
                       resource.printData.type,
                       work.metadata.shareId,
                     );
+                    const nodes = await getWorkNodes(apply!.instanceData!.node);
                     let newPrint: XPrint[] = [];
                     let name = '';
                     if (IPrints) {
@@ -587,6 +591,8 @@ const DefaultWayStart: React.FC<IProps> = ({
                       createRoot(doc as unknown as Element | DocumentFragment).render(
                         <PrintTemplate
                           name={work.name}
+                          tasks={[]}
+                          allNodes={nodes}
                           instanceData={apply.instanceData}
                           printData={resource.printData}
                           primary={ser.model.primary}
