@@ -363,6 +363,7 @@ const convertNode = (
         mallOrderSyncRules: resource?.mallOrderSyncRules ?? {},
         defaultRoleIds: resource.defaultRoleIds,
         destWorkId: resource.destWorkId,
+        allowAllNodesPrint: resource.allowAllNodesPrint,
       }),
     };
   }
@@ -426,6 +427,7 @@ const loadResource = (resource: any, parentCode: string = ''): any => {
       destName: resource.destName,
       type: resource.type as AddNodeType,
       destWorkId: nodeResource.destWorkId,
+      allowAllNodesPrint: nodeResource.allowAllNodesPrint,
       primaryForms: nodeResource.primaryForms ?? resource.primaryForms ?? [],
       detailForms: nodeResource.detailForms ?? resource.detailForms ?? [],
       executors: nodeResource.executors ?? [],

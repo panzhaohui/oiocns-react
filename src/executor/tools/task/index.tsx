@@ -94,11 +94,12 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
     if (!current.instanceData) {
       return null;
     }
-    let space = current.belong;
-    if(current.belong.typeName == '人员'){
-      space = orgCtrl.targets.find((item)=> item.id == current.taskdata.shareId) as IBelong
-    }
-    const svc = new WorkFormService(space, current.instanceData, false);
+    const svc = new WorkFormService(
+      orgCtrl.targets.find((item) => item.id == current.taskdata.defineShareId) ??
+        current.belong,
+      current.instanceData,
+      false,
+    );
     svc.init();
     return svc;
   });
@@ -275,7 +276,10 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
                     ) : task.approveType !== '子流程' ? (
                       task.approveType
                     ) : task.tasks?.[0]?.instance ? (
-                      <EntityIcon showName entityId={task.tasks?.[0]?.instance?.shareId} />
+                      <EntityIcon
+                        showName
+                        entityId={task.tasks?.[0]?.instance?.shareId}
+                      />
                     ) : (
                       task.approveType
                     )}
