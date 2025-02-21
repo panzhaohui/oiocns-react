@@ -61,9 +61,16 @@ const ReportValidateMessage: React.FC<IProps> = (props) => {
   function renderPosition(error: ValidateErrorInfo) {
     let ret: ReactNode = error.position;
 
-    let formId = (error as any).formId;
     let formName = <></>;
-    if (formId) {
+    let formId = (error as any).formId;
+
+    if ((error as any).sheet) {
+      formName = (
+        <Tag color="processing" style={{ marginLeft: '8px' }}>
+          {props.service.formInfo[(error as any).sheet]?.form.name ?? (error as any).sheet}
+        </Tag>
+      );
+    } else if (formId) {
       formName = (
         <Tag color="processing" style={{ marginLeft: '8px' }}>
           {props.service.formInfo[formId]?.form.name ?? formId}
@@ -86,9 +93,7 @@ const ReportValidateMessage: React.FC<IProps> = (props) => {
         return (
           <>
             <span>{error.position}</span>
-            <Tag color="processing" style={{ marginLeft: '8px' }}>
-              {props.service.formInfo[error.sheet]?.form.name ?? error.sheet}
-            </Tag>
+            {formName}
           </>
         );
       }
