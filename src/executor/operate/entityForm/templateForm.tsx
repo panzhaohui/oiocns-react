@@ -5,7 +5,7 @@ import ElementFactory from '@/ts/element/ElementFactory';
 import ElementTreeManager from '@/ts/element/ElementTreeManager';
 import UploadItem from '@/executor/tools/uploadItem';
 import { schema } from '@/ts/base';
-import { IAuthority, IDirectory } from '@/ts/core';
+import { IAuthority, ICompany, IDirectory } from '@/ts/core';
 import { IPageTemplate } from '@/ts/core/thing/standard/page';
 import { ProFormColumnsType, ProFormInstance } from '@ant-design/pro-components';
 import { Card, Col, Input, Radio, Row, Image } from 'antd';
@@ -123,7 +123,12 @@ const PageTemplateForm: React.FC<IProps> = ({ formType, current, finished }) => 
       }
       return applyAuths;
     };
-    let tree = await current.directory.target.space.loadSuperAuth(false);
+    let tree;
+    if (current.directory.target) {
+      tree = await current.directory.target.space.loadSuperAuth(false);
+    } else {
+      tree = await (current.directory as any).space.loadSuperAuth(false);
+    }
     if (tree) {
       setApplyAuths(getTreeValue(initialValue.applyAuth ?? '0', [tree]));
       setTreeData([
