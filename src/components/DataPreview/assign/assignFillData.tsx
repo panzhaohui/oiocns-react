@@ -37,7 +37,7 @@ export function AssignFillData(props: Props) {
         setErrors(['加载树形失败']);
         return;
       }
-      const tasks = await taskTree.loadSubNodes(props.assignTask.id);
+      const tasks = await taskTree.loadSubNodes(props.assignTask.id, true);
       if (!tasks.length) {
         setErrors(['加载任务节点失败']);
         return;

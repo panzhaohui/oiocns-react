@@ -36,7 +36,6 @@ export class AssignTaskTree
 
   taskTreeData: XAssignTaskTree;
   subNodes: XAssignTask[] | undefined;
-  private _subTreeLoaded: boolean = false;
   private readonly _nodeColl: XCollection<XAssignTask>;
 
   get nodeColl() {
@@ -78,7 +77,7 @@ export class AssignTaskTree
   }
 
   async loadSubNodes(curRootNodeId: string, reload?: boolean): Promise<XAssignTask[]> {
-    return super.loadSubNodes(curRootNodeId, reload);
+    return super.loadNodes(reload, curRootNodeId);
   }
 
   async loadPublicNodes(
