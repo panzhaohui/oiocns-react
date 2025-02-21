@@ -22,6 +22,7 @@ import { EntityInput as _EntityInput } from '@/components/Common/EntityInput';
 import { IFile, IWork } from '@/ts/core';
 import orgCtrl from '@/ts/controller';
 import { NodeType } from '@/ts/base/enum';
+import { DatePicker } from '@/components/Common/StringDatePickers/DatePicker';
 
 const EntityInput: any = _EntityInput;
 
@@ -144,6 +145,12 @@ export function AssignTree(props: {
                           </Select.Option>
                         ))}
                       </Select>
+                    </Form.Item>
+                    <Form.Item name="startDate" label="填报开始时间">
+                      <DatePicker picker="date" format="YYYY-MM-DD 00:00:00" />
+                    </Form.Item>
+                    <Form.Item name="endDate" label="填报结束时间">
+                      <DatePicker picker="date" format="YYYY-MM-DD 23:59:59" />
                     </Form.Item>
                   </Form>
                 </div>

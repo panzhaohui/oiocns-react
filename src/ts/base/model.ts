@@ -1389,7 +1389,7 @@ export interface RuleValidateError extends ValidateErrorInfo {
 }
 
 export interface RequiredValidateError extends ValidateErrorInfo {
-  field: FieldModel | (XCells & { cell: string }) ;
+  field: FieldModel | (XCells & { cell: string });
   formId: string;
 }
 
@@ -2341,6 +2341,10 @@ export interface ReportContent extends TaskContentBase<TaskContentType.Report> {
   autoDistributionAuthCode?: string;
   /** 集群空间 */
   sessionId?: string;
+  /** 开始时间 */
+  startDate?: string;
+  /** 结束时间 */
+  endDate?: string;
 }
 
 export interface NoticeContent extends TaskContentBase<TaskContentType.Notice> {

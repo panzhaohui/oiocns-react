@@ -124,6 +124,18 @@ const Assign: React.FC<IProps> = (props) => {
     if (!currentTask) {
       return <Empty />;
     }
+    // 任务填报时间限制
+    if (
+      currentTask.metadata.assignContent?.startDate &&
+      currentTask.metadata.assignContent.endDate
+    ) {
+      const startDate = new Date(currentTask.metadata.assignContent?.startDate);
+      const endDate = new Date(currentTask.metadata.assignContent.endDate);
+      const curDate = new Date();
+      if (curDate < startDate || curDate > endDate) {
+        return <AssignDataView assignTask={currentTask} />;
+      }
+    }
     if (
       currentTask.metadata.thingId &&
       currentTask.metadata.taskStatus == AssignStatusType.FINISHED
