@@ -8,7 +8,7 @@ import { XAssignTask } from '@/ts/base/schema';
 import { IAssignTaskTree } from '@/ts/core/work/assignTree';
 import { getEmptySummary } from '@/ts/core/work/assign/assignTask/status';
 import { MenuFoldOutlined, MenuUnfoldOutlined } from '@ant-design/icons';
-import { NodeType } from '@/ts/base/enum';
+import { AssignStatusType, NodeType } from '@/ts/base/enum';
 import { AssignDataView } from '@/components/DataPreview/assign/assignDataView';
 import AssignStart from '@/components/DataPreview/assign/assignStart';
 import { AssignView } from '@/components/DataPreview/assign/assignView';
@@ -123,26 +123,15 @@ const Assign: React.FC<IProps> = (props) => {
     if (!currentTask) {
       return <Empty />;
     }
-
-    if (currentTask.metadata.isReject) {
-      return (
-        <AssignStart
-          assignTask={currentTask}
-          finished={() =>
-            handleNodeSelect(currentTask?.metadata || props.assignTask.metadata)
-          }
-        />
-      );
+    if (
+      currentTask.metadata.thingId &&
+      currentTask.metadata.taskStatus == AssignStatusType.FINISHED
+    ) {
+      return <AssignDataView assignTask={currentTask} />;
     }
-
     if (currentTask.metadata.instanceId) {
       return <AssignView assignTask={currentTask} />;
     }
-
-    if (currentTask.metadata.isAutoFill) {
-      return <AssignDataView assignTask={currentTask} />;
-    }
-
     if (currentTask.metadata.receiveUserId !== orgCtrl.user.id) {
       return (
         <Empty>
@@ -152,7 +141,6 @@ const Assign: React.FC<IProps> = (props) => {
         </Empty>
       );
     }
-
     return (
       <AssignStart
         assignTask={currentTask}
