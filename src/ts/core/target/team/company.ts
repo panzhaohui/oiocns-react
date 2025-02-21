@@ -456,7 +456,11 @@ export class Company extends Belong implements ICompany {
               isDeleted: false,
               belongId: this.id,
               taskStatus: { _exists_: true },
-              receiveUserId: { _exists_: false } || '' || null,
+              _or_: [
+                { receiveUserId: '' },
+                { receiveUserId: null },
+                { receiveUserId: { _exists_: false } },
+              ],
               'assignContent.sessionId': group.id,
               typeName: '任务',
             },

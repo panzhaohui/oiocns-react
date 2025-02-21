@@ -397,7 +397,7 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
         throw new Error('找不到分发集群');
       }
       // 查询子树数据
-      const newNodes = await this.assignTaskTree?.loadSubNodes(this.id);
+      const newNodes = await this.assignTaskTree?.loadSubNodes(this.id, true);
       // 子树上传集群临时空间
       if (newNodes && newNodes.length > 0) {
         await this.assignGroup.resource.assignTaskColl.replaceMany(newNodes);
@@ -446,18 +446,38 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
 
   override async delete(): Promise<boolean> {
     if (
-      this.taskStatus !== AssignStatusType.RECEIVED &&
+      this.taskStatus == AssignStatusType.FINISHED ||
       this.metadata.receiveUserId !== orgCtrl.user.id
     ) {
       message.warn('当前任务状态不支持删除');
       return false;
     }
-    await super.hardDelete();
+    await this.target.resource.assignTaskColl.remove(this.metadata);
+    if (
+      this.distGroup &&
+      this.distContent?.treeId &&
+      (this.metadata.assignType == AssignType.STEP || this.metadata.modelId)
+    ) {
+      // 删除分发集群任务
+      const update = {
+        _set_: {
+          isDeleted: true,
+        },
+      };
+      const match = {
+        treeId: this.distContent?.treeId,
+      };
+      await this.distGroup.resource.assignTaskTreeColl.update(
+        this.distContent?.treeId,
+        update,
+      );
+      await this.distGroup.resource.assignTaskPublicColl.updateMatch(match, update);
+    }
     if (this.assignGroup) {
       const update = {
         _set_: {
-          receiveUserId: undefined,
-          taskStatus: undefined,
+          receiveUserId: '',
+          taskStatus: AssignStatusType.EMPTY,
         },
       };
       const newVar = await this.assignGroup.resource.assignTaskPublicColl.update(
@@ -744,7 +764,7 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
       this.work = work;
     }
     const children = isLeafSummary
-      ? ((await this.currentTree.loadSubNodes(this.id))?.filter(
+      ? ((await this.currentTree.loadSubNodes(this.id, true))?.filter(
           (v) => v.nodeType === NodeType.Normal,
         ) as XAssignTask[])
       : ((await this.currentTree.loadChildren(this.id)) as XAssignTask[]);

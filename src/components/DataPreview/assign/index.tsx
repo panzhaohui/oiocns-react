@@ -60,6 +60,7 @@ const Assign: React.FC<IProps> = (props) => {
     }
     const loadNodes: XAssignTask[] | undefined = await assignTree?.loadSubNodes(
       props.assignTask.id,
+      true,
     );
     const builtTree = buildTree(loadNodes ?? []);
     setTreeNodes(loadNodes ?? []);
