@@ -1,6 +1,6 @@
 import React, { lazy, Suspense, useContext, useEffect, useMemo, useState } from 'react';
 import { IBelong } from '@/ts/core';
-import { Button, Dropdown, message, Space, Tabs } from 'antd';
+import { Badge, Button, Dropdown, message, Space, Tabs } from 'antd';
 import { XSheet } from '@/ts/base/schema';
 import { model, schema } from '@/ts/base';
 import WorkFormService from '@/ts/scripting/core/services/WorkFormService';
@@ -43,6 +43,7 @@ const WorkReportViewer: React.FC<IProps> = (props) => {
   const [variablesData, setVariablesData] = useState<any>();
   const [reportHeight, setReportHeight] = useState<any>();
   const [btnType, setBtnType] = useState<string>();
+  const [errorCount, setErrorCount] = useState(0);
 
   useEffect(() => {
     const sheetListData: XSheet[] = Object.values(props.form?.sheets || {});
@@ -145,22 +146,40 @@ const WorkReportViewer: React.FC<IProps> = (props) => {
                 }}>
                 计算
               </Button>
-              <Button
-                type="primary"
-                size="small"
-                ghost
-                onClick={async () => {
-                  const errors = await props.service.validateAll();
-                  if (errors.some((e) => e.errorLevel == 'error')) {
-                    message.error('校验失败');
-                  } else if (errors.length > 0) {
-                    message.warning(`校验通过，但存在 ${errors.length} 个问题，请核实`);
-                  } else {
-                    message.success('校验成功');
-                  }
+              <Dropdown
+                trigger={['click']}
+                menu={{
+                  items: [
+                    {
+                      key: 'validate',
+                      label: '校验',
+                      onClick: async () => {
+                        const errors = await props.service.validateAll();
+                        if (errors.some((e) => e.errorLevel == 'error')) {
+                          message.error('校验失败');
+                        } else if (errors.length > 0) {
+                          message.warning(`校验通过，但存在 ${errors.length} 个问题，请核实`);
+                        } else {
+                          message.success('校验成功');
+                        }
+                        setErrorCount(errors.length);
+                      },
+                    },
+                    {
+                      key: 'showValidate',
+                      label: '显示校验结果',
+                      onClick: async () => {
+                        props.service.command.emitter('validate', 'show');
+                      },
+                    },
+                  ],
                 }}>
-                校验
-              </Button>
+                <Badge count={errorCount} size="small" showZero={false} offset={[-8, -2]}>
+                  <Button type="primary" size="small" ghost>
+                    校验
+                  </Button>
+                </Badge>
+              </Dropdown>
               {assignTask?.metadata.nodeType == NodeType.Summary && (
                 <Dropdown
                   trigger={['click']}

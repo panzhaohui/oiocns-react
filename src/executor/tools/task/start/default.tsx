@@ -1,4 +1,4 @@
-import FormValidateMessage from '@/components/Common/Validate/FormValidateMessage';
+import FormValidateMessage from '@/components/Common/Validate/ValidateMessagePopup';
 import FormItem from '@/components/DataStandard/WorkForm/Viewer/formItem';
 import Confirm from '@/executor/open/reconfirm';
 import WorkForm from '@/executor/tools/workForm';
@@ -392,9 +392,6 @@ const DefaultWayStart: React.FC<IProps> = ({
   return (
     <div className="workstart-default">
       <div className="workstart-content">
-        <div className="workstart-content-left">
-          <FormValidateMessage service={service.current} />
-        </div>
         <div className="workstart-content-right">
           {loading && (
             <div className="loading-spin">
@@ -411,6 +408,9 @@ const DefaultWayStart: React.FC<IProps> = ({
             instanceData={instanceData}
           />
         </div>
+      </div>
+      <div className="workstart-content-bottom">
+        <FormValidateMessage service={service.current} />
       </div>
       <div className="workstart--toolbar">
         <div className="examineContent">
