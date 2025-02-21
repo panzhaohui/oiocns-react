@@ -78,22 +78,7 @@ export class AssignTaskTree
   }
 
   async loadSubNodes(curRootNodeId: string, reload?: boolean): Promise<XAssignTask[]> {
-    if (reload || !this._subTreeLoaded) {
-      const subNodes = await this.nodeColl.loadSpace({
-        options: {
-          match: {
-            nodePath: { _regex_: curRootNodeId },
-            id: { _ne_: curRootNodeId },
-            treeId: this.taskTreeData.id,
-          },
-        },
-      });
-      if (subNodes && subNodes.length > 0) {
-        this.subNodes = subNodes;
-        this._subTreeLoaded = true;
-      }
-    }
-    return this.subNodes ?? [];
+    return super.loadSubNodes(curRootNodeId, reload);
   }
 
   async loadPublicNodes(

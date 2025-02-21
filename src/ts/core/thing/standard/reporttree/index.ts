@@ -18,7 +18,7 @@ export interface IReportTree extends IStandardFileInfo<XReportTree> {
   treeType: ReportTreeTypes;
   readonly nodeColl: XCollection<XReportTreeNode>;
   /** 加载节点 */
-  loadNodes(reload?: boolean): Promise<XReportTreeNode[]>;
+  loadNodes(reload?: boolean, currentRootId?: string): Promise<XReportTreeNode[]>;
   /** 加载子树节点 */
   loadSubNodes(curRootNodeId: string, reload?: boolean): Promise<XReportTreeNode[]>;
   /** 加载特定节点 */
@@ -142,34 +142,24 @@ export abstract class ReportTreeBase<T extends XReportTree, N extends XReportTre
   }
 
   async loadSubNodes(curRootNodeId: string, reload?: boolean): Promise<N[]> {
-    if (reload || !this._subTreeLoaded) {
-      const subNodes = await this.nodeColl.loadSpace({
-        options: {
-          match: {
-            nodePath: { _regex_: curRootNodeId },
-            treeId: this.id,
-          },
-        },
-      });
-      if (subNodes && subNodes.length > 0) {
-        this.nodes = subNodes;
-        this._subTreeLoaded = true;
-      }
-    }
-    return this.nodes;
+    return this.loadNodes(reload, curRootNodeId);
   }
 
-  async loadNodes(reload: boolean = false): Promise<N[]> {
+  async loadNodes(reload: boolean = false, currentRootId?: string): Promise<N[]> {
     if (!this._itemLoaded || reload) {
       const res: N[] = [];
       const pageSize = 1000;
       let concurrencyLimit = 10;
       let page = 0;
+      const match: any = {
+        treeId: this.id,
+      };
+      if (currentRootId) {
+        match.nodePath = { _regex_: currentRootId };
+      }
       const firstLoad = await this.nodeColl.loadResult({
         options: {
-          match: {
-            treeId: this.id,
-          },
+          match,
           sort: {
             code: 1,
           },
@@ -193,9 +183,7 @@ export abstract class ReportTreeBase<T extends XReportTree, N extends XReportTre
       while (true) {
         const dataPromise = this.nodeColl.loadSpace({
           options: {
-            match: {
-              treeId: this.id,
-            },
+            match,
             sort: {
               code: 1,
             },

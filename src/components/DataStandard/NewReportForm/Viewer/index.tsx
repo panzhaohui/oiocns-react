@@ -262,6 +262,7 @@ const WorkReportViewer: React.FC<IProps> = (props) => {
                       key: 'fill',
                       label: '数据补全',
                       disabled: assignTask?.metadata.nodeType !== NodeType.Summary,
+                      onClick: async () => {},
                     },
                   ],
                 }}>

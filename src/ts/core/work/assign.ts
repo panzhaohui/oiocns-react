@@ -1,6 +1,6 @@
 import { kernel, model, schema } from '@/ts/base';
 import { IApplication, IFileInfo, IGroup, IReport, ITarget, IWork } from '@/ts/core';
-import { AssignStatusType, AssignType, NodeType } from '@/ts/base/enum';
+import { AssignStatusType, AssignType, NodeType, PeriodType } from '@/ts/base/enum';
 import {
   XAssignTask,
   XAssignTaskTree,
@@ -22,6 +22,7 @@ import _ from 'lodash';
 import { deepClone } from '@/ts/base/common';
 import { statusMap, taskStatus } from '@/ts/core/work/assign/assignTask/status';
 import { entityOperates } from '@/ts/core/public';
+import { formatDate } from '@/utils';
 
 export interface IAssignTask extends IFileInfo<schema.XAssignTask> {
   /** 键 */
@@ -72,7 +73,7 @@ export interface IAssignTask extends IFileInfo<schema.XAssignTask> {
   /** 加载提交任务集群空间任务树 */
   loadSubmitAssignTree(reload?: boolean): Promise<IAssignTaskTree | undefined>;
   /** 加载办事信息 */
-  loadWork(reload?: boolean): Promise<IWork | undefined>;
+  loadWork(reload?: boolean, isDistWork?: boolean): Promise<IWork | undefined>;
   /** 加载办事实例 */
   loadInstanceDetail(instanceId: string): Promise<XWorkInstance | undefined>;
   /** 变更 */
@@ -87,6 +88,8 @@ export interface IAssignTask extends IFileInfo<schema.XAssignTask> {
   ): Promise<SummaryAssignTaskView>;
   /** 下级节点汇总 */
   summary(isLeafSummary?: boolean): Promise<Dictionary<Partial<schema.XEntity>>>;
+  /** 计算任务接收对应的往期任务时期 */
+  getHistoryPeriod(timeSpan: number): string;
 }
 
 export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignTask {
@@ -466,10 +469,10 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
     return true;
   }
 
-  async loadWork(reload?: boolean): Promise<IWork | undefined> {
+  async loadWork(reload?: boolean, isDistWork?: boolean): Promise<IWork | undefined> {
     if (reload || !this._workLoaded) {
       this._workLoaded = true;
-      if (this.metadata.modelId) {
+      if (this.metadata.modelId || isDistWork) {
         const res = await this.target.resource.workDefineColl.loadResult({
           options: {
             match: {
@@ -773,5 +776,38 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
       result[form.id] = item;
     }
     return result;
+  }
+
+  getHistoryPeriod(timeSpan = -1) {
+    const period = this.metadata.period;
+    const date = new Date(period);
+    const year = date.getFullYear();
+    const month = date.getMonth();
+    const day = date.getDate();
+
+    switch (this.metadata.periodType) {
+      case PeriodType.Year:
+        return year + timeSpan + '';
+      case PeriodType.Quarter: {
+        const newDate = new Date(year, month + timeSpan * 3, 1);
+        return formatDate(newDate, 'yyyy-MM');
+      }
+      case PeriodType.Month: {
+        const newDate = new Date(year, month + timeSpan, 1);
+        return formatDate(newDate, 'yyyy-MM');
+      }
+      case PeriodType.Day: {
+        const newDate = new Date(year, month, day + timeSpan);
+        return formatDate(newDate, 'yyyy-MM-dd');
+      }
+      case PeriodType.Week: {
+        const newDate = new Date(year, month, day + 7 * timeSpan);
+        return formatDate(newDate, 'yyyy-MM-dd');
+      }
+      case PeriodType.Once:
+      case PeriodType.Any:
+      default:
+        return period;
+    }
   }
 }
