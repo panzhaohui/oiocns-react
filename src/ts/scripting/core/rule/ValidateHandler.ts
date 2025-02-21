@@ -98,7 +98,7 @@ export default class ValidateHandler implements IService {
         if (result.length > 0) {
           for (const error of result) {
             (error as RuleValidateError).rowIndex = row.row;
-            error.message = `第${row.row + 1}行：` + error.message;
+            error.position += ` 第${row.row + 1}行`;
           }
           errors.push(...result);
         }
@@ -275,6 +275,7 @@ export default class ValidateHandler implements IService {
                 formId,
                 position: `${formInfo.name || ''} — ${sheet.name} ${cell}`,
                 message: `单元格 ${cell} 必填`,
+                field: { ...config, cell },
               } as any);
             }
           }

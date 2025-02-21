@@ -72,9 +72,12 @@ const ReportValidateMessage: React.FC<IProps> = (props) => {
     }
 
     if (isRequiredValidateError(error)) {
+      const name = 'cell' in error.field 
+        ? ('单元格 ' + error.field.cell) 
+        : error.field.name;
       return (
         <>
-          <span>{error.field.name}</span>
+          <span>{name}</span>
           {formName}
         </>
       );

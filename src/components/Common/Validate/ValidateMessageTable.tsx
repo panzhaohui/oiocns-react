@@ -84,7 +84,7 @@ export const ValidateMessageTable: React.FC<ValidateTableProps> = (props) => {
     },
     {
       title: '位置',
-      width: 300,
+      width: 400,
       dataIndex: 'position',
       render: (text, record) => (
         <span onClick={() => props.onErrorClick?.(record)}>

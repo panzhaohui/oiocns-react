@@ -26,6 +26,7 @@ import {
   XValidation,
   XReport,
   XAssignTask,
+  XCells,
 } from './schema';
 import { NodeType as ReportTreeNodeType } from './enum';
 import { IIdentity } from '../core';
@@ -1388,7 +1389,7 @@ export interface RuleValidateError extends ValidateErrorInfo {
 }
 
 export interface RequiredValidateError extends ValidateErrorInfo {
-  field: FieldModel;
+  field: FieldModel | (XCells & { cell: string }) ;
   formId: string;
 }
 
