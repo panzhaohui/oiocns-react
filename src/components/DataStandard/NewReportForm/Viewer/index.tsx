@@ -13,6 +13,7 @@ import { EditModal } from '@/executor/tools/editModal';
 import LoadingView from '@/components/Common/Loading';
 import { NodeType } from '@/ts/base/enum';
 import * as icons from '@ant-design/icons';
+import { getUuid } from '@/utils/tools';
 
 const HotTableView = lazy(() => import('./hotTable'));
 
@@ -41,6 +42,7 @@ const WorkReportViewer: React.FC<IProps> = (props) => {
   const [activeKey, setActiveKey] = useState<string>();
   const [variablesData, setVariablesData] = useState<any>();
   const [reportHeight, setReportHeight] = useState<any>();
+  const [btnType, setBtnType] = useState<string>();
 
   useEffect(() => {
     const sheetListData: XSheet[] = Object.values(props.form?.sheets || {});
@@ -109,11 +111,13 @@ const WorkReportViewer: React.FC<IProps> = (props) => {
               height={reportHeight || 'calc(100vh - 220px)'}
               sheet={sheet}
               variablesData={variablesData}
+              activeKey={activeKey}
+              btnType={btnType}
             />
           </Suspense>
         ),
       }));
-  }, [sheetList, variablesData, props]);
+  }, [sheetList, variablesData, props, btnType]);
 
   if (!loaded) return null;
   return (
@@ -257,6 +261,9 @@ const WorkReportViewer: React.FC<IProps> = (props) => {
                       key: 'drill',
                       label: '属性值穿透',
                       disabled: assignTask?.metadata.nodeType !== NodeType.Summary,
+                      onClick: async () => {
+                        setBtnType('dirll' + getUuid());
+                      },
                     },
                     {
                       key: 'fill',

@@ -76,6 +76,8 @@ const HotTableView: React.FC<{
   service: WorkFormService;
   sheet: XSheet;
   variablesData: any;
+  activeKey?: string;
+  btnType?: string;
 }> = (props) => {
   props.data.name = props.form.name;
   const [editMode, setEditMode] = useState<boolean>(false);
@@ -421,6 +423,12 @@ const HotTableView: React.FC<{
       return;
     }
   }, [cells]);
+
+  useEffect(() => {
+    if (props.activeKey === props.sheet.code && props.btnType?.includes('dirll')) {
+      propSummaryDrill();
+    }
+  }, [props.btnType]);
 
   useEffect(() => {
     if (floatRowsData) {
@@ -828,73 +836,6 @@ const HotTableView: React.FC<{
     let res: model.ReportSummaryTreeNodeView;
     try {
       res = await assignTask!.propertySummaryDrill(currentCell, props.sheet, props.form);
-    } catch (error) {
-      console.error(error);
-      message.error(error instanceof Error ? error.message : String(error));
-      return;
-    }
-
-    Modal.info({
-      width: 800,
-      title: '属性值汇总穿透',
-      content: (
-        <div style={{ height: '60vh' }}>
-          <Table
-            size="small"
-            bordered
-            pagination={false}
-            scroll={{ y: '50vh' }}
-            columns={[
-              {
-                title: '节点名称',
-                dataIndex: 'name',
-                key: 'name',
-              },
-              {
-                title: '节点类型',
-                dataIndex: 'nodeTypeName',
-                key: 'nodeTypeName',
-                width: 120,
-                render: (value) => <Tag color="success">{value}</Tag>,
-              },
-              {
-                title: excelCellRef({ row: currentCell.row, col: currentCell.col }),
-                dataIndex: 'value',
-                key: 'value',
-                width: 200,
-                align: 'right',
-                render: (value) => {
-                  if (value == null) {
-                    return '';
-                  }
-                  return formatNumber(value, currentCell?.accuracy ?? null, true);
-                },
-              },
-            ]}
-            dataSource={[res]}
-          />
-        </div>
-      ),
-    });
-  }
-
-  async function propSummaryTree() {
-    if (!currentCell) {
-      message.warning('请先选择有属性的单元格');
-      return;
-    }
-    if (!currentCell.rule.isSummary) {
-      message.warning('当前属性不可汇总');
-      return;
-    }
-    if (currentCell.valueType != '数字框') {
-      message.warning('请选择数值型的属性');
-      return;
-    }
-
-    let res: model.ReportSummaryTreeNodeView;
-    try {
-      res = await reception!.propertySummaryDrill(currentCell, props.sheet, props.form);
     } catch (error) {
       console.error(error);
       message.error(error instanceof Error ? error.message : String(error));
