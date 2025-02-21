@@ -706,13 +706,12 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
       options: {
         match: {
           period: this.period,
-          nodeId: {
+          assignId: {
             _in_: children.map((i) => i.id),
           },
           isDeleted: false,
         },
       },
-      userData: ['F' + form.id],
     };
     const thingColl = form.collName
       ? this.currentSpace.resource.genColl<schema.XThing>(form.collName)
@@ -720,7 +719,7 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
     const list = await thingColl.loadSpace(loadOptions);
 
     const detailMap = list.reduce<Dictionary<schema.XThing>>((map, row) => {
-      map[row.nodeId] = row;
+      map[row.assignId] = row;
       return map;
     }, {});
     const cellRef = excelCellRef({ row: cell.row, col: cell.col });
