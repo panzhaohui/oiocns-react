@@ -4,6 +4,7 @@ import { styleTemplate } from './style';
 import { IWorkTask, IWorkApply } from '@/ts/core';
 import Template1 from './Template1';
 import Drafts from './drafts';
+import { XWorkTask } from '@/ts/base/schema';
 
 interface IProps {
   name?: string;
@@ -11,6 +12,8 @@ interface IProps {
   printData: any;
   print: any;
   current?: IWorkTask | IWorkApply;
+  tasks: XWorkTask[];
+  allNodes: any[];
   type?: string;
   primary?: any;
   loading: () => void;
@@ -24,6 +27,8 @@ const Template: FC<IProps> = ({
   name,
   instanceData,
   primary,
+  tasks,
+  allNodes,
 }) => {
   return (
     <>
@@ -31,6 +36,8 @@ const Template: FC<IProps> = ({
         <Template1
           printData={printData}
           print={print}
+          tasks={tasks}
+          allNodes={allNodes}
           current={current as IWorkTask}
           loading={loading}
           styleTemplate={styleTemplate}

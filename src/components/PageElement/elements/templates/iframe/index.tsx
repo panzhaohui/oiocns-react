@@ -13,6 +13,8 @@ interface IIframe {
   info: any;
   iframeId: string;
   onBindInfo: Function;
+  getGroupId: boolean;
+  groupId?: string;
 }
 
 const Design: React.FC<WithCommonProps<IIframe>> = (props) => {
@@ -61,8 +63,15 @@ const Design: React.FC<WithCommonProps<IIframe>> = (props) => {
 
 const IframeContent: React.FC<WithCommonProps<IIframe>> = (props) => {
   const [showAccountType, setShowAccountType] = useState<string>('');
-
   const _key = new Date().getTime();
+  if (props.getGroupId) {
+    let newUrl = props.url ?? '';
+    if (props.url) {
+      newUrl =
+        props.url + (props.url.indexOf('?') != -1 ? '&key=' : '?key=') + props.groupId;
+    }
+    return <iframe key={_key} className={cls.iframe} loading="eager" src={newUrl} />;
+  }
   if (!props.isNeedAccount) {
     let newUrl = props.url ?? '';
     if (props.url) {
@@ -137,7 +146,6 @@ export default defineElement({
     const [info, setInfo] = useState<any>({});
     const [system, setSystem] = useState(props.system ?? { value: '' });
     const [isNeedAccount, setIsNeedAccountt] = useState<boolean>(false);
-
     useEffect(() => {
       setSystem(props.system ?? { value: '' });
       const sysValue = system.value ?? '';
@@ -161,6 +169,7 @@ export default defineElement({
           iframeId={ctx.view.page.id}
           isNeedAccount={isNeedAccount}
           info={info}
+          getGroupId={props.getGroupId}
           onBindInfo={(info: any) => {
             setInfo(info);
           }}
@@ -173,6 +182,8 @@ export default defineElement({
         iframeId={ctx.view.page.id}
         url={props.url}
         isNeedAccount={isNeedAccount}
+        getGroupId={props.getGroupId}
+        groupId={ctx.view.page.shareId}
         info={info}
         onBindInfo={(info: any) => {
           setInfo(info);
@@ -197,6 +208,11 @@ export default defineElement({
             label: '共享云老版本',
           },
         ],
+      },
+      getGroupId: {
+        type: 'boolean',
+        label: '是否传递集群id',
+        default: false,
       },
     },
     type: 'Template',

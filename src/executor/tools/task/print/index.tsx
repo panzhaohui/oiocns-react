@@ -11,6 +11,10 @@ import OpenFileDialog from '@/components/OpenFileDialog';
 import PrintConfigModal from '@/components/Common/FlowDesign/Config/Components/PrintNode/PrintModal';
 import orgCtrl from '@/ts/controller';
 import { XPrint } from '@/ts/base/schema';
+import {
+  fetchTasks,
+  getWorkNodes,
+} from '@/components/Common/FlowDesign/Config/Components/PrintNode/printTemplate/utils';
 
 interface IPrintProp {
   current: IWorkTask;
@@ -185,6 +189,8 @@ const Print = ({ current, service }: IPrintProp) => {
                     resource.printData.type,
                     current.metadata.shareId,
                   );
+                  const nodes = await getWorkNodes(current!.instanceData!.node);
+                  const tasks = await fetchTasks(current);
                   let newPrint: XPrint[] = [];
                   let name = '';
                   if (IPrints) {
@@ -214,6 +220,8 @@ const Print = ({ current, service }: IPrintProp) => {
                     };
                     createRoot(doc as unknown as Element | DocumentFragment).render(
                       <PrintTemplate
+                        tasks={tasks}
+                        allNodes={nodes}
                         printData={resource.printData}
                         print={newPrint}
                         current={current}

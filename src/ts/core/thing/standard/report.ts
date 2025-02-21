@@ -190,7 +190,8 @@ export class Report extends StandardFileInfo<schema.XReport> implements IReport 
     return 'reports';
   }
   get isAuth(): boolean {
-    if (!this._metadata.applyAuths?.length || this._metadata.applyAuths[0] === '0') return true;
+    if (!this._metadata.applyAuths?.length || this._metadata.applyAuths[0] === '0')
+      return true;
     return this.target.hasAuthoritys(this._metadata.applyAuths);
   }
   override update(data: schema.XReport): Promise<boolean> {
@@ -625,36 +626,54 @@ export class Report extends StandardFileInfo<schema.XReport> implements IReport 
       _targetId = loadOptions.extraReations;
       delete loadOptions.extraReations;
     }
+    // 批量查询
+    const batchSize = 400;
+    const batchResults: any[] = [];
+    const batchPromises = [];
+    for (let i = 0; i < loadOptions.ids.length; i += batchSize) {
+      const batchIds = loadOptions.ids.slice(i, i + batchSize);
+      if (Array.isArray(batchIds) && batchIds.length > 0) {
+        match['id'] = {
+          _in_: batchIds,
+        };
+      }
+      const batchPromise = kernel
+        .collectionAggregate(
+          _targetId,
+          this.target.spaceId,
+          _relations,
+          this.thingColl.collName,
+          options,
+        )
+        .then((batchResult) => {
+          batchResults.push(...batchResult.data);
+        });
 
-    if (Array.isArray(loadOptions.ids) && loadOptions.ids.length > 0) {
-      match['id'] = {
-        _in_: loadOptions.ids,
-      };
+      batchPromises.push(batchPromise);
     }
-
-    options.match = match;
-    const result = await kernel.collectionAggregate(
-      _targetId,
-      this.target.spaceId,
-      _relations,
-      this.thingColl.collName,
-      options,
-    );
+    await Promise.all(batchPromises);
     // 处理结果
-    const objectResult: { [key: string]: { [field: string]: any } } = {};
-    result.data.forEach((item: { [key: string]: any }) => {
-      Object.keys(item).forEach((key) => {
-        if (key === 'id') return;
-        const [attrId, field] = key.split('_');
-        if (!objectResult[attrId]) {
-          objectResult[attrId] = {};
-        }
-        if (item[key] !== undefined) {
-          objectResult[attrId][field] = item[key];
-        }
+    function processResult(batchResults: any[]) {
+      const objectResult: { [key: string]: { [field: string]: number } } = {};
+      batchResults.forEach((item) => {
+        Object.keys(item).forEach((key) => {
+          if (key === 'id') return;
+          const [attrId, field] = key.split('_');
+          if (!objectResult[attrId]) {
+            objectResult[attrId] = {};
+          }
+          if (item[key] !== undefined) {
+            if (objectResult[attrId][field]) {
+              objectResult[attrId][field] += item[key];
+            } else {
+              objectResult[attrId][field] = item[key];
+            }
+          }
+        });
       });
-    });
-    return objectResult;
+      return objectResult;
+    }
+    return processResult(batchResults);
   }
 
   async loadSummary(loadOptions: any): Promise<{ [key: string]: number } | undefined> {

@@ -7,24 +7,28 @@ import { schema } from '@/ts/base';
 import QrCode from 'qrcode.react';
 import { formatZhDate } from '@/utils/tools';
 import { isSnowflakeId } from '@/ts/base/common';
-import {
-  formatNumber,
-  mergeData,
-  buildTree,
-  findParentNodeByIdAndLevel,
-  getWorkNodes,
-  fetchTasks,
-} from './utils';
+import { formatNumber, mergeData, buildTree, findParentNodeByIdAndLevel } from './utils';
+import { XWorkTask } from '@/ts/base/schema';
 
 interface IProps {
   printData: any;
   current: IWorkTask;
+  tasks: XWorkTask[];
+  allNodes: any[];
   print: any;
   loading: () => void;
   styleTemplate: string;
 }
 
-const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, print }) => {
+const Template1: FC<IProps> = ({
+  printData,
+  current,
+  loading,
+  styleTemplate,
+  print,
+  tasks,
+  allNodes,
+}) => {
   const [subTableFlag, setSubTableFlag] = useState(false);
   const [sameRenderType] = useState<string[]>(['货币型', '描述型', '时间型']);
   const [items, setItems] = useState<any[]>([]);
@@ -287,8 +291,6 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
       }
     }
     const fieldValue = fieldAfter[0]?.[attrsObj['id']];
-    const [tasks, setTasks] = useState<any[]>([]);
-    const [allNodes, setAllNodes] = useState<any[]>([]);
     useEffect(() => {
       if (type === '用户型') {
         (async () => {
@@ -296,12 +298,6 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
           setUserDetail({ ...userDetail, [fieldValue]: res?.name });
         })();
       }
-      (async () => {
-        const nodes = await getWorkNodes(current!.instanceData!.node);
-        const tasks = await fetchTasks(current);
-        setAllNodes(nodes);
-        setTasks(tasks);
-      })();
     }, []);
     if (type === '数值型') {
       return <span>{fieldValue !== undefined ? formatNumber(fieldValue) : 0}</span>;
@@ -398,9 +394,7 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
           }
 
           if (attrsObj.field === 'workflowDuration') {
-            return (
-              <span>{formatZhDate(current.updateTime, 'YYYY年MM月DD日 HH:mm:ss')}</span>
-            );
+            return <span>{formatZhDate(current.updateTime, 'YYYY年MM月DD日')}</span>;
           }
 
           if (tasks.length > 0) {
@@ -410,7 +404,8 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
                 (v) =>
                   v.nodeId === item.id ||
                   v.identityId === item.destId ||
-                  v.title.includes(item.destName),
+                  v.title.includes(item.destName) ||
+                  v.title.includes(item?.extra?.destName),
               );
               if (taskData) {
                 if (attrsObj.field) {
@@ -428,11 +423,7 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
                         }
                         return <span></span>;
                       case 'updateTime':
-                        return (
-                          <span>
-                            {formatZhDate(itemValue, 'YYYY年MM月DD日 HH:mm:ss')}
-                          </span>
-                        );
+                        return <span>{formatZhDate(itemValue, 'YYYY年MM月DD日')}</span>;
                       case 'status':
                         return <span>{TaskStatusZhMap[itemValue] ?? '审核中'}</span>;
                       case 'comment':
