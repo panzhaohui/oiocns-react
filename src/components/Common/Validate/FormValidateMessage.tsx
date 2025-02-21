@@ -37,8 +37,18 @@ const FormValidateMessage: React.FC<IProps> = (props) => {
         setValidateVisible(false);
       }
     });
+    const id = props.service.command.subscribe((type, cmd, args) => {
+      if (type == 'validate') {
+        if (cmd == 'show') {
+          setValidateVisible(true);
+        } else if (cmd == 'hide') {
+          setValidateVisible(false);
+        }
+      }
+    });
     return () => {
       dispose();
+      props.service.command.unsubscribe(id);
     };
   }, []);
 
