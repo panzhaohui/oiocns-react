@@ -425,7 +425,7 @@ const HotTableView: React.FC<{
   }, [cells]);
 
   useEffect(() => {
-    if (props.activeKey === props.sheet.code && props.btnType?.includes('dirll')) {
+    if (props.activeKey === props.sheet.code && props.btnType?.includes('drill')) {
       propSummaryDrill();
     }
   }, [props.btnType]);

@@ -14,6 +14,7 @@ import LoadingView from '@/components/Common/Loading';
 import { NodeType } from '@/ts/base/enum';
 import * as icons from '@ant-design/icons';
 import { getUuid } from '@/utils/tools';
+import { AssignFillData } from '@/components/DataPreview/assign/assignFillData';
 
 const HotTableView = lazy(() => import('./hotTable'));
 
@@ -43,6 +44,7 @@ const WorkReportViewer: React.FC<IProps> = (props) => {
   const [variablesData, setVariablesData] = useState<any>();
   const [reportHeight, setReportHeight] = useState<any>();
   const [btnType, setBtnType] = useState<string>();
+  const [fillDataVisible, setFillDataVisible] = useState<boolean>(false);
 
   useEffect(() => {
     const sheetListData: XSheet[] = Object.values(props.form?.sheets || {});
@@ -100,24 +102,34 @@ const WorkReportViewer: React.FC<IProps> = (props) => {
         ),
         forceRender: true,
         children: (
-          <Suspense
-            fallback={
-              <div className="loading-page">
-                <LoadingView text="信息加载中..." />
-              </div>
-            }>
-            <HotTableView
-              {...props}
-              height={reportHeight || 'calc(100vh - 220px)'}
-              sheet={sheet}
-              variablesData={variablesData}
-              activeKey={activeKey}
-              btnType={btnType}
-            />
-          </Suspense>
+          <>
+            <Suspense
+              fallback={
+                <div className="loading-page">
+                  <LoadingView text="信息加载中..." />
+                </div>
+              }>
+              <HotTableView
+                {...props}
+                height={reportHeight || 'calc(100vh - 220px)'}
+                sheet={sheet}
+                variablesData={variablesData}
+                activeKey={activeKey}
+                btnType={btnType}
+              />
+            </Suspense>
+            {fillDataVisible && assignTask && (
+              <AssignFillData
+                assignTask={assignTask}
+                visible={fillDataVisible}
+                onClose={() => {
+                  setFillDataVisible(false);
+                }}></AssignFillData>
+            )}
+          </>
         ),
       }));
-  }, [sheetList, variablesData, props, btnType]);
+  }, [sheetList, variablesData, props, btnType, fillDataVisible]);
 
   if (!loaded) return null;
   return (
@@ -262,14 +274,16 @@ const WorkReportViewer: React.FC<IProps> = (props) => {
                       label: '属性值穿透',
                       disabled: assignTask?.metadata.nodeType !== NodeType.Summary,
                       onClick: async () => {
-                        setBtnType('dirll' + getUuid());
+                        setBtnType('drill' + getUuid());
                       },
                     },
                     {
                       key: 'fill',
                       label: '数据补全',
                       disabled: assignTask?.metadata.nodeType !== NodeType.Summary,
-                      onClick: async () => {},
+                      onClick: () => {
+                        setFillDataVisible(true);
+                      },
                     },
                   ],
                 }}>
