@@ -8,6 +8,7 @@ import { Button, message, Modal, Progress, Switch, Typography } from 'antd';
 import React, { useState } from 'react';
 import { AssignTask, IAssignTask } from '@/ts/core/work/assign';
 import { IAssignTaskTree } from '@/ts/core/work/assignTree';
+import { deepClone } from '@/ts/base/common';
 
 interface Props {
   assignTask: IAssignTask;
@@ -65,6 +66,13 @@ export function AssignFillData(props: Props) {
       }, {});
       await nextTick();
       for (const task of tasks) {
+        if (!task.period) {
+          task.period = props.assignTask.period;
+          task.assignContent = deepClone(props.assignTask.distContent);
+          task.periodType = props.assignTask.metadata.periodType;
+          task.assignType = props.assignTask.metadata.assignType;
+          task.assignName = props.assignTask.metadata.assignName;
+        }
         await taskNodeFill(task, taskTree, err, formMap, work);
         current++;
         setProgress(parseFloat(((current / total) * 100).toFixed(2)));

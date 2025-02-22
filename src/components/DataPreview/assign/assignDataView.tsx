@@ -114,7 +114,8 @@ export function AssignDataView({ assignTask }: IProps) {
           />
         ) : (
           <Empty style={{ marginTop: '20%' }}>
-            <div>无自动补全数据</div>
+            <div>任务已过期</div>
+            <div>暂无自动补全数据</div>
           </Empty>
         )}
       </div>
