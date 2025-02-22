@@ -321,14 +321,13 @@ export abstract class ReportTreeBase<T extends XReportTree, N extends XReportTre
       destination.id,
       destination.resource.reportTreeColl as XCollection<T>,
     );
-    const items = await this.nodeColl.loadSpace({
-      options: {
-        match: {
-          treeId: this.id,
-        },
-      },
-    } as model.LoadOptions<XReportTreeNode>);
-    await destination.resource.reportTreeNodeColl.replaceMany(items);
+    const items = await this.loadNodes(true);
+    const batchSize = 5000;
+    const batchCount = Math.ceil(items.length / batchSize);
+    for (let i = 0; i < batchCount; i++) {
+      const batchItems = items.slice(i * batchSize, (i + 1) * batchSize);
+      await destination.resource.reportTreeNodeColl.replaceMany(batchItems);
+    }
     return true;
   }
 
