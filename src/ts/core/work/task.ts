@@ -18,7 +18,7 @@ import { ReceptionChange } from './executor/reception';
 import { getPlatFormName } from '@/utils/tools';
 import { IApplication } from '../thing/standard/application';
 import { getNodeByNodeId } from '@/utils/work';
-import { PageAll } from '@/ts/core/public/consts'; 
+import { PageAll } from '@/ts/core/public/consts';
 export type TaskTypeName = '待办' | '已办' | '抄送' | '已发起' | '已完结' | '草稿';
 
 export interface IPressedParams {
@@ -314,7 +314,11 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
   }
 
   async createApply(): Promise<IWorkApply | undefined> {
-    var work = await this.loadWork(this.taskdata.defineId, this.taskdata.defineShareId);
+    var work = await this.loadWork(
+      this.taskdata.defineId,
+      this.taskdata.defineShareId,
+      true,
+    );
     if (work) {
       // 补充流程实例数据数据
       for (var form of work.forms) {
@@ -361,16 +365,20 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
       }
       return await work.createApply(this.id, this.instanceData, '0');
     }
-  } 
-  async loadWork(id: string, shareId: string): Promise<IWork | undefined> {
+  }
+  async loadWork(
+    id: string,
+    shareId: string,
+    getNew: boolean = false,
+  ): Promise<IWork | undefined> {
     await this.loadInstance();
     switch (this.metadata.typeName) {
       case '子流程':
         return await this.findWorkByPrimaryId(id, shareId);
       case '起始':
-        return await this.findWorkById(id, shareId);
+        return await this.findWorkById(id, shareId, getNew);
       case '事项':
-        return await this.findWorkById(id, shareId);
+        return await this.findWorkById(id, shareId, getNew);
     }
   }
 
@@ -404,7 +412,11 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
       message.warn('未找到办事对应组织!');
     }
   }
-  async findWorkById(id: string, shareId: string): Promise<IWork | undefined> {
+  async findWorkById(
+    id: string,
+    shareId: string,
+    getNew: boolean = false,
+  ): Promise<IWork | undefined> {
     var target = this.user.targets.find((i) => i.id === shareId);
     if (target) {
       var res = await target.resource.workDefineColl.loadResult({
@@ -427,6 +439,9 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
             }
           }
         } else {
+          if (getNew) {
+            return this.findWorkByPrimaryId(res.data[0].primaryId, shareId);
+          }
           return new Work(res.data[0], { directory: target.directory } as IApplication);
         }
       }
