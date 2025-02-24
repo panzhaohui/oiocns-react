@@ -55,6 +55,7 @@ const ReportValidateMessage: React.FC<IProps> = (props) => {
   function fillValidation() {
     const list = props.service.validate.validationInfo;
     setValidation(list);
+    setValidateVisible(false);
     setFillVisible(true);
   }
 
@@ -117,7 +118,7 @@ const ReportValidateMessage: React.FC<IProps> = (props) => {
         <>
           {needFillValidation && (
             <div className={cls['edit-toolbar']}>
-              <Button size="middle" onClick={fillValidation}>
+              <Button size="middle" type="primary" onClick={fillValidation}>
                 <AiOutlineEdit style={{ marginRight: '8px' }} /> 填写说明
               </Button>
             </div>

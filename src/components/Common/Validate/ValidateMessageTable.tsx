@@ -117,6 +117,7 @@ export const ValidateMessageTable: React.FC<ValidateTableProps> = (props) => {
           defaultValue={filterTypes}
           onChange={setFilterTypes as any}
         />
+        {props.children}
       </div>
       <Table
         style={{height: '350px'}}
