@@ -400,7 +400,7 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
       const newNodes = await this.assignTaskTree?.loadSubNodes(this.id, true);
       // 子树上传集群临时空间
       if (newNodes && newNodes.length > 0) {
-        await this.assignGroup.resource.assignTaskColl.replaceMany(newNodes);
+        await this.assignGroup.resource.assignTaskPublicColl.replaceMany(newNodes);
       }
       // 查询任务下发集群空间中的things
       this.work?.forms.map(async (form) => {
