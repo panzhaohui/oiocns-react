@@ -16,6 +16,7 @@ import * as icons from '@ant-design/icons';
 import { getUuid } from '@/utils/tools';
 import { AssignFillData } from '@/components/DataPreview/assign/assignFillData';
 import orgCtrl from '@/ts/controller';
+import { $confirm } from '@/utils/react/antd';
 
 const HotTableView = lazy(() => import('./hotTable'));
 
@@ -322,6 +323,9 @@ const WorkReportViewer: React.FC<IProps> = (props) => {
                   size="small"
                   ghost
                   onClick={async () => {
+                    await $confirm({
+                      content: '发起变更后任务将会重置，确定要变更吗？',
+                    });
                     try {
                       await assignTask?.change();
                     } catch (error) {
