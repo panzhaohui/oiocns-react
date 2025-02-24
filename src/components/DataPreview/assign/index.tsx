@@ -94,6 +94,9 @@ const Assign: React.FC<IProps> = (props) => {
           case 'changed':
             summary.changed++;
             break;
+          case 'assigned':
+            summary.received++;
+            break;
           default:
             summary.empty++;
             break;

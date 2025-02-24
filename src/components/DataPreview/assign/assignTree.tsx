@@ -238,23 +238,6 @@ export function AssignTree(props: {
         minWidth={280}
         onResize={(e) => setLeftWidth(e.width)}>
         <div className={cls['tree-wrap']}>
-          {props.assignTask.metadata.nodeType === NodeType.Summary && (
-            <>
-              <div
-                className={cls['info'] + ' ' + cls['tree-tags']}
-                style={{ marginBottom: '8px' }}>
-                {renderTag({
-                  status: 'total',
-                  label: '全部',
-                  color: '',
-                })}
-                {renderTag(statusMap.empty)}
-                {renderTag(statusMap.received)}
-                {renderTag(statusMap.submitted)}
-                {renderTag(statusMap.finished)}
-              </div>
-            </>
-          )}
           <div className={cls['search-box']}>
             <Input.Search
               placeholder="搜索节点"
@@ -278,6 +261,23 @@ export function AssignTree(props: {
                 </div>
               )}
           </div>
+          {props.assignTask.metadata.nodeType === NodeType.Summary && (
+            <>
+              <div
+                className={cls['info'] + ' ' + cls['tree-tags']}
+                style={{ marginBottom: '8px' }}>
+                {renderTag({
+                  status: 'total',
+                  label: '全部',
+                  color: '',
+                })}
+                {renderTag(statusMap.empty)}
+                {renderTag(statusMap.received)}
+                {renderTag(statusMap.submitted)}
+                {renderTag(statusMap.finished)}
+              </div>
+            </>
+          )}
           <div className={cls['tree-content']}>
             <ReportTree<any>
               nodes={props.tree}

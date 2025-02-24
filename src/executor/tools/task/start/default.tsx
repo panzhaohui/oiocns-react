@@ -627,7 +627,7 @@ const DefaultWayStart: React.FC<IProps> = ({
                     saveStatus.current = false;
                   }
                 }}>
-                保存草稿
+                暂存
               </Button>
             )}
             {hasSplit.length > 0 && (
