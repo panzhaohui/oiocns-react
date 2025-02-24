@@ -89,10 +89,10 @@ const Assign: React.FC<IProps> = (props) => {
             summary.finished++;
             break;
           case 'rejected':
-            summary.rejected++;
+            summary.submitted++;
             break;
           case 'changed':
-            summary.changed++;
+            summary.submitted++;
             break;
           case 'assigned':
             summary.received++;

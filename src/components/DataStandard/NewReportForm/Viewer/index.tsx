@@ -15,6 +15,7 @@ import { NodeType } from '@/ts/base/enum';
 import * as icons from '@ant-design/icons';
 import { getUuid } from '@/utils/tools';
 import { AssignFillData } from '@/components/DataPreview/assign/assignFillData';
+import orgCtrl from '@/ts/controller';
 
 const HotTableView = lazy(() => import('./hotTable'));
 
@@ -141,7 +142,7 @@ const WorkReportViewer: React.FC<IProps> = (props) => {
         items={tabItems}
         addIcon
         tabBarExtraContent={
-          props.allowEdit && (
+          props.allowEdit ? (
             <Space size={'small'}>
               <Button
                 type="primary"
@@ -170,7 +171,9 @@ const WorkReportViewer: React.FC<IProps> = (props) => {
                         if (errors.some((e) => e.errorLevel == 'error')) {
                           message.error('校验失败');
                         } else if (errors.length > 0) {
-                          message.warning(`校验通过，但存在 ${errors.length} 个问题，请核实`);
+                          message.warning(
+                            `校验通过，但存在 ${errors.length} 个问题，请核实`,
+                          );
                         } else {
                           message.success('校验成功');
                         }
@@ -287,7 +290,6 @@ const WorkReportViewer: React.FC<IProps> = (props) => {
                         });
                       },
                     },
-                    //todo 从hotTable中的buttons中拿
                     {
                       key: 'drill',
                       label: '属性值穿透',
@@ -311,6 +313,25 @@ const WorkReportViewer: React.FC<IProps> = (props) => {
                 </Button>
               </Dropdown>
             </Space>
+          ) : (
+            assignTask &&
+            assignTask.metadata.receiveUserId == orgCtrl.user.id && (
+              <Space size={'small'}>
+                <Button
+                  type="primary"
+                  size="small"
+                  ghost
+                  onClick={async () => {
+                    try {
+                      await assignTask?.change();
+                    } catch (error) {
+                      console.error(error);
+                    }
+                  }}>
+                  变更
+                </Button>
+              </Space>
+            )
           )
         }
         activeKey={activeKey}

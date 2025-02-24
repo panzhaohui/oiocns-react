@@ -10,6 +10,8 @@ import { IPageTemplate } from '@/ts/core/thing/standard/page';
 import { IReception } from '@/ts/core/work/assign/reception';
 import { command } from '@/ts/base';
 import { statusMap } from '@/ts/core/work/assign/reception/status';
+import { statusMap as statusMapNew } from '@/ts/core/work/assign/assignTask/status';
+import { IAssignTask } from '@/ts/core/work/assign';
 
 const ListMode = ({
   focusFile,
@@ -73,12 +75,21 @@ const ListMode = ({
       ) : (
         <></>
       );
+    } else if (e.typeName == '任务') {
+      const assignTask = e as IAssignTask;
+      return assignTask.taskStatus ? (
+        <Tag color={statusMapNew[assignTask.taskStatus].color}>
+          {statusMapNew[assignTask.taskStatus].label}
+        </Tag>
+      ) : (
+        <></>
+      );
     }
     return <></>;
   }
 
   return (
-    <div style={{ width: '100%', height: '100%' }} className='list-mode'>
+    <div style={{ width: '100%', height: '100%' }} className="list-mode">
       <DragDropContext onDragEnd={onDragEnd}>
         {/* 可放置的容器 */}
         <Droppable isDropDisabled={!droppable.current} droppableId="droppable">

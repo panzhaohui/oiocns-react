@@ -26,7 +26,7 @@ export const statusList: taskStatusInfo[] = [
   { status: AssignStatusType.FINISHED, label: '已完结', color: 'success' },
   { status: AssignStatusType.REJECTED, label: '已退回', color: 'error' },
   { status: AssignStatusType.CHANGED, label: '已变更', color: 'warning' },
-  { status: AssignStatusType.ASSIGNED, label: '已分发', color: 'assigned' },
+  { status: AssignStatusType.ASSIGNED, label: '已分发', color: 'processing' },
 ];
 
 export const statusMap: Record<taskStatus, taskStatusInfo> = statusList.reduce((a, v) => {

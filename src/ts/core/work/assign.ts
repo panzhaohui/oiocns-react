@@ -20,7 +20,6 @@ import { Application } from '@/ts/core/thing/standard/application';
 import { excelCellRef } from '@/components/DataStandard/NewReportForm/Utils';
 import _ from 'lodash';
 import { deepClone } from '@/ts/base/common';
-import { statusMap, taskStatus } from '@/ts/core/work/assign/assignTask/status';
 import { entityOperates } from '@/ts/core/public';
 import { formatDate } from '@/utils';
 
@@ -154,12 +153,6 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
       this.metadata.name,
       this.metadata.periodType,
     ];
-    if (this.metadata.taskStatus) {
-      tags.push(
-        statusMap[this.metadata.taskStatus as taskStatus].label ??
-          this.metadata.taskStatus,
-      );
-    }
     if (this.metadata.assignType) {
       tags.push(this.metadata.assignType === AssignType.ALL ? '全部分发' : '逐级分发');
     }
@@ -434,6 +427,7 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
     this.metadata.receiveUserId = this.userId;
     this.metadata.previousInstanceId = this.metadata.instanceId;
     this.metadata.isReject = false;
+    this.metadata.taskStatus = AssignStatusType.RECEIVED;
     delete this.metadata.instanceId;
     const data = await this.target.resource.assignTaskColl.replace(this.metadata);
     return !!data;

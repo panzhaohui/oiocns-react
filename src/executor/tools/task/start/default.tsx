@@ -29,7 +29,7 @@ import { IWorkDarft } from '@/ts/core/work/draft';
 import { mapErrorToValidateInfo } from '@/ts/scripting/js/util';
 import OpenFileDialog from '@/components/OpenFileDialog';
 import { SelectBox } from 'devextreme-react';
-import { CloseOutlined } from '@ant-design/icons';
+import { CloseOutlined, SaveOutlined, SendOutlined } from '@ant-design/icons';
 import PrintConfigModal from '@/components/Common/FlowDesign/Config/Components/PrintNode/PrintModal';
 import { createRoot } from 'react-dom/client';
 import PrintTemplate from '@/components/Common/FlowDesign/Config/Components/PrintNode/printTemplate';
@@ -605,6 +605,7 @@ const DefaultWayStart: React.FC<IProps> = ({
             )}
             {onStagging && (
               <Button
+                icon={<SaveOutlined />}
                 type="primary"
                 style={{ marginLeft: 10 }}
                 onClick={async () => {
@@ -636,6 +637,7 @@ const DefaultWayStart: React.FC<IProps> = ({
             {<DocumentContent current={work as WorkTask} service={service.current} />}
             {loadRecallApply()}
             <Button
+              icon={<SendOutlined />}
               type="primary"
               onClick={async () => {
                 let errors: model.ValidateErrorInfo[] = [];

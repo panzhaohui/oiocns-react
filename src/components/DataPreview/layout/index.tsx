@@ -5,7 +5,7 @@ import OrgIcons from '@/components/Common/GlobalComps/orgIcons';
 import { IDEntity, ISession } from '@/ts/core';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
 import { AssignTask } from '@/ts/core/work/assign';
-import { AssignStatusType } from '@/ts/base/enum';
+import { statusMap as statusMapNew } from '@/ts/core/work/assign/assignTask/status';
 
 interface IProps {
   height?: string;
@@ -34,7 +34,7 @@ const PreviewLayout: React.FC<IProps> = (props) => {
       const [reportType, _, dataType, received] = props.entity.groupTags;
       return (
         <List.Item
-        className={css.header}
+          className={css.header}
           actions={props.actions?.map((action) => {
             const selected = action.key === props.selectKey;
             return (
@@ -67,6 +67,9 @@ const PreviewLayout: React.FC<IProps> = (props) => {
             avatar={<EntityIcon entity={props.entity.metadata} size={42} />}
             description={
               <div>
+                <Tag color={statusMapNew[entity.taskStatus].color}>
+                  {statusMapNew[entity.taskStatus].label}
+                </Tag>
                 {entity.assignGroup && (
                   <Tag color="processing">{entity.assignGroup?.space.name}</Tag>
                 )}
