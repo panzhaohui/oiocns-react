@@ -41,16 +41,8 @@ type SegmentedTypes = 'timeline' | 'default';
 let isSendInfo = false;
 
 const AssignLayout: React.FC<AssignLayoutType> = ({ current }) => {
-  const [actions, setActions] = useState<IActions[]>([
-    {
-      key: 'workdetails',
-      label: `办事详情`,
-    },
-  ]);
-  const [selectItem, setSelectItem] = useState<any>({
-    key: 'workdetails',
-    label: `办事详情`,
-  });
+  const [actions, setActions] = useState<IActions[]>([]);
+  const [selectItem, setSelectItem] = useState<any>();
   const [instanceInfo, setInstanceInfo] = useState<schema.XWorkInstance | undefined>();
   const [insData, setInsData] = useState<InstanceDataModel | undefined>();
   const [loaded] = useAsyncLoad(async () => {
