@@ -5,6 +5,7 @@ import OrgIcons from '@/components/Common/GlobalComps/orgIcons';
 import { IDEntity, ISession } from '@/ts/core';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
 import { AssignTask } from '@/ts/core/work/assign';
+import { AssignStatusType } from '@/ts/base/enum';
 
 interface IProps {
   height?: string;
@@ -31,25 +32,10 @@ const PreviewLayout: React.FC<IProps> = (props) => {
     if (props.entity.typeName === '任务') {
       const entity: AssignTask = props.entity as AssignTask;
       const [reportType, _, dataType, received] = props.entity.groupTags;
-      const actions = [
-        {
-          key: 'task',
-          label: '切换展示模式',
-        },
-        {
-          key: 'taskDetail',
-          label: '任务详情',
-        },
-        {
-          key: 'taskLog',
-          label: '流程记录',
-        },
-      ];
-
       return (
         <List.Item
-          className={css.header}
-          actions={actions.map((action) => {
+        className={css.header}
+          actions={props.actions?.map((action) => {
             const selected = action.key === props.selectKey;
             return (
               <a

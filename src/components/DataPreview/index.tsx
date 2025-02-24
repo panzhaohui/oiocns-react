@@ -33,6 +33,7 @@ import Assign, { EmptyAssign } from './assign';
 import { IAssignTask } from '@/ts/core/work/assign';
 import { is } from '@/ts/base/common/lang/type';
 import { AssignStatusType } from '@/ts/base/enum';
+import AssignLayout from './assign/assignLayout';
 
 const officeExt = ['.md', '.pdf', '.xls', '.xlsx', '.doc', '.docx', '.ppt', '.pptx'];
 const videoExt = ['.mp4', '.avi', '.mov', '.mpg', '.swf', '.flv', '.mpeg'];
@@ -162,7 +163,17 @@ const DataPreview: React.FC<{
           <EmptyAssign key={entity.key} assignTask={entity} />,
         );
       } else {
-        return renderEntityBody(entity, <Assign key={entity.key} assignTask={entity} />);
+        // if (
+        //   [AssignStatusType.RECEIVED, AssignStatusType.REJECTED].includes(
+        //     entity.taskStatus,
+        //   )
+        // ) {
+        //   return renderEntityBody(
+        //     entity,
+        //     <Assign key={entity.key} assignTask={entity} />,
+        //   );
+        // }
+        return <AssignLayout key={entity.key} current={entity} />;
       }
     }
     return renderEntityBody(entity);

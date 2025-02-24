@@ -65,7 +65,6 @@ export default class RefParser {
       },
       sheet,
     );
-    console.log(refs)
     for (const ref of refs) {
       ref.sheet ||= sheet.code;
 
