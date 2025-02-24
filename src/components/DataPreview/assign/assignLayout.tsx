@@ -1,6 +1,6 @@
 import PreviewLayout from '@/components/DataPreview/layout';
 
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { IAssignTask } from '@/ts/core/work/assign';
 import useAsyncLoad from '@/hooks/useAsyncLoad';
 import LoadingView from '@/components/Common/Loading';
@@ -9,8 +9,8 @@ import Assign, { EmptyAssign } from '.';
 import orgCtrl from '@/ts/controller';
 import { logger } from '@/ts/base/common';
 import OrgIcons from '@/components/Common/GlobalComps/orgIcons';
-import { model, schema, command, kernel } from '@/ts/base';
-import { IWorkTask, TaskStatus } from '@/ts/core';
+import { model, schema, command } from '@/ts/base';
+import { TaskStatus } from '@/ts/core';
 import {
   Card,
   Collapse,
@@ -41,7 +41,6 @@ type SegmentedTypes = 'timeline' | 'default';
 let isSendInfo = false;
 
 const AssignLayout: React.FC<AssignLayoutType> = ({ current }) => {
-  console.log('打印assignLayout', current);
   const [actions, setActions] = useState<IActions[]>([
     {
       key: 'workdetails',
@@ -55,16 +54,16 @@ const AssignLayout: React.FC<AssignLayoutType> = ({ current }) => {
   const [instanceInfo, setInstanceInfo] = useState<schema.XWorkInstance | undefined>();
   const [insData, setInsData] = useState<InstanceDataModel | undefined>();
   const [loaded] = useAsyncLoad(async () => {
+    loadItems();
     if (current?.metadata?.instanceId) {
       const detail = await current.loadInstanceDetail(current.metadata.instanceId);
       if (detail) {
-        loadItems(detail);
         setInstanceInfo(detail);
         setInsData(eval(`(${detail.data})`));
       }
     }
   }, [current?.metadata?.instanceId]);
-  const loadItems = (instance: schema.XWorkInstance) => {
+  const loadItems = () => {
     /** tab标签页 */
     const items = [
       {
@@ -82,8 +81,6 @@ const AssignLayout: React.FC<AssignLayoutType> = ({ current }) => {
     if (!selectItem) {
       setSelectItem(items[0]);
     }
-    console.log('4545', instance);
-
     return items;
   };
 
@@ -93,8 +90,6 @@ const AssignLayout: React.FC<AssignLayoutType> = ({ current }) => {
   }> = ({ instance, instanceData }) => {
     const [segmented, setSegmented] = useState('default');
     const [relation, setRelation] = useState<string>();
-    console.log('dddddd', current, instance, instanceInfo, insData);
-
     const onChat = async (memberId: string, _belongId: string) => {
       const space = [orgCtrl.user, ...orgCtrl.user.companys].find(
         (i) => i.id == _belongId,
@@ -145,7 +140,6 @@ const AssignLayout: React.FC<AssignLayoutType> = ({ current }) => {
               <>
                 <Collapse>
                   <Panel header={renderApproverInfo(node, task)} key={task.id}>
-                    777
                     {/* {recordData && (
                       <WorkForm
                         allowEdit={false}
