@@ -19,7 +19,7 @@ interface IProps {
   openTask: (task: IAssignTask) => void;
 }
 
-const tags = ['单位任务', '集群任务'];
+const tags = ['单位任务', '待接收任务'];
 
 export default function TaskViewer(props: IProps) {
   const [space, setSpace] = useState<ICompany>();
@@ -75,7 +75,7 @@ export default function TaskViewer(props: IProps) {
   }
 
   const contextMenu = (file?: IFile) => {
-    if (tag == '集群任务') {
+    if (tag == '待接收任务') {
       return {
         items: operatesToMenus(
           [
