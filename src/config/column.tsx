@@ -295,9 +295,382 @@ export const FullProperties = (typeName: string) => {
       return SpeacTimeProperties();
     case '虚拟列':
       return VirtualColumn();
+    case '订单同步':
+      return OrderSyncProperties();
     default:
       return [];
   }
+};
+
+/** 订单同步属性 */
+export const OrderSyncProperties = () => {
+  return [
+    {
+      id: 'orderNumber',
+      name: '订单编号',
+      code: 'orderNumber',
+      valueType: '描述型',
+      remark: '订单编号',
+      options: {
+        isRequired: false,
+      },
+    },
+    {
+      id: 'platform',
+      name: '平台方',
+      code: 'platform',
+      valueType: '描述型',
+      remark: '平台方',
+      options: {
+        isRequired: false,
+      },
+    },
+    {
+      id: 'seller',
+      name: '卖方单位ID',
+      code: 'seller',
+      valueType: '描述型',
+      remark: '卖方单位ID',
+      options: {
+        isRequired: false,
+      },
+    },
+    {
+      id: 'sellerName',
+      name: '卖方单位名称',
+      code: 'sellerName',
+      valueType: '描述型',
+      remark: '卖方单位名称',
+      options: {
+        isRequired: false,
+      },
+    },
+    {
+      id: 'buyer',
+      name: '买方单位ID',
+      code: 'buyer',
+      valueType: '描述型',
+      remark: '买方单位ID',
+      options: {
+        isRequired: false,
+      },
+    },
+    {
+      id: 'buyerName',
+      name: '买方单位名称',
+      code: 'buyerName',
+      valueType: '描述型',
+      remark: '买方单位名称',
+      options: {
+        isRequired: false,
+      },
+    },
+    {
+      id: 'actualPaidPrice',
+      name: '实付价',
+      code: 'actualPaidPrice',
+      valueType: '货币型',
+      remark: '实付价',
+      options: {
+        isRequired: false,
+      },
+    },
+    {
+      id: 'originalPrice',
+      name: '原价',
+      code: 'originalPrice',
+      valueType: '货币型',
+      remark: '原价',
+      options: {
+        isRequired: false,
+      },
+    },
+    {
+      id: 'discountAmount',
+      name: '优惠金额',
+      code: 'discountAmount',
+      valueType: '货币型',
+      remark: '优惠金额',
+      options: {
+        isRequired: false,
+      },
+    },
+    {
+      id: 'discount',
+      name: '商品折扣',
+      code: 'discount',
+      valueType: '数值型',
+      remark: '商品折扣',
+      options: {
+        isRequired: false,
+      },
+    },
+    {
+      id: 'totalCount',
+      name: '商品总数',
+      code: 'totalCount',
+      valueType: '数值型',
+      remark: '商品总数',
+      options: {
+        isRequired: false,
+      },
+    },
+    {
+      id: 'totalPrice',
+      name: '实付金额',
+      code: 'totalPrice',
+      valueType: '数值型',
+      remark: '实付金额',
+      options: {
+        isRequired: false,
+      },
+    },
+    {
+      id: 'itemList',
+      name: '商品集合',
+      code: 'itemList',
+      valueType: '描述型',
+      remark: '商品集合',
+      options: {
+        visible: false,
+        isRequired: false,
+      },
+    },
+    {
+      id: 'orderStatus',
+      name: '订单状态',
+      code: 'orderStatus',
+      valueType: '选择型',
+      remark: '订单状态',
+      options: {
+        isRequired: false,
+      },
+      lookups: [
+        {
+          id: 0,
+          text: '处理中',
+          value: 'PROCESSING',
+        },
+        {
+          id: 1,
+          text: '待支付',
+          value: 'PENDING_PAYMENT',
+        },
+        {
+          id: 2,
+          text: '已支付',
+          value: 'PAID',
+        },
+        {
+          id: 3,
+          text: '待发货',
+          value: 'PENDING_SHIPMENT',
+        },
+        {
+          id: 4,
+          text: '已发货',
+          value: 'SHIPPED',
+        },
+        {
+          id: 5,
+          text: '已完成',
+          value: 'COMPLETED',
+        },
+        {
+          id: 6,
+          text: '已取消',
+          value: 'CANCELLED',
+        },
+        {
+          id: 7,
+          text: '已退货',
+          value: 'RETURNED',
+        },
+        {
+          id: 8,
+          text: '申请退货',
+          value: 'RETURN_REQUESTED',
+        },
+        {
+          id: 9,
+          text: '已退款',
+          value: 'REFUNDED',
+        },
+      ],
+    },
+    {
+      id: 'orderTime',
+      name: '下单时间',
+      code: 'orderTime',
+      valueType: '时间型',
+      remark: '下单时间',
+      options: {
+        isRequired: false,
+      },
+    },
+    {
+      id: 'paymentMethod',
+      name: '支付方式',
+      code: 'paymentMethod',
+      valueType: '选择型',
+      remark: '支付方式',
+      options: {
+        isRequired: false,
+      },
+      lookups: [
+        {
+          id: 1,
+          text: '支付宝',
+          value: 'ALIPAY',
+        },
+        {
+          id: 2,
+          text: '微信支付',
+          value: 'WECHAT_PAY',
+        },
+        {
+          id: 3,
+          text: '银行转账',
+          value: 'BANK_TRANSFER',
+        },
+        {
+          id: 4,
+          text: '信用卡',
+          value: 'CREDIT_CARD',
+        },
+        {
+          id: 5,
+          text: '货到付款',
+          value: 'COD',
+        },
+        {
+          id: 6,
+          text: '数字人民币',
+          value: 'DIGITAL_YUAN',
+        },
+      ],
+    },
+    {
+      id: 'transactionId',
+      name: '支付交易编号',
+      code: 'transactionId',
+      valueType: '描述型',
+      remark: '支付交易编号',
+      options: {
+        isRequired: false,
+      },
+    },
+    {
+      id: 'paymentTime',
+      name: '支付时间',
+      code: 'paymentTime',
+      valueType: '时间型',
+      remark: '支付时间',
+      options: {
+        isRequired: false,
+      },
+    },
+    {
+      id: 'buyerUserId',
+      name: '购买用户ID',
+      code: 'buyerUserId',
+      valueType: '描述型',
+      remark: '购买用户ID',
+      options: {
+        isRequired: false,
+      },
+    },
+    {
+      id: 'buyerUserName',
+      name: '购买用户名称',
+      code: 'buyerUserName',
+      valueType: '描述型',
+      remark: '购买用户名称',
+      options: {
+        isRequired: false,
+      },
+    },
+    {
+      id: 'recipientName',
+      name: '收货人姓名',
+      code: 'recipientName',
+      valueType: '描述型',
+      remark: '收货人姓名',
+      options: {
+        isRequired: false,
+      },
+    },
+    {
+      id: 'recipientPhone',
+      name: '收货人电话',
+      code: 'recipientPhone',
+      valueType: '描述型',
+      remark: '收货人电话',
+      options: {
+        isRequired: false,
+      },
+    },
+    {
+      id: 'deliveryAddress',
+      name: '收货地址',
+      code: 'deliveryAddress',
+      valueType: '描述型',
+      remark: '收货地址',
+      options: {
+        isRequired: false,
+      },
+    },
+    {
+      id: 'buyerRemarks',
+      name: '下单方留言',
+      code: 'buyerRemarks',
+      valueType: '描述型',
+      remark: '下单方留言',
+      options: {
+        isRequired: false,
+      },
+    },
+    {
+      id: 'createUser',
+      code: 'createUser',
+      name: '创建人',
+      valueType: '用户型',
+      remark: '创建标识的人',
+      options: {
+        isRequired: false,
+      },
+    },
+    {
+      id: 'updateUser',
+      code: 'updateUser',
+      name: '变更人',
+      valueType: '用户型',
+      remark: '变更数据的人',
+      options: {
+        isRequired: false,
+      },
+    },
+    {
+      id: 'createdTime',
+      name: '创建时间',
+      code: 'createdTime',
+      valueType: '时间型',
+      remark: '创建时间',
+      options: {
+        isRequired: false,
+      },
+    },
+    {
+      id: 'updatedTime',
+      name: '更新时间',
+      code: 'updatedTime',
+      valueType: '时间型',
+      remark: '更新时间',
+      options: {
+        isRequired: false,
+      },
+    },
+  ] as schema.XProperty[];
 };
 
 export const PhysicalProperties = (props: schema.XProperty[]) => {
@@ -342,7 +715,7 @@ export const ProductProperties = () => {
       name: '商品类型',
       code: 'typeName',
       valueType: '描述型',
-      remark: '商品价格',
+      remark: '商品类型',
     },
     {
       id: 'mode',
@@ -653,7 +1026,7 @@ export const SpeacTimeProperties = () => {
 export const VirtualColumn = () => {
   return [
     {
-      id: 'virtualColumn'+getUuid(),
+      id: 'virtualColumn' + getUuid(),
       name: '虚拟列',
       code: getUuid(),
       valueType: '描述型',

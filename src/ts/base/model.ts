@@ -1086,10 +1086,6 @@ export type WorkNodeModel = {
   containCompany: boolean;
   /** 自定义按钮 */
   buttons?: WorkNodeButton[];
-  // 商城订单同步规则
-  mallOrderSyncRules?: {
-    [x: string]: any;
-  };
   /** 默认选择角色 */
   defaultRoleIds?: string[];
 } & IDocumentConfigHost;
@@ -1515,12 +1511,7 @@ export interface CopyFormExecutor extends ExecutorBase<'复制表到子表'> {
   copyForm: CopyForm[][];
 }
 
-export interface MallOrderSyncExecutor extends ExecutorBase<'商城订单同步'> {
-  mallOrderSyncForm: {
-    forms: any;
-    identifier?: any;
-    collName?: string;
-  };
+export interface GoodsSyncExecutor extends ExecutorBase<'商品信息同步'> {
 }
 
 // 执行器
@@ -1531,7 +1522,7 @@ export type Executor =
   | AcquireGroupExecutor
   | ReceptionChangeExecutor
   | CopyFormExecutor
-  | MallOrderSyncExecutor;
+  | GoodsSyncExecutor;
 
 export type Acquire = {
   // 主键

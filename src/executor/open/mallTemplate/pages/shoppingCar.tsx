@@ -1,16 +1,17 @@
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
 import { model, schema } from '@/ts/base';
 import { List as Link } from '@/ts/base/common/linq';
+import { IForm, IWork } from '@/ts/core';
 import { IMallTemplate } from '@/ts/core/thing/standard/page/mallTemplate';
+import { getDefaultImg } from '@/utils/tools';
 import { Button, Divider, Skeleton, Space, Statistic } from 'antd';
 import { CheckBox, List } from 'devextreme-react';
-import React, { useEffect, useMemo, useState } from 'react';
+import _ from 'lodash';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import InfiniteScroll from 'react-infinite-scroll-component';
+import WorkStartDo from '../../work';
 import { ItemProduct } from '../widget/item';
 import cls from './../index.module.less';
-import { IForm, IWork } from '@/ts/core';
-import WorkStartDo from '../../work';
-import { getDefaultImg } from '@/utils/tools';
 interface IProps {
   page: IMallTemplate;
   form: IForm;
@@ -34,6 +35,7 @@ export const RightCar: React.FC<IProps> = ({ page, form, works, onPurchase }) =>
   const [center, setCenter] = useState(<></>);
   const [borrow, setBorrow] = useState<IWork>();
   const [loading, setLoading] = useState(false);
+  const [isOrdering, setIsOrdering] = useState(false);
   const groups: IGroup[] = useMemo(() => {
     const result = new Link(products).GroupBy((item) => item.belongId);
     return Object.keys(result).map((item) => {
@@ -92,6 +94,24 @@ export const RightCar: React.FC<IProps> = ({ page, form, works, onPurchase }) =>
     }
     return false;
   }, [selectedRows]);
+
+  // 创建订单
+  const debouncedCreateOrder = useCallback(
+    _.debounce(async () => {
+      setIsOrdering(true);
+      const results = await page.order.createOrder(selectedRows);
+      if (results.length) {
+        const failItems = results.filter((item) => !item.success);
+        const tempSelectedRows = selectedRows.filter((item) =>
+          failItems.some((f) => f.id === item.id),
+        );
+        setSelectedRows(tempSelectedRows);
+      }
+      setIsOrdering(false);
+    }, 500),
+    [selectedRows],
+  );
+
   return (
     <>
       <div className={cls.rightCar}>
@@ -200,6 +220,13 @@ export const RightCar: React.FC<IProps> = ({ page, form, works, onPurchase }) =>
                 }
               }}>
               批量删除
+            </Button>
+            <Button
+              type="primary"
+              disabled={!selectedRows.length}
+              loading={isOrdering}
+              onClick={debouncedCreateOrder}>
+              {isOrdering ? '订单处理中...' : '下单'}
             </Button>
             <Button
               type="primary"

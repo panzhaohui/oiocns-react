@@ -4,13 +4,16 @@ import { BaseTemplate, IPageTemplate } from '.';
 import { IDirectory } from '../../directory';
 import { Form, IForm } from '../form';
 import { Binding } from '@/ts/base/schema';
-import { IWork } from '@/ts/core';
+import { IOrder, IWork } from '@/ts/core';
+import { Order } from '@/ts/core/mall/order/order';
 
 type NullableCtn = schema.MallContent | undefined;
 
 export interface IMallTemplate extends IPageTemplate<NullableCtn> {
   /** 购物车 */
   shoppingCar: IShoppingCar;
+  /** 订单 */
+  order: IOrder;
   /** 加载常规表单 */
   loadForm(): Promise<IForm | undefined>;
   /** 加载热度表单 */
@@ -25,7 +28,9 @@ export class MallTemplate extends BaseTemplate<NullableCtn> implements IMallTemp
   constructor(_metadata: schema.XMallTemplate, _directory: IDirectory) {
     super(_metadata, _directory);
     this.shoppingCar = new ShoppingCar(this);
+    this.order = new Order(this);
   }
+  order: IOrder;
   shoppingCar: IShoppingCar;
   isLoadWork: boolean = false;
   works: IWork[] | undefined;

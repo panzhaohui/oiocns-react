@@ -901,6 +901,32 @@ export default class KernelApi {
       params: { collName, collSet },
     });
   }
+
+  /**
+   * 创建订单
+   * @param {string} collName 数据集名称（eg: history-message）
+   * @param {} data 要添加的数据，对象/数组
+   * @param {string} belongId 对象所在的归属用户ID
+   * @returns {model.ResultType<T>} 对象异步结果
+   */
+  public async createOrder<T>(
+    targetId: string,
+    belongId: string,
+    relations: string[],
+    data: T,
+    copyId?: string,
+  ): Promise<model.ResultType<T>> {
+    return await this.dataProxy({
+      module: 'Public',
+      action: 'CreateOrder',
+      targetId,
+      belongId,
+      copyId,
+      relations,
+      params: { data },
+    });
+  }
+
   /**
    * 替换数据集数据
    * @param {string} collName 数据集名称（eg: history-message）
@@ -1329,9 +1355,9 @@ export default class KernelApi {
   /**
    * 生成临时令牌
    */
-   public async createTemporaryToken() {
-    return await this._storeHub.invoke('createTemporaryToken')
-   }
+  public async createTemporaryToken() {
+    return await this._storeHub.invoke('createTemporaryToken');
+  }
 
   /** 接收服务端消息 */
   private _receive(res: model.ReceiveType) {
