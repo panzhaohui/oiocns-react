@@ -515,7 +515,7 @@ const uploadFile = (
   uploaded?: (file: IFile | undefined) => void,
 ) => {
   const acceptFiles =
-    '.img,.jpeg,.jpg,.png,.svg,.pdf,.doc,.docx,.xls,.xlsx,.zip,.rar,.dcm,.md,.tsx,.ts,.js,.jsx,.vue,.html,.java,.json,.mp3,.mp4,.mov,.wav,.avi';
+    '.img,.jpeg,.jpg,.png,.svg,.pdf,.doc,.docx,.xls,.xlsx,.zip,.rar,.dcm,.md,.tsx,.ts,.js,.jsx,.vue,.html,.java,.json,.mp3,.mp4,.mov,.wav,.avi,.apk';
   const modal = Modal.info({
     icon: <></>,
     okText: '关闭',
