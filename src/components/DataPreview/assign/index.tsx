@@ -144,43 +144,43 @@ const Assign: React.FC<IProps> = (props) => {
     if (!currentTask) {
       return <Empty />;
     }
+
+    const { metadata } = currentTask;
+    const { assignContent, thingId, taskStatus, instanceId, receiveUserId } = metadata;
     if (showType === 'flowdetails') {
       return <ApprovalHistory current={currentTask} />;
     }
     // 任务填报时间限制
-    if (
-      currentTask.metadata.assignContent?.startDate &&
-      currentTask.metadata.assignContent.endDate
-    ) {
-      const startDate = new Date(currentTask.metadata.assignContent?.startDate);
-      const endDate = new Date(currentTask.metadata.assignContent.endDate);
-      const curDate = new Date();
-      if (curDate < startDate || curDate > endDate) {
-        return <AssignDataView assignTask={currentTask} />;
-      }
-    }
-    if (
-      currentTask.metadata.thingId &&
-      currentTask.metadata.taskStatus == AssignStatusType.FINISHED
-    ) {
+    const curDate = new Date();
+    const startDate = assignContent?.startDate ? new Date(assignContent.startDate) : null;
+    const endDate = assignContent?.endDate ? new Date(assignContent.endDate) : null;
+    if (startDate && endDate && (curDate < startDate || curDate > endDate)) {
       return <AssignDataView assignTask={currentTask} />;
     }
-    if (
-      currentTask.metadata.instanceId &&
-      currentTask.metadata.taskStatus != AssignStatusType.RECEIVED &&
-      currentTask.metadata.taskStatus != AssignStatusType.ASSIGNED
-    ) {
+    // 完成的任务
+    if (thingId && taskStatus === AssignStatusType.FINISHED) {
+      return <AssignDataView assignTask={currentTask} />;
+    }
+    // 有实例ID且任务状态不为 "RECEIVED", "ASSIGNED", "REJECTED"
+    const invalidTaskStatus = [
+      AssignStatusType.RECEIVED,
+      AssignStatusType.ASSIGNED,
+      AssignStatusType.REJECTED,
+    ];
+    if (instanceId && !invalidTaskStatus.includes(taskStatus)) {
       return <AssignView assignTask={currentTask} />;
     }
-    if (currentTask.metadata.receiveUserId !== orgCtrl.user.id) {
+    // 当前任务等待他人办理
+    if (receiveUserId !== orgCtrl.user.id) {
       return (
         <Empty>
           当前任务正在等待
-          <EntityIcon entityId={currentTask.metadata.receiveUserId} showName />
+          <EntityIcon entityId={receiveUserId} showName />
           办理
         </Empty>
       );
     }
+    // 默认返回任务开始界面
     return (
       <AssignStart
         assignTask={currentTask}
