@@ -344,8 +344,14 @@ export type XReport = {
   variables?: XVariables;
   // 发起权限
   applyAuths: string[];
+  // 缓存值
+  cacheValue: { [key: string]: XCacheValue };
 } & XStandard &
   model.IDocumentConfigHost;
+
+export type XCacheValue = {
+  [key: string]: string;
+};
 
 export type XVariables = {
   [key: string]: XVariable;

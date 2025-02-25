@@ -79,6 +79,7 @@ const HotTableView: React.FC<{
   activeKey?: string;
   btnType?: string;
 }> = (props) => {
+  console.log(props.form, 'props===>');
   props.data.name = props.form.name;
   const [editMode, setEditMode] = useState<boolean>(false);
   const [field, setField] = useState<model.FieldModel>(props.fields[0]);
@@ -124,6 +125,8 @@ const HotTableView: React.FC<{
     reportStatus?.treeNode.nodeType == NodeType.Summary;
 
   const onValueChange = useCallback((fieldId: string, value: any) => {
+    console.log(fieldId, value, 'ceshi====>');
+    props.form.cacheValue[fieldId] = value;
     const checkHasChanged = (fieldId: string, value: any) => {
       if (value instanceof Object) {
         return true;
@@ -156,6 +159,7 @@ const HotTableView: React.FC<{
         subData[floatInfo.row][floatInfo.name + '_code'] = value;
       }
       const data = convertArrayToObject(subData);
+      props.form.cacheValue[cellMeta.floatSetting.attributeId] = data;
       props.onValuesChange?.apply(this, [
         cellMeta.floatSetting.attributeId,
         data,
@@ -988,6 +992,7 @@ const HotTableView: React.FC<{
         <CellItem
           data={props.data}
           belong={props.belong}
+          form={props.form}
           rules={[...(props.formData?.rules ?? []), ...(props?.rules ?? [])].filter(
             (a) => a.destId == field.id,
           )}
