@@ -18,6 +18,7 @@ import { delay } from '@/ts/base/common/timer';
 
 export interface IProps {
   assignTask: IAssignTask;
+  onTreeSelected?: (entity: IAssignTask) => void;
 }
 export const AssignTaskContext = createContext(null as IAssignTask | null);
 
@@ -121,6 +122,7 @@ const Assign: React.FC<IProps> = (props) => {
       _node,
       assignTree ? assignTree.directory.target : props.assignTask.target,
     );
+    props?.onTreeSelected(NewAssignTask);
     setCurrentTask(NewAssignTask);
   }
   const renderContent = React.useMemo(() => {

@@ -47,7 +47,6 @@ const ViewContent: React.FC<ViewContentType> = ({ current, cmdType, finished }) 
           finished={finished}
         />
       );
-    case ViewType.Chart:
     case ViewType.Summary:
     default:
       message.warn(`暂不支持视图类型： ${current.typeName}`);
