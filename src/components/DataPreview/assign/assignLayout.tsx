@@ -46,12 +46,12 @@ const AssignLayout: React.FC<AssignLayoutType> = ({ current }) => {
   const onTreeSelected = (entity: IAssignTask) => {
     const _actions = loadActionItems(entity);
     if (_actions.length == 1) {
-      setSelectItem(_actions[0]);
       onActionChange(_actions[0].key);
     }
     current.changCallback('action', current.typeName, _actions);
   };
   const onActionChange = (key: React.Key) => {
+    setSelectItem(actions.find((i) => i.key == key));
     current.changCallback('actionChange', current.typeName, key);
   };
 
@@ -63,7 +63,6 @@ const AssignLayout: React.FC<AssignLayoutType> = ({ current }) => {
         selectKey={selectItem.key}
         onActionChanged={(key: React.Key) => {
           onActionChange(key);
-          setSelectItem(actions.find((i) => i.key == key));
         }}>
         <Assign key={current.key} assignTask={current} onTreeSelected={onTreeSelected} />
       </PreviewLayout>
