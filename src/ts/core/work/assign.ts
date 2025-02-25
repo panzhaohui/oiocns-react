@@ -410,6 +410,7 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
           options: {
             match: {
               period: this.metadata.period,
+              treeId: this.metadata.treeId,
             },
           },
         });
@@ -421,9 +422,6 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
   }
 
   async change(): Promise<boolean> {
-    if (!this.metadata.thingId) {
-      return Promise.resolve(false);
-    }
     this.metadata.receiveUserId = this.userId;
     this.metadata.previousInstanceId = this.metadata.instanceId;
     this.metadata.isReject = false;

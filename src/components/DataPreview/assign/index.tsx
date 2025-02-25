@@ -1,5 +1,5 @@
 import { AssignTask, IAssignTask } from '@/ts/core/work/assign';
-import React, { createContext, useMemo, useState } from 'react';
+import React, { createContext, useEffect, useMemo, useState } from 'react';
 import { Button, Empty, message, Result } from 'antd';
 import cls from './index.module.less';
 import { useEffectOnce } from 'react-use';
@@ -15,20 +15,31 @@ import { AssignView } from '@/components/DataPreview/assign/assignView';
 import orgCtrl from '@/ts/controller';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
 import { delay } from '@/ts/base/common/timer';
+import ApprovalHistory from './approvalHistory';
 
 export interface IProps {
   assignTask: IAssignTask;
+  onTreeSelected?: (entity: IAssignTask) => void;
 }
 export const AssignTaskContext = createContext(null as IAssignTask | null);
 
 const Assign: React.FC<IProps> = (props) => {
   const [tree, setTree] = useState<XAssignTask[]>([]);
   const [expand, setExpand] = useState<boolean>(true);
+  const [showType, setShowType] = useState<string>('workdetails');
   const [treeNodes, setTreeNodes] = useState<XAssignTask[]>([]);
   const [assignTree, setAssignTree] = useState<IAssignTaskTree | undefined>(undefined);
   const [currentTask, setCurrentTask] = useState<IAssignTask | undefined>(
     props.assignTask,
   );
+  useEffect(() => {
+    const id = props.assignTask?.subscribe((_, cmd, typeName, showText) => {
+      if (cmd === 'actionChange' && typeName === '任务' && showText) {
+        setShowType(showText);
+      }
+    });
+    return () => props.assignTask?.unsubscribe(id);
+  }, []);
   function buildTree(data: XAssignTask[]) {
     const map: any = {};
     if (!data.find((value) => value.id === props.assignTask.id)) {
@@ -62,8 +73,13 @@ const Assign: React.FC<IProps> = (props) => {
       props.assignTask.id,
       true,
     );
+    if (!loadNodes) {
+      return;
+    }
+    const treeNodes = loadNodes.filter((value) => value.id !== props.assignTask.id);
+    treeNodes.push(props.assignTask.metadata);
     const builtTree = buildTree(loadNodes ?? []);
-    setTreeNodes(loadNodes ?? []);
+    setTreeNodes(treeNodes ?? []);
     setTree(builtTree);
   }
 
@@ -121,42 +137,50 @@ const Assign: React.FC<IProps> = (props) => {
       _node,
       assignTree ? assignTree.directory.target : props.assignTask.target,
     );
+    props?.onTreeSelected?.(NewAssignTask);
     setCurrentTask(NewAssignTask);
   }
   const renderContent = React.useMemo(() => {
     if (!currentTask) {
       return <Empty />;
     }
-    // 任务填报时间限制
-    if (
-      currentTask.metadata.assignContent?.startDate &&
-      currentTask.metadata.assignContent.endDate
-    ) {
-      const startDate = new Date(currentTask.metadata.assignContent?.startDate);
-      const endDate = new Date(currentTask.metadata.assignContent.endDate);
-      const curDate = new Date();
-      if (curDate < startDate || curDate > endDate) {
-        return <AssignDataView assignTask={currentTask} />;
-      }
+
+    const { metadata } = currentTask;
+    const { assignContent, thingId, taskStatus, instanceId, receiveUserId } = metadata;
+    if (showType === 'flowdetails') {
+      return <ApprovalHistory current={currentTask} />;
     }
-    if (
-      currentTask.metadata.thingId &&
-      currentTask.metadata.taskStatus == AssignStatusType.FINISHED
-    ) {
+    // 任务填报时间限制
+    const curDate = new Date();
+    const startDate = assignContent?.startDate ? new Date(assignContent.startDate) : null;
+    const endDate = assignContent?.endDate ? new Date(assignContent.endDate) : null;
+    if (startDate && endDate && (curDate < startDate || curDate > endDate)) {
       return <AssignDataView assignTask={currentTask} />;
     }
-    if (currentTask.metadata.instanceId) {
+    // 完成的任务
+    if (thingId && taskStatus === AssignStatusType.FINISHED) {
+      return <AssignDataView assignTask={currentTask} />;
+    }
+    // 有实例ID且任务状态不为 "RECEIVED", "ASSIGNED", "REJECTED"
+    const invalidTaskStatus = [
+      AssignStatusType.RECEIVED,
+      AssignStatusType.ASSIGNED,
+      AssignStatusType.REJECTED,
+    ];
+    if (instanceId && !invalidTaskStatus.includes(taskStatus)) {
       return <AssignView assignTask={currentTask} />;
     }
-    if (currentTask.metadata.receiveUserId !== orgCtrl.user.id) {
+    // 当前任务等待他人办理
+    if (receiveUserId !== orgCtrl.user.id) {
       return (
         <Empty>
           当前任务正在等待
-          <EntityIcon entityId={currentTask.metadata.receiveUserId} showName />
+          <EntityIcon entityId={receiveUserId} showName />
           办理
         </Empty>
       );
     }
+    // 默认返回任务开始界面
     return (
       <AssignStart
         assignTask={currentTask}
@@ -165,7 +189,7 @@ const Assign: React.FC<IProps> = (props) => {
         }
       />
     );
-  }, [currentTask]);
+  }, [currentTask, showType]);
 
   return (
     <div className={cls['assign']}>
