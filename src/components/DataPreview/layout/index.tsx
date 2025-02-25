@@ -25,7 +25,7 @@ type ActionItemType = {
 };
 
 const PreviewLayout: React.FC<IProps> = (props) => {
-  const [actions, setActions] = useState<ActionItemType[]>([...(props.actions ?? [])]);
+  const [actions, setActions] = useState<ActionItemType[]>([]);
   const nameNumber = props.number ?? 0;
   const extraName = ['办事', '集群模板'].includes(props.entity.typeName)
     ? `v${props.entity.metadata.version}`
@@ -77,7 +77,7 @@ const PreviewLayout: React.FC<IProps> = (props) => {
       <div style={{ height: props.height || '100%' }} className={css.groupDetail}>
         <List.Item
           className={css.header}
-          actions={actions?.map((action) => {
+          actions={(actions.length ? actions : props.actions)?.map((action) => {
             const selected = action.key === props.selectKey;
             return (
               <a

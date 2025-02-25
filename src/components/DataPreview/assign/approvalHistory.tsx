@@ -41,7 +41,6 @@ const ApprovalHistory: React.FC<ApprovalHistoryType> = ({ current }) => {
       const detail = await current.loadInstanceDetail(current.metadata.instanceId);
       if (detail) {
         setDetail(detail);
-        console.log('AssignLayoutdetail', detail.tasks);
         setInstanceData(eval(`(${detail.data})`));
       }
     }
@@ -91,8 +90,6 @@ const ApprovalHistory: React.FC<ApprovalHistoryType> = ({ current }) => {
     const loadTaskRecordInfo = (task: AllTask, node?: model.WorkNodeModel) => {
       if (detail) {
         if (task.approveType == '起始' || task.approveType == '审批') {
-          // const data = task.instance?.data ?? detail.data;
-          // var recordData = eval(`(${data})`);
           return (
             <>
               <Collapse>

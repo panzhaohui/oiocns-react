@@ -163,16 +163,6 @@ const DataPreview: React.FC<{
           <EmptyAssign key={entity.key} assignTask={entity} />,
         );
       } else {
-        // if (
-        //   [AssignStatusType.RECEIVED, AssignStatusType.REJECTED].includes(
-        //     entity.taskStatus,
-        //   )
-        // ) {
-        //   return renderEntityBody(
-        //     entity,
-        //     <Assign key={entity.key} assignTask={entity} />,
-        //   );
-        // }
         return <AssignLayout key={entity.key} current={entity} />;
       }
     }

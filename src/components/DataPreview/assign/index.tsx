@@ -1,5 +1,5 @@
 import { AssignTask, IAssignTask } from '@/ts/core/work/assign';
-import React, { createContext, useMemo, useState } from 'react';
+import React, { createContext, useEffect, useMemo, useState } from 'react';
 import { Button, Empty, message, Result } from 'antd';
 import cls from './index.module.less';
 import { useEffectOnce } from 'react-use';
@@ -15,6 +15,7 @@ import { AssignView } from '@/components/DataPreview/assign/assignView';
 import orgCtrl from '@/ts/controller';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
 import { delay } from '@/ts/base/common/timer';
+import ApprovalHistory from './approvalHistory';
 
 export interface IProps {
   assignTask: IAssignTask;
@@ -25,11 +26,20 @@ export const AssignTaskContext = createContext(null as IAssignTask | null);
 const Assign: React.FC<IProps> = (props) => {
   const [tree, setTree] = useState<XAssignTask[]>([]);
   const [expand, setExpand] = useState<boolean>(true);
+  const [showType, setShowType] = useState<string>('workdetails');
   const [treeNodes, setTreeNodes] = useState<XAssignTask[]>([]);
   const [assignTree, setAssignTree] = useState<IAssignTaskTree | undefined>(undefined);
   const [currentTask, setCurrentTask] = useState<IAssignTask | undefined>(
     props.assignTask,
   );
+  useEffect(() => {
+    const id = props.assignTask?.subscribe((_, cmd, typeName, showText) => {
+      if (cmd === 'actionChange' && typeName === '任务' && showText) {
+        setShowType(showText);
+      }
+    });
+    return () => props.assignTask?.unsubscribe(id);
+  }, []);
   function buildTree(data: XAssignTask[]) {
     const map: any = {};
     if (!data.find((value) => value.id === props.assignTask.id)) {
@@ -122,12 +132,15 @@ const Assign: React.FC<IProps> = (props) => {
       _node,
       assignTree ? assignTree.directory.target : props.assignTask.target,
     );
-    props?.onTreeSelected(NewAssignTask);
+    props?.onTreeSelected?.(NewAssignTask);
     setCurrentTask(NewAssignTask);
   }
   const renderContent = React.useMemo(() => {
     if (!currentTask) {
       return <Empty />;
+    }
+    if (showType === 'flowdetails') {
+      return <ApprovalHistory current={currentTask} />;
     }
     // 任务填报时间限制
     if (
@@ -167,7 +180,7 @@ const Assign: React.FC<IProps> = (props) => {
         }
       />
     );
-  }, [currentTask]);
+  }, [currentTask, showType]);
 
   return (
     <div className={cls['assign']}>

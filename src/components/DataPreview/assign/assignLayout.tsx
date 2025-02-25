@@ -1,10 +1,8 @@
 import PreviewLayout from '@/components/DataPreview/layout';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { IAssignTask } from '@/ts/core/work/assign';
-import { AssignStatusType } from '@/ts/base/enum';
-import Assign, { EmptyAssign } from '.';
-import ApprovalHistory from './approvalHistory';
+import Assign from '.';
 
 interface AssignLayoutType {
   current: IAssignTask;
@@ -25,11 +23,10 @@ const AssignLayout: React.FC<AssignLayoutType> = ({ current }) => {
     key: 'workdetails',
     label: `办事详情`,
   });
-  const [selectTreeItem, setSelectTreeItem] = useState<IAssignTask>(current);
   useEffect(() => {
     onTreeSelected(current);
   }, []);
-  const loadItems = (entity: IAssignTask) => {
+  const loadActionItems = (entity: IAssignTask) => {
     /** tab标签页 */
     const items = [
       {
@@ -47,41 +44,31 @@ const AssignLayout: React.FC<AssignLayoutType> = ({ current }) => {
     return items;
   };
   const onTreeSelected = (entity: IAssignTask) => {
-    setSelectTreeItem(entity);
-    current.changCallback('action', current.typeName, loadItems(entity));
+    const _actions = loadActionItems(entity);
+    if (_actions.length == 1) {
+      setSelectItem(_actions[0]);
+      onActionChange(_actions[0].key);
+    }
+    current.changCallback('action', current.typeName, _actions);
+  };
+  const onActionChange = (key: React.Key) => {
+    current.changCallback('actionChange', current.typeName, key);
   };
 
-  const renderChild = useMemo(() => {
-    return selectItem.key === 'flowdetails' ? (
-      <ApprovalHistory current={selectTreeItem} />
-    ) : (
-      <Assign key={current.key} assignTask={current} onTreeSelected={onTreeSelected} />
-    );
-  }, [selectTreeItem, selectItem.key]);
-  const renderContent = () => {
-    if (current.taskStatus == AssignStatusType.EMPTY) {
-      return <EmptyAssign key={current.key} assignTask={current} />;
-    }
-    if (current.id) {
-      return (
-        <div style={{ height: '100%' }}>
-          <PreviewLayout
-            entity={current}
-            actions={[]}
-            selectKey={selectItem.key}
-            onActionChanged={(key: React.Key) => {
-              setSelectItem(actions.find((i) => i.key == key));
-            }}>
-            {renderChild}
-            {/* {selectItem.children} */}
-          </PreviewLayout>
-        </div>
-      );
-    }
-    return <>暂无数据</>;
-  };
-
-  return <>{renderContent()}</>;
+  return (
+    <div style={{ height: '100%' }}>
+      <PreviewLayout
+        entity={current}
+        actions={[]}
+        selectKey={selectItem.key}
+        onActionChanged={(key: React.Key) => {
+          onActionChange(key);
+          setSelectItem(actions.find((i) => i.key == key));
+        }}>
+        <Assign key={current.key} assignTask={current} onTreeSelected={onTreeSelected} />
+      </PreviewLayout>
+    </div>
+  );
 };
 
 export default AssignLayout;
