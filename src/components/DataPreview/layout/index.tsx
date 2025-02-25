@@ -25,7 +25,7 @@ type ActionItemType = {
 };
 
 const PreviewLayout: React.FC<IProps> = (props) => {
-  const [actions, setActions] = useState<ActionItemType[]>(props?.actions ?? []);
+  const [actions, setActions] = useState<ActionItemType[]>([...(props.actions ?? [])]);
   const nameNumber = props.number ?? 0;
   const extraName = ['办事', '集群模板'].includes(props.entity.typeName)
     ? `v${props.entity.metadata.version}`
