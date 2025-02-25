@@ -61,9 +61,7 @@ const AssignLayout: React.FC<AssignLayoutType> = ({ current }) => {
         entity={current}
         actions={[]}
         selectKey={selectItem.key}
-        onActionChanged={(key: React.Key) => {
-          onActionChange(key);
-        }}>
+        onActionChanged={onActionChange}>
         <Assign key={current.key} assignTask={current} onTreeSelected={onTreeSelected} />
       </PreviewLayout>
     </div>
