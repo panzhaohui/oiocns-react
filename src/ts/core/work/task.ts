@@ -400,12 +400,7 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
         },
       });
       if (res.success && res.data && res.data.length > 0) {
-        for (var app of await target.directory.loadAllApplication()) {
-          const work = await app.findWork(res.data[0].id, res.data[0].applicationId);
-          if (work) {
-            return work;
-          }
-        }
+        return new Work(res.data[0], { directory: target.directory } as IApplication);
       }
       message.warn('未找到该关联办事!');
     } else {
@@ -431,19 +426,10 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
         },
       });
       if (res.success && res.data && res.data.length > 0) {
-        if (res.data[0].applicationId.length > 10) {
-          for (var app of await target.directory.loadAllApplication()) {
-            const work = await app.findWork(res.data[0].id, res.data[0].applicationId);
-            if (work) {
-              return work;
-            }
-          }
-        } else {
-          if (getNew) {
-            return this.findWorkByPrimaryId(res.data[0].primaryId, shareId);
-          }
-          return new Work(res.data[0], { directory: target.directory } as IApplication);
+        if (getNew) {
+          return this.findWorkByPrimaryId(res.data[0].primaryId, shareId);
         }
+        return new Work(res.data[0], { directory: target.directory } as IApplication);
       }
       message.warn('未找到该关联办事!');
     } else {
