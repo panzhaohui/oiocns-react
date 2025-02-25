@@ -73,8 +73,13 @@ const Assign: React.FC<IProps> = (props) => {
       props.assignTask.id,
       true,
     );
+    if (!loadNodes) {
+      return;
+    }
+    const treeNodes = loadNodes.filter((value) => value.id !== props.assignTask.id);
+    treeNodes.push(props.assignTask.metadata);
     const builtTree = buildTree(loadNodes ?? []);
-    setTreeNodes(loadNodes ?? []);
+    setTreeNodes(treeNodes ?? []);
     setTree(builtTree);
   }
 
@@ -160,7 +165,11 @@ const Assign: React.FC<IProps> = (props) => {
     ) {
       return <AssignDataView assignTask={currentTask} />;
     }
-    if (currentTask.metadata.instanceId) {
+    if (
+      currentTask.metadata.instanceId &&
+      currentTask.metadata.taskStatus != AssignStatusType.RECEIVED &&
+      currentTask.metadata.taskStatus != AssignStatusType.ASSIGNED
+    ) {
       return <AssignView assignTask={currentTask} />;
     }
     if (currentTask.metadata.receiveUserId !== orgCtrl.user.id) {

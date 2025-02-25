@@ -142,6 +142,7 @@ export class WorkApply implements IWorkApply {
             item.nodeType = this.assignTask.nodeType;
             item.targetId = this.assignTask.targetId;
             item.belongId = this.assignTask.belongId;
+            item.treeId = this.assignTask.treeId;
           }
         }
       }
