@@ -79,6 +79,7 @@ const HotTableView: React.FC<{
   activeKey?: string;
   btnType?: string;
 }> = (props) => {
+  console.log(props, 'props===>');
   props.data.name = props.form.name;
   const [editMode, setEditMode] = useState<boolean>(false);
   const [field, setField] = useState<model.FieldModel>(props.fields[0]);
@@ -92,6 +93,7 @@ const HotTableView: React.FC<{
     undefined,
   );
   const [cellsData, setCellsData] = useState<cellsDataType>({});
+  const [cacheCellsData, setCacheCellsData] = useState<cellsDataType>({});
   const [fieldId, setFieldId] = useState<string>(props.sheet.attributeId!);
 
   const [ready, setReady] = useState(false);
@@ -124,9 +126,6 @@ const HotTableView: React.FC<{
     reportStatus?.treeNode.nodeType == NodeType.Summary;
 
   const onValueChange = useCallback((fieldId: string, value: any) => {
-    if (fieldId === props.sheet.attributeId) {
-      props.form.cacheValue[props.sheet.code] = value;
-    }
     const checkHasChanged = (fieldId: string, value: any) => {
       if (value instanceof Object) {
         return true;
@@ -147,7 +146,13 @@ const HotTableView: React.FC<{
       props.onValuesChange?.apply(this, [fieldId, value, props.data]);
     }
   }, []);
+  const updateCacheValue = (code: string, value: any) => {
+    if (code === props.sheet.code) {
+      props.form.cacheValue[props.sheet.code] = value;
+    }
+  };
   const writeData = (text: string, value: string, fieldId: string) => {
+    console.log(text, value, 'lalal===>');
     const hot = hotRef.current.hotInstance;
     const key = excelCellRef(coordinate);
     const cellMeta = hot.getCellMeta(coordinate.row, coordinate.col);
@@ -167,8 +172,12 @@ const HotTableView: React.FC<{
       ]);
     } else {
       const data: cellsDataType = deepClone(cellsData);
+      const cacheData: cellsDataType = deepClone(cacheCellsData);
       data[key] = text;
+      cacheData[key] = value;
       setCellsData(data);
+      setCacheCellsData(cacheData);
+      props.form.cacheValue[props.sheet.code] = cacheData;
       hot.setDataAtCell(coordinate.row, coordinate.col, text, 'writeData');
       props.onValuesChange?.apply(this, [fieldId, value, props.data]);
     }
@@ -242,16 +251,20 @@ const HotTableView: React.FC<{
     if (changeArray.length > 0) {
       const hotData = hot.getData();
       const data: cellsDataType = deepClone(cellsData);
+      const cacheData: cellsDataType = deepClone(cacheCellsData);
       changeArray.forEach((change) => {
         const [row, col, value] = change;
         hotData[row][col] = value;
         if (!props.readonly) {
           const coord = excelCellRef({ row: row, col: col });
           data[coord] = value;
+          cacheData[coord] = value;
         }
       });
       onValueChange(props.sheet.attributeId!, data);
       setCellsData(data);
+      setCacheCellsData(cacheData);
+      updateCacheValue(props.sheet.code, cacheData);
 
       hot.updateSettings({
         data: hotData,
@@ -264,6 +277,7 @@ const HotTableView: React.FC<{
     const hot = hotRef.current.hotInstance;
     hot.batch(() => {
       const data: cellsDataType = deepClone(cellsData);
+      const cacheData: cellsDataType = deepClone(cacheCellsData);
       Object.keys(cells).forEach(async (key) => {
         const cell = cells[key];
         const coord = excelCellRef({ row: cell.row, col: cell.col });
@@ -279,7 +293,9 @@ const HotTableView: React.FC<{
             .reduce((acc: any, key: string) => acc?.[key], props.variablesData);
           hot.setDataAtCell(cell.row, cell.col, value);
           data[coord] = value;
+          cacheData[coord] = value;
           onValueChange(props.sheet.attributeId!, data);
+          updateCacheValue(props.sheet.code, cacheData);
         }
       });
     });
@@ -308,6 +324,7 @@ const HotTableView: React.FC<{
     // 初始化对象坐标
     hot.batch(() => {
       const data: cellsDataType = deepClone(cellsData);
+      const cacheData: cellsDataType = deepClone(cacheCellsData);
       Object.keys(sheetCell).forEach(async (key) => {
         const cell = sheetCell[key];
         const coord = excelCellRef({ row: cell.row, col: cell.col });
@@ -325,16 +342,19 @@ const HotTableView: React.FC<{
             .reduce((acc: any, key: string) => acc?.[key], props.variablesData);
           hot.setDataAtCell(cell.row, cell.col, value);
           data[coord] = value;
+          cacheData[coord] = value;
           onValueChange(props.sheet.attributeId!, data);
         } else if (cell.rule.value?.type === '取数型' && !props.readonly) {
           value = await getAggregationDate(JSON.parse(rule), props.belong);
           hot.setDataAtCell(cell.row, cell.col, value);
           data[coord] = value;
+          cacheData[coord] = value;
           onValueChange(props.sheet.attributeId!, data);
         } else if (cell.rule.value?.type === '属性型' && !props.readonly) {
           value = await getDefaultValue(cell, props.service);
           if (value) {
             data[coord] = value;
+            cacheData[coord] = value;
             hot.setDataAtCell(cell.row, cell.col, value);
             onValueChange(props.sheet.attributeId!, data);
           }
@@ -348,10 +368,13 @@ const HotTableView: React.FC<{
         if (!props.readonly) {
           const coord = excelCellRef({ row: row, col: col });
           data[coord] = value;
+          cacheData[coord] = value;
           onValueChange(props.sheet.attributeId!, data);
         }
       });
       setCellsData(data);
+      setCacheCellsData(cacheData);
+      updateCacheValue(props.sheet.code, cacheData);
 
       hot.updateSettings({
         data: hotData,
@@ -789,6 +812,7 @@ const HotTableView: React.FC<{
       changes
     ) {
       const data: cellsDataType = deepClone(cellsData);
+      const cacheData: cellsDataType = deepClone(cacheCellsData);
       changes?.forEach((change: CellChange) => {
         let [row, col, _value, label] = change;
         const key = excelCellRef({ row: row, col: col as number });
@@ -814,6 +838,7 @@ const HotTableView: React.FC<{
         }
         if (canChange) {
           data[key] = label;
+          cacheData[key] = label;
           if (cell.rule.value?.type === '属性型') {
             onValueChange(cell.rule.value?.valueString.id, label);
           }
@@ -821,6 +846,8 @@ const HotTableView: React.FC<{
       });
       onValueChange(props.sheet.attributeId!, data);
       setCellsData(data);
+      setCacheCellsData(cacheData);
+      updateCacheValue(props.sheet.code, cacheData);
     }
   };
 
