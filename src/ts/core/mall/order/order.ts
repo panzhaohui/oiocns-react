@@ -52,7 +52,7 @@ export class Order extends common.Emitter implements IOrder {
   metadata: schema.XOrder;
   chatGroupId: string;
   orderValidator: OrderValidator;
-  
+
   private collName: string = 'mall-order';
 
   get key() {
@@ -70,7 +70,7 @@ export class Order extends common.Emitter implements IOrder {
     const tasks = Object.entries(groupedProducts).map(async ([key, value]) => {
       try {
         const sellerEntity: schema.XEntity | undefined = this.space.findMetadata(key);
-        const now = formatDate(Date.now(), 'yyyy-MM-dd hh:mm:ss.S');
+        const now = formatDate(Date.now(), 'yyyy-MM-dd HH:mm:ss.S');
         const totalPrice = this.calculateTotal(value);
         const totalCount = this.calculateCount(value);
         const orderNumber = this.generateOrderNumber();
@@ -143,7 +143,10 @@ export class Order extends common.Emitter implements IOrder {
               await this.saveOrder(orderItem);
             }
             // 卖方不等于平台方（避免重复写入订单数据）
-            if (orderItem.seller !== orderItem.platform) {
+            if (
+              orderItem.seller !== orderItem.platform &&
+              orderItem.seller !== orderItem.buyer
+            ) {
               await kernel.createOrder(
                 orderItem.seller,
                 orderItem.seller,
