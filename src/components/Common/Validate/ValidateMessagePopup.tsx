@@ -30,6 +30,7 @@ const ReportValidateMessage: React.FC<IProps> = (props) => {
 
   useEffect(() => {
     const dispose = props.service.onScoped('afterValidate', (args) => {
+      setValidateErrors([...args]);
       const errors = args.filter((e) => e.errorLevel == 'error');
       const list = props.service.validate.validationInfo;
       const noReason = list.filter((e) => e.errorLevel != 'error' && !e.reason);
