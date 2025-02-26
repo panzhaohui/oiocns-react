@@ -1,15 +1,14 @@
-import DefaultWayStart from '@/executor/tools/task/start/report';
+import DefaultWayStart from '@/executor/tools/task/start/default';
 import useAsyncLoad from '@/hooks/useAsyncLoad';
 import { FormEditData, InstanceDataModel, ReportTaskTreeNodeView } from '@/ts/base/model';
 import { IReception } from '@/ts/core/work/assign/reception';
 import { AddNodeType } from '@/utils/work';
-import { Button, Dropdown, Empty, MenuProps, Result, Space, Spin, Tag } from 'antd';
+import { Empty, Result, Spin, Tag } from 'antd';
 import React, { ReactNode, useState } from 'react';
 import { ReceptionContext } from '.';
 import orgCtrl from '@/ts/controller';
 import cls from './index.module.less';
 import { generateUuid } from '@/utils/excel';
-import { EllipsisOutlined, UserOutlined } from '@ant-design/icons';
 
 export interface IProps {
   reception: IReception;
@@ -88,71 +87,33 @@ export function ReceptionStart({ reception, children, finished, curTreeNode }: I
       />
     );
   }
-  const items: MenuProps['items'] = [
-    {
-      label: '1st menu item',
-      key: '1',
-      icon: <UserOutlined />,
-    },
-    {
-      label: '2nd menu item',
-      key: '2',
-      icon: <UserOutlined />,
-    },
-    {
-      label: '3rd menu item',
-      key: '3',
-      icon: <UserOutlined />,
-    },
-  ];
 
   return (
     <ReceptionContext.Provider value={reception}>
-      <div className="flex flex-1 flex-col" style={{ width: '100%', height: '100%' }}>
-        <div className="flex flex-row items-center justify-between">
-          <div>演示科技有限公司 任务日期 2025年01月</div>
-          <Space>
-            <Button type="primary">计算</Button>
-            <Button type="primary">汇总</Button>
-            <Button type="primary">审核</Button>
-            <Button type="primary" danger>
-              退回
-            </Button>
-            <Button type="primary">上报</Button>
-            <Dropdown menu={{ items }}>
-              <a onClick={(e) => e.preventDefault()}>
-                <Space>
-                  <EllipsisOutlined />
-                </Space>
-              </a>
-            </Dropdown>
-          </Space>
+      <DefaultWayStart
+        key={key}
+        curTreeNode={curTreeNode}
+        apply={combine.apply}
+        work={combine.work}
+        content={metadata.period + '-' + metadata.content.treeNode.name}
+        onStagging={async (instanceId) => {
+          await reception.draft(instanceId);
+          setKey(generateUuid());
+        }}
+        finished={(success, instanceId) => {
+          if (success && instanceId) {
+            onFinished(success, instanceId);
+          }
+        }}>
+        <div className={cls['info']}>
+          {/*<div className={cls['title']}>{metadata.name}</div>*/}
+          <div>{metadata.period}</div>
+          <Tag color="processing">{metadata.periodType}</Tag>
+          {/*<div>任务类型：</div>*/}
+          <Tag color="orange">{metadata.content.type}</Tag>
+          {children ? children : <></>}
         </div>
-        <DefaultWayStart
-          key={key}
-          curTreeNode={curTreeNode}
-          apply={combine.apply}
-          work={combine.work}
-          content={metadata.period + '-' + metadata.content.treeNode.name}
-          onStagging={async (instanceId) => {
-            await reception.draft(instanceId);
-            setKey(generateUuid());
-          }}
-          finished={(success, instanceId) => {
-            if (success && instanceId) {
-              onFinished(success, instanceId);
-            }
-          }}>
-          <div className={cls['info']}>
-            {/*<div className={cls['title']}>{metadata.name}</div>*/}
-            <div>{metadata.period}</div>
-            <Tag color="processing">{metadata.periodType}</Tag>
-            {/*<div>任务类型：</div>*/}
-            <Tag color="orange">{metadata.content.type}</Tag>
-            {children ? children : <></>}
-          </div>
-        </DefaultWayStart>
-      </div>
+      </DefaultWayStart>
     </ReceptionContext.Provider>
   );
 }
