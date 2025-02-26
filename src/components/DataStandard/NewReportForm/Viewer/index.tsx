@@ -74,6 +74,7 @@ const WorkReportViewer: React.FC<IProps> = (props) => {
         }
       });
     });
+    props.service.updateReportData(props.form.cacheValue);
   }, [props.form]);
 
   const getVariableData = async () => {

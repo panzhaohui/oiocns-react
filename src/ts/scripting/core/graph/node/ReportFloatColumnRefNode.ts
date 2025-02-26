@@ -18,8 +18,9 @@ export default class ReportFloatColumnRefNode extends GraphNodeBase<'report-floa
   refs: NodeRef[] = [];
   
   get value() {
-    const form = this.model.formData.primary[this.ref.formId] || {};
-    const data = getSubData(this.floatRow, form);
+    // const form = this.model.formData.primary[this.ref.formId] || {};
+    // const data = getSubData(this.floatRow, form);
+    const data = this.model.formData.report[this.ref.floatRow] as any[];
     return data.map(d => d[this.ref.column]);
   }
   set value(_: any) {

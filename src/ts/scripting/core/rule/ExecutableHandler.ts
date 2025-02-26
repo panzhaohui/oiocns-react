@@ -143,8 +143,9 @@ export default class ExecutableHandler implements IService {
       return;
     }
 
-    const form = this.service.formData.primary[node.ref.formId] || {};
-    const data = getSubData(node.floatRow, form);
+    // const form = this.service.formData.primary[node.ref.formId] || {};
+    // const data = getSubData(node.floatRow, form);
+    const data = this.service.formData.report[node.ref.floatRow] as any[];
 
     for (const row of data) {
       const ctx: Dictionary<any> = {
