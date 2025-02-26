@@ -1,7 +1,7 @@
 import React, { lazy, Suspense, useContext, useEffect, useMemo, useState } from 'react';
 import { IBelong } from '@/ts/core';
 import { Badge, Button, Dropdown, message, Space, Tabs } from 'antd';
-import { XSheet } from '@/ts/base/schema';
+import { XSheet, XValidation } from '@/ts/base/schema';
 import { model, schema } from '@/ts/base';
 import WorkFormService from '@/ts/scripting/core/services/WorkFormService';
 import useAsyncLoad from '@/hooks/useAsyncLoad';
@@ -17,6 +17,7 @@ import { getUuid } from '@/utils/tools';
 import { AssignFillData } from '@/components/DataPreview/assign/assignFillData';
 import orgCtrl from '@/ts/controller';
 import { $confirm } from '@/utils/react/antd';
+import { ValidationModal } from '@/components/Common/Validate/ValidationModal';
 
 const HotTableView = lazy(() => import('./hotTable'));
 
@@ -48,6 +49,8 @@ const WorkReportViewer: React.FC<IProps> = (props) => {
   const [btnType, setBtnType] = useState<string>();
   const [fillDataVisible, setFillDataVisible] = useState<boolean>(false);
   const [errorCount, setErrorCount] = useState(0);
+  const [validates, setValidates] = useState<XValidation[]>([]);
+  const [validateVisible, setValidateVisible] = useState(false);
 
   useEffect(() => {
     const sheetListData: XSheet[] = Object.values(props.form?.sheets || {});
@@ -75,6 +78,8 @@ const WorkReportViewer: React.FC<IProps> = (props) => {
       });
     });
     props.service.updateReportData(props.form.cacheValue);
+    console.warn(props.service.model);
+    setValidates(props.service.model?.validation || []);
   }, [props.form]);
 
   const getVariableData = async () => {
@@ -347,6 +352,19 @@ const WorkReportViewer: React.FC<IProps> = (props) => {
                   }}>
                   变更
                 </Button>
+                {validates.length > 0 && (
+                  <Badge count={validates.length}>
+                    <Button
+                      type="primary"
+                      size="small"
+                      ghost
+                      onClick={() => {
+                        setValidateVisible(true);
+                      }}>
+                      校验说明
+                    </Button>
+                  </Badge>
+                )}
               </Space>
             )
           )
@@ -354,6 +372,9 @@ const WorkReportViewer: React.FC<IProps> = (props) => {
         activeKey={activeKey}
         onChange={setActiveKey}
       />
+      {validateVisible && (
+        <ValidationModal data={validates} onCancel={() => setValidateVisible(false)} />
+      )}
     </div>
   );
 };
