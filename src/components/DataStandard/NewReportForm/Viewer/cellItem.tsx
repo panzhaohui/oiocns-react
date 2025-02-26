@@ -40,7 +40,7 @@ const CellItem: React.FC<ICellItemProps> = (props) => {
       const key = excelCellRef(props.coordinate);
       const data: cellsDataType = deepClone(props.cellsData);
       data[key] = props.field.options?.defaultValue;
-      props.form.cacheValue[props.fieldId] = data;
+      props.form.cacheValue[props.form.code] = data;
       props.onValuesChange?.apply(this, [props.fieldId, data]);
     }
   });

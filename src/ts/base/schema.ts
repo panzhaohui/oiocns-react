@@ -345,7 +345,7 @@ export type XReport = {
   // 发起权限
   applyAuths: string[];
   // 缓存值
-  cacheValue: { [key: string]: XCacheValue };
+  cacheValue: { [key: string]: XCacheValue | any[] };
 } & XStandard &
   model.IDocumentConfigHost;
 

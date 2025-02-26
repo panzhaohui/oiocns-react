@@ -65,12 +65,12 @@ const WorkReportViewer: React.FC<IProps> = (props) => {
     props.form.cacheValue = props.form.cacheValue || {};
     Object.keys(props.form.sheets).forEach((key) => {
       const sheet = props.form.sheets[key];
-      if (sheet && sheet.attributeId && sheet.code !== 'variableSheet') {
-        props.form.cacheValue[sheet.attributeId] = {};
+      if (sheet && sheet.code && sheet.code !== 'variableSheet') {
+        props.form.cacheValue[sheet.code] = {};
       }
       sheet.sheetConfig.floatRowsSetting?.forEach((setting) => {
-        if (setting && setting.attributeId) {
-          props.form.cacheValue[setting.attributeId] = {};
+        if (setting && setting.floatRowCode) {
+          props.form.cacheValue[setting.floatRowCode] = [];
         }
       });
     });

@@ -124,7 +124,9 @@ const HotTableView: React.FC<{
     reportStatus?.treeNode.nodeType == NodeType.Summary;
 
   const onValueChange = useCallback((fieldId: string, value: any) => {
-    props.form.cacheValue[fieldId] = value;
+    if (fieldId === props.sheet.attributeId) {
+      props.form.cacheValue[props.sheet.code] = value;
+    }
     const checkHasChanged = (fieldId: string, value: any) => {
       if (value instanceof Object) {
         return true;
@@ -157,7 +159,7 @@ const HotTableView: React.FC<{
         subData[floatInfo.row][floatInfo.name + '_code'] = value;
       }
       const data = convertArrayToObject(subData);
-      props.form.cacheValue[cellMeta.floatSetting.attributeId] = data;
+      props.form.cacheValue[cellMeta.floatSetting.floatRowCode] = subData || [];
       props.onValuesChange?.apply(this, [
         cellMeta.floatSetting.attributeId,
         data,
@@ -682,6 +684,7 @@ const HotTableView: React.FC<{
               }
             });
             const data = convertArrayToObject(subData);
+            props.form.cacheValue[floatSetting.floatRowCode] = subData || [];
             onValueChange(floatSetting.attributeId!, data);
           }
         },
