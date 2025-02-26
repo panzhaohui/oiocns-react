@@ -29,7 +29,6 @@ import React, { ReactNode, useEffect, useRef, useState } from 'react';
 import { AiOutlineCloseCircle } from 'react-icons/ai';
 import FullScreenModal from '../fullScreen';
 import EntityIcon from '../GlobalComps/entityIcon';
-import MallOrderSync from './components/MallOrderSync';
 import cls from './index.module.less';
 
 interface IProps {
@@ -88,16 +87,12 @@ const ExecutorShowComp: React.FC<IProps> = (props) => {
                   executor={item}
                   deleteFuc={props.deleteFuc}
                 />
-              );
-
-            case '商城订单同步':
+              );              
+            case '商品信息同步':
               return (
-                <MallOrderSync
-                  key={item.id}
-                  work={props.work}
-                  executor={item}
-                  deleteFuc={props.deleteFuc}
-                />
+                <Common key={item.id} executor={item} deleteFuc={props.deleteFuc}>
+                  用于将商品信息写入单位空间
+                </Common>
               );
 
             default:

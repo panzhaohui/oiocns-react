@@ -48,3 +48,4 @@ export type { IWorkApply } from './work/apply';
 export type { IFinancial } from './work/financial';
 export type { IPeriod } from './work/financial/period';
 export type { IWorkTask, TaskTypeName } from './work/task';
+export type { IOrder } from './mall/order/order';

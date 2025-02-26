@@ -321,26 +321,11 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
           <div></div>
         </Space>
       );
-    } else if (funcName == '商城订单同步') {
-      title = '商城订单同步';
+    } else if (funcName == '商品信息同步') {
+      title = '商品信息同步';
       content = (
         <Space style={{ width: '100%' }} direction="vertical">
-          <span>确认后，将会将办事所属空间写入</span>
-          <Space size={10} style={{ fontWeight: 500 }}>
-            {props.executor.metadata.mallOrderSyncForm.forms.map(
-              (item: any, idx: number) => {
-                return (
-                  <div key={idx}>
-                    <span
-                      key={item.id}
-                      style={{ backgroundColor: '#ccc', marginRight: 8 }}>
-                      {item.name}
-                    </span>
-                  </div>
-                );
-              },
-            )}
-          </Space>
+          <span>确认后，将会将子表商品信息写入单位空间</span>
         </Space>
       );
     } else {
@@ -756,7 +741,7 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
                     item.metadata.funcName == '字段变更' ||
                     item.metadata.funcName == '任务状态变更' ||
                     item.metadata.funcName === '复制表到子表' ||
-                    item.metadata.funcName === '商城订单同步',
+                    item.metadata.funcName === '商品信息同步',
                 );
                 if (executor) {
                   if (executor.metadata.visible) {

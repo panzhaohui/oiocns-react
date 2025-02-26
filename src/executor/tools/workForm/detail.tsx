@@ -1,38 +1,36 @@
-import { command, kernel, model, parseAvatar, schema } from '../../../ts/base';
-import { useEffect, useRef, useState } from 'react';
-import React from 'react';
+import OpenFileDialog from '@/components/OpenFileDialog';
+import { Theme } from '@/config/theme';
+import { deepClone, getAsyncTime } from '@/ts/base/common';
+import { XThing } from '@/ts/base/schema';
+import orgCtrl from '@/ts/controller';
+import { ITarget } from '@/ts/core';
+import { Form } from '@/ts/core/thing/standard/form';
+import { Sequence } from '@/ts/core/thing/standard/sequence';
+import WorkFormService from '@/ts/scripting/core/services/WorkFormService';
+import { FormChangeEvent } from '@/ts/scripting/core/types/rule';
+import { DetailOperationType } from '@/ts/scripting/core/types/service';
+import * as el from '@/utils/excel';
+import { IBelong } from '@/utils/excel';
+import { exportToExcel } from '@/utils/export';
 import { InputNumber, Modal, Tabs, message } from 'antd';
+import ArrayStore from 'devextreme/data/array_store';
+import CustomStore from 'devextreme/data/custom_store';
+import _, { cloneDeep } from 'lodash';
+import type { TabBarExtraContent } from 'rc-tabs/lib/interface';
+import React, { useEffect, useRef, useState } from 'react';
+import { AiFillCopy, AiFillEdit, AiFillRest } from 'react-icons/ai';
+import { MdPrint } from 'react-icons/md';
+import { command, kernel, model, parseAvatar, schema } from '../../../ts/base';
 import { EditModal } from '../editModal';
 import GenerateThingTable from '../generate/thingTable';
 import {
   Uploader,
-  generating,
-  showErrors,
-  matching,
-  insertData,
   directImport,
+  generating,
+  insertData,
+  matching,
+  showErrors,
 } from '../uploadTemplate';
-import * as el from '@/utils/excel';
-import { XThing } from '@/ts/base/schema';
-import { AiFillCopy, AiFillEdit, AiFillRest } from 'react-icons/ai';
-import { deepClone, getAsyncTime } from '@/ts/base/common';
-import WorkFormService from '@/ts/scripting/core/services/WorkFormService';
-import { DetailOperationType } from '@/ts/scripting/core/types/service';
-import _, { cloneDeep } from 'lodash';
-import { Form } from '@/ts/core/thing/standard/form';
-import OpenFileDialog from '@/components/OpenFileDialog';
-import { Theme } from '@/config/theme';
-import { MdPrint } from 'react-icons/md';
-import { Workbook } from 'exceljs';
-import saveAs from 'file-saver';
-import { IBelong } from '@/utils/excel';
-import { Sequence } from '@/ts/core/thing/standard/sequence';
-import { FormChangeEvent } from '@/ts/scripting/core/types/rule';
-import type { TabBarExtraContent } from 'rc-tabs/lib/interface';
-import CustomStore from 'devextreme/data/custom_store';
-import ArrayStore from 'devextreme/data/array_store';
-import { ITarget } from '@/ts/core';
-import orgCtrl from '@/ts/controller';
 import { userFormatFilter } from '@/utils/tools';
 
 const pattern = /^T\d+$/;
@@ -51,7 +49,6 @@ const DetailTable: React.FC<FormProps> = (props) => {
   const form = props.form;
   const info = props.info;
   if (!props.service.model.fields[form.id]) return <></>;
-  const lock = useRef(false);
   const fields = props.service.model.fields[form.id];
   const operateRule = {
     allowAdd: info?.allowAdd ?? true,
@@ -704,19 +701,6 @@ const DetailTable: React.FC<FormProps> = (props) => {
       };
     }
   };
-  const findTextWithParent = (value: string, data: any[]) => {
-    let currentItem = data.find((item) => item.value === value);
-    let texts = [];
-
-    // 开始从当前项开始收集 text
-    while (currentItem) {
-      texts.unshift(currentItem.text); // 将当前文本添加到开头
-      // 找到父项
-      currentItem = data.find((item) => item.id === currentItem.parentId);
-    }
-
-    return texts.join('/'); // 用 '/' 分隔返回的文本
-  };
   const loadFormData = (things: schema.XThing[], tempId: string) => {
     return new CustomStore({
       key: 'id',
@@ -799,71 +783,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
         remoteOperations={getLoding()}
         differences={differences}
         onSelectionChanged={(e) => setSelectKeys(e.selectedRowKeys)}
-        onExporting={async (e) => {
-          if (lock.current) {
-            message.error('正在导出数据，请稍后再试!');
-            return;
-          }
-          lock.current = true;
-          try {
-            if (e.format === 'xlsx') {
-              e.component.beginCustomLoading('正在导出数据...');
-              const workbook = new Workbook();
-              const worksheet = workbook.addWorksheet(form.name);
-              const columns = e.component.getVisibleColumns();
-              worksheet.columns = e.component
-                .getVisibleColumns()
-                .filter((it) => it.name !== '操作')
-                .map((column) => {
-                  return { header: column.caption, key: column.dataField };
-                });
-              let result: any = await e.component.getDataSource().store().load();
-              let data: schema.XThing[] = Array.isArray(result)
-                ? (deepClone(result) as schema.XThing[])
-                : (deepClone(result.data) as schema.XThing[]);
-              const categoricalList = props.form.attributes.filter((i) =>
-                i.property ? i.property.valueType === '分类型' : i.valueType === '分类型',
-              );
-
-              if (e.selectedRowsOnly) {
-                const selectedRowKeys: string[] = e.component.getSelectedRowKeys();
-                data = data.filter((item) => selectedRowKeys.includes(item.id));
-              }
-              data.forEach((item) => {
-                for (const column of columns) {
-                  const categorical = categoricalList.find(
-                    (i) => i.id === column.dataField,
-                  );
-                  const valueMap = (column.lookup as any)?.valueMap;
-                  const items = (column.lookup as any)?.items;
-                  if (categorical) {
-                    //分类型需要返回xxx/xxx/xxx的格式
-                    if (valueMap && column.dataField) {
-                      item[column.dataField] = findTextWithParent(
-                        item[column.dataField],
-                        items,
-                      );
-                    }
-                  } else {
-                    if (valueMap && column.dataField) {
-                      item[column.dataField] = valueMap[item[column.dataField]];
-                    }
-                  }
-                }
-                worksheet.addRow(item);
-              });
-              workbook.xlsx.writeBuffer().then((buffer) => {
-                saveAs(
-                  new Blob([buffer], { type: 'application/octet-stream' }),
-                  form.name + '.xlsx',
-                );
-              });
-              e.component.endCustomLoading();
-            }
-          } finally {
-            lock.current = false;
-          }
-        }}
+        onExporting={(e) => exportToExcel(e, props.form)}
         toolbar={{
           visible: true,
           items: [
