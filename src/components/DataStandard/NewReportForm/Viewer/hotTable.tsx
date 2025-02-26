@@ -79,7 +79,6 @@ const HotTableView: React.FC<{
   activeKey?: string;
   btnType?: string;
 }> = (props) => {
-  console.log(props, 'props===>');
   props.data.name = props.form.name;
   const [editMode, setEditMode] = useState<boolean>(false);
   const [field, setField] = useState<model.FieldModel>(props.fields[0]);
@@ -152,7 +151,6 @@ const HotTableView: React.FC<{
     }
   };
   const writeData = (text: string, value: string, fieldId: string) => {
-    console.log(text, value, 'lalal===>');
     const hot = hotRef.current.hotInstance;
     const key = excelCellRef(coordinate);
     const cellMeta = hot.getCellMeta(coordinate.row, coordinate.col);
@@ -191,14 +189,12 @@ const HotTableView: React.FC<{
       if (item.formId === props.form.id) {
         if (item.floatRowColumn) {
           let rowData = floatRowsData?.[item.destId];
-          let subData = rowData?.data;
-          if (subData) {
-            item.value.forEach((items: number, index: number) => {
-              subData[index][item.floatRowColumn!] = Number(items);
-            });
+          let subData: any = rowData?.data;
+          if (rowData && subData) {
+            subData = props.form.cacheValue[rowData?.code];
+            const data = convertArrayToObject(subData);
+            props.onValuesChange?.apply(this, [item.destId, data, props.data]);
           }
-          const data = convertArrayToObject(subData);
-          props.onValuesChange?.apply(this, [item.destId, data, props.data]);
         } else {
           if (item.sheet && item.sheet != props.sheet.code) {
             continue;
@@ -390,6 +386,7 @@ const HotTableView: React.FC<{
     const floatRowsData = setting.floatRowsSetting?.reduce((acc: any, item: any) => {
       if (item.attributeId) {
         acc[item.attributeId] = {
+          code: item.floatRowCode,
           data: [],
           currentPage: 1,
           limit: 10,
