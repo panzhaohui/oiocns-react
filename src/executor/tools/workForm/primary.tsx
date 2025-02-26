@@ -159,7 +159,6 @@ const PrimaryForms: React.FC<IProps> = (props) => {
     }
     return items;
   };
-  //TODO: 是否需要提供一个新的组件？??
   if (
     props.node.primaryForms.length == 1 &&
     props.node.primaryForms[0].typeName == '表格'
