@@ -239,7 +239,7 @@ const openWork = (entity: IWork) => {
 
 /** 拷贝/剪切文件 */
 const setCopyFiles = async (cmd: string, file: IFile) => {
-  const typeNameArr = ['表单', '报表', '视图', '目录', '应用'];
+  const typeNameArr = ['表单', '报表', '视图', '目录', '应用', '表格'];
   if (typeNameArr.includes(file.typeName)) {
     await (file as any).load();
   }

@@ -28,7 +28,7 @@ export interface IReport extends IStandardFileInfo<schema.XReport> {
   thingColl: XCollection<schema.XThing>;
   /** 是否有权限 */
   isAuth: boolean;
-  /** 加载完整表单信息 */
+  /** 加载完整表格信息 */
   load(): Promise<schema.XReport>;
   /** 加载分类字典项 */
   loadItems(speciesIds: string[]): Promise<schema.XSpeciesItem[]>;
