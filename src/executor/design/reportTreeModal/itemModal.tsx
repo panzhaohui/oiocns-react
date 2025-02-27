@@ -1,10 +1,16 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { ProFormColumnsType } from '@ant-design/pro-components';
 import SchemaForm from '@/components/SchemaForm';
 import { schema } from '@/ts/base';
 import UploadItem from '../../tools/uploadItem';
 import type { IReportTree } from '@/ts/core/thing/standard/reporttree';
 import { allNodeTypes } from '@/ts/core/thing/standard/reporttree/consts';
+import SearchTargetItem from '@/components/DataStandard/WorkForm/Viewer/customItem/searchTarget';
+import { ISpecies, TargetType } from '@/ts/core';
+import { SpeciesItemSelect } from './SpeciesItemSelect';
+import { Radio, Row } from 'antd';
+import { EntityInput } from '@/components/Common/EntityInput';
+import { generateUuid } from '@/ts/base/common';
 
 interface Iprops {
   open: boolean;
@@ -27,6 +33,11 @@ const ReportTreeNodeModal = ({
   data,
   handleCancel,
 }: Iprops) => {
+  const [selectType, setSelectType] = useState(1);
+  const [speciesId, setSpeciesId] = useState('');
+  const [species, setSpecies] = useState<ISpecies | null>(null!);
+
+  const treeData = operateType === 'add' && data ? [data] : current.nodes;
   const title =
     operateType == 'add'
       ? data
@@ -86,7 +97,7 @@ const ReportTreeNodeModal = ({
       valueType: 'treeSelect',
       fieldProps: {
         treeDefaultExpandAll: true,
-        treeData: current.nodes.map((node) => ({
+        treeData: treeData.map((node) => ({
           title: node.name,
           value: node.id,
           key: node.id,
@@ -102,12 +113,94 @@ const ReportTreeNodeModal = ({
       },
     },
     {
+      title: '变更关联组织',
+      dataIndex: 'targetId',
+      colProps: { span: 24 },
+      renderFormItem: (_, __, form) => {
+        return (
+          <>
+            <div className="flex flex-col" style={{ gap: '16px' }}>
+              <div>变更关联组织会影响数据查询</div>
+              <div>选择方式：</div>
+              <Radio.Group
+                value={selectType}
+                onChange={(e) => setSelectType(e.target.value)}>
+                <Radio value={1}>单位</Radio>
+                <Radio value={3}>集群</Radio>
+                <Radio value={2}>分类</Radio>
+              </Radio.Group>
+              {selectType == 1 && (
+                <SearchTargetItem
+                  style={{ width: '100%' }}
+                  value={operateType == 'add' ? '' : data?.targetId}
+                  typeName={TargetType.Company}
+                  onValueChanged={(e) => form.setFieldValue('targetId', e.value)}
+                />
+              )}
+              {selectType == 3 && (
+                <SearchTargetItem
+                  style={{ width: '100%' }}
+                  value={operateType == 'add' ? '' : data?.targetId}
+                  typeName={TargetType.Company}
+                  onValueChanged={(e) => form.setFieldValue('targetId', e.value)}
+                />
+              )}
+              {selectType == 2 && (
+                <>
+                  <Row>
+                    <div>选择分类：</div>
+                    <EntityInput
+                      typeName="分类"
+                      directory={current.directory}
+                      value={speciesId}
+                      onChange={() => {}}
+                      onValueChange={(file) => {
+                        setSpecies(file as ISpecies);
+                        setSpeciesId(file.id);
+                      }}
+                    />
+                  </Row>
+                  {species && (
+                    <Row>
+                      <div>分类项：</div>
+                      <SpeciesItemSelect
+                        species={species}
+                        value={operateType == 'add' ? '' : form.getFieldValue('targetId')}
+                        onChange={(v) => {
+                          form.setFieldValue('targetId', v);
+                        }}
+                      />
+                    </Row>
+                  )}
+                </>
+              )}
+            </div>
+          </>
+        );
+      },
+    },
+    {
+      title: '变更归属组织',
+      dataIndex: 'belongId',
+      colProps: { span: 24 },
+      renderFormItem: (_, __, form) => {
+        return (
+          <SearchTargetItem
+            style={{ width: '100%' }}
+            value={operateType == 'add' ? '' : data?.belongId}
+            typeName={TargetType.Company}
+            onValueChanged={(e) => form.setFieldValue('belongId', e.value)}
+          />
+        );
+      },
+    },
+    {
       title: '备注',
       dataIndex: 'remark',
       valueType: 'textarea',
       colProps: { span: 24 },
     },
-  ];
+  ].filter(Boolean); // 使用filter(Boolean)来去除undefined项
 
   return (
     <SchemaForm<schema.XReportTreeNode>
@@ -131,6 +224,9 @@ const ReportTreeNodeModal = ({
         } else {
           if (data) {
             values.parentId = data.id;
+            let uuid = generateUuid();
+            values.nodePath = data.nodePath + '/' + uuid;
+            values.id = uuid;
           }
           handleOk((await current.createNode(values)) != undefined);
         }

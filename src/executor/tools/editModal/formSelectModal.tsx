@@ -24,6 +24,7 @@ interface IFormSelectProps {
   onSave: (values: schema.XThing[]) => void;
   onCancel?: () => void;
   returnRawData?: boolean;
+  nodeBelong?: string;
 }
 
 interface IProps {
@@ -40,6 +41,7 @@ const FormSelectModal = ({
   onCancel,
   returnRawData,
   metadata,
+  nodeBelong,
 }: IFormSelectProps) => {
   const editData: {
     rows: schema.XThing[];
@@ -131,6 +133,11 @@ const FormSelectModal = ({
                   loadOptions.options = loadOptions.options || {};
                   loadOptions.options.match = loadOptions.options.match || {};
                   loadOptions.options.match[selectMenu?.item.code] = { _exists_: true };
+                }
+                if (nodeBelong) {
+                  loadOptions.options = loadOptions.options || {};
+                  loadOptions.options.match = loadOptions.options.match || {};
+                  loadOptions.options.match['belongId'] = nodeBelong;
                 }
                 const res = await metaForm.loadThing(loadOptions);
                 if (res.success && !Array.isArray(res.data)) {
@@ -227,6 +234,11 @@ const FormSelectModal = ({
                 loadOptions.filter = await userFormatFilter(loadOptions.filter, metaForm);
                 loadOptions.filter = metaForm.parseFilter(loadOptions.filter);
                 loadOptions.userData = [];
+                if (nodeBelong) {
+                  loadOptions.options = loadOptions.options || {};
+                  loadOptions.options.match = loadOptions.options.match || {};
+                  loadOptions.options.match['belongId'] = nodeBelong;
+                }
                 const res = await metaForm.loadThing(loadOptions);
                 if (res.success && !Array.isArray(res.data)) {
                   res.data = [];

@@ -15,6 +15,8 @@ import { ISession } from '../../chat/session';
 import { IFile } from '../../thing/fileinfo';
 import { IActivity } from '../../chat/activity';
 import { IReception } from '@/ts/core/work/assign/reception';
+import { IAssignTask } from '@/ts/core/work/assign';
+import { AssignStatusType } from '@/ts/base/enum';
 
 /** 单位类型接口 */
 export interface ICompany extends IBelong {
@@ -26,6 +28,8 @@ export interface ICompany extends IBelong {
   departments: IDepartment[];
   /** 集群任务 */
   groupTask: IReception[];
+  assignTask: IAssignTask[];
+  paddingTask: IAssignTask[];
 
   /** 退出单位 */
   exit(): Promise<boolean>;
@@ -47,6 +51,12 @@ export interface ICompany extends IBelong {
 
   /** 加载接收任务 */
   loadPublicTasks(reload?: boolean): Promise<IReception[]>;
+
+  /** 加载单位任务 */
+  loadAssignTasks(reload?: boolean): Promise<IAssignTask[]>;
+
+  /** 加载集群任务 */
+  loadPaddingTasks(reload?: boolean): Promise<IAssignTask[]>;
 }
 
 /** 单位类型实现 */
@@ -59,6 +69,8 @@ export class Company extends Belong implements ICompany {
   stations: IStation[] = [];
   departments: IDepartment[] = [];
   groupTask: IReception[] = [];
+  assignTask: IAssignTask[] = [];
+  paddingTask: IAssignTask[] = [];
   private _groupLoaded: boolean = false;
   private _departmentLoaded: boolean = false;
 
@@ -407,5 +419,77 @@ export class Company extends Belong implements ICompany {
       this.groupTask = GroupTasks;
     }
     return this.groupTask;
+  }
+
+  async loadAssignTasks(reload?: boolean): Promise<IAssignTask[]> {
+    if (reload || !this._taskLoaded) {
+      this._taskLoaded = true;
+      const assignTasks: IAssignTask[] = [];
+      const value = await this.resource.assignTaskColl.loadSpace({
+        options: {
+          match: {
+            isDeleted: false,
+            receiveUserId: this.userId,
+            belongId: this.id,
+            taskStatus: { _exists_: true },
+            typeName: '任务',
+            modelId: { _exists_: true },
+          },
+        },
+      });
+      assignTasks.push(...this.assignConvert(value, this));
+
+      const belongs = this.groups;
+      const uniqueBelongs = belongs.filter(
+        (v, index, self) => index === self.findIndex((t) => t.belongId === v.belongId),
+      );
+      const taskPromises = uniqueBelongs.map(async (belong) => {
+        const value = await belong.resource.assignTaskPublicColl.loadSpace({
+          options: {
+            match: {
+              isDeleted: false,
+              receiveUserId: this.userId,
+              belongId: this.id,
+              taskStatus: { _exists_: true },
+              typeName: '任务',
+              modelId: { _exists_: false },
+            },
+          },
+        });
+        assignTasks.push(...this.assignConvert(value, this));
+      });
+      await Promise.all(taskPromises);
+      this.assignTask = assignTasks;
+    }
+    return this.assignTask;
+  }
+
+  async loadPaddingTasks(reload?: boolean): Promise<IAssignTask[]> {
+    if (reload || !this._paddingTaskLoaded) {
+      this._paddingTaskLoaded = true;
+      const assignTasks: IAssignTask[] = [];
+      const taskPromises = this.groups.map(async (group) => {
+        const value = await group.resource.assignTaskPublicColl.loadSpace({
+          options: {
+            match: {
+              isDeleted: false,
+              belongId: this.id,
+              taskStatus: { _exists_: true },
+              _or_: [
+                { receiveUserId: '' },
+                { receiveUserId: null },
+                { receiveUserId: { _exists_: false } },
+              ],
+              'assignContent.sessionId': group.id,
+              typeName: '任务',
+            },
+          },
+        });
+        assignTasks.push(...this.assignConvert(value, group));
+      });
+      await Promise.all(taskPromises);
+      this.paddingTask = assignTasks;
+    }
+    return this.paddingTask;
   }
 }

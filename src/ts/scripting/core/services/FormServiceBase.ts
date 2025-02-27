@@ -42,6 +42,7 @@ export default abstract class FormServiceBase
   formData: FormContextData = {
     primary: {},
     detail: {},
+    report: {},
   };
   readonly formInfo: Dictionary<FormInfo> = {};
 
@@ -226,6 +227,9 @@ export default abstract class FormServiceBase
       return a;
     }, {});
   }
+  updateReportData(data: Dictionary<any>) {
+    this.formData.report = data;
+  }
 
   getPrimaryData(formId: string) {
     return this.formData.primary[formId];
@@ -253,28 +257,34 @@ export default abstract class FormServiceBase
   }
 
   createSheetContext(node: ReportCellRefNode, ctx: Dictionary<any>) {
-    const form = this.formData.primary[node.ref.formId] || {};
+    // const form = this.formData.primary[node.ref.formId] || {};
+
+    // let sheet = ctx[node.sheet.code];
+    // if (!sheet) {
+    //   sheet = _.cloneDeep(form[node.sheetKey] || {});
+    // }
+
+    // if (node.cell.rule.value?.type == '属性型') {
+    //   const attr = node.cell.rule.value.valueString as XAttribute;
+    //   // 创建一个单元格名称的计算属性指向实际的特性值
+    //   Object.defineProperty(sheet, node.ref.cell, {
+    //     enumerable: false,
+    //     configurable: true,
+    //     get() {
+    //       return form[attr.id];
+    //     },
+    //     set(v) {
+    //       console.warn('无法在计算表达式里赋值');
+    //     },
+    //   });
+    // }
+
+    // return sheet;
 
     let sheet = ctx[node.sheet.code];
     if (!sheet) {
-      sheet = _.cloneDeep(form[node.sheetKey] || {});
+      sheet = this.formData.report[node.sheet.code];
     }
-
-    if (node.cell.rule.value?.type == '属性型') {
-      const attr = node.cell.rule.value.valueString as XAttribute;
-      // 创建一个单元格名称的计算属性指向实际的特性值
-      Object.defineProperty(sheet, node.ref.cell, {
-        enumerable: false,
-        configurable: true,
-        get() {
-          return form[attr.id];
-        },
-        set(v) {
-          console.warn('无法在计算表达式里赋值');
-        },
-      });
-    }
-
     return sheet;
   }
 

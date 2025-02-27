@@ -69,6 +69,8 @@ export type floatInfo = {
 
 export type floatRowsData = {
   [key: string]: {
+    //浮动行code
+    code: string;
     // 初始化数组
     data: any[];
     // 初始分页参数

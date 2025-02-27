@@ -27,11 +27,11 @@ export enum ReportTreeNodeTypes {
 // 节点类型
 export enum NodeType {
   // 单户
-  'Normal',
+  'Normal' = 0,
   // 汇总
-  'Summary',
+  'Summary' = 1,
   // 差额
-  'Balance',
+  'Balance' = 2,
 }
 
 export enum ReportTreeTypes {
@@ -74,4 +74,30 @@ export enum ReportType {
 export enum ReceptionType {
   Distribution = '分发任务',
   FillOut = '接收任务',
+}
+
+/** 分发任务类型 */
+export enum AssignType {
+  // 全部分发
+  ALL = 'all',
+  // 逐级分发
+  STEP = 'step',
+}
+
+/** 分发任务状态 */
+export enum AssignStatusType {
+  // 未接收
+  EMPTY = 'empty',
+  // 已接收
+  RECEIVED = 'received',
+  // 已分发
+  ASSIGNED = 'assigned',
+  // 已上报
+  SUBMITTED = 'submitted',
+  // 已退回
+  REJECTED = 'rejected',
+  // 已完结
+  FINISHED = 'finished',
+  // 已变更
+  CHANGED = 'changed',
 }

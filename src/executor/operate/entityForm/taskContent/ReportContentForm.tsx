@@ -6,10 +6,10 @@ import { ReportContent } from '@/ts/base/model';
 import { PeriodType } from '@/ts/base/enum';
 import { IDirectory, IFile, IWork } from '@/ts/core';
 import { IDistributionTask } from '@/ts/core/thing/standard/distributiontask';
-import {Form, Tag, message, Input} from 'antd';
+import { Form, Tag, message, Input } from 'antd';
 import React, { useEffect, useState } from 'react';
 import { EntityInput as _EntityInput } from '../../../../components/Common/EntityInput';
-import {AuthoritySessionIdSet} from "@/ts/core/target/authority/authority";
+import { IAssignTaskModel } from '@/ts/core/thing/standard/assignTaskModel';
 
 const EntityInput: any = _EntityInput;
 
@@ -18,7 +18,7 @@ interface Props {
   onChange: (e: ReportContent) => any;
   directory: IDirectory;
   distribute?: boolean;
-  task: IDistributionTask;
+  task: IDistributionTask | IAssignTaskModel;
 }
 
 export function ReportContentForm(props: Props) {
@@ -95,10 +95,10 @@ export function ReportContentForm(props: Props) {
           <Tag color="green">{periodType}</Tag>
           <Tag color="processing">{value.type}</Tag>
         </Form.Item>
-        <Form.Item name="directoryId" label="目录" required={!props.distribute}>
+        <Form.Item name="applicationId" label="应用" required={!props.distribute}>
           <EntityInput
             readonly={props.distribute}
-            typeName="目录"
+            typeName="应用"
             directory={props.directory.target.directory}
             onValueChange={(file: any) => {
               if (file) {

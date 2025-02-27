@@ -95,7 +95,7 @@ export default class ValidateRefGraph extends RefGraphBase<'validate'> {
       } else {
         rules = [ruleConfig];
       }
-      
+
       for (const rule of rules) {
         const node = new CellValidateRuleNode(rule, {
           ...config,
@@ -106,7 +106,7 @@ export default class ValidateRefGraph extends RefGraphBase<'validate'> {
         } else {
           this.nodeList[sheet.code][node.name] = node;
           this.buildNodeChildren(node);
-        }         
+        }
       }
     }
   }
@@ -143,7 +143,7 @@ export default class ValidateRefGraph extends RefGraphBase<'validate'> {
           } else {
             this.nodeList[sheet.code][node.name] = node;
             this.buildNodeChildren(node);
-          }        
+          }
         }
       }
     }

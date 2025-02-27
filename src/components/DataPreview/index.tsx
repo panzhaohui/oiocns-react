@@ -22,13 +22,15 @@ import TaskStart from '@/executor/tools/task/start';
 import PreviewLayout from './layout';
 import FullScreenModal from '../Common/fullScreen';
 import { IDevCompany } from '@/ts/core/target/developers/company';
-import ReceptionTask from './task';
 import { IReception } from '@/ts/core/work/assign/reception';
 import { IWorkDarft } from '@/ts/core/work/draft';
 import DraftWork from '@/executor/tools/task/start/draftWork';
-import { IReportReception } from '@/ts/core/work/assign/reception/report';
-import { TaskContentType } from '@/ts/base/model';
 import GuidancePage from './guidance';
+import { EmptyAssign } from './assign';
+import { IAssignTask } from '@/ts/core/work/assign';
+import { is } from '@/ts/base/common/lang/type';
+import { AssignStatusType } from '@/ts/base/enum';
+import AssignLayout from './assign/assignLayout';
 
 const officeExt = ['.md', '.pdf', '.xls', '.xlsx', '.doc', '.docx', '.ppt', '.pptx'];
 const videoExt = ['.mp4', '.avi', '.mov', '.mpg', '.swf', '.flv', '.mpeg'];
@@ -44,6 +46,7 @@ type EntityType =
   | IWork
   | IReception
   | IWorkDarft
+  | IAssignTask
   | undefined;
 
 type ArgsType = {
@@ -150,13 +153,14 @@ const DataPreview: React.FC<{
     if ('score' in entity) {
       return renderEntityBody(entity, <Directory key={entity.key} root={entity} />);
     }
-    if ('period' in entity) {
-      switch (entity.data.type) {
-        case TaskContentType.Report:
-          return renderEntityBody(
-            entity,
-            <ReceptionTask key={entity.key} reception={entity as IReportReception} />,
-          );
+    if (is<IAssignTask>(entity, 'period' in entity)) {
+      if (entity.taskStatus == AssignStatusType.EMPTY) {
+        return renderEntityBody(
+          entity,
+          <EmptyAssign key={entity.key} assignTask={entity} />,
+        );
+      } else {
+        return <AssignLayout key={entity.key} current={entity} />;
       }
     }
     return renderEntityBody(entity);

@@ -99,7 +99,7 @@ export default class CalcRefGraph extends RefGraphBase<'calc'> {
         continue;
       }
       if (this.nodeList[formId][node.name]) {
-        console.warn(`规则 ${node.name}(${node.label}) 已创建`);
+        // console.warn(`规则 ${node.name}(${node.label}) 已创建`);
       } else {
         this.nodeList[formId][node.name] = node;
         this.buildNodeChildren(node);
@@ -123,7 +123,7 @@ export default class CalcRefGraph extends RefGraphBase<'calc'> {
 
         const node = new ReportCellRefNode(ref, this, this.service);
         if (this.nodeList[sheet.code][node.name]) {
-          console.log(`单元格 ${node.name}(${node.label}) 已创建`);
+          // console.log(`单元格 ${node.name}(${node.label}) 已创建`);
         } else {
           this.nodeList[sheet.code][node.name] = node;
           this.buildNodeChildren(node);

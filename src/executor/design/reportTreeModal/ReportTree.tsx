@@ -1,14 +1,18 @@
-import React, { ReactNode, useCallback, useReducer, useEffect, useMemo } from 'react';
-import { AiOutlineAppstore, AiOutlineBorder } from 'react-icons/ai';
+import React, { ReactNode, useCallback, useEffect, useReducer, useState } from 'react';
+import { AiOutlineMore } from 'react-icons/ai';
 import cls from './ReportTree.module.less';
-import { NodeType } from '@/ts/base/enum';
 import { schema } from '@/utils/excel';
-import { Tree } from 'antd';
+import { Breadcrumb, Button, message, Modal, Popover, Row, Tree } from 'antd';
 import { ReportTaskTreeNodeView } from '@/ts/base/model';
 import { getStatus, ReceptionStatus } from '@/ts/core/work/assign/reception/status';
 import _ from 'lodash';
+import { IReportTree } from '@/ts/core';
+import ReportTreeNodeModal from './itemModal';
+import { NodeType } from '@/ts/base/enum';
+
 interface IProps<T extends schema.XReportTreeNode> {
   nodes: T[];
+  current?: IReportTree;
   onCheck?: (
     checked: React.Key[] | { checked: React.Key[]; halfChecked: React.Key[] },
     info: any,
@@ -22,6 +26,7 @@ interface IProps<T extends schema.XReportTreeNode> {
   loadChildren?: (parentNodeId: string) => Promise<T[]>;
   currentTag?: string;
   searchText?: string;
+  type?: string;
 }
 
 interface TreeState<T> {
@@ -57,17 +62,10 @@ const treeReducer = <T extends schema.XReportTreeNode>(
 };
 
 function isMatchStatus(s: ReceptionStatus, currentTag: string | undefined) {
-  if (currentTag === 'total') {
-    return true;
-  } else {
-    if (currentTag == 'approving') {
-      return s == 'submitted' || s == 'changed';
-    } else if (currentTag == 'approved') {
-      return s == 'finished' || s == 'rejected';
-    } else {
-      return s == currentTag;
-    }
-  }
+  if (currentTag === 'total') return true;
+  if (currentTag === 'approving') return s === 'submitted' || s === 'changed';
+  if (currentTag === 'approved') return s === 'finished' || s === 'rejected';
+  return s === currentTag;
 }
 
 const ReportTree = <T extends schema.XReportTreeNode = schema.XReportTreeNode>(
@@ -75,13 +73,22 @@ const ReportTree = <T extends schema.XReportTreeNode = schema.XReportTreeNode>(
 ) => {
   const [state, dispatch] = useReducer(treeReducer, initialState);
   const { selectedKeys, expandedKeys, treeData, filterTreeData } = state;
+  const [activeModel, setActiveModel] = useState<string>('');
+  const [curRootNodeId, setCurRootNodeId] = useState<string>('');
+  const [item, setItem] = useState<schema.XReportTreeNode>();
+  const [parentId, setParentId] = useState('');
+  const [adjustmentNodeMap, setAdjustmentNodeMap] = useState<
+    Dictionary<schema.XReportTreeNode>
+  >({});
 
   const loopFilterTree = (data: ReportTaskTreeNodeView[], ids: string[]) => {
     const result: ReportTaskTreeNodeView[] = [];
     for (const item of data) {
       const newItem = { ...item };
-      let s = getStatus(item.reception);
-
+      let s: any = getStatus(item.reception);
+      if (props.type) {
+        s = item.taskStatus || 'empty';
+      }
       let exsit = isMatchStatus(s, props.currentTag);
       if (exsit && item.reception?.instanceId) {
         ids.push(item.reception.instanceId);
@@ -107,30 +114,27 @@ const ReportTree = <T extends schema.XReportTreeNode = schema.XReportTreeNode>(
     return result;
   };
 
-  useMemo(() => {
+  useEffect(() => {
     const ids: string[] = [];
-    // 分发树筛选
-    // @ts-ignore
-    dispatch({ type: 'SET_FILTER_TREE_DATA', payload: loopFilterTree(treeData, ids) });
+    const filteredTreeData = loopFilterTree(treeData as any, ids);
+    dispatch({ type: 'SET_FILTER_TREE_DATA', payload: filteredTreeData });
   }, [props.currentTag, props.searchText, treeData]);
 
-  // 更新树数据，避免树形结构被覆盖
-  const updateTreeData = (nodes: T[], parentId: string, children: T[]): T[] => {
+  const updateTreeData = (nodes: T[], treeParentId: string, children: T[]): T[] => {
     return nodes.map((node) => {
-      if (node.id === parentId) {
-        return { ...node, children: children.length > 0 ? children : undefined };
+      if (node.id === treeParentId) {
+        return { ...node, children: children ?? [] };
       }
       if (node.children) {
         return {
           ...node,
-          children: updateTreeData(node.children as T[], parentId, children),
+          children: updateTreeData(node.children as T[], treeParentId, children),
         };
       }
       return node;
     });
   };
 
-  // 处理加载子节点的数据
   const loadTreeData = useCallback(
     async (node: T) => {
       if (props.loadChildren) {
@@ -138,7 +142,6 @@ const ReportTree = <T extends schema.XReportTreeNode = schema.XReportTreeNode>(
         children.forEach((child) => {
           child.isLeaf = child.nodeType === NodeType.Normal;
         });
-        // 更新树数据
         dispatch({
           type: 'SET_TREE_DATA',
           payload: updateTreeData(treeData as T[], node.id, children),
@@ -148,20 +151,6 @@ const ReportTree = <T extends schema.XReportTreeNode = schema.XReportTreeNode>(
     [props.loadChildren, treeData],
   );
 
-  // 渲染节点图标
-  const renderNodeIcon = (node: T) => {
-    switch (node.nodeType) {
-      case NodeType.Normal:
-        return <AiOutlineBorder title={node.nodeTypeName} className={cls.nodeIcon} />;
-      case NodeType.Summary:
-      case NodeType.Balance:
-        return <AiOutlineAppstore title={node.nodeTypeName} className={cls.nodeIcon} />;
-      default:
-        return <div />;
-    }
-  };
-
-  // 处理树节点的展开
   const handleExpand = useCallback(
     (keys: React.Key[]) => {
       dispatch({ type: 'SET_EXPANDED_KEYS', payload: keys });
@@ -170,48 +159,348 @@ const ReportTree = <T extends schema.XReportTreeNode = schema.XReportTreeNode>(
     [props.onExpand],
   );
 
-  // 处理树节点的选择
-  const handleSelect = (keys: React.Key[], info: any) => {
-    dispatch({ type: 'SET_SELECTED_KEYS', payload: keys });
-    props?.onSelect?.(keys, info);
-    const node = info.node as T;
-    if (props.loadChildren && node) {
-      loadTreeData(node);
+  const handleSelect = useCallback(
+    (keys: React.Key[], info: any) => {
+      dispatch({ type: 'SET_SELECTED_KEYS', payload: keys });
+      props?.onSelect?.(keys, info);
+      const node = info.node as T;
+      if (props.loadChildren && node) {
+        loadTreeData(node);
+      }
+    },
+    [props.onSelect, props.loadChildren, loadTreeData],
+  );
+
+  const loadNodes = useCallback(async () => {
+    if (props.current) {
+      if (props.type) {
+        const nodes =
+          curRootNodeId === ''
+            ? await props.current.loadNodes()
+            : await props.current.loadSubNodes(curRootNodeId, true);
+        const treeData = buildTree(nodes as T[]);
+        dispatch({ type: 'SET_TREE_DATA', payload: treeData });
+      } else {
+        try {
+          let nodes: T[] = [];
+          if (props.current.metadata.rootNodeId) {
+            await props.current.loadNodeById([props.current.metadata.rootNodeId]);
+            nodes = props.current.nodes as T[];
+          } else {
+            nodes = (await props.current.loadNodes()) as T[];
+          }
+          dispatch({ type: 'SET_TREE_DATA', payload: nodes });
+          console.log('节点数据加载成功:', nodes);
+        } catch (error) {
+          console.error('加载节点数据失败:', error);
+        }
+      }
+    }
+  }, [props.current]);
+
+  const handleActionClick = useCallback(
+    async (action: string, node: T) => {
+      switch (action) {
+        case '编辑':
+          setItem(node);
+          setActiveModel('edit');
+          break;
+        case '新增':
+          setItem(node);
+          setActiveModel('add');
+          break;
+        case '调整':
+          setItem(node);
+          setParentId('');
+          setActiveModel('parent');
+          break;
+        case '删除':
+          Modal.confirm({
+            content: '确实要删除所选节点及其下级吗？',
+            onOk: async () => {
+              await props.current?.hardDeleteNode(node, true);
+              loadNodes();
+            },
+          });
+          break;
+        default:
+          break;
+      }
+    },
+    [loadNodes, props.current],
+  );
+  const [openPopoverNodeId, setOpenPopoverNodeId] = useState<string | null>(null);
+  const treeTitleRender = useCallback(
+    (node: T) => {
+      const handleClosePopover = () => {
+        setOpenPopoverNodeId(null);
+      };
+
+      const content = (
+        <div className={cls['btn-content']}>
+          <Button
+            type="text"
+            block
+            onClick={() => {
+              handleActionClick('编辑', node);
+              handleClosePopover();
+            }}>
+            编辑节点
+          </Button>
+          <Button
+            type="text"
+            block
+            onClick={() => {
+              handleActionClick('新增', node);
+              handleClosePopover();
+            }}>
+            新增子节点
+          </Button>
+          <Button
+            type="text"
+            block
+            onClick={() => {
+              handleActionClick('调整', node);
+              handleClosePopover();
+            }}>
+            调整上下级
+          </Button>
+          <Button
+            type="text"
+            danger
+            block
+            onClick={() => {
+              handleActionClick('删除', node);
+              handleClosePopover();
+            }}>
+            删除节点
+          </Button>
+        </div>
+      );
+      return (
+        <div className={cls['tree-title-wrapper']}>
+          <div className={cls['tree-title']}>{props.renderNode?.(node) ?? node.name}</div>
+          {props.checkable && (
+            <Popover
+              content={content}
+              trigger="click"
+              placement="bottomRight"
+              open={openPopoverNodeId === node.id}
+              onOpenChange={(visible) => {
+                if (visible) {
+                  setOpenPopoverNodeId(node.id);
+                } else {
+                  setOpenPopoverNodeId(null);
+                }
+              }}>
+              <AiOutlineMore className={cls['more-button']} />
+            </Popover>
+          )}
+        </div>
+      );
+    },
+    [handleActionClick, props.renderNode, openPopoverNodeId],
+  );
+
+  function buildTree<T extends schema.XReportTreeNode>(data: T[]): T[] {
+    const map: Record<string, T> = {};
+    data.forEach((item) => {
+      item.isLeaf = item.nodeType == NodeType.Normal;
+      map[item.id] = { ...item, children: [] };
+    });
+
+    const result: T[] = [];
+    data.forEach((item) => {
+      if (item.parentId && map[item.parentId]) {
+        map[item.parentId].children?.push(map[item.id]);
+      } else {
+        result.push(map[item.id]);
+      }
+    });
+    return result;
+  }
+
+  useEffect(() => {
+    if (props.type) {
+      const nodes = buildTree(props.nodes);
+      setCurRootNodeId(nodes[0].id);
+      dispatch({ type: 'SET_TREE_DATA', payload: nodes });
+    } else {
+      dispatch({ type: 'SET_TREE_DATA', payload: props.nodes });
+    }
+  }, [props.nodes]);
+
+  const getBreadcrumbPath = (currentId: string): schema.XReportTreeNode[] => {
+    const path: schema.XReportTreeNode[] = [];
+    let currentNode = adjustmentNodeMap[currentId];
+    while (currentNode) {
+      path.unshift(currentNode);
+      if (!currentNode.parentId) break;
+      currentNode = adjustmentNodeMap[currentNode.parentId];
+    }
+    return path;
+  };
+
+  const loadReportTreeNodeModal = () => {
+    if (!item) return null;
+
+    const commonModalProps = {
+      open: true,
+      onCancel: () => {
+        setActiveModel('');
+        setItem(undefined);
+      },
+    };
+
+    switch (activeModel) {
+      case 'add':
+        return (
+          <ReportTreeNodeModal
+            open
+            data={item}
+            current={props.current!}
+            typeName={props.current?.typeName!}
+            operateType="add"
+            handleCancel={() => {
+              setActiveModel('');
+              setItem(undefined);
+            }}
+            handleOk={(success: boolean) => {
+              if (success) {
+                message.success('操作成功');
+                setActiveModel('');
+                loadNodes();
+              }
+            }}
+          />
+        );
+      case 'edit':
+        return (
+          <ReportTreeNodeModal
+            open
+            data={item}
+            current={props.current!}
+            typeName={props.current?.typeName!}
+            operateType="edit"
+            handleCancel={() => {
+              setActiveModel('');
+              setItem(undefined);
+            }}
+            handleOk={(success: boolean) => {
+              if (success) {
+                message.success('操作成功');
+                setActiveModel('');
+                loadNodes();
+              }
+            }}
+          />
+        );
+      case 'parent':
+        return (
+          <Modal
+            {...commonModalProps}
+            title="选择上级"
+            onOk={async () => {
+              try {
+                let newParent: any = adjustmentNodeMap[parentId];
+                if (!newParent) {
+                  const loadedNodes = await props.current?.loadNodeById([parentId]);
+                  if (!loadedNodes || loadedNodes.length === 0) {
+                    message.error('选择的父节点不存在或未加载');
+                    return;
+                  }
+                  newParent = loadedNodes.find((node) => node.id === parentId);
+                  if (!newParent) {
+                    message.error('选择的父节点不存在或未加载');
+                    return;
+                  }
+                  setAdjustmentNodeMap((prev) => ({
+                    ...prev,
+                    [newParent!.id]: newParent!,
+                  }));
+                }
+
+                let parent = newParent;
+                while (parent) {
+                  if (parent.id === item.id) {
+                    message.error('所选节点及其下级不能是当前节点');
+                    return;
+                  }
+                  parent = adjustmentNodeMap[parent.parentId!];
+                }
+
+                const newItem = _.cloneDeep(item);
+                newItem.parentId = newParent.id;
+                await props.current?.updateNode(item, newItem);
+
+                const updatedNodes = await props.current?.loadChildrenSelect(
+                  newParent.id,
+                );
+                if (updatedNodes) {
+                  message.success('节点位置修改成功，路径已更新');
+                }
+
+                loadNodes();
+              } catch (error) {
+                message.error('操作失败，请重试');
+              }
+            }}
+            okButtonProps={{ disabled: !parentId }}>
+            <Row style={{ marginBottom: '16px' }}>
+              <div>
+                节点：<span>{item.name}</span>
+              </div>
+            </Row>
+            <Row>
+              <Breadcrumb style={{ marginBottom: '16px' }}>
+                {getBreadcrumbPath(parentId).map((crumb, index) => (
+                  <Breadcrumb.Item key={index}>
+                    <a onClick={() => setParentId(crumb.id)}>{crumb.name}</a>
+                  </Breadcrumb.Item>
+                ))}
+              </Breadcrumb>
+            </Row>
+            <Row
+              className={cls['modal-tree']}
+              style={{ height: '50vh', overflowY: 'auto' }}>
+              <ReportTree
+                current={props.current}
+                nodes={buildTree(props.nodes)}
+                loadChildren={props.loadChildren}
+                onSelect={(_, info) => {
+                  setParentId(info.node.id);
+                }}
+              />
+            </Row>
+          </Modal>
+        );
+      default:
+        return null;
     }
   };
 
-  // 渲染树节点的标题
-  const treeTitleRender = (node: T) => (
-    <div className={cls['tree-title-wrapper']}>
-      <div className={cls['tree-title-icon']}>{renderNodeIcon(node)}</div>
-      <div className={cls['tree-title']}>{props.renderNode?.(node) ?? node.name}</div>
-    </div>
-  );
-
-  // 更新树数据
-  useEffect(() => {
-    dispatch({ type: 'SET_TREE_DATA', payload: props.nodes });
-  }, [props.nodes]);
-
   return (
-    <Tree<T>
-      fieldNames={{ title: 'name', key: 'id', children: 'children' }}
-      treeData={
-        (props.currentTag || props.searchText) &&
-        (props.currentTag != 'total' || props.searchText != '')
-          ? (filterTreeData as T[])
-          : (treeData as T[])
-      }
-      titleRender={treeTitleRender}
-      expandedKeys={expandedKeys}
-      onExpand={handleExpand}
-      selectedKeys={selectedKeys}
-      onSelect={handleSelect}
-      loadData={loadTreeData}
-      className={cls['tree-container']}
-      checkable={props.checkable ? props.checkable : false}
-      onCheck={props.onCheck}
-    />
+    <>
+      <Tree<T>
+        fieldNames={{ title: 'name', key: 'id', children: 'children' }}
+        treeData={
+          (props.currentTag || props.searchText) &&
+          (props.currentTag !== 'total' || props.searchText !== '')
+            ? (filterTreeData as T[])
+            : (treeData as T[])
+        }
+        titleRender={treeTitleRender}
+        expandedKeys={expandedKeys}
+        onExpand={handleExpand}
+        selectedKeys={selectedKeys}
+        onSelect={handleSelect}
+        loadData={loadTreeData}
+        className={cls['tree-container']}
+        checkable={props.checkable ?? false}
+        onCheck={props.onCheck}
+      />
+      {loadReportTreeNodeModal()}
+    </>
   );
 };
 

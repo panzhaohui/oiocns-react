@@ -28,11 +28,13 @@ import {
   XDocumentTemplate,
   XView,
   XReport,
+  XAssignTaskModel,
+  XAssignTask,
+  XAssignTaskTree, XAssignTaskTreeNode,
 } from '../../base/schema';
 import { BucketOpreates, ChatMessageType, Transfer } from '@/ts/base/model';
 import { kernel, model } from '@/ts/base';
 import { blobToDataUrl, encodeKey, generateUuid, sliceFile } from '@/ts/base/common';
-import { PageAll } from '../public';
 
 /** 数据核资源（前端开发） */
 export class DataResource {
@@ -78,6 +80,15 @@ export class DataResource {
     this.taskReceptionColl = this.genTargetColl<XReception>('task-work-reception');
     this.publicTaskReceptionColl = this.genTargetColl<XReception>('-work-reception');
     this.shoppingCarColl = this.genTargetColl<XProduct>('transaction-shopping-car');
+    this.assignTaskModelColl = this.genTargetColl<XAssignTaskModel>('assign-task-model');
+    this.assignTaskColl = this.genTargetColl<XAssignTask>('assign-task');
+    this.assignTaskTreeColl = this.genTargetColl<XAssignTaskTree>('assign-task-tree');
+    this.assignTaskTreeNodeColl = this.genTargetColl<XAssignTaskTreeNode>(
+      'assign-task-tree-node',
+    );
+    this.assignTaskPublicColl = this.genTargetColl<XAssignTask>('-assign-task');
+    this.assignTaskTreePublicColl =
+      this.genTargetColl<XAssignTaskTree>('-assign-task-tree');
   }
   /** 表单集合 */
   formColl: XCollection<XForm>;
@@ -139,6 +150,18 @@ export class DataResource {
   publicTaskReceptionColl: XCollection<XReception>;
   /** 购物车集合 */
   shoppingCarColl: XCollection<XProduct>;
+  /** 任务模板集合 */
+  assignTaskModelColl: XCollection<XAssignTaskModel>;
+  /** 任务集合 */
+  assignTaskColl: XCollection<XAssignTask>;
+  /** 任务树集合 */
+  assignTaskTreeColl: XCollection<XAssignTaskTree>;
+  /** 任务树节点集合 */
+  assignTaskTreeNodeColl: XCollection<XAssignTaskTreeNode>;
+  /** 任务公共集合 */
+  assignTaskPublicColl: XCollection<XAssignTask>;
+  /** 任务树公共集合 */
+  assignTaskTreePublicColl: XCollection<XAssignTaskTree>;
   /** 资源对应的用户信息 */
   get targetMetadata() {
     return this.target;

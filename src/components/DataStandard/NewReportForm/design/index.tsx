@@ -3,8 +3,10 @@ import ToolBar from './components/tool';
 import cls from './index.module.less';
 import { IReport, orgAuth } from '@/ts/core';
 import { Emitter } from '@/ts/base/common';
-import { Tabs, Modal, Form, Input, message, Button } from 'antd';
+import { Tabs, Modal, Form, Input, message, Button, Select } from 'antd';
 import { XAttribute, XCells, XFloatRowsInfo, XSheet, XVariables } from '@/ts/base/schema';
+import SelectIcon from '@/components/Common/IconSelect';
+import { NodeType, ReportTreeNodeTypes } from '@/ts/base/enum';
 
 const HotTableView = lazy(() => import('./components/hotTable'));
 
@@ -96,6 +98,8 @@ const ReportDesign: React.FC<IProps> = ({
             ...sheetList[sheetIndex],
             name: values.name,
             code: values.code,
+            category: values.category,
+            icon: values.icon,
           };
           sheetList[sheetIndex] = newItem;
         }
@@ -103,6 +107,8 @@ const ReportDesign: React.FC<IProps> = ({
         newItem = {
           name: values.name,
           code: values.code,
+          category: values.category,
+          icon: values.icon,
           sheetConfig: {},
           cells: {},
         };
@@ -240,6 +246,8 @@ const ReportDesign: React.FC<IProps> = ({
     if (sheet) {
       form.setFieldValue('name', sheet.name);
       form.setFieldValue('code', sheet.code);
+      form.setFieldValue('category', sheet.category);
+      form.setFieldValue('icon', sheet.icon);
       setStatus('edit');
       setOpen(true);
     }
@@ -338,6 +346,29 @@ const ReportDesign: React.FC<IProps> = ({
             label="代码"
             rules={[{ required: true, message: '请输入代码!' }]}>
             <Input />
+          </Form.Item>
+          <Form.Item
+            name="category"
+            label="类别"
+            rules={[{ required: false, message: '请输入类别!' }]}>
+            <Select
+              options={Object.keys(NodeType)
+                .filter((key) => isNaN(Number(key)))
+                .map((key) => ({
+                  label: ReportTreeNodeTypes[key as keyof typeof ReportTreeNodeTypes],
+                  value: NodeType[key as keyof typeof NodeType],
+                }))}
+              allowClear={true}
+            />
+          </Form.Item>
+          <Form.Item
+            name="icon"
+            label="图标"
+            rules={[{ required: false, message: '请选择图标!' }]}>
+            <SelectIcon
+              setValue={(icon: string) => {
+                form.setFieldValue('icon', icon);
+              }}></SelectIcon>
           </Form.Item>
         </Form>
       </Modal>

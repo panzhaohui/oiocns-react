@@ -113,7 +113,7 @@ export class XCollection<T extends schema.Xbase> {
       options,
     );
     if (res.success && res.data) {
-      return (res.data as any as U[]) || [];
+      return (res.data as any) || [];
     }
   }
 

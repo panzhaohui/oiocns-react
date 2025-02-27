@@ -185,6 +185,7 @@ const ReportTreeModal: React.FC<IProps> = ({ current, finished, readonly }) => {
   const [adjustmentLoaded, setAdjustmentLoaded] = useState<boolean>(false);
   const excel = useRef<el.Excel>(null!);
   const [uploadOpen, setUploadOpen] = useState(false);
+
   const [nodeId, setNodeId] = useState('');
   const [searchText, setSearchText] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -795,6 +796,7 @@ const ReportTreeModal: React.FC<IProps> = ({ current, finished, readonly }) => {
           </Row>
           <Row style={{ height: '50vh', overflowY: 'auto' }}>
             <ReportTree
+              current={current}
               nodes={treeNodes}
               onSelect={(_, info) => {
                 setParentId(info.node.id);
@@ -834,6 +836,7 @@ const ReportTreeModal: React.FC<IProps> = ({ current, finished, readonly }) => {
             onSearch={(e) => setSearchText(e)}
           />
           <ReportTree<ReportTaskTreeNodeView>
+            current={current}
             key={tkey}
             nodes={treeNodes}
             selectedKeys={nodeId ? [nodeId] : []}
@@ -850,7 +853,7 @@ const ReportTreeModal: React.FC<IProps> = ({ current, finished, readonly }) => {
         <div className={cls['right-content']} style={rightContentStyle}>
           <EntityInfo
             entity={current}
-            column={4}
+            column={5}
             other={
               <>
                 <Descriptions.Item label="树类型">

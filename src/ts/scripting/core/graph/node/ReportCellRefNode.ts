@@ -17,31 +17,36 @@ export default class ReportCellRefNode extends GraphNodeBase<'report-cell'> {
 
   get value() {
     let v: any = null;
-    const form = this.model.formData.primary[this.ref.formId] || {};
-    if (this.cell.rule.value?.type == '属性型') {
-      const attr = this.cell.rule.value.valueString as XAttribute;
-      v = form[attr.id]
-    } else {
-      const sheet = form[this.sheetKey] || {};
-      v = sheet[this.ref.cell];
-    }
+    v = (this.model.formData.report[this.ref.sheet] as Dictionary<any>)[this.ref.cell];
+    // const form = this.model.formData.primary[this.ref.formId] || {};
+    // if (this.cell.rule.value?.type == '属性型') {
+    //   const attr = this.cell.rule.value.valueString as XAttribute;
+    //   v = form[attr.id]
+    // } else {
+    //   const sheet = form[this.sheetKey] || {};
+    //   v = sheet[this.ref.cell];
+    // }
+
     return this.fixValue(v);
   }
 
 
   set value(v: any) {
-    let form = this.model.formData.primary[this.ref.formId];
-    if (!form) {
-      form = {} as any;
-      console.warn(`报表 ${this.ref.formId} 对应的数据未初始化！`);
-    }
+    // let form = this.model.formData.primary[this.ref.formId];
+    // if (!form) {
+    //   form = {} as any;
+    //   console.warn(`报表 ${this.ref.formId} 对应的数据未初始化！`);
+    // }
 
-    let sheet = form[this.sheetKey];
+    // let sheet = form[this.sheetKey];
+    // if (!sheet) {
+    //   form[this.sheetKey] = sheet = {};
+    //   console.warn(`表 ${this.ref.sheet} 对应的数据未初始化！`);
+    // }
+    let sheet = (this.model.formData.report[this.ref.sheet] as Dictionary<any>);
     if (!sheet) {
-      form[this.sheetKey] = sheet = {};
       console.warn(`表 ${this.ref.sheet} 对应的数据未初始化！`);
     }
-
     sheet[this.ref.cell] = this.fixValue(v);
   }
 
