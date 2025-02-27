@@ -26,7 +26,7 @@ const AssignStart: React.FC<AssignViewType> = ({ assignTask, finished }) => {
     }
     let data: Dictionary<FormEditData[]> = {};
     // 如果是变更
-    if (assignTask.metadata.thingId && assignTask.metadata.previousInstanceId) {
+    if (assignTask.metadata.previousInstanceId) {
       const detail = await assignTask.loadInstanceDetail(
         assignTask.metadata.previousInstanceId,
       );

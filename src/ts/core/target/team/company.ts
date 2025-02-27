@@ -16,6 +16,7 @@ import { IFile } from '../../thing/fileinfo';
 import { IActivity } from '../../chat/activity';
 import { IReception } from '@/ts/core/work/assign/reception';
 import { IAssignTask } from '@/ts/core/work/assign';
+import { AssignStatusType } from '@/ts/base/enum';
 
 /** 单位类型接口 */
 export interface ICompany extends IBelong {
@@ -424,9 +425,26 @@ export class Company extends Belong implements ICompany {
     if (reload || !this._taskLoaded) {
       this._taskLoaded = true;
       const assignTasks: IAssignTask[] = [];
-      const belongs = [this];
-      const taskPromises = belongs.map(async (group) => {
-        const value = await group.resource.assignTaskColl.loadSpace({
+      const value = await this.resource.assignTaskColl.loadSpace({
+        options: {
+          match: {
+            isDeleted: false,
+            receiveUserId: this.userId,
+            belongId: this.id,
+            taskStatus: { _exists_: true },
+            typeName: '任务',
+            modelId: { _exists_: true },
+          },
+        },
+      });
+      assignTasks.push(...this.assignConvert(value, this));
+
+      const belongs = this.groups;
+      const uniqueBelongs = belongs.filter(
+        (v, index, self) => index === self.findIndex((t) => t.belongId === v.belongId),
+      );
+      const taskPromises = uniqueBelongs.map(async (belong) => {
+        const value = await belong.resource.assignTaskPublicColl.loadSpace({
           options: {
             match: {
               isDeleted: false,
@@ -434,10 +452,11 @@ export class Company extends Belong implements ICompany {
               belongId: this.id,
               taskStatus: { _exists_: true },
               typeName: '任务',
+              modelId: { _exists_: false },
             },
           },
         });
-        assignTasks.push(...this.assignConvert(value, group));
+        assignTasks.push(...this.assignConvert(value, this));
       });
       await Promise.all(taskPromises);
       this.assignTask = assignTasks;
