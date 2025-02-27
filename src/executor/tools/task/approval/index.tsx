@@ -597,6 +597,7 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
 
   // 执行器处理大量数据调用
   async function handleAfterData(update = false) {
+    let result = new Map()
     const getData = async (tempId: string) => {
       let data = [], result, skip = 0, take = 2000;
       do {
@@ -614,7 +615,14 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
       task.instanceData?.node.detailForms?.map(({ id }) => {
         const lastItem = task.instanceData?.data[id]?.at(-1);
         const tempId = lastItem?.afterTempId?.trim() as string;
-        return tempId.length > 0 ? getData(tempId).then(res => (lastItem!.after = res)) : (lastItem!.after = []);
+        if (!update && tempId.length && !lastItem?.after.length) {
+          return getData(tempId).then(res => lastItem!.after = res);
+        }
+        if (update && tempId.length) {
+          lastItem!.after = []
+          result = new Map(fromData)
+          result.delete(id)
+        };
       }) || []
     );
 
@@ -628,6 +636,7 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
           )
         )
       );
+      fromData = result;
     }
   }
 
@@ -792,7 +801,7 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
             style={{ height: '36px' }}
             onClick={lodash.debounce(
               async () => {
-                await handleAfterData(true);
+                await handleAfterData(false);
                 const executor = (await task.loadExecutors()).find(
                   (item) =>
                     item.metadata.funcName == '字段变更' ||
