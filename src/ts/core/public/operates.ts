@@ -369,6 +369,12 @@ export const directoryOperates = {
     label: '新建任务',
     iconType: 'newDict',
   },
+  NewAssignTaskModel: {
+    sort: 9,
+    cmd: 'newAssignTaskModel',
+    label: '新建任务模板',
+    iconType: 'newDict',
+  },
   NewPrint: {
     sort: 13,
     cmd: 'newPrint',
@@ -429,6 +435,7 @@ export const directoryNew = {
     directoryOperates.NewReport,
     directoryOperates.NewView,
     directoryOperates.NewDistributionTask,
+    directoryOperates.NewAssignTaskModel,
     directoryOperates.NewReportTree,
     directoryOperates.NewTransferConfig,
     directoryOperates.NewPageTemplate,

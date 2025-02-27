@@ -14,6 +14,7 @@ export interface RuleMap<T extends Rule> {
 export interface FormContextData {
   primary: Dictionary<XThing>;
   detail: Dictionary<Dictionary<XThing>>;
+  report: Dictionary<Dictionary<any> | Dictionary<any>[]>;
 }
 
 export interface FormChangeEvent {

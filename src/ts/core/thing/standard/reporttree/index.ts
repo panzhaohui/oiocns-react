@@ -18,7 +18,9 @@ export interface IReportTree extends IStandardFileInfo<XReportTree> {
   treeType: ReportTreeTypes;
   readonly nodeColl: XCollection<XReportTreeNode>;
   /** 加载节点 */
-  loadNodes(reload?: boolean): Promise<XReportTreeNode[]>;
+  loadNodes(reload?: boolean, currentRootId?: string): Promise<XReportTreeNode[]>;
+  /** 加载子树节点 */
+  loadSubNodes(curRootNodeId: string, reload?: boolean): Promise<XReportTreeNode[]>;
   /** 加载特定节点 */
   loadNodeById(nodeIds: string[]): Promise<XReportTreeNode[]>;
   /** 根据归属加载节点 */
@@ -82,6 +84,7 @@ export abstract class ReportTreeBase<T extends XReportTree, N extends XReportTre
   canDesign = true;
   nodes: N[] = [];
   protected _itemLoaded: boolean = false;
+  protected _subTreeLoaded: boolean = false;
   get cacheFlag(): string {
     return 'reporttrees';
   }
@@ -138,32 +141,77 @@ export abstract class ReportTreeBase<T extends XReportTree, N extends XReportTre
     }
   }
 
-  async loadNodes(reload: boolean = false): Promise<N[]> {
+  async loadSubNodes(curRootNodeId: string, reload?: boolean): Promise<N[]> {
+    return this.loadNodes(reload, curRootNodeId);
+  }
+
+  async loadNodes(reload: boolean = false, currentRootId?: string): Promise<N[]> {
     if (!this._itemLoaded || reload) {
       const res: N[] = [];
+      const pageSize = 1000;
+      let concurrencyLimit = 10;
+      let page = 0;
+      const match: any = {
+        treeId: this.id,
+      };
+      if (currentRootId) {
+        match.nodePath = { _regex_: currentRootId };
+      }
+      const firstLoad = await this.nodeColl.loadResult({
+        options: {
+          match,
+          sort: {
+            code: 1,
+          },
+        },
+        skip: page * pageSize,
+        take: pageSize,
+        requireTotalCount: true,
+      } as model.LoadOptions<XReportTreeNode>);
+      page++;
+      if (firstLoad.success && firstLoad.data && firstLoad.totalCount) {
+        if (firstLoad.totalCount <= pageSize) {
+          this.nodes = firstLoad.data;
+          return this.nodes;
+        } else {
+          this.nodes = firstLoad.data;
+          concurrencyLimit = firstLoad.totalCount / pageSize;
+        }
+      }
+      const promises: Promise<N[]>[] = [];
+      console.time('加载树节点');
       while (true) {
-        const data = await this.nodeColl.loadSpace({
+        const dataPromise = this.nodeColl.loadSpace({
           options: {
-            match: {
-              treeId: this.id,
-            },
+            match,
             sort: {
               code: 1,
             },
           },
-          skip: res.length,
-          take: 5000,
+          skip: page * pageSize,
+          take: pageSize,
+          requireTotalCount: true,
         } as model.LoadOptions<XReportTreeNode>);
-        if (data.length == 0) {
-          break;
+
+        promises.push(dataPromise);
+
+        if (promises.length >= concurrencyLimit) {
+          const results = await Promise.all(promises);
+          results.forEach((data) => res.push(...data));
+          promises.length = 0;
+          if (results.some((data) => data.length === 0)) {
+            break;
+          }
         }
-        res.push(...data);
+        page++;
       }
+      console.timeEnd('加载树节点');
       this._itemLoaded = true;
-      this.nodes = res || [];
+      this.nodes.push(...res);
     }
     return this.nodes;
   }
+
   async createNode(data: N): Promise<N | undefined> {
     data = _.omit(data, ['parent', 'children']) as any;
     const res = await this.nodeColl.insert({
@@ -273,14 +321,13 @@ export abstract class ReportTreeBase<T extends XReportTree, N extends XReportTre
       destination.id,
       destination.resource.reportTreeColl as XCollection<T>,
     );
-    const items = await this.nodeColl.loadSpace({
-      options: {
-        match: {
-          treeId: this.id,
-        },
-      },
-    } as model.LoadOptions<XReportTreeNode>);
-    await destination.resource.reportTreeNodeColl.replaceMany(items);
+    const items = await this.loadNodes(true);
+    const batchSize = 5000;
+    const batchCount = Math.ceil(items.length / batchSize);
+    for (let i = 0; i < batchCount; i++) {
+      const batchItems = items.slice(i * batchSize, (i + 1) * batchSize);
+      await destination.resource.reportTreeNodeColl.replaceMany(batchItems);
+    }
     return true;
   }
 

@@ -1,5 +1,4 @@
-import { ReceptionContext } from '@/components/DataPreview/task';
-import FormValidateMessage from '@/components/Common/Validate/FormValidateMessage';
+import FormValidateMessage from '@/components/Common/Validate/ValidateMessagePopup';
 import FormItem from '@/components/DataStandard/WorkForm/Viewer/formItem';
 import Confirm from '@/executor/open/reconfirm';
 import WorkForm from '@/executor/tools/workForm';
@@ -11,11 +10,10 @@ import {
   ReportTaskTreeNodeView,
   WorkNodeButton,
 } from '@/ts/base/model';
-import { NodeType } from '@/ts/base/enum';
 import orgCtrl from '@/ts/controller';
 import { IWork, IWorkApply, IWorkTask } from '@/ts/core';
 import { DealGatewayFields, loadMembers } from '@/utils/work';
-import { Button, Dropdown, Input, Modal, Spin, message, InputNumber, Select } from 'antd';
+import { Button, Input, Modal, Spin, message, InputNumber, Select } from 'antd';
 import 'lodash';
 import React, {
   ReactElement,
@@ -29,11 +27,9 @@ import './default.less';
 import WorkFormService from '@/ts/scripting/core/services/WorkFormService';
 import { IWorkDarft } from '@/ts/core/work/draft';
 import { mapErrorToValidateInfo } from '@/ts/scripting/js/util';
-import { IReportReception } from '@/ts/core/work/assign/reception/report';
-import { delay } from '@/ts/base/common/timer';
 import OpenFileDialog from '@/components/OpenFileDialog';
 import { SelectBox } from 'devextreme-react';
-import { CloseOutlined, DownOutlined } from '@ant-design/icons';
+import { CloseOutlined, SaveOutlined, SendOutlined } from '@ant-design/icons';
 import PrintConfigModal from '@/components/Common/FlowDesign/Config/Components/PrintNode/PrintModal';
 import { createRoot } from 'react-dom/client';
 import PrintTemplate from '@/components/Common/FlowDesign/Config/Components/PrintNode/printTemplate';
@@ -45,6 +41,8 @@ import type { MutableRefObject } from 'react';
 import { WorkTask } from '@/ts/core/work/task';
 import { DocumentContent } from '../document';
 import { Form } from '@/ts/core/thing/standard/form';
+import { AssignTaskContext } from '@/components/DataPreview/assign';
+import { IAssignTask } from '@/ts/core/work/assign';
 const pattern = /^T\d+$/;
 
 // 卡片渲染
@@ -98,10 +96,8 @@ const DefaultWayStart: React.FC<IProps> = ({
   const [members, setMembers] = useState<Members>();
   const membersRef: MutableRefObject<Map<string, schema.XTarget[]>> = useRef(new Map());
   const memberData: MutableRefObject<Map<string, string[]>> = useRef(new Map());
-  const [hasCheck] = useState<boolean>(apply.instanceData.node.forms.some((f) => f.autoAll === true));
-  const hasReport = useMemo(
-    () => apply.primaryForms.some((f) => f.typeName === '报表' || f.typeName === '表格'),
-    [apply.instanceData.node],
+  const [hasCheck] = useState<boolean>(
+    apply.instanceData.node.forms.some((f) => f.autoAll === true),
   );
   // 是否为资产合并办事
   const hasMerge = useMemo(
@@ -221,13 +217,7 @@ const DefaultWayStart: React.FC<IProps> = ({
     return result;
   };
 
-  const reception = useContext(ReceptionContext);
-  const reportStatus = useMemo(() => {
-    if (!reception) {
-      return null;
-    }
-    return reception.metadata.content;
-  }, [reception]);
+  const assignTask = useContext(AssignTaskContext);
 
   function updateData(obj1: schema.XThing, obj2: schema.XThing) {
     for (let key in obj2) {
@@ -277,46 +267,6 @@ const DefaultWayStart: React.FC<IProps> = ({
       }
     } catch (e) {
       console.error(e);
-    }
-  }
-
-  async function summaryAll(recursive = false, mode: 1 | 2) {
-    try {
-      setLoading(true);
-      const changes = await service.current.summaryAll(
-        reception as IReportReception,
-        recursive,
-        mode,
-      );
-      if (changes.length > 0) {
-        message.success('汇总成功');
-      } else {
-        message.success('没有可汇总的数据');
-      }
-    } catch (error) {
-      console.error(error);
-      message.error('汇总失败');
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  async function summaryDirectChildren() {
-    try {
-      setLoading(true);
-      const changes = await service.current.summaryDirectChildren(
-        reception as IReportReception,
-      );
-      if (changes.length > 0) {
-        message.success('汇总成功');
-      } else {
-        message.success('没有可汇总的数据');
-      }
-    } catch (error) {
-      console.error(error);
-      message.error('汇总失败');
-    } finally {
-      setLoading(false);
     }
   }
 
@@ -442,9 +392,6 @@ const DefaultWayStart: React.FC<IProps> = ({
   return (
     <div className="workstart-default">
       <div className="workstart-content">
-        <div className="workstart-content-left">
-          <FormValidateMessage service={service.current} />
-        </div>
         <div className="workstart-content-right">
           {loading && (
             <div className="loading-spin">
@@ -461,6 +408,9 @@ const DefaultWayStart: React.FC<IProps> = ({
             instanceData={instanceData}
           />
         </div>
+      </div>
+      <div className="workstart-content-bottom">
+        <FormValidateMessage service={service.current} />
       </div>
       <div className="workstart--toolbar">
         <div className="examineContent">
@@ -655,6 +605,7 @@ const DefaultWayStart: React.FC<IProps> = ({
             )}
             {onStagging && (
               <Button
+                icon={<SaveOutlined />}
                 type="primary"
                 style={{ marginLeft: 10 }}
                 onClick={async () => {
@@ -677,98 +628,16 @@ const DefaultWayStart: React.FC<IProps> = ({
                     saveStatus.current = false;
                   }
                 }}>
-                保存草稿
-              </Button>
-            )}
-            {hasReport && reportStatus?.treeNode.nodeType == NodeType.Summary && (
-              <Dropdown
-                trigger={['click']}
-                menu={{
-                  items: [
-                    // {
-                    //   key: 'summary',
-                    //   label: '汇总',
-                    //   onClick: () => {
-                    //     summaryAll(false, 1);
-                    //   },
-                    // },
-                    // {
-                    //   key: 'summary2',
-                    //   label: '汇总（模式2）',
-                    //   onClick: () => {
-                    //     summaryAll(false, 2);
-                    //   },
-                    // },
-                    // {
-                    //   key: 'summaryAll',
-                    //   label: '逐级汇总',
-                    //   onClick: () => {
-                    //     summaryAll(true, 1);
-                    //   },
-                    // },
-                    // {
-                    //   key: 'summaryAll2',
-                    //   label: '逐级汇总（模式2）',
-                    //   onClick: () => {
-                    //     summaryAll(true, 2);
-                    //   },
-                    // },
-                    {
-                      key: 'summaryDirectChildren',
-                      label: '直属下级汇总',
-                      onClick: () => {
-                        summaryDirectChildren();
-                      },
-                    },
-                  ],
-                }}>
-                <Button>
-                  汇总 <DownOutlined />
-                </Button>
-              </Dropdown>
-            )}
-            {hasReport && (
-              <Button
-                onClick={async () => {
-                  try {
-                    setLoading(true);
-                    // 等待loading显示出来
-                    await delay(10);
-                    await service.current.calculateAll();
-                    message.success('计算成功');
-                  } catch (error) {
-                    console.error(error);
-                    service.current.handlingResult([
-                      mapErrorToValidateInfo(error, '计算'),
-                    ]);
-                  } finally {
-                    setLoading(false);
-                  }
-                }}>
-                计算
+                暂存
               </Button>
             )}
             {hasSplit.length > 0 && (
               <Button onClick={() => setOpensplit(true)}>拆分重新计算</Button>
             )}
-            {hasReport && (
-              <Button
-                onClick={async () => {
-                  const errors = await service.current.validateAll();
-                  if (errors.some((e) => e.errorLevel == 'error')) {
-                    message.error('校验失败');
-                  } else if (errors.length > 0) {
-                    message.warning(`校验通过，但存在 ${errors.length} 个问题，请核实`);
-                  } else {
-                    message.success('校验成功');
-                  }
-                }}>
-                校验
-              </Button>
-            )}
             {<DocumentContent current={work as WorkTask} service={service.current} />}
             {loadRecallApply()}
             <Button
+              icon={<SendOutlined />}
               type="primary"
               onClick={async () => {
                 let errors: model.ValidateErrorInfo[] = [];
@@ -791,22 +660,14 @@ const DefaultWayStart: React.FC<IProps> = ({
                     if (
                       fieldModel.nodeType === '自由节点' &&
                       fieldModel.widget === '内部机构选择框' &&
-                      curTreeNode
+                      assignTask
                     ) {
                       try {
                         const taskTree = await (
-                          reception as IReportReception
-                        ).holder.loadTree();
-                        if (!curTreeNode?.parentId) {
-                          await taskTree
-                            ?.loadNodeById([curTreeNode.id])
-                            .then((curTreeNodeInfo) => {
-                              let xReportTreeNode = curTreeNodeInfo[0];
-                              curTreeNode.parentId = xReportTreeNode.parentId;
-                            });
-                        }
+                          assignTask as IAssignTask
+                        ).loadSubmitAssignTree();
                         await taskTree
-                          ?.loadNodeById([curTreeNode?.parentId as string])
+                          ?.loadNodeById([assignTask.metadata.parentId as string])
                           .then((treeNode) => {
                             if (treeNode.length === 1) {
                               gatewayData.current.set(fieldModel.id, [

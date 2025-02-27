@@ -1,4 +1,4 @@
-import { model } from '@/ts/base';
+import { model, schema } from '@/ts/base';
 import { IBelong, TargetType } from '@/ts/core';
 import { formatDate } from '@/utils';
 import { Modal } from 'antd';
@@ -17,6 +17,7 @@ import { deepClone } from '@/ts/base/common';
 interface ICellItemProps {
   data: any;
   belong: IBelong;
+  form: schema.XReport;
   rules: model.RenderRule[];
   readonly?: boolean;
   field: model.FieldModel;
@@ -39,6 +40,7 @@ const CellItem: React.FC<ICellItemProps> = (props) => {
       const key = excelCellRef(props.coordinate);
       const data: cellsDataType = deepClone(props.cellsData);
       data[key] = props.field.options?.defaultValue;
+      props.form.cacheValue[props.form.code] = data;
       props.onValuesChange?.apply(this, [props.fieldId, data]);
     }
   });

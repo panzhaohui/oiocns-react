@@ -16,6 +16,8 @@ export default abstract class RefGraphBase<T extends GraphType> implements Itera
   readonly service: FormServiceBase;
   readonly type: T;
 
+  static readonly MAX_DEPTH = 16;
+
   constructor(service: FormServiceBase, type: T) {
     this.service = service;
     this.type = type;
@@ -96,7 +98,10 @@ export default abstract class RefGraphBase<T extends GraphType> implements Itera
     return child;
   }
 
-  protected buildNodeChildren(node: GraphNode) {
+  protected buildNodeChildren(node: GraphNode, level = 0) {
+    if (level > RefGraphBase.MAX_DEPTH) {
+      throw new Error('引用嵌套深度超过最大限制，请检查是否存在循环引用');
+    }
     for (const ref of node.refs) {
       const child = this.createNodeByRef(ref);
       if (!child) {
@@ -104,13 +109,13 @@ export default abstract class RefGraphBase<T extends GraphType> implements Itera
       }
 
       if (child.type === 'form' ) {
-        this.buildNodeChildren(child);
+        this.buildNodeChildren(child, level + 1);
       } else if (child.type === 'report-range') {
-        this.buildNodeChildren(child);
+        this.buildNodeChildren(child, level + 1);
       } else if (child.type === 'report-cell') {
         // HACK: 按理来说不需要递归解析，但因为不明原因会随机丢失单元格，先临时处理一下
         // 如果存在循环引用会导致页面卡死
-        this.buildNodeChildren(child);
+        this.buildNodeChildren(child, level + 1);
       }
     }
   }

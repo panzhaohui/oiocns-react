@@ -31,14 +31,27 @@ const FormValidateMessage: React.FC<IProps> = (props) => {
   useEffect(() => {
     const dispose = props.service.onScoped('afterValidate', (args) => {
       setValidateErrors([...args]);
-      if (args.length > 0) {
+      const errors = args.filter((e) => e.errorLevel == 'error');
+      const list = props.service.validate.validationInfo;
+      const noReason = list.filter((e) => e.errorLevel != 'error' && !e.reason);
+      if (errors.length > 0 || noReason.length > 0) {
         setValidateVisible(true);
       } else {
         setValidateVisible(false);
       }
     });
+    const id = props.service.command.subscribe((type, cmd, args) => {
+      if (type == 'validate') {
+        if (cmd == 'show') {
+          setValidateVisible(true);
+        } else if (cmd == 'hide') {
+          setValidateVisible(false);
+        }
+      }
+    });
     return () => {
       dispose();
+      props.service.command.unsubscribe(id);
     };
   }, []);
 

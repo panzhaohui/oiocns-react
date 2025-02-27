@@ -76,7 +76,7 @@
 })({
   sdk_url: 'sw.webjs.sdk/sensorsdata.js',
   name: 'sensors_sw',
-  show_log: true,
+  show_log: false,
   is_track_single_page: true,
   send_type: 'beacon',
   server_url: 'https://yyjxpj.zj.gov.cn:8206/receiver/api/gp?project=yyjxpj&token=zjszcgxyxt_f40bd034fba0042ae904be540fc2c270',

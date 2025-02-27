@@ -4,6 +4,8 @@ import {
   ReportTaskTreeSummary,
 } from '../core/work/assign/reception/status';
 import {
+  AssignStatusType,
+  AssignType,
   NodeType,
   PeriodType,
   ReceptionType,
@@ -342,8 +344,14 @@ export type XReport = {
   variables?: XVariables;
   // 发起权限
   applyAuths: string[];
+  // 缓存值
+  cacheValue: { [key: string]: XCacheValue | any[] };
 } & XStandard &
   model.IDocumentConfigHost;
+
+export type XCacheValue = {
+  [key: string]: string;
+};
 
 export type XVariables = {
   [key: string]: XVariable;
@@ -369,6 +377,10 @@ export type XSheet = {
   attributeId?: string;
   // sheet页的配置
   sheetConfig: XSheetConfig;
+  // sheet页的类别
+  category?: number;
+  // sheet页的图标
+  icon?: string;
 };
 
 //报表sheet单元格配置
@@ -1293,7 +1305,7 @@ export type XPeriod = {
 
 // 报表树节点
 export interface XReportTreeNode extends XEntity {
-  typeName: '报表树节点';
+  typeName: '报表树节点' | string;
   // 报表树外键
   treeId: string;
   // 节点类型
@@ -1344,6 +1356,49 @@ export interface XDistributionTask extends XStandard {
   periodType: PeriodType;
   // 分发内容
   content: model.TaskContent;
+}
+
+export interface XAssignTaskModel extends XStandard {
+  // 任务类型
+  typeName: '任务模板';
+  // 任务周期
+  periodType: PeriodType;
+  // 分发内容
+  content: model.TaskContent;
+}
+
+export interface XAssignTask extends XReportTreeNode, ReceptionStatusModel {
+  /** 任务模板ID */
+  modelId?: string;
+  /** 任务周期 */
+  periodType: PeriodType;
+  /** 数据时期 */
+  period: string;
+  /** 分发类型:全部分发、逐级分发 */
+  assignType: AssignType;
+  /** 上报内容 */
+  assignContent?: model.TaskContent;
+  /** 分发内容 */
+  distContent?: model.TaskContent;
+  /** 任务状态 */
+  taskStatus: AssignStatusType;
+  /** 草稿 */
+  draftId?: string;
+  /** 任务名称 */
+  assignName: string;
+}
+
+export interface XAssignTaskTree extends XReportTree {
+  /** 任务模板ID */
+  modelId: string;
+  /** 任务ID */
+  assignId: string;
+}
+
+/** 报表任务树节点 */
+export interface XAssignTaskTreeNode extends XReportTreeNode, ReceptionStatusModel {
+  taskStatus?: ReceptionStatus;
+  summary?: ReportTaskTreeSummary;
 }
 
 // 分发

@@ -17,7 +17,11 @@ import { $confirm } from '@/utils/react/antd';
 import _ from 'lodash';
 import { delay } from '@/ts/base/common/timer';
 import { ReceptionDataView } from './ReceptionDataView';
-import { getStatus } from '@/ts/core/work/assign/reception/status';
+import {
+  getEmptySummary,
+  ReportTaskTreeSummary,
+  getStatus,
+} from '@/ts/core/work/assign/reception/status';
 
 export interface IProps {
   reception: IReportReception;
@@ -32,6 +36,9 @@ const ReceptionTask: React.FC<IProps> = (props) => {
   const [tree, setTree] = useState<ReportTaskTreeNodeView[]>([]);
   const [treeNode, setTreeNode] = useState<ReportTaskTreeNodeView | null>(null);
   const [expand, setExpand] = useState<boolean>(true);
+  const [treeSummary, setTreeSummary] = useState<ReportTaskTreeSummary>(
+    getEmptySummary(),
+  );
 
   const showTree = useMemo(() => {
     if (tree.length == 0) {
@@ -188,6 +195,8 @@ const ReceptionTask: React.FC<IProps> = (props) => {
               tree={tree as any}
               currentNode={treeNode}
               onNodeSelect={handleNodeSelect}
+              readOnly={true}
+              summary={treeSummary}
             />
           </div>
         ) : (

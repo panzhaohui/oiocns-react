@@ -5,7 +5,7 @@ import OpenFileDialog from '@/components/OpenFileDialog';
 import { IFile } from '@/ts/core';
 import { IDirectory } from '@/ts/core/thing/directory';
 import { Button } from 'antd';
-import {Work} from "@/ts/core/work";
+import { Work } from '@/ts/core/work';
 
 interface EntityInputProps {
   value?: string;

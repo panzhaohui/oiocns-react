@@ -25,6 +25,8 @@ import {
   XWorkDefine,
   XValidation,
   XReport,
+  XAssignTask,
+  XCells,
 } from './schema';
 import { NodeType as ReportTreeNodeType } from './enum';
 import { IIdentity } from '../core';
@@ -787,6 +789,8 @@ export type InstanceDataModel = {
   rules: model.RenderRule[];
   /** 接收任务的信息 */
   reception?: XReception;
+  /** 任务信息 */
+  assignTask?: XAssignTask;
   /** 强审说明 */
   validation?: XValidation[];
   // 记录被更改数据
@@ -1381,7 +1385,7 @@ export interface RuleValidateError extends ValidateErrorInfo {
 }
 
 export interface RequiredValidateError extends ValidateErrorInfo {
-  field: FieldModel;
+  field: FieldModel | (XCells & { cell: string });
   formId: string;
 }
 
@@ -2318,14 +2322,20 @@ export interface TaskContentBase<T extends TaskContentType> {
 export interface ReportContent extends TaskContentBase<TaskContentType.Report> {
   /** 报表树id */
   treeId: string;
-  /** 目录id */
-  directoryId: string;
+  /** 应用id */
+  applicationId: string;
   /** 办事id */
   workId?: string;
   /** 办事名称 */
   workName?: string;
   /** 自动下发权限 */
   autoDistributionAuthCode?: string;
+  /** 集群空间 */
+  sessionId?: string;
+  /** 开始时间 */
+  startDate?: string;
+  /** 结束时间 */
+  endDate?: string;
 }
 
 export interface NoticeContent extends TaskContentBase<TaskContentType.Notice> {
@@ -2421,6 +2431,18 @@ export interface ReportSummaryTreeNodeView extends XReportTreeNode {
   // 子节点
   children: ReportSummaryTreeNodeView[];
   reception?: XReception | null;
+  value?: number | null;
+}
+
+export interface AssignTaskView extends XAssignTask {
+  children: AssignTaskView[];
+  count: number;
+  isLeaf: boolean;
+  directionChildrenComplete?: boolean;
+}
+export interface SummaryAssignTaskView extends XAssignTask {
+  // 子节点
+  children: SummaryAssignTaskView[];
   value?: number | null;
 }
 
