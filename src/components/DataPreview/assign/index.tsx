@@ -171,7 +171,8 @@ const Assign: React.FC<IProps> = (props) => {
       return <AssignView assignTask={currentTask} />;
     }
     // 当前任务等待他人办理
-    if (receiveUserId !== orgCtrl.user.id) {
+    const find = orgCtrl.user.companys.find((c) => c.id === currentTask.belongId);
+    if (receiveUserId !== orgCtrl.user.id && !find?.hasSuperAuth()) {
       return (
         <Empty>
           当前任务正在等待

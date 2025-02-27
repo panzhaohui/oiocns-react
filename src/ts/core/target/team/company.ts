@@ -425,38 +425,19 @@ export class Company extends Belong implements ICompany {
     if (reload || !this._taskLoaded) {
       this._taskLoaded = true;
       const assignTasks: IAssignTask[] = [];
-      const value = await this.resource.assignTaskColl.loadSpace({
-        options: {
-          match: {
-            isDeleted: false,
-            receiveUserId: this.userId,
-            belongId: this.id,
-            taskStatus: { _exists_: true },
-            typeName: '任务',
-            modelId: { _exists_: true },
-          },
-        },
-      });
-      assignTasks.push(...this.assignConvert(value, this));
-
       const belongs = this.groups;
-      const uniqueBelongs = belongs.filter(
-        (v, index, self) => index === self.findIndex((t) => t.belongId === v.belongId),
-      );
-      const taskPromises = uniqueBelongs.map(async (belong) => {
+      const taskPromises = belongs.map(async (belong) => {
         const value = await belong.resource.assignTaskPublicColl.loadSpace({
           options: {
             match: {
               isDeleted: false,
-              receiveUserId: this.userId,
               belongId: this.id,
               taskStatus: { _exists_: true },
               typeName: '任务',
-              modelId: { _exists_: false },
             },
           },
         });
-        assignTasks.push(...this.assignConvert(value, this));
+        assignTasks.push(...this.assignConvert(value, belong));
       });
       await Promise.all(taskPromises);
       this.assignTask = assignTasks;
@@ -475,11 +456,7 @@ export class Company extends Belong implements ICompany {
               isDeleted: false,
               belongId: this.id,
               taskStatus: { _exists_: true },
-              _or_: [
-                { receiveUserId: '' },
-                { receiveUserId: null },
-                { receiveUserId: { _exists_: false } },
-              ],
+              receiveUserId: this.userId,
               'assignContent.sessionId': group.id,
               typeName: '任务',
             },

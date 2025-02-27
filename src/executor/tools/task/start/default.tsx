@@ -665,7 +665,7 @@ const DefaultWayStart: React.FC<IProps> = ({
                       try {
                         const taskTree = await (
                           assignTask as IAssignTask
-                        ).loadSubmitAssignTree();
+                        ).loadAssignTree();
                         await taskTree
                           ?.loadNodeById([assignTask.metadata.parentId as string])
                           .then((treeNode) => {

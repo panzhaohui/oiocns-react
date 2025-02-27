@@ -21,7 +21,7 @@ import { IAssignTask } from '@/ts/core/work/assign';
 import { EntityInput as _EntityInput } from '@/components/Common/EntityInput';
 import { IFile, IWork } from '@/ts/core';
 import orgCtrl from '@/ts/controller';
-import { NodeType } from '@/ts/base/enum';
+import { AssignType, NodeType } from '@/ts/base/enum';
 import { DatePicker } from '@/components/Common/StringDatePickers/DatePicker';
 
 const EntityInput: any = _EntityInput;
@@ -120,7 +120,7 @@ export function AssignTree(props: {
                       <EntityInput
                         readonly={false}
                         typeName="应用"
-                        directory={orgCtrl.user.directory}
+                        directory={props.assignTask.assignGroup?.directory}
                         rootKey={'disk'}
                         onValueChange={(file: any) => {
                           if (file) {
@@ -288,7 +288,10 @@ export function AssignTree(props: {
               onSelect={(_, n) => {
                 selectNode(n.node);
               }}
-              checkable={true}
+              checkable={
+                props.assignTask.metadata.modelId != undefined ||
+                props.assignTask.metadata.assignType == AssignType.STEP
+              }
               currentTag={currentTag}
               searchText={searchText}
             />

@@ -19,7 +19,7 @@ interface IProps {
   openTask: (task: IAssignTask) => void;
 }
 
-const tags = ['单位任务', '待接收任务'];
+const tags = ['单位任务', '个人任务'];
 
 export default function TaskViewer(props: IProps) {
   const [space, setSpace] = useState<ICompany>();
@@ -53,8 +53,16 @@ export default function TaskViewer(props: IProps) {
       tag == '单位任务'
         ? await company.loadAssignTasks(reload)
         : await company.loadPaddingTasks(reload);
+    const uniqueTasks = tasks
+      .filter((v, index, self) => index === self.findIndex((t) => t.id === v.id))
+      .sort((a, b) => {
+        return (
+          new Date(b.metadata.updateTime).getTime() -
+          new Date(a.metadata.updateTime).getTime()
+        );
+      });
     console.warn(tasks);
-    setTasks(tasks);
+    setTasks(uniqueTasks);
   }
   async function fileOpen(entity: IAssignTask, dblclick: boolean) {
     if (dblclick) {
@@ -65,32 +73,32 @@ export default function TaskViewer(props: IProps) {
     }
   }
 
-  async function receiveTask(entity: IAssignTask) {
-    const ret = await entity.receiveAssignTask();
+  async function cancelReceiveTask(entity: IAssignTask) {
+    const ret = await entity.cancelReceive();
     if (!ret) {
       return;
     }
-    message.success('接收任务成功');
+    message.success('取消接收任务成功');
     await loadTasks(space!);
   }
 
   const contextMenu = (file?: IFile) => {
-    if (tag == '待接收任务') {
+    if (tag == '个人任务') {
       return {
         items: operatesToMenus(
           [
             {
               sort: 1,
-              cmd: 'receiveTask',
-              label: '接收任务',
+              cmd: 'cancelReceive',
+              label: '取消接收',
               iconType: 'restore',
             },
           ],
           file as IAssignTask,
         ),
         onClick: ({ key }: { key: string }) => {
-          if (key === 'receiveTask') {
-            receiveTask(file as IAssignTask);
+          if (key === 'cancelReceive') {
+            cancelReceiveTask(file as IAssignTask);
           }
         },
       };

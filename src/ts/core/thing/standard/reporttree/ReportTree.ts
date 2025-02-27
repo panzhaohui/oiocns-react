@@ -49,7 +49,12 @@ export class ReportTree extends ReportTreeBase<XReportTree, XReportTreeNode> {
     const treeColl = destination.resource.assignTaskTreeColl;
     const data = await treeColl.replace(newMetaData);
     if (!data) return;
-    const newTree = new AssignTaskTree(data, destination);
+    const newTree = new AssignTaskTree(
+      data,
+      destination,
+      treeColl,
+      destination.resource.assignTaskPublicColl,
+    );
     // 加载所有原始节点并按层级排序
     await this.loadNodes(true);
     const originalRoot = this.nodes.find((n) => n.id === this.metadata.rootNodeId);
