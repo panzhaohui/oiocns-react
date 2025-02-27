@@ -1,7 +1,7 @@
 import { changeRecords } from '@/components/Common/ExecutorShowComp';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
 import FormItem from '@/components/DataStandard/WorkForm/Viewer/formItem';
-import { command, model, schema } from '@/ts/base';
+import { command, model, schema, kernel } from '@/ts/base';
 import { IWorkTask, TaskStatus } from '@/ts/core';
 import { IExecutor } from '@/ts/core/work/executor';
 import {
@@ -133,6 +133,7 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
         );
       };
       for (const formId of fromData.keys()) {
+        const flag = fromData.get(formId)?.beforeTempId !== '' && fromData.get(formId)?.afterTempId !== '';
         const data: any = fromData.get(formId)?.after.at(-1) ?? {};
         for (const item of task.instanceData.fields[formId]) {
           const isRequired = task.instanceData.data[formId]
@@ -143,9 +144,12 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
           if (
             (isRequired == undefined || isRequired == true) &&
             item.options?.isRequired &&
-            valueIsNull(data[item.id])
+            valueIsNull(data[item.id]) && flag
           ) {
             return false;
+          }
+          else {
+            return true;
           }
         }
       }
@@ -590,6 +594,43 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
       ),
     );
   };
+
+  // 执行器处理大量数据调用
+  async function handleAfterData(update = false) {
+    const getData = async (tempId: string) => {
+      let data = [], result, skip = 0, take = 2000;
+      do {
+        result = await kernel.collectionLoad(
+          task.belong.id, task.belong.belongId, task.belong.relations, '-work-temp-data',
+          { options: { match: { tempId, isDeleted: false } }, requireTotalCount: true, skip, take }
+        ).then(res => res.data as Array<any>);
+        data.push(...result);
+        skip += take;
+      } while (result.length);
+      return data;
+    };
+
+    await Promise.all(
+      task.instanceData?.node.detailForms?.map(({ id }) => {
+        const lastItem = task.instanceData?.data[id]?.at(-1);
+        const tempId = lastItem?.afterTempId?.trim() as string;
+        return tempId.length > 0 ? getData(tempId).then(res => (lastItem!.after = res)) : (lastItem!.after = []);
+      }) || []
+    );
+
+    if (update && fromData?.size) {
+      await Promise.all(
+        [...fromData.values()].flatMap(thing =>
+          thing.after.map(item =>
+            kernel.collectionReplace(
+              task.belong.id, task.belong.belongId, task.belong.relations, '-work-temp-data', item
+            )
+          )
+        )
+      );
+    }
+  }
+
   useEffect(() => {
     if (isPrivate) {
       getMembers();
@@ -751,6 +792,7 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
             style={{ height: '36px' }}
             onClick={lodash.debounce(
               async () => {
+                await handleAfterData(true);
                 const executor = (await task.loadExecutors()).find(
                   (item) =>
                     item.metadata.funcName == '字段变更' ||
@@ -772,6 +814,7 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
                     }
                   }
                 }
+                await handleAfterData(true);
                 approving();
               },
               1000,
