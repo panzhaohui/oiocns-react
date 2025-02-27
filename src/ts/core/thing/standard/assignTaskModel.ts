@@ -41,12 +41,14 @@ export class AssignTaskModel
     const resource = directory.resource;
     this.assignTaskColl = resource.assignTaskColl;
     this.assignTaskTreeColl = resource.assignTaskTreeColl;
+    this.assignTaskPublicColl = resource.assignTaskPublicColl;
     this.reportTreeColl = directory.target.resource.reportTreeColl;
     this.reportTreeNodeColl = directory.target.resource.reportTreeNodeColl;
   }
   reportTreeColl: XCollection<schema.XReportTree>;
   reportTreeNodeColl: XCollection<schema.XReportTreeNode>;
   assignTaskColl: XCollection<schema.XAssignTask>;
+  assignTaskPublicColl: XCollection<schema.XAssignTask>;
   assignTaskTreeColl: XCollection<schema.XAssignTaskTree>;
   assignTasks: schema.XAssignTask[] = [];
   get type() {
@@ -73,7 +75,7 @@ export class AssignTaskModel
     if (task.belongId !== this.belongId) {
       throw new Error('任务树根节点与当前任务节点归属不一致');
     }
-    let tasks = await this.assignTaskColl.loadSpace({
+    let tasks = await this.assignTaskPublicColl.loadSpace({
       options: {
         match: {
           modelId: this.metadata.id,
@@ -89,11 +91,13 @@ export class AssignTaskModel
     task.treeId = generateUuid();
     task.nodePath = task.id;
     this.metadata.content.treeId = task.treeId;
-    return await this.assignTaskColl.insert({
+    this.metadata.content.sessionId = this.target.id;
+    return await this.assignTaskPublicColl.insert({
       ...task,
       typeName: '任务',
       code: task.id,
       distContent: this.metadata.content ?? {},
+      assignContent: this.metadata.content ?? {},
       modelId: this.id,
       periodType: this.metadata.periodType,
       receiveUserId: this.userId,
@@ -103,7 +107,7 @@ export class AssignTaskModel
   }
 
   async loadTasks(): Promise<XAssignTask[]> {
-    let tasks = await this.assignTaskColl.loadSpace({
+    let tasks = await this.assignTaskPublicColl.loadSpace({
       options: {
         match: {
           modelId: this.id,
@@ -126,7 +130,7 @@ export class AssignTaskModel
   }
 
   async hardDeleteTask(task: XAssignTask): Promise<void> {
-    await this.assignTaskColl.remove(task);
+    await this.assignTaskPublicColl.remove(task);
   }
 
   async copy(destination: IDirectory): Promise<boolean> {

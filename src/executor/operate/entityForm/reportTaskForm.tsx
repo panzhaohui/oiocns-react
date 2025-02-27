@@ -150,7 +150,6 @@ const ReportTaskForm = (props: Iprops) => {
         }
         // 根据任务模板查询报表树
         const xReportTree = await assignTaskModel.loadReportTree();
-        console.log(xReportTree, 'xReportTree');
         if (!xReportTree) {
           throw new Error('未获取到任务模板绑定的报表树!');
         }

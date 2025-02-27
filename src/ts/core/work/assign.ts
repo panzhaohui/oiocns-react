@@ -48,8 +48,6 @@ export interface IAssignTask extends IFileInfo<schema.XAssignTask> {
   assignTaskTree: IAssignTaskTree | undefined;
   /** 分发集群任务树 */
   distAssignTaskTree: IAssignTaskTree | undefined;
-  /** 提交集群任务树 */
-  submitAssignTaskTree: IAssignTaskTree | undefined;
   /** 办事对象 */
   work: IWork | undefined;
   /** 当前树 */
@@ -69,8 +67,6 @@ export interface IAssignTask extends IFileInfo<schema.XAssignTask> {
   loadAssignTree(reload?: boolean): Promise<IAssignTaskTree | undefined>;
   /** 加载分发任务集群空间任务树 */
   loadDistAssignTree(reload?: boolean): Promise<IAssignTaskTree | undefined>;
-  /** 加载提交任务集群空间任务树 */
-  loadSubmitAssignTree(reload?: boolean): Promise<IAssignTaskTree | undefined>;
   /** 加载办事信息 */
   loadWork(reload?: boolean, isDistWork?: boolean): Promise<IWork | undefined>;
   /** 加载办事实例 */
@@ -79,6 +75,8 @@ export interface IAssignTask extends IFileInfo<schema.XAssignTask> {
   change(): Promise<boolean>;
   /** 保存草稿 ID */
   draft(id: string): Promise<schema.XAssignTask | undefined> | undefined;
+  /** 取消接收 */
+  cancelReceive(): Promise<boolean> | undefined;
   /** 属性值穿透 */
   propertySummaryDrill(
     cell: XCells,
@@ -113,7 +111,6 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
   assignTaskModel: IAssignTaskModel | undefined;
   assignTaskTree: IAssignTaskTree | undefined;
   distAssignTaskTree: IAssignTaskTree | undefined;
-  submitAssignTaskTree: IAssignTaskTree | undefined;
   assignType: AssignType;
   distContent: model.TaskContent | undefined;
   assignGroup: IGroup | undefined;
@@ -125,7 +122,6 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
   private _workLoaded = false;
   private _treeLoaded: boolean = false;
   private _distTreeLoaded: boolean = false;
-  private _submitTreeLoaded: boolean = false;
 
   get code() {
     return this.metadata.period;
@@ -199,12 +195,14 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
     if (!this.assignTaskTree) {
       await this.loadAssignTree();
     }
-    // 生成任务树到公共空间
+    // 生成任务树到下发集群空间
     await this.distGroup.resource.assignTaskTreeColl.replace(
       <XAssignTaskTree>this.assignTaskTree?.taskTreeData,
     );
     // 判断分发类型,生成任务节点到公共空间
-    const assignTreeNodes = (await this.assignTaskTree?.loadNodes()) as XAssignTask[];
+    const assignTreeNodes = (await this.assignTaskTree?.loadSubNodes(
+      this.id,
+    )) as XAssignTask[];
     switch (this.assignType) {
       case AssignType.ALL:
         {
@@ -276,11 +274,23 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
     await this.distGroup.resource.assignTaskPublicColl.replaceMany(assignTreeNodes);
     // 更新任务状态
     this.metadata.taskStatus = AssignStatusType.ASSIGNED;
-    await this.target.resource.assignTaskColl.replace(this.metadata);
+    await this.target.resource.assignTaskPublicColl.replace(this.metadata);
     return Promise.resolve(true);
   }
 
   async receiveAssignTask(): Promise<XAssignTask | undefined> {
+    // 任务接收时间限制
+    const curDate = new Date();
+    const startDate = this.assignContent?.startDate
+      ? new Date(this.assignContent.startDate)
+      : null;
+    const endDate = this.assignContent?.endDate
+      ? new Date(this.assignContent.endDate)
+      : null;
+    if (startDate && endDate && (curDate < startDate || curDate > endDate)) {
+      message.error('当前任务已过期');
+      return;
+    }
     if (!this.assignGroup || this.assignGroup.id !== this.target.id) {
       message.error('当前任务空间不支持接收');
       return;
@@ -297,86 +307,17 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
         return;
       }
     }
-    // 判断任务分发类型
-    switch (this.assignType) {
-      case AssignType.ALL:
-        {
-          // 复制任务节点到单位空间
-          this.metadata.receiveUserId = orgCtrl.user.id;
-          const newVar = await company.resource.assignTaskColl.replace(this.metadata);
-          if (!newVar) {
-            message.error('请单位管理员接收');
-            return;
-          }
-          // 复制任务树到单位空间
-          if (this.assignTaskTree) {
-            await company.resource.assignTaskTreeColl.replace(
-              this.assignTaskTree.metadata as XAssignTaskTree,
-            );
-          }
-        }
-        break;
-      case AssignType.STEP:
-        {
-          // 复制任务节点到单位空间
-          const loadNodes = await this.assignTaskTree?.loadPublicNodes(this.id);
-          if (loadNodes) {
-            const xAssignTasks = await company.resource.assignTaskColl.replaceMany(
-              loadNodes,
-            );
-            if (xAssignTasks.length <= 0) {
-              message.error('请单位管理员接收');
-              return;
-            }
-          }
-          // 复制任务树到单位空间
-          const xAssignTaskTrees = await company.resource.assignTaskTreeColl.loadSpace({
-            options: {
-              match: {
-                id: this.assignTaskTree?.id,
-              },
-            },
-          });
-          if (this.assignTaskTree && xAssignTaskTrees.length === 0) {
-            await company.resource.assignTaskTreeColl.replace(
-              this.assignTaskTree.metadata as XAssignTaskTree,
-            );
-          }
-          // 拷贝办事、报表
-          let isSameBelong = false;
-          if (this.target.belongId == company.belongId) {
-            let thisStoreId = this.target.storeId || this.target.space.storeId;
-            let destStoreId = company.storeId || company.space.storeId;
-            if (thisStoreId == destStoreId) {
-              isSameBelong = true;
-            }
-          }
-          if (!isSameBelong) {
-            const applications = await this.target.resource.applicationColl.find([
-              this.assignContent?.applicationId,
-            ]);
-            if (!applications || applications.length <= 0) {
-              message.error('请绑定办事');
-              return {} as XAssignTask;
-            }
-            const application = new Application(applications[0], this.target.directory);
-            await application.copy(company.directory);
-          }
-        }
-        break;
-    }
     // 更新任务状态
     this.metadata.taskStatus = AssignStatusType.RECEIVED;
     this.metadata.receiveUserId = orgCtrl.user.id;
     await this.target.resource.assignTaskPublicColl.replace(this.metadata);
-    await company.resource.assignTaskColl.replace(this.metadata);
     return this.metadata;
   }
 
   async submitAssignTask(instanceId: string): Promise<boolean> {
     this.metadata.instanceId = instanceId;
     this.metadata.taskStatus = AssignStatusType.SUBMITTED;
-    await this.target.resource.assignTaskColl.replace(this.metadata);
+    await this.target.resource.assignTaskPublicColl.replace(this.metadata);
     if (!this.assignGroup) {
       throw new Error('任务上报集群未找到');
     }
@@ -390,7 +331,7 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
         throw new Error('找不到分发集群');
       }
       // 查询子树数据
-      const newNodes = await this.assignTaskTree?.loadSubNodes(this.id, true);
+      const newNodes = await this.distAssignTaskTree?.loadSubNodes(this.id, true);
       // 子树上传集群临时空间
       if (newNodes && newNodes.length > 0) {
         await this.assignGroup.resource.assignTaskPublicColl.replaceMany(newNodes);
@@ -427,29 +368,44 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
     this.metadata.isReject = false;
     this.metadata.taskStatus = AssignStatusType.RECEIVED;
     delete this.metadata.instanceId;
-    const data = await this.target.resource.assignTaskColl.replace(this.metadata);
+    const data = await this.target.resource.assignTaskPublicColl.replace(this.metadata);
     return !!data;
   }
 
   async draft(id: string): Promise<XAssignTask | undefined> {
     this.metadata.draftId = id;
-    return await this.target.resource.assignTaskColl.replace(this.metadata);
+    return await this.target.resource.assignTaskPublicColl.replace(this.metadata);
+  }
+
+  async cancelReceive(): Promise<boolean> {
+    if (this.metadata.receiveUserId !== orgCtrl.user.id) {
+      message.warn('不是当前任务接收人');
+      return false;
+    }
+    this.metadata.receiveUserId = '';
+    this.metadata.taskStatus = AssignStatusType.EMPTY;
+    this.metadata.draftId = '';
+    this.metadata.instanceId = '';
+    this.metadata.previousInstanceId = '';
+    await this.target.resource.assignTaskPublicColl.replace(this.metadata);
+    return true;
   }
 
   override async delete(): Promise<boolean> {
     if (
-      this.taskStatus == AssignStatusType.FINISHED ||
+      this.metadata.nodeType !== NodeType.Summary ||
       this.metadata.receiveUserId !== orgCtrl.user.id
     ) {
-      message.warn('当前任务状态不支持删除');
+      message.warn('当前任务不支持删除');
       return false;
     }
-    await this.target.resource.assignTaskColl.remove(this.metadata);
     if (
       this.distGroup &&
       this.distContent?.treeId &&
       (this.metadata.assignType == AssignType.STEP || this.metadata.modelId)
     ) {
+      // 删除当前任务
+      await this.target.resource.assignTaskPublicColl.remove(this.metadata);
       // 删除分发集群任务
       const update = {
         _set_: {
@@ -570,8 +526,7 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
       this.currentSpace = this.distGroup;
     } else {
       // 加载上报集群公共空间任务树
-      this.currentTree = await this.loadSubmitAssignTree();
-      this.currentSpace = this.assignGroup;
+      this.currentTree = await this.loadAssignTree();
     }
     return this.currentTree;
   }
@@ -595,43 +550,12 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
           assignTree[0],
           this.target?.directory,
           this.target.resource.assignTaskTreeColl,
-          this.target.resource.assignTaskColl,
+          this.target.resource.assignTaskPublicColl,
         );
         this._treeLoaded = true;
       }
     }
     return this.assignTaskTree;
-  }
-
-  /**
-   * 提交任务集群空间任务树
-   * 加载主界面左侧树数据
-   * @param reload
-   */
-  async loadSubmitAssignTree(reload?: boolean): Promise<IAssignTaskTree | undefined> {
-    if (!this.assignGroup) {
-      message.error('当前任务未找到提交集群');
-      return;
-    }
-    if (reload || !this._submitTreeLoaded) {
-      const assignTree = await this.assignGroup.resource.assignTaskTreeColl.loadSpace({
-        options: {
-          match: {
-            id: this.metadata.treeId,
-          },
-        },
-      });
-      if (assignTree && assignTree.length > 0) {
-        this.submitAssignTaskTree = new AssignTaskTree(
-          assignTree[0],
-          this.assignGroup.directory,
-          this.assignGroup.resource.assignTaskTreeColl,
-          this.assignGroup.resource.assignTaskPublicColl,
-        );
-        this._submitTreeLoaded = true;
-      }
-    }
-    return this.submitAssignTaskTree;
   }
 
   /**
@@ -674,13 +598,13 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
       throw new Error('当前节点不可汇总');
     }
     if (!this.currentTree) {
-      const distTree = await this.loadTree();
+      const distTree = await this.loadDistAssignTree();
       if (!distTree) {
         throw new Error('找不到树形');
       }
       this.currentTree = distTree;
     }
-    if (!this.currentSpace) {
+    if (!this.distGroup) {
       throw new Error('当前任务不可汇总');
     }
     let result: SummaryAssignTaskView = {
@@ -706,8 +630,8 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
       },
     };
     const thingColl = form.collName
-      ? this.currentSpace.resource.genColl<schema.XThing>(form.collName)
-      : this.currentSpace.resource.thingColl;
+      ? this.distGroup.resource.genColl<schema.XThing>(form.collName)
+      : this.distGroup.resource.thingColl;
     const list = await thingColl.loadSpace(loadOptions);
 
     const detailMap = list.reduce<Dictionary<schema.XThing>>((map, row) => {
@@ -744,7 +668,7 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
       }
       this.currentTree = distTree;
     }
-    if (!this.currentSpace) {
+    if (!this.distGroup) {
       throw new Error('当前任务不可汇总');
     }
     if (!this.work) {
