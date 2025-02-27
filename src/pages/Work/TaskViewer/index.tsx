@@ -54,7 +54,6 @@ export default function TaskViewer(props: IProps) {
         ? await company.loadAssignTasks(reload)
         : await company.loadPaddingTasks(reload);
     const uniqueTasks = tasks
-      .filter((v, index, self) => index === self.findIndex((t) => t.id === v.id))
       .sort((a, b) => {
         return (
           new Date(b.metadata.updateTime).getTime() -
