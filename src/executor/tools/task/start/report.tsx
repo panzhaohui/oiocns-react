@@ -37,9 +37,15 @@ const DefaultWayStart: React.FC<IProps> = ({
   const info: { content: string } = { content };
   const [isModalOpen, setIsModalOpen] = useState(false); //二次确认框
   const [loading, setLoading] = useState(false);
-  const [instanceData, setInstanceData] = useState<model.InstanceDataModel>();
+  const [instanceData] = useState<model.InstanceDataModel>();
   const service = useRef(
-    new WorkFormService(apply.target, apply.instanceData, true, apply.reception),
+    new WorkFormService(
+      apply.target,
+      apply.instanceData,
+      true,
+      apply.reception,
+      apply.assignTask,
+    ),
   );
   const saveStatus = useRef<boolean>(false);
   useEffect(() => {

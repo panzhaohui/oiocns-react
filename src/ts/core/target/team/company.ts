@@ -16,7 +16,6 @@ import { IFile } from '../../thing/fileinfo';
 import { IActivity } from '../../chat/activity';
 import { IReception } from '@/ts/core/work/assign/reception';
 import { IAssignTask } from '@/ts/core/work/assign';
-import { AssignStatusType } from '@/ts/base/enum';
 
 /** 单位类型接口 */
 export interface ICompany extends IBelong {
@@ -432,6 +431,7 @@ export class Company extends Belong implements ICompany {
             match: {
               isDeleted: false,
               belongId: this.id,
+              'assignContent.sessionId': belong.id,
               taskStatus: { _exists_: true },
               typeName: '任务',
             },

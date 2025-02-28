@@ -341,11 +341,15 @@ const HotTableView: React.FC<{
           cacheData[coord] = value;
           onValueChange(props.sheet.attributeId!, data);
         } else if (cell.rule.value?.type === '取数型' && !props.readonly) {
-          value = await getAggregationDate(JSON.parse(rule), props.belong);
-          hot.setDataAtCell(cell.row, cell.col, value);
-          data[coord] = value;
-          cacheData[coord] = value;
-          onValueChange(props.sheet.attributeId!, data);
+          try {
+            value = await getAggregationDate(JSON.parse(rule), props.belong);
+            hot.setDataAtCell(cell.row, cell.col, value);
+            data[coord] = value;
+            cacheData[coord] = value;
+            onValueChange(props.sheet.attributeId!, data);
+          } catch (e) {
+            message.warn('取数超时失败请重试');
+          }
         } else if (cell.rule.value?.type === '属性型' && !props.readonly) {
           value = await getDefaultValue(cell, props.service);
           if (value) {
