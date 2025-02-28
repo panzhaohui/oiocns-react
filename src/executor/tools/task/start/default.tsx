@@ -91,7 +91,13 @@ const DefaultWayStart: React.FC<IProps> = ({
   const [btnLoading, setBtnLoading] = useState(false);
   const [instanceData, setInstanceData] = useState<model.InstanceDataModel>();
   const service = useRef(
-    new WorkFormService(apply.target, apply.instanceData, true, apply.reception),
+    new WorkFormService(
+      apply.target,
+      apply.instanceData,
+      true,
+      apply.reception,
+      apply.assignTask,
+    ),
   );
   const [members, setMembers] = useState<Members>();
   const membersRef: MutableRefObject<Map<string, schema.XTarget[]>> = useRef(new Map());
