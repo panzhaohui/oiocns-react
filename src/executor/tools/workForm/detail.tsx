@@ -729,13 +729,28 @@ const DetailTable: React.FC<FormProps> = (props) => {
             tempId: tempId,
             isDeleted: false,
           };
-          return await kernel.collectionLoad<XThing[]>(
+          let result = await kernel.collectionLoad<XThing[]>(
             props.service.target.id,
             props.service.target.belongId,
             props.service.target.relations,
             '-work-temp-data',
             loadOptions,
           );
+          if (result) {
+            return result;
+          } else {
+            result = await kernel.collectionLoad<XThing[]>(
+              props.service.belong.id,
+              props.service.belong.belongId,
+              props.service.belong.relations,
+              '-work-temp-data',
+              loadOptions,
+            );
+            if (result) {
+              return result;
+            }
+          }
+          return result;
         } else {
           let redRowRule = '';
           let filterRedRowExp = form.options?.dataRange?.filterRedRowExp;
