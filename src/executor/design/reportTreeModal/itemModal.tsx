@@ -20,6 +20,7 @@ interface Iprops {
   handleCancel: () => void;
   handleOk: (success: boolean) => void;
   current: IReportTree;
+  externalField?: any;
 }
 /*
   字典子项编辑模态框
@@ -32,6 +33,7 @@ const ReportTreeNodeModal = ({
   current,
   data,
   handleCancel,
+  externalField,
 }: Iprops) => {
   const [selectType, setSelectType] = useState(1);
   const [speciesId, setSpeciesId] = useState('');
@@ -227,6 +229,9 @@ const ReportTreeNodeModal = ({
             let uuid = generateUuid();
             values.nodePath = data.nodePath + '/' + uuid;
             values.id = uuid;
+          }
+          if (externalField) {
+            values = { ...values, ...externalField };
           }
           handleOk((await current.createNode(values)) != undefined);
         }

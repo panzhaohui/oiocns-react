@@ -27,6 +27,7 @@ interface IProps<T extends schema.XReportTreeNode> {
   currentTag?: string;
   searchText?: string;
   type?: string;
+  externalField?: any;
 }
 
 interface TreeState<T> {
@@ -372,6 +373,7 @@ const ReportTree = <T extends schema.XReportTreeNode = schema.XReportTreeNode>(
                 loadNodes();
               }
             }}
+            externalField={props.externalField}
           />
         );
       case 'edit':
