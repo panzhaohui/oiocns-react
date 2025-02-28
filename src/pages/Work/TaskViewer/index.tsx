@@ -37,7 +37,7 @@ export default function TaskViewer(props: IProps) {
     if (space) {
       const tasks = await loadTasks(space, true);
       if (focusFile) {
-        const newFile = tasks.find(t => t.id == focusFile.id);
+        const newFile = tasks.find((t) => t.id == focusFile.id);
         if (newFile) {
           props.openTask(newFile);
           return;
@@ -49,8 +49,8 @@ export default function TaskViewer(props: IProps) {
 
   useEffectOnce(() => {
     loadCompanys();
-    const id  = command.subscribe((type, flag, ...args: any[]) => {
-      if (type == "assign" && flag == "refresh") {
+    const id = command.subscribe((type, flag, ...args: any[]) => {
+      if (type == 'assign' && flag == 'refresh') {
         refresh();
       }
     });
@@ -76,13 +76,12 @@ export default function TaskViewer(props: IProps) {
       tag == '单位任务'
         ? await company.loadAssignTasks(reload)
         : await company.loadPaddingTasks(reload);
-    const uniqueTasks = tasks
-      .sort((a, b) => {
-        return (
-          new Date(b.metadata.updateTime).getTime() -
-          new Date(a.metadata.updateTime).getTime()
-        );
-      });
+    const uniqueTasks = tasks.sort((a, b) => {
+      return (
+        new Date(b.metadata.updateTime).getTime() -
+        new Date(a.metadata.updateTime).getTime()
+      );
+    });
     console.warn(tasks);
     setTasks(uniqueTasks);
     return uniqueTasks;
@@ -122,6 +121,7 @@ export default function TaskViewer(props: IProps) {
         onClick: ({ key }: { key: string }) => {
           if (key === 'cancelReceive') {
             cancelReceiveTask(file as IAssignTask);
+            command.emitter('assign', 'refresh');
           }
         },
       };

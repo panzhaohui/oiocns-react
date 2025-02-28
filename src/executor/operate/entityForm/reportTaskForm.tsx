@@ -1,5 +1,5 @@
 import SchemaForm from '@/components/SchemaForm';
-import { schema } from '@/ts/base';
+import { command, schema } from '@/ts/base';
 import { ProFormColumnsType } from '@ant-design/pro-components';
 import React, { useMemo, useRef, useState } from 'react';
 import { ProFormInstance } from '@ant-design/pro-form';
@@ -170,6 +170,7 @@ const ReportTaskForm = (props: Iprops) => {
         }
         // 根据任务生成任务树，任务树根节点为传入的任务
         await reportTree.createAssignTree(task, space.directory);
+        command.emitter('assign', 'refresh');
         props.finished();
       }}
     />

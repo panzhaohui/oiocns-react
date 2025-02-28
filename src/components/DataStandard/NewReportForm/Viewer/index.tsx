@@ -2,7 +2,7 @@ import React, { lazy, Suspense, useContext, useEffect, useMemo, useState } from 
 import { IBelong } from '@/ts/core';
 import { Badge, Button, Dropdown, message, Space, Tabs } from 'antd';
 import { XSheet, XValidation } from '@/ts/base/schema';
-import { model, schema } from '@/ts/base';
+import { command, model, schema } from '@/ts/base';
 import WorkFormService from '@/ts/scripting/core/services/WorkFormService';
 import useAsyncLoad from '@/hooks/useAsyncLoad';
 import { getAggregationDate } from '../Utils/index';
@@ -346,6 +346,7 @@ const WorkReportViewer: React.FC<IProps> = (props) => {
                     });
                     try {
                       await assignTask?.change();
+                      command.emitter('assign', 'refresh');
                     } catch (error) {
                       console.error(error);
                     }
