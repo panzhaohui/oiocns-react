@@ -188,8 +188,8 @@ export class Query extends Entity<schema.XQuery> implements IQuery {
   parseMatch(key: string): { [key: string]: any } {
     return {
       _or_: [
-        { labels: { _exists_: false } },
-        { labels: { _size_: 0 } },
+        // { labels: { _exists_: false } },
+        // { labels: { _size_: 0 } },
         { labels: { _nin_: this.excludes.map((item) => item.id) } },
       ],
       ...common.filterConvert(this.matches[key]),

@@ -450,8 +450,8 @@ export class Period extends Entity<schema.XPeriod> implements IPeriod {
     const excludes = this.financial.configuration.excludes.map((item) => item.id);
     return {
       _or_: [
-        { labels: { _exists_: false } },
-        { labels: { _size_: 0 } },
+        // { labels: { _exists_: false } },
+        // { labels: { _size_: 0 } },
         { labels: { _nin_: excludes } },
       ],
       ...common.filterConvert(this.financial.configuration.filterExp?.[key] ?? '[]'),
