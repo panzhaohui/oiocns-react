@@ -1682,20 +1682,67 @@ export type XProduct = {
   specModel?: string;
   // 点击量
   clicksCount?: number;
+  [key: string]: any;
 } & XThing;
 
 // 订单
 export type XOrder = {
-  // 平台方
+  // 订单编号
+  orderNumber: string;
+  // 平台方（集群）id
   platform: string;
-  // 卖方
+  // 卖方单位id
   seller: string;
-  // 买方
+  // 卖方单位名称
+  sellerName: string;
+  // 买方单位id
   buyer: string;
+  // 买方单位名称
+  buyerName: string;
+  // 实付价
+  actualPaidPrice: number;
+  // 商品折扣
+  discount: number;
   // 商品总价
   totalPrice: number;
+  // 订单数量
+  totalCount: number;
+  // 原价
+  originalPrice: number;
+  // 优惠金额
+  discountAmount: number;
   // 商品集合
-  products: XProduct[];
+  itemList: any[];
+  // 订单状态
+  orderStatus: string;
+  // 下单时间
+  orderTime: string;
+  // 支付方式
+  paymentMethod?: string;
+  // 支付交易编号
+  transactionId?: string;
+  // 支付时间
+  paymentTime: string;
+  // 购买用户id
+  buyerUserId: string;
+  // 购买用户名称
+  buyerUserName?: string;
+  // 收货人姓名
+  recipientName?: string;
+  // 收货人电话
+  recipientPhone?: string;
+  // 收货地址
+  deliveryAddress?: string;
+  // 下单方留言
+  buyerRemarks?: string;
+  // 创建用户
+  createUser: string;
+  // 更新用户
+  updateUser: string;
+  // 创建时间
+  createdTime: string;
+  // 更新时间
+  updatedTime: string;
 } & XEntity;
 
 export interface XValidation extends XThing, ValidateErrorInfo {

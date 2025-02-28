@@ -25,22 +25,34 @@ export class CopyForm extends Executor<CopyFormExecutor> {
       });
       originData[0].after.forEach(async (data, index) => {
         if (executor[0].id === executor[1].id) {
-          const res = await kernel.createThing(this.task.metadata.belongId, [], targetData[0].formName);
-          const _copyData: any = res.data[0]
-          targetFields.forEach((field) => {
-            if (data[field.id]) {
-              _copyData[field.id] = data[field.id]
-            }
-          })
-          targetData[0].after[index] = _copyData
+          const res = await kernel.createThing(
+            this.task.metadata.belongId,
+            [],
+            targetData[0].formName,
+          );
+          const _copyData: any = res.data[0];
+          if (_copyData.orderNumber && 'itemList' in _copyData) {
+            targetData[0].after.push(...(_copyData.itemList || []));
+          } else {
+            targetFields.forEach((field) => {
+              if (data[field.id]) {
+                _copyData[field.id] = data[field.id];
+              }
+            });
+            targetData[0].after[index] = _copyData;
+          }
         } else {
           const _copyData: any = lodash.cloneDeep(data);
-          fields.forEach((field) => {
-            if (data[field.id]) {
-              delete _copyData[field.id];
-            }
-          });
-          targetData[0].after.push(_copyData);
+          if (_copyData.orderNumber && 'itemList' in _copyData) {
+            targetData[0].after.push(...(_copyData.itemList || []));
+          } else {
+            fields.forEach((field) => {
+              if (data[field.id]) {
+                delete _copyData[field.id];
+              }
+            });
+            targetData[0].after.push(_copyData);
+          }
         }
       });
     });

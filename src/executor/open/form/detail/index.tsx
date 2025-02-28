@@ -6,6 +6,7 @@ import { ImUndo2 } from 'react-icons/im';
 import CardView from './CardView';
 import MatterView from './MatterView';
 import FormView from './FormView';
+import OrderView from './OrderView';
 
 interface IProps {
   form: IForm;
@@ -70,6 +71,13 @@ const ThingView: React.FC<IProps> = (props) => {
         children: <FormView form={props.form} thingData={thingDatas} />,
       },
     ];
+    if ('itemList' in props.thingData) {
+      items.push({
+        key: 'goodsList',
+        label: '订单视图',
+        children: <OrderView form={props.form} thingData={props.thingData as any} />,
+      });
+    }
     return items;
   };
 

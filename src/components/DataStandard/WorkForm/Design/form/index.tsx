@@ -25,7 +25,15 @@ const FormRender: React.FC<{
   const [dataSource, setDataSource] = useState<(schema.XGroups | schema.XAttribute)[]>(
     [],
   );
-  const [options,setOptions] = useState(['实体商品', '虚拟商品', '报表数据', '办事数据','空间场地数据','空间上架数据']);
+  const [options, setOptions] = useState([
+    '实体商品',
+    '虚拟商品',
+    '报表数据',
+    '办事数据',
+    '空间场地数据',
+    '空间上架数据',
+    '订单同步',
+  ]);
   const showDialog = React.useCallback(() => setDialog(true), []);
 
   const updateAttributes = () => {
@@ -141,14 +149,12 @@ const FormRender: React.FC<{
                   content: (
                     <Select<string>
                       style={{ width: '100%' }}
-                      options={options.map(
-                        (i) => {
-                          return {
-                            value: i,
-                            label: i,
-                          };
-                        },
-                      )}
+                      options={options.map((i) => {
+                        return {
+                          value: i,
+                          label: i,
+                        };
+                      })}
                       onChange={(e) => {
                         value = e;
                       }}
@@ -162,7 +168,7 @@ const FormRender: React.FC<{
                             .map((item) => item.propId)
                             .includes(item.id);
                         })
-                        .forEach((item) => {
+                        .forEach((item: any) => {
                           dataSource.push({
                             propId: item.id,
                             property: item,
@@ -172,13 +178,14 @@ const FormRender: React.FC<{
                               isNative: true,
                               visible: true,
                               isRequired: true,
+                              ...(item?.options || {}),
                             },
                             formId: current.id,
                             authId: orgAuth.SuperAuthId,
                           });
                         });
                       setKey(generateUuid());
-                      updateAttributes()
+                      updateAttributes();
                     }
                     modal.destroy();
                   },
@@ -247,7 +254,7 @@ const FormRender: React.FC<{
           }}
           onItemReordered={onReorder}
           onItemDeleted={() => {
-            updateAttributes()
+            updateAttributes();
             onItemSelected(-1);
           }}
           itemRender={(attr: schema.XAttribute, index) => {
@@ -304,7 +311,7 @@ const FormRender: React.FC<{
                 authId: orgAuth.SuperAuthId,
               });
             });
-            updateAttributes()
+            updateAttributes();
             setDialog(false);
           }}
         />
