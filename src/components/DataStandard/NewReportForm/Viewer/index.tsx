@@ -293,13 +293,18 @@ const WorkReportViewer: React.FC<IProps> = (props) => {
                     {
                       key: 'dataSelect',
                       label: '数据选择',
+                      disabled:
+                        assignTask?.metadata.belongId === undefined &&
+                        props.service.assignTask?.belongId === undefined,
                       onClick: async () => {
                         EditModal.showFormSelect({
                           form: props.form,
                           fields: props.fields,
                           belong: props.service.target,
                           multiple: false,
-                          nodeBelong: assignTask?.metadata.belongId,
+                          nodeBelong: assignTask?.metadata.belongId
+                            ? assignTask?.metadata.belongId
+                            : props.service.assignTask?.belongId,
                           onSave: (values) => {
                             if (values.length > 0 && props.info?.id) {
                               const form = values[0];
