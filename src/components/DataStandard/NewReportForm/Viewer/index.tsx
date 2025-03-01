@@ -333,26 +333,27 @@ const WorkReportViewer: React.FC<IProps> = (props) => {
               </Dropdown>
             </Space>
           ) : (
-            assignTask &&
-            assignTask.metadata.receiveUserId == orgCtrl.user.id && (
+            assignTask && (
               <Space size={'small'}>
-                <Button
-                  type="primary"
-                  size="small"
-                  ghost
-                  onClick={async () => {
-                    await $confirm({
-                      content: '发起变更后任务将会重置，确定要变更吗？',
-                    });
-                    try {
-                      await assignTask?.change();
-                      command.emitter('assign', 'refresh');
-                    } catch (error) {
-                      console.error(error);
-                    }
-                  }}>
-                  变更
-                </Button>
+                {assignTask.metadata.receiveUserId == orgCtrl.user.id && (
+                  <Button
+                    type="primary"
+                    size="small"
+                    ghost
+                    onClick={async () => {
+                      await $confirm({
+                        content: '发起变更后任务将会重置，确定要变更吗？',
+                      });
+                      try {
+                        await assignTask?.change();
+                        command.emitter('assign', 'refresh');
+                      } catch (error) {
+                        console.error(error);
+                      }
+                    }}>
+                    变更
+                  </Button>
+                )}
                 {validates.length > 0 && (
                   <Badge count={validates.length}>
                     <Button
