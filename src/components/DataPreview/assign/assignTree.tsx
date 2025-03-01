@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import cls from './index.module.less';
 import { XAssignTask } from '@/ts/base/schema';
 import { TaskContentType } from '@/ts/base/model';
@@ -21,8 +21,9 @@ import { IAssignTask } from '@/ts/core/work/assign';
 import { EntityInput as _EntityInput } from '@/components/Common/EntityInput';
 import { IFile, IWork } from '@/ts/core';
 import orgCtrl from '@/ts/controller';
-import { AssignType, NodeType } from '@/ts/base/enum';
+import { AssignStatusType, AssignType, NodeType } from '@/ts/base/enum';
 import { DatePicker } from '@/components/Common/StringDatePickers/DatePicker';
+import { deepClone } from '@/ts/base/common';
 
 const EntityInput: any = _EntityInput;
 
@@ -50,6 +51,7 @@ export function AssignTree(props: {
   const [value, setValue] = useState<model.ReportContent>(
     props.assignTask.distContent! as model.ReportContent,
   );
+  const [assignFields, setAssignFields] = useState<any>();
 
   const [newForm] = Form.useForm();
   const companys = orgCtrl.user.companys;
@@ -61,6 +63,35 @@ export function AssignTree(props: {
     () => company?.targets.filter((group) => group.typeName === '组织群'),
     [company],
   );
+
+  useEffect(() => {
+    const { assignTask } = props;
+    const { distContent, taskStatus, metadata } = assignTask;
+
+    const isTaskValid =
+      distContent &&
+      taskStatus !== AssignStatusType.EMPTY &&
+      taskStatus !== AssignStatusType.RECEIVED &&
+      taskStatus !== AssignStatusType.FINISHED;
+
+    if (isTaskValid) {
+      const assignType =
+        metadata.assignType === AssignType.STEP && metadata.nodeType === NodeType.Summary
+          ? AssignType.STEP
+          : AssignType.ALL;
+
+      setAssignFields({
+        typeName: '任务',
+        assignType,
+        periodType: metadata.periodType,
+        period: metadata.period,
+        assignContent: deepClone(distContent),
+        distContent: deepClone(distContent),
+        taskStatus: AssignStatusType.EMPTY,
+        assignName: metadata.assignName,
+      });
+    }
+  }, [props.assignTask]);
 
   function selectNode(e: XAssignTask) {
     setNodeId(e.id);
@@ -294,6 +325,7 @@ export function AssignTree(props: {
               }
               currentTag={currentTag}
               searchText={searchText}
+              externalField={assignFields}
             />
           </div>
         </div>

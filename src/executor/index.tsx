@@ -87,6 +87,10 @@ const Executor: React.FC = () => {
               );
             }
             return;
+          case 'close':
+            setPreview(<></>);
+            setContent(<></>);
+            break;
           default:
             setContent(<OperateExecutor cmd={cmd} args={args} finished={resetCtx} />);
             return;

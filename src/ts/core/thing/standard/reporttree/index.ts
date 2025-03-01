@@ -217,7 +217,7 @@ export abstract class ReportTreeBase<T extends XReportTree, N extends XReportTre
     const res = await this.nodeColl.insert({
       ...data,
       treeId: this.id,
-      typeName: '报表树节点',
+      typeName: data.typeName ? data.typeName : '报表树节点',
       nodeType: getTreeNodeType(data.nodeTypeName),
     });
     if (res) {

@@ -11,6 +11,7 @@ import OrgIcons from '@/components/Common/GlobalComps/orgIcons';
 import { command } from '@/ts/base';
 import { loadFileMenus, operatesToMenus } from '@/executor/fileOperate';
 import { cleanMenus } from '@/utils/tools';
+import { useFixedCallback } from '@/hooks/useFixedCallback';
 
 const Panel = Collapse.Panel;
 
@@ -32,8 +33,30 @@ export default function TaskViewer(props: IProps) {
   const [tag, setTag] = useState('单位任务');
   const [loading, setLoading] = useState(false);
 
+  const refresh = useFixedCallback(async () => {
+    if (space) {
+      const tasks = await loadTasks(space, true);
+      if (focusFile) {
+        const newFile = tasks.find((t) => t.id == focusFile.id);
+        if (newFile) {
+          props.openTask(newFile);
+          return;
+        }
+      }
+      command.emitter('executor', 'close');
+    }
+  });
+
   useEffectOnce(() => {
     loadCompanys();
+    const id = command.subscribe((type, flag, ...args: any[]) => {
+      if (type == 'assign' && flag == 'refresh') {
+        refresh();
+      }
+    });
+    return () => {
+      command.unsubscribe(id);
+    };
   });
 
   useEffect(() => {
@@ -53,15 +76,15 @@ export default function TaskViewer(props: IProps) {
       tag == '单位任务'
         ? await company.loadAssignTasks(reload)
         : await company.loadPaddingTasks(reload);
-    const uniqueTasks = tasks
-      .sort((a, b) => {
-        return (
-          new Date(b.metadata.updateTime).getTime() -
-          new Date(a.metadata.updateTime).getTime()
-        );
-      });
+    const uniqueTasks = tasks.sort((a, b) => {
+      return (
+        new Date(b.metadata.updateTime).getTime() -
+        new Date(a.metadata.updateTime).getTime()
+      );
+    });
     console.warn(tasks);
     setTasks(uniqueTasks);
+    return uniqueTasks;
   }
   async function fileOpen(entity: IAssignTask, dblclick: boolean) {
     if (dblclick) {
@@ -98,6 +121,7 @@ export default function TaskViewer(props: IProps) {
         onClick: ({ key }: { key: string }) => {
           if (key === 'cancelReceive') {
             cancelReceiveTask(file as IAssignTask);
+            command.emitter('assign', 'refresh');
           }
         },
       };

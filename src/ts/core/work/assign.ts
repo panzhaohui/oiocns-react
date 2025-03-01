@@ -274,6 +274,7 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
     await this.distGroup.resource.assignTaskPublicColl.replaceMany(assignTreeNodes);
     // 更新任务状态
     this.metadata.taskStatus = AssignStatusType.ASSIGNED;
+    this.metadata.distContent = deepClone(this.distContent);
     await this.target.resource.assignTaskPublicColl.replace(this.metadata);
     return Promise.resolve(true);
   }

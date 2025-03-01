@@ -16,6 +16,7 @@ import orgCtrl from '@/ts/controller';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
 import { delay } from '@/ts/base/common/timer';
 import ApprovalHistory from './approvalHistory';
+import { command } from '@/ts/base';
 
 export interface IProps {
   assignTask: IAssignTask;
@@ -245,6 +246,7 @@ export const EmptyAssign = (props: IProps) => {
                   if (!ret) {
                     return;
                   }
+                  command.emitter('assign', 'refresh');
                   message.success('接收任务成功');
                 } finally {
                   setLoading(false);
