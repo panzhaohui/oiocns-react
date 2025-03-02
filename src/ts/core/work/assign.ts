@@ -271,7 +271,22 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
       const application = new Application(applications[0], this.target.directory);
       await application.copy(this.distGroup.directory);
     }
-    await this.distGroup.resource.assignTaskPublicColl.replaceMany(assignTreeNodes);
+    // 批量更新
+    const batchSize = 300;
+    const concurrencyLimit = 5;
+    const insertPromises = [];
+
+    for (let i = 0; i < assignTreeNodes.length; i += batchSize) {
+      const batch = assignTreeNodes.slice(i, i + batchSize);
+      insertPromises.push(this.distGroup.resource.assignTaskPublicColl.replaceMany(batch));
+      if (insertPromises.length >= concurrencyLimit) {
+        await Promise.all(insertPromises);
+        insertPromises.length = 0;
+      }
+    }
+    if (insertPromises.length > 0) {
+      await Promise.all(insertPromises);
+    }
     // 更新任务状态
     this.metadata.taskStatus = AssignStatusType.ASSIGNED;
     this.metadata.distContent = deepClone(this.distContent);
