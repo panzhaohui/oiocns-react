@@ -159,13 +159,13 @@ const Assign: React.FC<IProps> = (props) => {
     if (startDate && endDate && (curDate < startDate || curDate > endDate)) {
       return <AssignDataView assignTask={currentTask} />;
     }
-    // 完成的任务
-    if (thingId && taskStatus === AssignStatusType.FINISHED) {
-      return <AssignView assignTask={currentTask} />;
-    }
     // 自动补全的任务
     if (thingId && isAutoFill) {
       return <AssignDataView assignTask={currentTask} />;
+    }
+    // 完成的任务
+    if (thingId && taskStatus === AssignStatusType.FINISHED) {
+      return <AssignView assignTask={currentTask} />;
     }
     // 有实例ID且任务状态不为 "RECEIVED", "ASSIGNED", "REJECTED"
     const invalidTaskStatus = [
