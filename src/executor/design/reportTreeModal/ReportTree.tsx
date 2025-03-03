@@ -8,7 +8,7 @@ import { getStatus, ReceptionStatus } from '@/ts/core/work/assign/reception/stat
 import _ from 'lodash';
 import { IReportTree } from '@/ts/core';
 import ReportTreeNodeModal from './itemModal';
-import { NodeType } from '@/ts/base/enum';
+import { AssignStatusType, NodeType } from '@/ts/base/enum';
 
 interface IProps<T extends schema.XReportTreeNode> {
   nodes: T[];
@@ -64,8 +64,14 @@ const treeReducer = <T extends schema.XReportTreeNode>(
 
 function isMatchStatus(s: ReceptionStatus, currentTag: string | undefined) {
   if (currentTag === 'total') return true;
-  if (currentTag === 'approving') return s === 'submitted' || s === 'changed';
-  if (currentTag === 'approved') return s === 'finished' || s === 'rejected';
+  if (currentTag === AssignStatusType.RECEIVED)
+    return s === AssignStatusType.RECEIVED || s === AssignStatusType.ASSIGNED;
+  if (currentTag === AssignStatusType.SUBMITTED)
+    return (
+      s === AssignStatusType.SUBMITTED ||
+      s === AssignStatusType.CHANGED ||
+      s === AssignStatusType.REJECTED
+    );
   return s === currentTag;
 }
 

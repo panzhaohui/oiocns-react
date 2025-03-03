@@ -6,7 +6,8 @@ export type ReceptionStatus =
   | 'submitted'
   | 'finished'
   | 'rejected'
-  | 'changed';
+  | 'changed'
+  | 'assigned';
 
 export interface ReceptionStatusInfo {
   status: AllReceptionStatus;

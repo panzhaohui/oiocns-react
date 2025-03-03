@@ -10,7 +10,7 @@ import { ISpecies, TargetType } from '@/ts/core';
 import { SpeciesItemSelect } from './SpeciesItemSelect';
 import { Radio, Row } from 'antd';
 import { EntityInput } from '@/components/Common/EntityInput';
-import { generateUuid } from '@/ts/base/common';
+import { generateShortUuid } from '@/ts/base/common/uuid';
 
 interface Iprops {
   open: boolean;
@@ -226,7 +226,7 @@ const ReportTreeNodeModal = ({
         } else {
           if (data) {
             values.parentId = data.id;
-            let uuid = generateUuid();
+            let uuid = generateShortUuid();
             values.nodePath = data.nodePath + '/' + uuid;
             values.id = uuid;
           }

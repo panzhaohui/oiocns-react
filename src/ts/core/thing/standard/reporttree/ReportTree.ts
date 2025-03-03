@@ -11,7 +11,7 @@ import {
 import { ReportTaskTree } from '@/ts/core/work/assign/taskTree/ReportTaskTree';
 import { ReportTreeBase } from '.';
 import { AssignTaskTree } from '@/ts/core/work/assignTree';
-import { generateUuid } from '@/ts/base/common';
+import { generateShortUuid } from '@/ts/base/common/uuid';
 
 export class ReportTree extends ReportTreeBase<XReportTree, XReportTreeNode> {
   constructor(_metadata: XReportTree, _directory: IDirectory) {
@@ -83,7 +83,7 @@ export class ReportTree extends ReportTreeBase<XReportTree, XReportTreeNode> {
       if (node.id === originalRoot.id) {
         continue;
       }
-      const uuid = generateUuid();
+      const uuid = generateShortUuid();
       idMap.set(node.id, uuid);
       // 更新 nodePath
       const newNodePath = node.nodePath

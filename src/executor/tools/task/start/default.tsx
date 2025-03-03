@@ -43,6 +43,7 @@ import { DocumentContent } from '../document';
 import { Form } from '@/ts/core/thing/standard/form';
 import { AssignTaskContext } from '@/components/DataPreview/assign';
 import { IAssignTask } from '@/ts/core/work/assign';
+import { delay } from 'lodash';
 const pattern = /^T\d+$/;
 
 // 卡片渲染
@@ -104,6 +105,10 @@ const DefaultWayStart: React.FC<IProps> = ({
   const memberData: MutableRefObject<Map<string, string[]>> = useRef(new Map());
   const [hasCheck] = useState<boolean>(
     apply.instanceData.node.forms.some((f) => f.autoAll === true),
+  );
+  const hasReport = useMemo(
+    () => apply.primaryForms.some((f) => f.typeName === '报表'),
+    [apply.instanceData.node],
   );
   // 是否为资产合并办事
   const hasMerge = useMemo(
@@ -637,8 +642,44 @@ const DefaultWayStart: React.FC<IProps> = ({
                 暂存
               </Button>
             )}
+            {hasReport && (
+              <Button
+                onClick={async () => {
+                  try {
+                    setLoading(true);
+                    // 等待loading显示出来
+                    await delay(10);
+                    await service.current.calculateAll();
+                    message.success('计算成功');
+                  } catch (error) {
+                    console.error(error);
+                    service.current.handlingResult([
+                      mapErrorToValidateInfo(error, '计算'),
+                    ]);
+                  } finally {
+                    setLoading(false);
+                  }
+                }}>
+                计算
+              </Button>
+            )}
             {hasSplit.length > 0 && (
               <Button onClick={() => setOpensplit(true)}>拆分重新计算</Button>
+            )}
+            {hasReport && (
+              <Button
+                onClick={async () => {
+                  const errors = await service.current.validateAll();
+                  if (errors.some((e) => e.errorLevel == 'error')) {
+                    message.error('校验失败');
+                  } else if (errors.length > 0) {
+                    message.warning(`校验通过，但存在 ${errors.length} 个问题，请核实`);
+                  } else {
+                    message.success('校验成功');
+                  }
+                }}>
+                校验
+              </Button>
             )}
             {<DocumentContent current={work as WorkTask} service={service.current} />}
             {loadRecallApply()}
