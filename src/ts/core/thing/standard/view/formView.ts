@@ -134,13 +134,14 @@ export class FormView extends BaseView implements IFormView {
       loadOptions.formId = this.id;
     }
     //办事查询
+    let project = {};
     if (this.viewType === 'work') {
-      loadOptions.options = Object.assign(loadOptions.options, {
-        project: {
-          data: 0,
-          records: 0,
-        },
-      });
+      project = { data: 0, records: 0 };
+    } else if (!this._metadata.collName || this._metadata.collName === '_system-things') {
+      project = { archives: 0 };
+    }
+    if (Object.keys(project).length > 0) {
+      loadOptions.options = Object.assign(loadOptions.options, { project });
     }
     // 没有过滤条件，没有分类条件
     if (!loadOptions.filter?.length && Object.keys(this.parseClassify()).length === 0) {
