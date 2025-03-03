@@ -147,7 +147,8 @@ const Assign: React.FC<IProps> = (props) => {
     }
 
     const { metadata } = currentTask;
-    const { assignContent, thingId, taskStatus, instanceId, receiveUserId } = metadata;
+    const { assignContent, thingId, taskStatus, instanceId, receiveUserId, isAutoFill } =
+      metadata;
     if (showType === 'flowdetails') {
       return <ApprovalHistory current={currentTask} />;
     }
@@ -160,6 +161,10 @@ const Assign: React.FC<IProps> = (props) => {
     }
     // 完成的任务
     if (thingId && taskStatus === AssignStatusType.FINISHED) {
+      return <AssignView assignTask={currentTask} />;
+    }
+    // 自动补全的任务
+    if (thingId && isAutoFill) {
       return <AssignDataView assignTask={currentTask} />;
     }
     // 有实例ID且任务状态不为 "RECEIVED", "ASSIGNED", "REJECTED"
