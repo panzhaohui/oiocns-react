@@ -267,17 +267,17 @@ const HotTableView: React.FC<{
       });
     }
   });
-
   useEffect(() => {
     if (Object.keys(cells).length === 0) return;
     const hot = hotRef.current.hotInstance;
-    hot.batch(() => {
+    const updateCellsData = async () => {
+      const hotData = hot.getData();
       const data: cellsDataType = deepClone(cellsData);
       const cacheData: cellsDataType = deepClone(cacheCellsData);
-      Object.keys(cells).forEach(async (key) => {
+      for (const key of Object.keys(cells)) {
         const cell = cells[key];
         const coord = excelCellRef({ row: cell.row, col: cell.col });
-        const rule: any = cells[key].rule.value?.valueString || {};
+        const rule: any = cell.rule.value?.valueString || {};
         let value: any;
         if (
           cell.rule.value?.type === '函数型' &&
@@ -287,13 +287,21 @@ const HotTableView: React.FC<{
           value = rule
             .split('.')
             .reduce((acc: any, key: string) => acc?.[key], props.variablesData);
-          hot.setDataAtCell(cell.row, cell.col, value);
+          hotData[cell.row][cell.col] = value;
           data[coord] = value;
           cacheData[coord] = value;
           onValueChange(props.sheet.attributeId!, data);
+          setCellsData(data);
+          setCacheCellsData(cacheData);
           updateCacheValue(props.sheet.code, cacheData);
         }
+      }
+      hot.updateSettings({
+        data: hotData,
       });
+    };
+    hot.batch(() => {
+      updateCellsData();
     });
   }, [props.variablesData]);
 
