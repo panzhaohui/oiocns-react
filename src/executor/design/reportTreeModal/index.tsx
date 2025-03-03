@@ -39,6 +39,7 @@ import { EntityInput } from '@/components/Common/EntityInput';
 import { SpeciesItemSelect } from './SpeciesItemSelect';
 import { MergeModal } from './MergeModal';
 import { ReportTaskTreeNodeView } from '@/ts/base/model';
+import { Workbook } from 'exceljs';
 
 type IProps = {
   current: IReportTree;
@@ -412,6 +413,48 @@ const ReportTreeModal: React.FC<IProps> = ({ current, finished, readonly }) => {
             }
           }}>
           加载所有节点路径
+        </Button>
+        <Button
+          type="link"
+          onClick={async () => {
+            try {
+              const xReportTreeNodes = await current.loadNodes(true);
+              const workbook = new Workbook();
+              const sheet = workbook.addWorksheet('报告状态');
+              if (xReportTreeNodes.length > 0) {
+                const headers = Object.keys(xReportTreeNodes[0]);
+                sheet.addRow(headers); // 添加表头到工作表
+                xReportTreeNodes.forEach((node) => {
+                  const rowData = headers.map((header) =>
+                    node[header] !== undefined ? node[header] : '',
+                  ); // 确保每个属性都有对应值
+                  sheet.addRow(rowData); // 添加数据行
+                });
+              }
+
+              // 生成文件缓冲区
+              const buffer = await workbook.xlsx.writeBuffer();
+              const fileName = `${current.name}.xlsx`;
+
+              // 创建文件并下载
+              const file = new File([buffer], fileName, {
+                type: 'application/octet-stream',
+              });
+              const url = URL.createObjectURL(file);
+
+              // 创建一个链接元素并触发下载
+              const link = document.createElement('a');
+              link.href = url;
+              link.download = fileName;
+              link.click();
+
+              // 释放对象URL
+              URL.revokeObjectURL(url);
+            } catch (error) {
+              console.error('导出失败:', error);
+            }
+          }}>
+          导出树节点
         </Button>
       </>
     );
