@@ -377,10 +377,16 @@ const PageTemplateForm: React.FC<IProps> = ({ formType, current, finished }) => 
                   const meta = getMeta(values.kind);
                   if (meta) {
                     values.rootElement.props.layoutType = meta.layoutType;
+                    values.rootElement.props.belongId = current.belongId;
                     values.rootElement.children.push(
                       new ElementFactory(staticContext.metas).create(
                         values.kind,
                         meta.label,
+                        {
+                          props: {
+                            belongId: current.belongId,
+                          },
+                        }
                       ),
                     );
                   }
