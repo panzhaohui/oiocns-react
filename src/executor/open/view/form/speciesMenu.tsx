@@ -87,7 +87,7 @@ const SpeciesMenu: React.FC<SpeciesMenuProps> = ({
           entity={
             {
               ...node,
-              typeName: node.typeName === '组织树' ? '单位' : node.typeName,
+              typeName: node.typeName === '报表树节点' ? '单位' : node.typeName,
             } as unknown as schema.XEntity
           }
           size={13}

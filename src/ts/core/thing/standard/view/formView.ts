@@ -62,7 +62,6 @@ export class FormView extends BaseView implements IFormView {
         if (!root) return [];
         nodes.forEach((n: any) => {
           n['rootCode'] = root.code;
-          n['typeName'] = '组织树';
         });
         this.organizationTree = await treeCurrent.loadSubTree(root);
       }
