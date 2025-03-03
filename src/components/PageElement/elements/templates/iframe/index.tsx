@@ -5,16 +5,22 @@ import Cloud from '/img/cloud.jpg';
 import { Input, Select } from 'antd';
 import orgCtrl from '@/ts/controller';
 import AccoutModal from '@/components/DataPreview/session/info/accoutModal';
+import axios from 'axios';
 
 interface IIframe {
   url: string;
   system: any;
+  apiConnectionUrl: string;
   isNeedAccount: boolean;
+  filterFun: string;
   info: any;
   iframeId: string;
   onBindInfo: Function;
   getGroupId: boolean;
+  getBelongId: boolean;
+  getToken: boolean;
   groupId?: string;
+  belongId?: string;
 }
 
 const Design: React.FC<WithCommonProps<IIframe>> = (props) => {
@@ -63,7 +69,59 @@ const Design: React.FC<WithCommonProps<IIframe>> = (props) => {
 
 const IframeContent: React.FC<WithCommonProps<IIframe>> = (props) => {
   const [showAccountType, setShowAccountType] = useState<string>('');
+  const [realUrl, setRealUrl] = useState<string | undefined>(undefined);
   const _key = new Date().getTime();
+
+  const parseRule = (rule: string, data: any) => {
+    const keys = rule.split('.');
+    let result = data;
+    for (const key of keys) {
+      if (result && key in result) {
+        result = result[key];
+      } else {
+        return undefined;
+      }
+    }
+    return result;
+  };
+
+  useEffect(() => {
+    if (!props.apiConnectionUrl) return;
+    const abortController = new AbortController();
+    const fetchData = async () => {
+      try {
+        const result = await axios.post(
+          props.apiConnectionUrl,
+          {
+            belongId: props.getBelongId ? props.belongId : undefined,
+            token: props.getToken ? sessionStorage.getItem('accessToken') : undefined,
+          },
+          {
+            signal: abortController.signal,
+          },
+        );
+        const url = parseRule(props.filterFun, result.data);
+        setRealUrl(url);
+      } catch (error: any) {
+        if (error.name === 'AbortError') {
+          console.log('Request aborted');
+        } else {
+          console.error('API request error:', error);
+        }
+      }
+    };
+    fetchData();
+    return () => {
+      abortController.abort();
+    };
+  }, [props.apiConnectionUrl]);
+
+  if (props.apiConnectionUrl) {
+    return (
+      <iframe key={_key} className={cls.iframe} loading="eager" src={realUrl ?? ''} />
+    );
+  }
+
   if (props.getGroupId) {
     let newUrl = props.url ?? '';
     if (props.url) {
@@ -170,6 +228,7 @@ export default defineElement({
           isNeedAccount={isNeedAccount}
           info={info}
           getGroupId={props.getGroupId}
+          getToken={props.getToken}
           onBindInfo={(info: any) => {
             setInfo(info);
           }}
@@ -183,6 +242,7 @@ export default defineElement({
         url={props.url}
         isNeedAccount={isNeedAccount}
         getGroupId={props.getGroupId}
+        getToken={props.getToken}
         groupId={ctx.view.page.shareId}
         info={info}
         onBindInfo={(info: any) => {
@@ -199,6 +259,14 @@ export default defineElement({
         type: 'string',
         label: '链接地址',
       },
+      apiConnectionUrl: {
+        type: 'string',
+        label: '三方地址',
+      },
+      filterFun: {
+        type: 'string',
+        label: '过滤器函数',
+      },
       system: {
         type: 'enum',
         label: '系统名称',
@@ -212,6 +280,16 @@ export default defineElement({
       getGroupId: {
         type: 'boolean',
         label: '是否传递集群id',
+        default: false,
+      },
+      getBelongId: {
+        type: 'boolean',
+        label: '是否传递归属Id',
+        default: false,
+      },
+      getToken: {
+        type: 'boolean',
+        label: '是否传递令牌',
         default: false,
       },
     },
