@@ -604,7 +604,7 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
         result = await kernel.collectionLoad(
           task.belong.id, task.belong.belongId, task.belong.relations, '-work-temp-data',
           { options: { match: { tempId, isDeleted: false } }, requireTotalCount: true, skip, take }
-        ).then(res => res.data as Array<any>);
+        ).then(res => (res.data as Array<any>).sort((a, b) => a.id - b.id));
         data.push(...result);
         skip += take;
       } while (result.length);
@@ -615,10 +615,11 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
       task.instanceData?.node.detailForms?.map(({ id }) => {
         const lastItem = task.instanceData?.data[id]?.at(-1);
         const tempId = lastItem?.afterTempId?.trim() as string;
-        if (!update && tempId.length && !lastItem?.after.length) {
+        let tempFlag = tempId?.length ?? false
+        if (!update && tempFlag && !lastItem?.after.length) {
           return getData(tempId).then(res => lastItem!.after = res);
         }
-        if (update && tempId.length) {
+        if (update && tempFlag) {
           lastItem!.after = []
           result = new Map(fromData)
           result.delete(id)
