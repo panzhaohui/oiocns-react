@@ -34,7 +34,7 @@ export default class StoreHub implements IDisposable {
     this._disconnectedCallbacks = [];
     let hubProtocol: signalR.IHubProtocol = new signalR.JsonHubProtocol();
     if (protocol == 'txt') {
-      // hubProtocol = new TxtHubProtocol();
+      hubProtocol = new TxtHubProtocol();
     }
     const _logger = createLogger(signalR.LogLevel.Error);
     this._http = new signalR.DefaultHttpClient(_logger);
