@@ -319,6 +319,8 @@ export type XForm = {
   matchImport?: string;
   // 分组展示
   groups?: XGroups[];
+  // 缓存数据
+  cacheValue?: { [key: string]: XCacheValue | any[] };
 } & XStandard &
   model.IDocumentConfigHost;
 
