@@ -43,7 +43,8 @@ import { DocumentContent } from '../document';
 import { Form } from '@/ts/core/thing/standard/form';
 import { AssignTaskContext } from '@/components/DataPreview/assign';
 import { IAssignTask } from '@/ts/core/work/assign';
-import { delay } from 'lodash';
+import { delay } from '@/ts/base/common/timer';
+// import { delay } from 'lodash';
 const pattern = /^T\d+$/;
 
 // 卡片渲染
