@@ -225,12 +225,16 @@ export class Order extends common.Emitter implements IOrder {
     return products.reduce((p, n) => p + (n.carCount || 1), 0);
   }
   private generateOrderNumber(): string {
-    const EPOCH = 1577836800000n;
-    const machineId = 1n;
-    const dataCenterId = 1n;
+    const EPOCH = BigInt(1577836800000);
+    const machineId = BigInt(1);
+    const dataCenterId = BigInt(1);
     const sequence = BigInt(Math.floor(Math.random() * 4096));
     const timestamp = BigInt(Date.now()) - EPOCH;
-    const id = (timestamp << 22n) | (dataCenterId << 17n) | (machineId << 12n) | sequence;
+    const id =
+      (timestamp << BigInt(22)) |
+      (dataCenterId << BigInt(17)) |
+      (machineId << BigInt(12)) |
+      sequence;
     return id.toString();
   }
   private convertToDouble(target: Record<string, any>, fields: string[]): void {

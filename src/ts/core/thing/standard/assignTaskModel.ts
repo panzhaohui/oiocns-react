@@ -3,8 +3,8 @@ import { schema } from '@/ts/base';
 import { TaskContentType } from '@/ts/base/model';
 import { XAssignTask, XReportTree } from '@/ts/base/schema';
 import { IDirectory, XCollection } from '@/ts/core';
-import { generateUuid } from '@/ts/base/common';
 import { AssignStatusType } from '@/ts/base/enum';
+import { generateShortUuid } from '@/ts/base/common/uuid';
 
 export interface IAssignTaskModel extends IStandardFileInfo<schema.XAssignTaskModel> {
   /** 关联任务 */
@@ -87,8 +87,8 @@ export class AssignTaskModel
     if (tasks.length > 0) {
       throw new Error(`任务 ${task.period} 已存在`);
     }
-    task.id = generateUuid();
-    task.treeId = generateUuid();
+    task.id = generateShortUuid();
+    task.treeId = generateShortUuid();
     task.nodePath = task.id;
     this.metadata.content.treeId = task.treeId;
     this.metadata.content.sessionId = this.target.id;

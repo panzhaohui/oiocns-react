@@ -398,15 +398,37 @@ const Template1: FC<IProps> = ({
           }
 
           if (tasks.length > 0) {
-            const item = allNodes.find((item) => item.id == attrsObj.extra.id);
+            const item = allNodes.find((item) => {
+              if (item.id == attrsObj.extra.id) {
+                if (item.type === '审批') {
+                  return true;
+                } else if (item.type === '自由节点') {
+                  if (item.roleDestId === attrsObj.extra.roleDestId) {
+                    return true;
+                  }
+                }
+              }
+              return false;
+            });
             if (item) {
-              const taskData: any = tasks.find(
-                (v) =>
-                  v.nodeId === item.id ||
-                  v.identityId === item.destId ||
+              const taskData: any = tasks.find((v) => {
+                if (item.type === '自由节点') {
+                  const node = allNodes.find((k) => k.nodeId === v.nodeId);
+                  if (v.identityId === item.roleDestId && node.type === '自由节点') {
+                    return true;
+                  }
+                } else if (v.nodeId === item.id) {
+                  return true;
+                } else if (v.identityId === item.destId) {
+                  return true;
+                } else if (
                   v.title.includes(item.destName) ||
-                  v.title.includes(item?.extra?.destName),
-              );
+                  v.title.includes(item?.extra?.destName)
+                ) {
+                  return true;
+                }
+                return false;
+              });
               if (taskData) {
                 if (attrsObj.field) {
                   const taskItemData = (taskData.records as any)![
