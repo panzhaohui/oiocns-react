@@ -161,7 +161,7 @@ const DictFormView: React.FC<IProps> = (props) => {
               } else {
                 loadOptions.userData.push(item.value);
               }
-            } else if (item.typeName === '组织树') {
+            } else if (item.typeName === '报表树节点') {
               if (props.isMemberView) {
                 loadOptions.belongId = directory.target.belongId;
                 loadOptions.extraReations = item.targetId;
