@@ -193,6 +193,7 @@ const ExecutorOpen: React.FC<IOpenProps> = (props: IOpenProps) => {
             />
           </>
         );
+      case '起始':
       case '子流程':
         if (props.cmd === 'open') {
           return (
@@ -213,7 +214,6 @@ const ExecutorOpen: React.FC<IOpenProps> = (props: IOpenProps) => {
             />
           );
         }
-      case '起始':
       case '事项':
         return (
           <TaskContent

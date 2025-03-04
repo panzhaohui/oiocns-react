@@ -75,7 +75,7 @@ export interface IWorkTask extends IFile {
     isSkip?: boolean,
   ): Promise<boolean>;
   /** 加载办事 */
-  loadWork(wrokId: string, shareId: string): Promise<IWork | undefined>;
+  loadWork(wrokId: string, shareId: string, getNew?: boolean): Promise<IWork | undefined>;
   /** 加载执行器 */
   loadExecutors(): Promise<IExecutor[]>;
   /** 获取该任务下一步节点 */
@@ -325,41 +325,23 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
         if (this.instanceData && this.instanceData.data[form.id]) {
           const formData = this.instanceData!.data[form.id]?.at(-1);
           if (formData) {
+            var afterData: schema.XThing[] = formData.after;
+            var beforeData: schema.XThing[] = formData.before;
             if (formData.afterTempId != undefined && formData.afterTempId.length > 0) {
-              var afterData: schema.XThing[] = formData.after;
-              var ret = await kernel.collectionLoad<schema.XThing[]>(
-                this.target.id,
-                this.target.belongId,
-                this.target.relations,
-                '-work-temp-data',
-                {
-                  options: {
-                    match: {
-                      tempId: formData.afterTempId,
-                    },
-                  },
-                },
-              );
-              if (ret.success) {
-                afterData = ret.data.map((a) => {
-                  if ('thingId' in a) {
-                    a.id = a.thingId;
-                    delete a.thingId;
-                    delete a.tempId;
-                  }
-                  return a;
-                });
-                this.instanceData!.data[form.id] = [
-                  {
-                    ...formData,
-                    after: afterData,
-                    before: [],
-                    afterTempId: '',
-                    beforeTempId: '',
-                  },
-                ];
-              }
+              afterData = await this.loadTempData(formData.afterTempId);
             }
+            if (formData.beforeTempId != undefined && formData.beforeTempId.length > 0) {
+              beforeData = await this.loadTempData(formData.beforeTempId);
+            }
+            this.instanceData!.data[form.id] = [
+              {
+                ...formData,
+                after: afterData,
+                before: beforeData,
+                afterTempId: '',
+                beforeTempId: '',
+              },
+            ];
           }
         }
       }
@@ -490,6 +472,52 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
 
   async loadNextNodes(): Promise<model.ResultType<model.PageResult<schema.XWorkNode>>> {
     return await kernel.queryNextNodes({ id: this._metadata.id });
+  }
+
+  private async loadTempData(tempId: string): Promise<schema.XThing[]> {
+    var skip = 0;
+    var result: schema.XThing[] = [];
+    while (true) {
+      var ret = await kernel.collectionLoad<schema.XThing[]>(
+        this.instance!.defineShareId,
+        this.instance!.belongId,
+        this.target.relations,
+        '-work-temp-data',
+        {
+          take: 200,
+          skip: skip,
+          options: {
+            match: {
+              tempId: tempId,
+            },
+            sort: {
+              _id: 1,
+            },
+          },
+        },
+      );
+      if (ret.success) {
+        if (ret.data.length > 0) {
+          skip += ret.data.length;
+          result.push(
+            ...ret.data.map((a) => {
+              if ('thingId' in a) {
+                a.id = a.thingId;
+                delete a.thingId;
+                delete a.tempId;
+              }
+              return a;
+            }),
+          );
+        } else {
+          break;
+        }
+      } else {
+        message.warn('加载子表数据失败!' + ret.msg);
+        break;
+      }
+    }
+    return result;
   }
 
   // 申请加用户审核
