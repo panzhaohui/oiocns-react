@@ -80,7 +80,6 @@ const WorkReportViewer: React.FC<{
     undefined,
   );
   const [cacheCellsData, setCacheCellsData] = useState<cellsDataType>({});
-  const [sheetCode, setSheetCode] = useState<string>();
 
   const [ready, setReady] = useState(false);
   let metaForm = new Form(props.form, props.belong.directory);
@@ -236,6 +235,7 @@ const WorkReportViewer: React.FC<{
     });
     setCacheCellsData(cacheData);
     props.form.cacheValue = cacheData;
+    props.service.updateReportData(cacheData);
     // 更新handsontable并阻止afterChange事件
     hot.setDataAtCell(changeArray, 'writeData');
   });
@@ -341,6 +341,7 @@ const WorkReportViewer: React.FC<{
     });
     setCacheCellsData(cacheData);
     props.form.cacheValue = cacheData;
+    props.service.updateReportData(cacheData);
 
     hot.updateSettings({
       cell: cells,
@@ -724,6 +725,7 @@ const WorkReportViewer: React.FC<{
         }
       });
       props.form.cacheValue = cacheData;
+      props.service.updateReportData(cacheData);
       setCacheCellsData(cacheData);
     }
   };
