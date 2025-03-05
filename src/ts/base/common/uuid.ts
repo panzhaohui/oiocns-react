@@ -83,6 +83,6 @@ export const generateUuid = (function (): () => string {
 export const generateShortUuid = (function (): () => string {
   return function generateShortUuid(): string {
     const uuid = generateUuid();
-    return uuid.replace(/-/g, '').slice(0, 28);
+    return uuid.replace(/-/g, '').slice(0, 18);
   };
 })();
