@@ -29,6 +29,9 @@ import { IDirectory } from '@/ts/core';
 import DictFormView from './form/dictFormView';
 import ViewView from './view';
 import SpaceTemplateView from './spaceTemplate';
+import AssignLayout from '@/components/DataPreview/assign/assignLayout';
+import FullScreenModal from '@/components/Common/fullScreen';
+import { IAssignTask } from '@/ts/core/work/assign';
 
 const audioExt = ['.mp3', '.wav', '.ogg'];
 
@@ -77,6 +80,18 @@ const ExecutorOpen: React.FC<IOpenProps> = (props: IOpenProps) => {
       setIsLoaded(true);
     }
   }, [props.entity, isLoaded]);
+  const FullModal = (children: React.ReactNode) => (
+    <FullScreenModal
+      open
+      centered
+      fullScreen
+      width={'80vw'}
+      bodyHeight={'80vh'}
+      destroyOnClose
+      onCancel={props.finished}>
+      {children}
+    </FullScreenModal>
+  );
 
   if (props.entity === undefined) return <></>;
   if (!isLoaded) return <></>;
@@ -151,6 +166,9 @@ const ExecutorOpen: React.FC<IOpenProps> = (props: IOpenProps) => {
           <SpaceTemplateView current={props.entity as any} finished={props.finished} />
         );
       case '任务':
+        if ((props.entity as IAssignTask).metadata?.assignContent) {
+          return FullModal(<AssignLayout current={props.entity as IAssignTask} />);
+        }
         return (
           <DistributionTask current={props.entity as any} finished={props.finished} />
         );

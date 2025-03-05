@@ -412,11 +412,9 @@ export default class WorkFormService extends mixins(
     const fieldUpdates: FormChangeEvent[] = [];
     const sheets = report.sheets;
     Object.entries(sheets).forEach(([,sheetValue]) => {
-      debugger
       if (sheetValue.attributeId && sheetValue.attributeId in form) {
         const sheet = form[sheetValue.attributeId] || {};
         for (const [cell] of Object.entries(sheetValue.cells)) {
-          debugger
           fieldUpdates.push({
             formId: formId,
             sheet: sheetValue.code,
