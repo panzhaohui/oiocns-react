@@ -183,9 +183,9 @@ const HotTableView: React.FC<{
 
   const onBatchUpdate = useFixedCallback(async (changeEvents: FormChangeEvent[]) => {
     const hot = hotRef.current.hotInstance;
-    let changeArray: [number, number, any][] = [];
+    let changeArray: [number, number, any, any][] = [];
     for (const item of changeEvents) {
-      let change: [number, number, any] | null = null;
+      let change: [number, number, any, any] | null = null;
       if (item.formId === props.form.id) {
         if (item.floatRowColumn) {
           let rowData = floatRowsData?.[item.destId];
@@ -204,11 +204,12 @@ const HotTableView: React.FC<{
             if (cell.rule.value?.type === '属性型') {
               const field = fieldMap[cell.rule.value.valueString.id];
               switch (field?.valueType) {
+                case '选择型':
                 case '分类型': {
-                  const value = field.lookups?.find(
-                    (lookup) => lookup.value === item.value,
+                  const lookup = field.lookups?.find(
+                    (lookup) => lookup.value === item.value || lookup.text === item.value,
                   );
-                  change = [cell.row, cell.col, value?.text];
+                  change = [cell.row, cell.col, lookup?.text, lookup?.value];
                   break;
                 }
                 case '用户型':
@@ -224,17 +225,17 @@ const HotTableView: React.FC<{
                     case '成员选择框':
                     case '内部机构选择框': {
                       const result = await kernel.queryEntityById({ id: item.value });
-                      change = [cell.row, cell.col, result.data?.name];
+                      change = [cell.row, cell.col, result.data?.name, ''];
                       break;
                     }
                   }
                   break;
                 default:
-                  change = [cell.row, cell.col, item.value];
+                  change = [cell.row, cell.col, item.value, ''];
                   break;
               }
             } else {
-              change = [cell.row, cell.col, item.value];
+              change = [cell.row, cell.col, item.value, ''];
             }
           }
 
@@ -249,14 +250,15 @@ const HotTableView: React.FC<{
       const data: cellsDataType = deepClone(cellsData);
       const cacheData: cellsDataType = deepClone(cacheCellsData);
       changeArray.forEach((change) => {
-        const [row, col, value] = change;
+        const [row, col, value, key] = change;
         hotData[row][col] = value;
         if (!props.readonly) {
           const coord = excelCellRef({ row: row, col: col });
           data[coord] = value;
-          cacheData[coord] = value;
+          cacheData[coord] = key ? key : value;
         }
       });
+      console.log(cacheData, 'cacheData===>');
       onValueChange(props.sheet.attributeId!, data);
       setCellsData(data);
       setCacheCellsData(cacheData);
