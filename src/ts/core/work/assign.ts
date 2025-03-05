@@ -160,7 +160,7 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
 
   override operates(): model.OperateModel[] {
     const operates = [];
-    operates.push(entityOperates.Delete);
+    operates.push(entityOperates.Open, entityOperates.Delete);
     return operates;
   }
 
