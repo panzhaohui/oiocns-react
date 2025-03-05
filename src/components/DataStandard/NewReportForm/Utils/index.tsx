@@ -298,8 +298,6 @@ export const refreshFormData = async (
       }
     }
   }
-  console.log(data, 'data====>');
-
   return data;
 };
 
