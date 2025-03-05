@@ -278,7 +278,9 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
 
     for (let i = 0; i < assignTreeNodes.length; i += batchSize) {
       const batch = assignTreeNodes.slice(i, i + batchSize);
-      insertPromises.push(this.distGroup.resource.assignTaskPublicColl.replaceMany(batch));
+      insertPromises.push(
+        this.distGroup.resource.assignTaskPublicColl.replaceMany(batch),
+      );
       if (insertPromises.length >= concurrencyLimit) {
         await Promise.all(insertPromises);
         insertPromises.length = 0;
@@ -683,9 +685,6 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
         throw new Error('找不到树形');
       }
       this.currentTree = distTree;
-    }
-    if (!this.distGroup) {
-      throw new Error('当前任务不可汇总');
     }
     if (!this.work) {
       const work = await this.loadWork(true);
