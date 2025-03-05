@@ -167,9 +167,7 @@ const ExecutorOpen: React.FC<IOpenProps> = (props: IOpenProps) => {
         );
       case '任务':
         if ((props.entity as IAssignTask).metadata?.assignContent) {
-          return FullModal(
-            <AssignLayout key={props.entity.key} current={props.entity as IAssignTask} />,
-          );
+          return FullModal(<AssignLayout current={props.entity as IAssignTask} />);
         }
         return (
           <DistributionTask current={props.entity as any} finished={props.finished} />
