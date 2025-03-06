@@ -220,6 +220,7 @@ const Assign: React.FC<IProps> = (props) => {
               onNodeSelect={handleNodeSelect}
               readOnly={true}
               summary={treeSummary}
+              exportData={tree}
             />
           </div>
         ) : (
