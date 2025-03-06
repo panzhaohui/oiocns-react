@@ -377,9 +377,11 @@ const ReportTreeModal: React.FC<IProps> = ({ current, finished, readonly }) => {
           }}>
           导入
         </Button>
-        <Button type="link" onClick={() => setActiveModel('add')}>
-          新增节点
-        </Button>
+        {treeNodes.length <= 0 && (
+          <Button type="link" onClick={() => setActiveModel('add')}>
+            新增节点
+          </Button>
+        )}
         <Button
           type="link"
           onClick={async () => {

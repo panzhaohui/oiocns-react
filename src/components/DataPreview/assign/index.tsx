@@ -177,7 +177,9 @@ const Assign: React.FC<IProps> = (props) => {
       return <AssignView assignTask={currentTask} />;
     }
     // 当前任务等待他人办理
-    const find = orgCtrl.user.companys.find((c) => c.id === currentTask.belongId);
+    const find = orgCtrl.user.companys.find(
+      (c) => c.id === currentTask.metadata.belongId || c.id === currentTask.belongId,
+    );
     if (receiveUserId !== orgCtrl.user.id && !find?.hasSuperAuth()) {
       return (
         <Empty>
@@ -220,6 +222,7 @@ const Assign: React.FC<IProps> = (props) => {
               onNodeSelect={handleNodeSelect}
               readOnly={true}
               summary={treeSummary}
+              exportData={tree}
             />
           </div>
         ) : (
