@@ -26,7 +26,7 @@ export default class ExecutableHandler implements IService {
 
     if (!this.service.reception) {
       this.isSummary = false;
-    } else if (this.service.reception.content.type != TaskContentType.Report) {
+    } else if (this.service.reception.content?.type != TaskContentType.Report) {
       this.isSummary = false;
     } else {
       this.isSummary =
