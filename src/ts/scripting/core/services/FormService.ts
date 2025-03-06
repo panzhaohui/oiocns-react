@@ -230,9 +230,9 @@ export async function setDefaultFields(
                   // 序列号的类型
                   flag === 1 ? sequence.push({ ...field, thingId: item.id }) : ''
                   let result = await genCode(field, belong, flag, serial);
-                  if (result) {
-                    item[field.id] = result;
-                    onChange(field.id, result);
+                  if (result && !Boolean(item[field.id])) {
+                    item[field.id] = '';
+                    onChange(field.id, '');
                   }
               }
               break;
@@ -246,9 +246,9 @@ export async function setDefaultFields(
                 case '卡片编号':
                   flag === 1 ? sequence.push({ ...field, thingId: item.id }) : ''
                   let result = await genCode(field, belong, flag, serial);
-                  if (result) {
-                    item[field.id] = result;
-                    onChange(field.id, result);
+                  if (result && !Boolean(item[field.id])) {
+                    item[field.id] = '';
+                    onChange(field.id, '');
                   }
               }
               break;
@@ -279,15 +279,16 @@ export async function setDefaultFields(
     for (let item of serial) {
       let res: string[]
       let result = await genCode(item, belong, 2, data.length) as string
-      if (!result) {
+      let flag = data.filter(i => i[item.id]).length !== data.length
+      if (!result && flag) {
         message.error('编号规则缺失')
         throw new Error('编号规则缺失');
       } else {
-        res = result.split(',')
+        res = result?.split(',')
       }
 
       data.map((i, j) => {
-        i[item.id] = res[j]
+        !i[item.id] ? i[item.id] = res[j] : ''
       })
     }
     return data;
