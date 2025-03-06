@@ -137,7 +137,7 @@ const GetPrintStatus = (selectionList) => {
 };
 // 写字符EPC
 const ZFEPC = async (code) => {
-  let ncode = parseInt(code).toString(16).toUpperCase().padStart(24, '0');
+  let ncode = BigInt(code).toString(16).toUpperCase().padStart(24, '0');
   console.log(ncode);
   window.web_DAS_RFIDTag_Write_EPCIDA(ncode, callBackFun);
   function callBackFun(retVal) {
