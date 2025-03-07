@@ -712,6 +712,8 @@ const DetailTable: React.FC<FormProps> = (props) => {
     }
   };
   const loadFormData = (things: schema.XThing[], tempId: string) => {
+    console.log(tempId);
+    console.log(props.service);
     return new CustomStore({
       key: 'id',
       async load(loadOptions: any) {
@@ -730,7 +732,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
             '-work-temp-data',
             loadOptions,
           );
-          if (result) {
+          if (result.data.length > 0) {
             return result;
           } else {
             result = await kernel.collectionLoad<XThing[]>(
