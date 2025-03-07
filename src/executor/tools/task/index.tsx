@@ -66,19 +66,23 @@ interface AllTask extends schema.XWorkTask {
 let isSendInfo = false;
 const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
   const [selectNode, setSelectNode] = useState<WorkNodeDisplayModel>();
-  const [loaded] = useAsyncLoad(async () => {
-    await current.loadInstance();
-    if (current.taskdata.taskType == '事项') {
-      await current.loadWorkNode();
-    }
-  });
   const formData = new Map<string, model.FormEditData>();
   const commandCtrl = useRef(new Controller('TaskContent'));
   const [actions, setActions] = useState<IActions[]>([]);
   const [selectItem, setSelectItem] = useState<any>();
-  const [_, work] = useAsyncLoad(() =>
-    current.loadWork(current.taskdata.defineId, current.taskdata.shareId),
-  );
+  const [canUrge, setCanUrge] = useState<boolean>(false);
+  const [loaded] = useAsyncLoad(async () => {
+    await current.loadInstance();
+    if (current.taskdata.taskType == '事项') {
+      await current.loadWorkNode();
+      const work = await current.loadWork(
+        current.taskdata.defineId,
+        current.taskdata.shareId,
+        true,
+      );
+      setCanUrge(work?.metadata.canUrge ?? false);
+    }
+  });
 
   useEffect(() => {
     const id = command.subscribe((type, flag_, args: ArgsType, tag: string) => {
@@ -91,10 +95,18 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
   }, []);
 
   const service = useRefInit(() => {
-    if (!current.instanceData) {
+    if (!current.instanceData || !current.instance) {
       return null;
     }
-    const svc = new WorkFormService(current.belong, current.instanceData, false);
+    var target = orgCtrl.targets.find(
+      (item) => item.id == current.instance!.defineShareId,
+    );
+    current.createApply();
+    const svc = new WorkFormService(
+      target ?? current.belong,
+      current.instanceData,
+      false,
+    );
     svc.init();
     return svc;
   });
@@ -215,7 +227,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
         task: AllTask,
       ) => {
         const _isSendInfo =
-          isSendInfo && task.status === TaskStatus.InApproval && work?.metadata.canUrge;
+          isSendInfo && task.status === TaskStatus.InApproval && canUrge;
         const renderInApprove = (task: schema.XWorkTask) => {
           const members = getMembers(task);
           return (
@@ -271,7 +283,10 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
                     ) : task.approveType !== '子流程' ? (
                       task.approveType
                     ) : task.tasks?.[0]?.instance ? (
-                      <EntityIcon showName entityId={task.tasks?.[0]?.instance?.shareId} />
+                      <EntityIcon
+                        showName
+                        entityId={task.tasks?.[0]?.instance?.shareId}
+                      />
                     ) : (
                       task.approveType
                     )}

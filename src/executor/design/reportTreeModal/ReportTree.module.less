@@ -1,10 +1,50 @@
 
 .tree-title-wrapper {
+  width: 100%;
   display: flex;
+  align-items: center;
+  justify-content: space-between;
   .tree-title-icon {
     margin-top: 2px;
     margin-right: 5px;
   }
   .tree-title {
+    width: calc(100% - 20px);
+  }
+}
+
+.tree-container{
+  :global {
+    .ogo-tree-treenode {
+      width: 100%;
+    }
+    .ogo-tree-node-content-wrapper{
+      width: 100%;
+    }
+  }
+}
+
+.btn-content{
+  width: 100px;
+  button{
+    text-align: left;
+  }
+}
+
+.more-button {
+  cursor: pointer; 
+  font-size: 18px;
+  color: #666;
+  width: 20px;
+  &:hover {
+    color: #1890ff;
+  }
+}
+
+.modal-tree {
+  :global {
+    .ogo-tree {
+      width: 100%;
+    }
   }
 }

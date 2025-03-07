@@ -18,6 +18,8 @@ import { IReportReception } from '@/ts/core/work/assign/reception/report';
 import message from '@/utils/message';
 import { genCode } from './FormService';
 import _ from 'lodash';
+import {IAssignTask} from "@/ts/core/work/assign";
+import {XReport, XThing} from "@/ts/base/schema";
 
 export interface FormEventMap {
   /** 内部（计算和汇总）触发的表单值变更 */
@@ -398,6 +400,77 @@ export default class WorkFormService extends mixins(
   async executeValidateRule(rule: NodeValidateRule) {
     const node = new ValidateRuleNode(rule);
     return this.validate.validateNode(node);
+  }
+
+  /**
+   * 数据选择
+   * @param form 选择的数据
+   * @param report 报表数据
+   * @param formId 表单id
+   */
+  async onDataSelect(form: XThing, report: XReport, formId: string) {
+    const fieldUpdates: FormChangeEvent[] = [];
+    const sheets = report.sheets;
+    Object.entries(sheets).forEach(([,sheetValue]) => {
+      if (sheetValue.attributeId && sheetValue.attributeId in form) {
+        const sheet = form[sheetValue.attributeId] || {};
+        for (const [cell] of Object.entries(sheetValue.cells)) {
+          fieldUpdates.push({
+            formId: formId,
+            sheet: sheetValue.code,
+            destId: cell,
+            value: sheet[cell],
+          });
+        }
+      }
+    })
+    this.dispatchEvent('batchUpdate', fieldUpdates);
+    return fieldUpdates;
+  }
+
+  /**
+   * 汇总
+   * @param report 报表实例
+   * @param isLeafNode 是否叶子节点
+   * @returns 变更对象
+   */
+  async summary(report: IAssignTask, isLeafNode: boolean) {
+    const sum = await report.summary(isLeafNode);
+    const changes: FormChangeEvent[] = [];
+    for (const [formId, data] of Object.entries(sum)) {
+      const formInfo = this.formInfo[formId];
+      if (!formInfo) {
+        console.warn(`找不到表单 ${formId}，汇总数据将被忽略`);
+        continue;
+      }
+      if (formInfo.typeName == '工作表' || formInfo.typeName == '浮动行') {
+        continue;
+      }
+
+      const form = formInfo.form;
+      const attrs = form.attributes.map((a) => a.id);
+      for (const [attrId, value] of Object.entries(data)) {
+        if (value == null) {
+          continue;
+        }
+        if (!attrs.includes(attrId)) {
+          continue;
+        }
+        const find = Object.values(form.sheets).find(
+          (item) => item.attributeId == attrId,
+        );
+        for (const [cell, cellValue] of Object.entries(value)) {
+          changes.push({
+            formId,
+            sheet: find.code,
+            destId: cell,
+            value: cellValue,
+          });
+        }
+      }
+    }
+    this.dispatchEvent('batchUpdate', changes);
+    return changes;
   }
 
   /**

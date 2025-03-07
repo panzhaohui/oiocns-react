@@ -32,6 +32,8 @@ export interface IWorkApply {
   define: schema.XWorkDefine;
   /** 报表接收 */
   reception?: schema.XReception;
+  /** 任务信息 */
+  assignTask?: schema.XAssignTask;
   /** 网关信息 */
   gatewayData: model.WorkGatewayInfoModel[];
   /** 发起申请 */
@@ -86,7 +88,9 @@ export class WorkApply implements IWorkApply {
   get reception() {
     return this.instanceData.reception;
   }
-
+  get assignTask() {
+    return this.instanceData.assignTask;
+  }
   async createApply(
     applyId: string,
     content: string,
@@ -123,6 +127,22 @@ export class WorkApply implements IWorkApply {
                 item.targetId = this.reception.content.treeNode.targetId;
                 break;
             }
+          }
+        }
+      }
+    }
+    if (this.assignTask) {
+      for (const index of Object.keys(this.instanceData.data)) {
+        const forms = this.instanceData.data[index];
+        for (const form of forms) {
+          for (const item of form.after) {
+            item.periodType = this.assignTask.periodType;
+            item.period = this.assignTask.period;
+            item.assignId = this.assignTask.id;
+            item.nodeType = this.assignTask.nodeType;
+            item.targetId = this.assignTask.targetId;
+            item.belongId = this.assignTask.belongId;
+            item.treeId = this.assignTask.treeId;
           }
         }
       }

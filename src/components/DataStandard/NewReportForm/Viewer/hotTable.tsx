@@ -16,7 +16,7 @@ import React, {
   useState,
 } from 'react';
 import { getWidget, isDirectEditCell } from '../../../DataStandard/WorkForm/Utils';
-import { floatInfo, floatRowsData, cellsDataType, coord } from '../types';
+import { cellsDataType, coord, floatInfo, floatRowsData } from '../types';
 import CellItem from './cellItem';
 import WorkFormService from '@/ts/scripting/core/services/WorkFormService';
 import Toolbar, { Item } from 'devextreme-react/toolbar';
@@ -33,24 +33,26 @@ import {
 } from '@/ts/base/schema';
 import { CellChange, ChangeSource } from 'handsontable/common';
 import {
-  refreshFormData,
-  isSelectWidget,
-  updataCells,
-  excelCellRef,
   convertArrayToObject,
+  excelCellRef,
   getAggregationDate,
   getDefaultValue,
   getSubData,
+  isSelectWidget,
+  refreshFormData,
+  updataCells,
 } from './../Utils';
 import { ReportReception } from '@/ts/core/work/assign/reception/report';
 import { ReportStatus } from '@/ts/base/model';
-import { Modal, Table, Tag, message } from 'antd';
+import { message, Modal, Table, Tag } from 'antd';
 import { formatNumber } from '@/utils';
 import { deepClone } from '@/ts/base/common';
 import { useFixedCallback } from '@/hooks/useFixedCallback';
 import { FormChangeEvent } from '@/ts/scripting/core/types/rule';
-import { FormulaCache } from '@/ts/scripting/core/util/formula';
 import { NodeType } from '@/ts/base/enum';
+import { AssignTaskContext } from '@/components/DataPreview/assign';
+import { IAssignTask } from '@/ts/core/work/assign';
+
 registerLanguageDictionary(zhCN);
 registerAllModules();
 
@@ -74,6 +76,8 @@ const HotTableView: React.FC<{
   service: WorkFormService;
   sheet: XSheet;
   variablesData: any;
+  activeKey?: string;
+  btnType?: string;
 }> = (props) => {
   props.data.name = props.form.name;
   const [editMode, setEditMode] = useState<boolean>(false);
@@ -88,6 +92,7 @@ const HotTableView: React.FC<{
     undefined,
   );
   const [cellsData, setCellsData] = useState<cellsDataType>({});
+  const [cacheCellsData, setCacheCellsData] = useState<cellsDataType>({});
   const [fieldId, setFieldId] = useState<string>(props.sheet.attributeId!);
 
   const [ready, setReady] = useState(false);
@@ -113,8 +118,11 @@ const HotTableView: React.FC<{
     }
     return reception.metadata.content as ReportStatus;
   }, [reception]);
+  const assignTask = useContext(AssignTaskContext) as IAssignTask | null;
 
-  const isSummary = reportStatus?.treeNode.nodeType == NodeType.Summary;
+  const isSummary =
+    assignTask?.metadata.nodeType == NodeType.Summary ||
+    reportStatus?.treeNode.nodeType == NodeType.Summary;
 
   const onValueChange = useCallback((fieldId: string, value: any) => {
     const checkHasChanged = (fieldId: string, value: any) => {
@@ -137,6 +145,11 @@ const HotTableView: React.FC<{
       props.onValuesChange?.apply(this, [fieldId, value, props.data]);
     }
   }, []);
+  const updateCacheValue = (code: string, value: any) => {
+    if (code === props.sheet.code) {
+      props.form.cacheValue[props.sheet.code] = value;
+    }
+  };
   const writeData = (text: string, value: string, fieldId: string) => {
     const hot = hotRef.current.hotInstance;
     const key = excelCellRef(coordinate);
@@ -149,6 +162,7 @@ const HotTableView: React.FC<{
         subData[floatInfo.row][floatInfo.name + '_code'] = value;
       }
       const data = convertArrayToObject(subData);
+      props.form.cacheValue[cellMeta.floatSetting.floatRowCode] = subData || [];
       props.onValuesChange?.apply(this, [
         cellMeta.floatSetting.attributeId,
         data,
@@ -156,8 +170,12 @@ const HotTableView: React.FC<{
       ]);
     } else {
       const data: cellsDataType = deepClone(cellsData);
+      const cacheData: cellsDataType = deepClone(cacheCellsData);
       data[key] = text;
+      cacheData[key] = value;
       setCellsData(data);
+      setCacheCellsData(cacheData);
+      props.form.cacheValue[props.sheet.code] = cacheData;
       hot.setDataAtCell(coordinate.row, coordinate.col, text, 'writeData');
       props.onValuesChange?.apply(this, [fieldId, value, props.data]);
     }
@@ -165,20 +183,18 @@ const HotTableView: React.FC<{
 
   const onBatchUpdate = useFixedCallback(async (changeEvents: FormChangeEvent[]) => {
     const hot = hotRef.current.hotInstance;
-    let changeArray: [number, number, any][] = [];
+    let changeArray: [number, number, any, any][] = [];
     for (const item of changeEvents) {
-      let change: [number, number, any] | null = null;
+      let change: [number, number, any, any] | null = null;
       if (item.formId === props.form.id) {
         if (item.floatRowColumn) {
           let rowData = floatRowsData?.[item.destId];
-          let subData = rowData?.data;
-          if (subData) {
-            item.value.forEach((items: number, index: number) => {
-              subData[index][item.floatRowColumn!] = Number(items);
-            });
+          let subData: any = rowData?.data;
+          if (rowData && subData) {
+            subData = props.form.cacheValue[rowData?.code];
+            const data = convertArrayToObject(subData);
+            props.onValuesChange?.apply(this, [item.destId, data, props.data]);
           }
-          const data = convertArrayToObject(subData);
-          props.onValuesChange?.apply(this, [item.destId, data, props.data]);
         } else {
           if (item.sheet && item.sheet != props.sheet.code) {
             continue;
@@ -188,11 +204,12 @@ const HotTableView: React.FC<{
             if (cell.rule.value?.type === '属性型') {
               const field = fieldMap[cell.rule.value.valueString.id];
               switch (field?.valueType) {
+                case '选择型':
                 case '分类型': {
-                  const value = field.lookups?.find(
-                    (lookup) => lookup.value === item.value,
+                  const lookup = field.lookups?.find(
+                    (lookup) => lookup.value === item.value || lookup.text === item.value,
                   );
-                  change = [cell.row, cell.col, value?.text];
+                  change = [cell.row, cell.col, lookup?.text, lookup?.value];
                   break;
                 }
                 case '用户型':
@@ -208,17 +225,17 @@ const HotTableView: React.FC<{
                     case '成员选择框':
                     case '内部机构选择框': {
                       const result = await kernel.queryEntityById({ id: item.value });
-                      change = [cell.row, cell.col, result.data?.name];
+                      change = [cell.row, cell.col, result.data?.name, ''];
                       break;
                     }
                   }
                   break;
                 default:
-                  change = [cell.row, cell.col, item.value];
+                  change = [cell.row, cell.col, item.value, ''];
                   break;
               }
             } else {
-              change = [cell.row, cell.col, item.value];
+              change = [cell.row, cell.col, item.value, ''];
             }
           }
 
@@ -231,16 +248,21 @@ const HotTableView: React.FC<{
     if (changeArray.length > 0) {
       const hotData = hot.getData();
       const data: cellsDataType = deepClone(cellsData);
+      const cacheData: cellsDataType = deepClone(cacheCellsData);
       changeArray.forEach((change) => {
-        const [row, col, value] = change;
+        const [row, col, value, key] = change;
         hotData[row][col] = value;
         if (!props.readonly) {
           const coord = excelCellRef({ row: row, col: col });
           data[coord] = value;
+          cacheData[coord] = key ? key : value;
         }
       });
+      console.log(cacheData, 'cacheData===>');
       onValueChange(props.sheet.attributeId!, data);
       setCellsData(data);
+      setCacheCellsData(cacheData);
+      updateCacheValue(props.sheet.code, cacheData);
 
       hot.updateSettings({
         data: hotData,
@@ -248,11 +270,53 @@ const HotTableView: React.FC<{
     }
   });
 
+  useEffect(() => {
+    if (Object.keys(cells).length === 0) return;
+    const hot = hotRef.current.hotInstance;
+    const updateCellsData = async () => {
+      const hotData = hot.getData();
+      const data: cellsDataType = deepClone(cellsData);
+      const cacheData: cellsDataType = deepClone(cacheCellsData);
+      for (const key of Object.keys(cells)) {
+        const cell = cells[key];
+        const coord = excelCellRef({ row: cell.row, col: cell.col });
+        const rule: any = cell.rule.value?.valueString || {};
+        let value: any;
+        if (
+          cell.rule.value?.type === '函数型' &&
+          cell.rule.isVariableData === true &&
+          !props.readonly
+        ) {
+          value = rule
+            .split('.')
+            .reduce((acc: any, key: string) => acc?.[key], props.variablesData);
+          hotData[cell.row][cell.col] = value;
+          data[coord] = value;
+          cacheData[coord] = value;
+          onValueChange(props.sheet.attributeId!, data);
+          setCellsData(data);
+          setCacheCellsData(cacheData);
+          updateCacheValue(props.sheet.code, cacheData);
+        }
+      }
+      hot.updateSettings({
+        data: hotData,
+      });
+    };
+    hot.batch(() => {
+      updateCellsData();
+    });
+  }, [props.variablesData]);
+
   const updateHot = useCallback(async (setting: XSheetConfig, sheetCell: XSheetCells) => {
     const hot = hotRef.current.hotInstance;
 
-    const changes = await refreshFormData(props.formData, props.sheet, 'primary');
-
+    const changes = await refreshFormData(
+      props.formData,
+      props.sheet,
+      'primary',
+      props.fields,
+    );
     let mergeCells = setting.mergeCells ? [...setting.mergeCells] : [];
     setting?.floatRowsSetting?.forEach((infos) => {
       if (infos.isFloatRows && infos.attributeId) {
@@ -271,6 +335,7 @@ const HotTableView: React.FC<{
     // 初始化对象坐标
     hot.batch(() => {
       const data: cellsDataType = deepClone(cellsData);
+      const cacheData: cellsDataType = deepClone(cacheCellsData);
       Object.keys(sheetCell).forEach(async (key) => {
         const cell = sheetCell[key];
         const coord = excelCellRef({ row: cell.row, col: cell.col });
@@ -288,16 +353,23 @@ const HotTableView: React.FC<{
             .reduce((acc: any, key: string) => acc?.[key], props.variablesData);
           hot.setDataAtCell(cell.row, cell.col, value);
           data[coord] = value;
+          cacheData[coord] = value;
           onValueChange(props.sheet.attributeId!, data);
         } else if (cell.rule.value?.type === '取数型' && !props.readonly) {
-          value = await getAggregationDate(JSON.parse(rule), props.belong);
-          hot.setDataAtCell(cell.row, cell.col, value);
-          data[coord] = value;
-          onValueChange(props.sheet.attributeId!, data);
+          try {
+            value = await getAggregationDate(JSON.parse(rule), props.belong);
+            hot.setDataAtCell(cell.row, cell.col, value);
+            data[coord] = value;
+            cacheData[coord] = value;
+            onValueChange(props.sheet.attributeId!, data);
+          } catch (e) {
+            message.warn('取数超时失败请重试');
+          }
         } else if (cell.rule.value?.type === '属性型' && !props.readonly) {
           value = await getDefaultValue(cell, props.service);
           if (value) {
             data[coord] = value;
+            cacheData[coord] = value;
             hot.setDataAtCell(cell.row, cell.col, value);
             onValueChange(props.sheet.attributeId!, data);
           }
@@ -306,15 +378,18 @@ const HotTableView: React.FC<{
 
       const hotData = hot.getData();
       changes.forEach((change) => {
-        const [row, col, value] = change;
+        const [row, col, value, key] = change;
         hotData[row][col] = value;
         if (!props.readonly) {
           const coord = excelCellRef({ row: row, col: col });
           data[coord] = value;
+          cacheData[coord] = key ? key : value;
           onValueChange(props.sheet.attributeId!, data);
         }
       });
       setCellsData(data);
+      setCacheCellsData(cacheData);
+      updateCacheValue(props.sheet.code, cacheData);
 
       hot.updateSettings({
         data: hotData,
@@ -330,6 +405,7 @@ const HotTableView: React.FC<{
     const floatRowsData = setting.floatRowsSetting?.reduce((acc: any, item: any) => {
       if (item.attributeId) {
         acc[item.attributeId] = {
+          code: item.floatRowCode,
           data: [],
           currentPage: 1,
           limit: 10,
@@ -390,6 +466,12 @@ const HotTableView: React.FC<{
       return;
     }
   }, [cells]);
+
+  useEffect(() => {
+    if (props.activeKey === props.sheet.code && props.btnType?.includes('drill')) {
+      propSummaryDrill();
+    }
+  }, [props.btnType]);
 
   useEffect(() => {
     if (floatRowsData) {
@@ -641,6 +723,7 @@ const HotTableView: React.FC<{
               }
             });
             const data = convertArrayToObject(subData);
+            props.form.cacheValue[floatSetting.floatRowCode] = subData || [];
             onValueChange(floatSetting.attributeId!, data);
           }
         },
@@ -652,7 +735,7 @@ const HotTableView: React.FC<{
             for (var i = 0; i < floatSetting.rowsInfo.length; i++) {
               if (i === coords.col) {
                 const cell = floatSetting.rowsInfo[i];
-                if (cell.rule.value.type === '属性型') {
+                if (cell.rule.value?.type === '属性型') {
                   if (
                     isSelectWidget(
                       getWidget(
@@ -665,24 +748,24 @@ const HotTableView: React.FC<{
                     floatSet.data = subData;
                     floatSet.currentPage = currentPage;
                     floatSet.pageNum = pageNum;
-                    newDataStructure[floatSetting.id] = floatSet;
+                    newDataStructure[floatSetting.attributeId!] = floatSet;
                     setFloatRowsData(newDataStructure);
                     setCoordinate({
                       row: floatSetting.mergeCells.xMin,
                       col: floatSetting.mergeCells.yMin,
                     });
                     setFloatInfo({
-                      code: floatSetting.code,
+                      code: floatSetting.code!,
                       col: coords.col,
                       row: coords.row + (currentPage - 1) * limit,
                       name: cell.name,
                     });
-                    setFieldId(floatSetting.id);
+                    setFieldId(floatSetting.attributeId!);
                     setReportType('floatForm');
                     setEditMode(true);
                     setSelectValue(undefined);
                     props.fields.map((it) => {
-                      if (it.propId == cell.rule.value.valueString.propId) {
+                      if (it.propId == cell.rule.value?.valueString.propId) {
                         setField(it);
                       }
                     });
@@ -693,6 +776,7 @@ const HotTableView: React.FC<{
           }
         },
       );
+
       cellProperties.subTable = {
         instance: value,
       };
@@ -744,6 +828,7 @@ const HotTableView: React.FC<{
       changes
     ) {
       const data: cellsDataType = deepClone(cellsData);
+      const cacheData: cellsDataType = deepClone(cacheCellsData);
       changes?.forEach((change: CellChange) => {
         let [row, col, _value, label] = change;
         const key = excelCellRef({ row: row, col: col as number });
@@ -769,6 +854,7 @@ const HotTableView: React.FC<{
         }
         if (canChange) {
           data[key] = label;
+          cacheData[key] = label;
           if (cell.rule.value?.type === '属性型') {
             onValueChange(cell.rule.value?.valueString.id, label);
           }
@@ -776,10 +862,12 @@ const HotTableView: React.FC<{
       });
       onValueChange(props.sheet.attributeId!, data);
       setCellsData(data);
+      setCacheCellsData(cacheData);
+      updateCacheValue(props.sheet.code, cacheData);
     }
   };
 
-  async function propSummaryTree() {
+  async function propSummaryDrill() {
     if (!currentCell) {
       message.warning('请先选择有属性的单元格');
       return;
@@ -795,7 +883,7 @@ const HotTableView: React.FC<{
 
     let res: model.ReportSummaryTreeNodeView;
     try {
-      res = await reception!.propertySummaryDrill(currentCell, props.sheet, props.form);
+      res = await assignTask!.propertySummaryDrill(currentCell, props.sheet, props.form);
     } catch (error) {
       console.error(error);
       message.error(error instanceof Error ? error.message : String(error));
@@ -879,7 +967,7 @@ const HotTableView: React.FC<{
             EditModal.showFormSelect({
               form: props.form,
               fields: props.fields,
-              belong: props.service.target.space,
+              belong: props.service.target,
               multiple: false,
               onSave: (values) => {
                 if (values.length > 0) {
@@ -904,7 +992,7 @@ const HotTableView: React.FC<{
           text: '属性值穿透',
           type: 'default',
           stylingMode: 'outlined',
-          onClick: propSummaryTree,
+          onClick: propSummaryDrill,
         }}
       />,
     );
@@ -912,9 +1000,9 @@ const HotTableView: React.FC<{
 
   return (
     <div className="report-form-viewer">
-      <Toolbar height={60} visible={buttons.length > 0}>
-        {buttons}
-      </Toolbar>
+      {/*<Toolbar height={60} visible={buttons.length > 0}>*/}
+      {/*  {buttons}*/}
+      {/*</Toolbar>*/}
       <HotTable
         ref={hotRef as any}
         readOnly={true}
@@ -934,11 +1022,21 @@ const HotTableView: React.FC<{
         licenseKey="non-commercial-and-evaluation"
         afterOnCellMouseDown={afterOnCellMouseDown}
         afterSelection={afterSelection}
+        beforeKeyDown={(e) => {
+          const hot = hotRef.current.hotInstance;
+          const selected = hot.getSelected() || [];
+          const cellMeta = hot.getCellMeta(selected[0][0], selected[0][1]);
+          if (cellMeta.subTable) {
+            e.stopImmediatePropagation();
+            return false;
+          }
+        }}
       />
       {editMode && (
         <CellItem
           data={props.data}
           belong={props.belong}
+          form={props.form}
           rules={[...(props.formData?.rules ?? []), ...(props?.rules ?? [])].filter(
             (a) => a.destId == field.id,
           )}

@@ -4,6 +4,8 @@ import {
   ReportTaskTreeSummary,
 } from '../core/work/assign/reception/status';
 import {
+  AssignStatusType,
+  AssignType,
   NodeType,
   PeriodType,
   ReceptionType,
@@ -317,6 +319,8 @@ export type XForm = {
   matchImport?: string;
   // 分组展示
   groups?: XGroups[];
+  // 缓存数据
+  cacheValue?: { [key: string]: XCacheValue | any[] };
 } & XStandard &
   model.IDocumentConfigHost;
 
@@ -342,8 +346,14 @@ export type XReport = {
   variables?: XVariables;
   // 发起权限
   applyAuths: string[];
+  // 缓存值
+  cacheValue: { [key: string]: XCacheValue | any[] };
 } & XStandard &
   model.IDocumentConfigHost;
+
+export type XCacheValue = {
+  [key: string]: string;
+};
 
 export type XVariables = {
   [key: string]: XVariable;
@@ -369,6 +379,10 @@ export type XSheet = {
   attributeId?: string;
   // sheet页的配置
   sheetConfig: XSheetConfig;
+  // sheet页的类别
+  category?: number;
+  // sheet页的图标
+  icon?: string;
 };
 
 //报表sheet单元格配置
@@ -1145,6 +1159,8 @@ export type XWorkTask = {
   title: string;
   // 审核类型
   approveType: string;
+  // 审批目标类型
+  destType: string;
   // 任务类型
   taskType: string;
   // 审核人数
@@ -1291,7 +1307,7 @@ export type XPeriod = {
 
 // 报表树节点
 export interface XReportTreeNode extends XEntity {
-  typeName: '报表树节点';
+  typeName: '报表树节点' | string;
   // 报表树外键
   treeId: string;
   // 节点类型
@@ -1342,6 +1358,49 @@ export interface XDistributionTask extends XStandard {
   periodType: PeriodType;
   // 分发内容
   content: model.TaskContent;
+}
+
+export interface XAssignTaskModel extends XStandard {
+  // 任务类型
+  typeName: '任务模板';
+  // 任务周期
+  periodType: PeriodType;
+  // 分发内容
+  content: model.TaskContent;
+}
+
+export interface XAssignTask extends XReportTreeNode, ReceptionStatusModel {
+  /** 任务模板ID */
+  modelId?: string;
+  /** 任务周期 */
+  periodType: PeriodType;
+  /** 数据时期 */
+  period: string;
+  /** 分发类型:全部分发、逐级分发 */
+  assignType: AssignType;
+  /** 上报内容 */
+  assignContent?: model.TaskContent;
+  /** 分发内容 */
+  distContent?: model.TaskContent;
+  /** 任务状态 */
+  taskStatus: AssignStatusType;
+  /** 草稿 */
+  draftId?: string;
+  /** 任务名称 */
+  assignName: string;
+}
+
+export interface XAssignTaskTree extends XReportTree {
+  /** 任务模板ID */
+  modelId: string;
+  /** 任务ID */
+  assignId: string;
+}
+
+/** 报表任务树节点 */
+export interface XAssignTaskTreeNode extends XReportTreeNode, ReceptionStatusModel {
+  taskStatus?: ReceptionStatus;
+  summary?: ReportTaskTreeSummary;
 }
 
 // 分发
@@ -1625,20 +1684,67 @@ export type XProduct = {
   specModel?: string;
   // 点击量
   clicksCount?: number;
+  [key: string]: any;
 } & XThing;
 
 // 订单
 export type XOrder = {
-  // 平台方
+  // 订单编号
+  orderNumber: string;
+  // 平台方（集群）id
   platform: string;
-  // 卖方
+  // 卖方单位id
   seller: string;
-  // 买方
+  // 卖方单位名称
+  sellerName: string;
+  // 买方单位id
   buyer: string;
+  // 买方单位名称
+  buyerName: string;
+  // 实付价
+  actualPaidPrice: number;
+  // 商品折扣
+  discount: number;
   // 商品总价
   totalPrice: number;
+  // 订单数量
+  totalCount: number;
+  // 原价
+  originalPrice: number;
+  // 优惠金额
+  discountAmount: number;
   // 商品集合
-  products: XProduct[];
+  itemList: any[];
+  // 订单状态
+  orderStatus: string;
+  // 下单时间
+  orderTime: string;
+  // 支付方式
+  paymentMethod?: string;
+  // 支付交易编号
+  transactionId?: string;
+  // 支付时间
+  paymentTime: string;
+  // 购买用户id
+  buyerUserId: string;
+  // 购买用户名称
+  buyerUserName?: string;
+  // 收货人姓名
+  recipientName?: string;
+  // 收货人电话
+  recipientPhone?: string;
+  // 收货地址
+  deliveryAddress?: string;
+  // 下单方留言
+  buyerRemarks?: string;
+  // 创建用户
+  createUser: string;
+  // 更新用户
+  updateUser: string;
+  // 创建时间
+  createdTime: string;
+  // 更新时间
+  updatedTime: string;
 } & XEntity;
 
 export interface XValidation extends XThing, ValidateErrorInfo {

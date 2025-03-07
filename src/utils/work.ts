@@ -12,7 +12,7 @@ export const executorNames: Executor['funcName'][] = [
   'Webhook',
   '任务状态变更',
   '复制表到子表',
-  '商城订单同步',
+  '商品信息同步',
 ];
 // 类型 枚举
 enum dataType {
@@ -360,9 +360,9 @@ const convertNode = (
         authoritys: resource.authoritys ?? [],
         containCompany: resource.containCompany,
         forms: resource.forms ?? [],
-        mallOrderSyncRules: resource?.mallOrderSyncRules ?? {},
         defaultRoleIds: resource.defaultRoleIds,
         destWorkId: resource.destWorkId,
+        allowAllNodesPrint: resource.allowAllNodesPrint,
       }),
     };
   }
@@ -426,6 +426,7 @@ const loadResource = (resource: any, parentCode: string = ''): any => {
       destName: resource.destName,
       type: resource.type as AddNodeType,
       destWorkId: nodeResource.destWorkId,
+      allowAllNodesPrint: nodeResource.allowAllNodesPrint,
       primaryForms: nodeResource.primaryForms ?? resource.primaryForms ?? [],
       detailForms: nodeResource.detailForms ?? resource.detailForms ?? [],
       executors: nodeResource.executors ?? [],
@@ -435,7 +436,6 @@ const loadResource = (resource: any, parentCode: string = ''): any => {
         type: '',
       },
       buttons: nodeResource.buttons,
-      mallOrderSyncRules: nodeResource?.mallOrderSyncRules ?? {},
       defaultRoleIds: nodeResource.defaultRoleIds || [],
       documentConfig: nodeResource.documentConfig || {
         propMapping: {},

@@ -122,47 +122,79 @@ export const getUserDetail = async (
  */
 export async function getWorkNodes(resource: any): Promise<any[]> {
   const workNode: any[] = [];
-  const fetchOtherNodes = async (destShareId: string, destWorkId: string) => {
-    const result = await kernel.queryWorkNodes({
-      id: destWorkId,
-      shareId: destShareId,
-    });
-    return result.success ? result.data : [];
-  };
-  const addWorkNode = (data: any) => {
-    workNode.push({
-      id: data.primaryId,
-      name: data.name,
-      type: data.type,
-      destId: data?.destId,
-      destType: data?.destType,
-      destName: data?.destName,
-    });
-  };
-  const convertProcessNode = async (data: any) => {
-    if (data.id && data.destType === '身份' && data.type === '审批') {
-      addWorkNode(data);
-    }
-    if (data.id && data.type === '条件' && data.branches.length > 0) {
-      await Promise.all(
-        data.branches.map(async (item: any) => {
-          if (item.children) {
-            await convertProcessNode(item.children);
+
+  try {
+    const fetchOtherNodes = async (destShareId: string, destWorkId: string) => {
+      const result = await kernel.queryWorkNodes({
+        id: destWorkId,
+        shareId: destShareId,
+      });
+      return result.success ? result.data : [];
+    };
+    const addWorkNode = (data: any) => {
+      workNode.push({
+        nodeId: data.id,
+        id: data?.primaryId,
+        name: data.name,
+        type: data.type,
+        destId: data?.destId,
+        destType: data?.destType,
+        destName: data?.destName,
+        roleDestId: data?.roleDestId,
+        extra: data?.extra,
+      });
+    };
+    const convertProcessNode = async (data: any) => {
+      if (data.id && data.destType === '身份' && data.type === '审批') {
+        addWorkNode(data);
+      }
+      if (data.id && data.destType === '身份' && data.type === '自由节点') {
+        const target = orgCtrl.targets.find((item) => item.id === data.destId);
+        if (target) {
+          const defaultRoleIds =
+            data.defaultRoleIds ?? JSON.parse(data.resource).defaultRoleIds;
+          if (defaultRoleIds) {
+            await Promise.all(
+              defaultRoleIds.map((roleId: string) => {
+                const role = target.identitys.find((item) => {
+                  return item.id == roleId;
+                });
+                if (role) {
+                  addWorkNode({
+                    ...data,
+                    roleDestId: role.id,
+                    destName: `[${data.destName}]-${role.name}`,
+                    extra: role.metadata,
+                  });
+                }
+              }),
+            );
           }
-        }),
-      );
-    }
-    if (data.destType === '其他办事') {
-      const resourceData = data.resource ? JSON.parse(data.resource) : {};
-      const defineId = data.destWorkId ?? resourceData.destWorkId;
-      const otherBusinessNodes = await fetchOtherNodes(data.destShareId, defineId);
-      await convertProcessNode(otherBusinessNodes);
-    }
-    if (data.children) {
-      await convertProcessNode(data.children);
-    }
-  };
-  await convertProcessNode(resource);
+        }
+      }
+      if (data.id && data.type === '条件' && data.branches.length > 0) {
+        await Promise.all(
+          data.branches.map(async (item: any) => {
+            if (item.children) {
+              await convertProcessNode(item.children);
+            }
+          }),
+        );
+      }
+      if (data.destType === '其他办事') {
+        const resourceData = data.resource ? JSON.parse(data.resource) : {};
+        const defineId = data.destWorkId ?? resourceData.destWorkId;
+        const otherBusinessNodes = await fetchOtherNodes(data.destShareId, defineId);
+        await convertProcessNode(otherBusinessNodes);
+      }
+      if (data.children) {
+        await convertProcessNode(data.children);
+      }
+    };
+    await convertProcessNode(resource);
+  } catch (error) {
+    console.log('error', error);
+  }
   return workNode;
 }
 

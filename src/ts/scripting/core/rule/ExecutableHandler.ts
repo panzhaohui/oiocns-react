@@ -12,7 +12,6 @@ import { message } from 'antd';
 import { $confirm } from '@/utils/react/antd';
 import ReportCellRefNode from '../graph/node/ReportCellRefNode';
 import ReportFloatColumnRefNode from '../graph/node/ReportFloatColumnRefNode';
-import { getSubData } from '../util/report';
 
 export default class ExecutableHandler implements IService {
   readonly service: FormServiceBase;
@@ -26,11 +25,14 @@ export default class ExecutableHandler implements IService {
 
     if (!this.service.reception) {
       this.isSummary = false;
-    } else if (this.service.reception.content.type != TaskContentType.Report) {
+    } else if (this.service.reception.content?.type != TaskContentType.Report) {
       this.isSummary = false;
     } else {
       this.isSummary =
         this.service.reception.content.treeNode.nodeType == NodeType.Summary;
+    }
+    if (this.service.assignTask) {
+      this.isSummary = this.service.assignTask.nodeType === NodeType.Summary;
     }
   }
 
@@ -44,7 +46,6 @@ export default class ExecutableHandler implements IService {
       return true;
     } catch (error) {
       console.error(error);
-      debugger;
       (this as any).graph = new CalcRefGraph(this.service);
       return error as Error;
     }
@@ -139,13 +140,17 @@ export default class ExecutableHandler implements IService {
     return [value, changes] as [any, FormChangeEvent[]];
   }
 
-  private async calculateFloatColumn(node: ReportFloatColumnRefNode, changes: FormChangeEvent[]) {
+  private async calculateFloatColumn(
+    node: ReportFloatColumnRefNode,
+    changes: FormChangeEvent[],
+  ) {
     if (!node.needCalculate) {
       return;
     }
 
-    const form = this.service.formData.primary[node.ref.formId] || {};
-    const data = getSubData(node.floatRow, form);
+    // const form = this.service.formData.primary[node.ref.formId] || {};
+    // const data = getSubData(node.floatRow, form);
+    const data = this.service.formData.report[node.ref.floatRow] as any[];
 
     for (const row of data) {
       const ctx: Dictionary<any> = {
@@ -155,7 +160,9 @@ export default class ExecutableHandler implements IService {
         if (columnRef.type != 'report-float-column') {
           continue;
         }
-        const columnRefNode = this.graph.getNodeByRef(columnRef) as ReportFloatColumnRefNode;
+        const columnRefNode = this.graph.getNodeByRef(
+          columnRef,
+        ) as ReportFloatColumnRefNode;
 
         let refValue = row[columnRef.column];
         if (columnRefNode.column.valueType == '数字框' && !refValue) {
@@ -165,7 +172,7 @@ export default class ExecutableHandler implements IService {
       }
 
       let value = this.service.evalExpression(node.expression, ctx);
-      console.warn(value)
+      console.warn(value);
 
       row[node.ref.column] = value;
     }
@@ -175,9 +182,9 @@ export default class ExecutableHandler implements IService {
       destId: node.floatRowKey,
       sheet: node.ref.sheet,
       floatRowColumn: node.ref.column,
-      value: data.map(d => d[node.ref.column]),
+      value: data.map((d) => d[node.ref.column]),
     });
-    
+
     return data;
   }
 

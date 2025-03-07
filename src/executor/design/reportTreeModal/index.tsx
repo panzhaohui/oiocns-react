@@ -39,6 +39,7 @@ import { EntityInput } from '@/components/Common/EntityInput';
 import { SpeciesItemSelect } from './SpeciesItemSelect';
 import { MergeModal } from './MergeModal';
 import { ReportTaskTreeNodeView } from '@/ts/base/model';
+import { Workbook } from 'exceljs';
 
 type IProps = {
   current: IReportTree;
@@ -185,9 +186,10 @@ const ReportTreeModal: React.FC<IProps> = ({ current, finished, readonly }) => {
   const [adjustmentLoaded, setAdjustmentLoaded] = useState<boolean>(false);
   const excel = useRef<el.Excel>(null!);
   const [uploadOpen, setUploadOpen] = useState(false);
+
   const [nodeId, setNodeId] = useState('');
   const [searchText, setSearchText] = useState('');
-
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const leftTreeStyle = collapsed
     ? { transform: 'translateX(-300px)' }
     : { transform: 'translateX(0px)' };
@@ -375,9 +377,11 @@ const ReportTreeModal: React.FC<IProps> = ({ current, finished, readonly }) => {
           }}>
           导入
         </Button>
-        <Button type="link" onClick={() => setActiveModel('add')}>
-          新增节点
-        </Button>
+        {treeNodes.length <= 0 && (
+          <Button type="link" onClick={() => setActiveModel('add')}>
+            新增节点
+          </Button>
+        )}
         <Button
           type="link"
           onClick={async () => {
@@ -411,6 +415,48 @@ const ReportTreeModal: React.FC<IProps> = ({ current, finished, readonly }) => {
             }
           }}>
           加载所有节点路径
+        </Button>
+        <Button
+          type="link"
+          onClick={async () => {
+            try {
+              const xReportTreeNodes = await current.loadNodes(true);
+              const workbook = new Workbook();
+              const sheet = workbook.addWorksheet('报告状态');
+              if (xReportTreeNodes.length > 0) {
+                const headers = Object.keys(xReportTreeNodes[0]);
+                sheet.addRow(headers); // 添加表头到工作表
+                xReportTreeNodes.forEach((node) => {
+                  const rowData = headers.map((header) =>
+                    node[header] !== undefined ? node[header] : '',
+                  ); // 确保每个属性都有对应值
+                  sheet.addRow(rowData); // 添加数据行
+                });
+              }
+
+              // 生成文件缓冲区
+              const buffer = await workbook.xlsx.writeBuffer();
+              const fileName = `${current.name}.xlsx`;
+
+              // 创建文件并下载
+              const file = new File([buffer], fileName, {
+                type: 'application/octet-stream',
+              });
+              const url = URL.createObjectURL(file);
+
+              // 创建一个链接元素并触发下载
+              const link = document.createElement('a');
+              link.href = url;
+              link.download = fileName;
+              link.click();
+
+              // 释放对象URL
+              URL.revokeObjectURL(url);
+            } catch (error) {
+              console.error('导出失败:', error);
+            }
+          }}>
+          导出树节点
         </Button>
       </>
     );
@@ -532,7 +578,7 @@ const ReportTreeModal: React.FC<IProps> = ({ current, finished, readonly }) => {
       key: 'Items',
     },
   ];
-
+  let isProcessing = false;
   const loadReportTreeNodeModal = () => {
     if (activeModel == 'add' || (activeModel == 'edit' && item != undefined)) {
       return (
@@ -547,11 +593,16 @@ const ReportTreeModal: React.FC<IProps> = ({ current, finished, readonly }) => {
             setItem(undefined);
           }}
           handleOk={(success: boolean) => {
+            if (isProcessing) return;
             if (success) {
+              isProcessing = true;
               message.success('操作成功');
               setItem(undefined);
               setActiveModel('');
               loadNodes();
+              setTimeout(() => {
+                isProcessing = false;
+              }, 1000);
             }
           }}
         />
@@ -790,6 +841,7 @@ const ReportTreeModal: React.FC<IProps> = ({ current, finished, readonly }) => {
           </Row>
           <Row style={{ height: '50vh', overflowY: 'auto' }}>
             <ReportTree
+              current={current}
               nodes={treeNodes}
               onSelect={(_, info) => {
                 setParentId(info.node.id);
@@ -829,6 +881,7 @@ const ReportTreeModal: React.FC<IProps> = ({ current, finished, readonly }) => {
             onSearch={(e) => setSearchText(e)}
           />
           <ReportTree<ReportTaskTreeNodeView>
+            current={current}
             key={tkey}
             nodes={treeNodes}
             selectedKeys={nodeId ? [nodeId] : []}
@@ -845,7 +898,7 @@ const ReportTreeModal: React.FC<IProps> = ({ current, finished, readonly }) => {
         <div className={cls['right-content']} style={rightContentStyle}>
           <EntityInfo
             entity={current}
-            column={4}
+            column={5}
             other={
               <>
                 <Descriptions.Item label="树类型">

@@ -1,9 +1,11 @@
 import { List, Tag } from 'antd';
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import css from './index.module.less';
 import OrgIcons from '@/components/Common/GlobalComps/orgIcons';
 import { IDEntity, ISession } from '@/ts/core';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
+import { AssignTask } from '@/ts/core/work/assign';
+import { statusMap as statusMapNew } from '@/ts/core/work/assign/assignTask/status';
 
 interface IProps {
   height?: string;
@@ -15,20 +17,67 @@ interface IProps {
   selectKey?: string;
   number?: number;
   children?: React.ReactNode; // 子组件
-  onActionChanged?: (key: string) => void;
+  onActionChanged?: (key: React.Key) => void;
 }
+type ActionItemType = {
+  label: string;
+  key: React.Key;
+};
 
 const PreviewLayout: React.FC<IProps> = (props) => {
+  const [actions, setActions] = useState<ActionItemType[]>([]);
   const nameNumber = props.number ?? 0;
   const extraName = ['办事', '集群模板'].includes(props.entity.typeName)
     ? `v${props.entity.metadata.version}`
     : '';
+  useEffect(() => {
+    const id = props.entity?.subscribe((_, cmd, typeName, actions: ActionItemType[]) => {
+      if (cmd === 'action' && typeName === '任务' && actions?.length > 0) {
+        setActions(actions);
+      }
+    });
+    return () => props.entity?.unsubscribe(id);
+  }, []);
+
+  const renderDesc = () => {
+    if (props.entity.typeName === '任务') {
+      const entity: AssignTask = props.entity as AssignTask;
+      const [reportType, _, dataType, received] = props.entity.groupTags;
+      return (
+        <div>
+          <Tag color={statusMapNew[entity.taskStatus].color}>
+            {statusMapNew[entity.taskStatus].label}
+          </Tag>
+          {entity.assignGroup && (
+            <Tag color="processing">{entity.assignGroup?.space.name}</Tag>
+          )}
+          {entity.assignContent && (
+            <Tag color="warning">{entity.assignContent?.type}</Tag>
+          )}
+          <Tag color="processing">{dataType}</Tag>
+          <Tag color="success">{reportType}</Tag>
+          <Tag color="processing">{received}</Tag>
+          <span>{entity.period}</span>
+        </div>
+      );
+    } else {
+      return props.entity.groupTags
+        .filter((i) => i?.length > 0)
+        .map((label) => {
+          return (
+            <Tag key={label} color="processing">
+              {label}
+            </Tag>
+          );
+        });
+    }
+  };
   return (
     <>
       <div style={{ height: props.height || '100%' }} className={css.groupDetail}>
         <List.Item
           className={css.header}
-          actions={props.actions?.map((action) => {
+          actions={(actions.length ? actions : props.actions)?.map((action) => {
             const selected = action.key === props.selectKey;
             return (
               <a
@@ -58,15 +107,7 @@ const PreviewLayout: React.FC<IProps> = (props) => {
               </>
             }
             avatar={<EntityIcon entity={props.entity.metadata} size={42} />}
-            description={props.entity.groupTags
-              .filter((i) => i?.length > 0)
-              .map((label) => {
-                return (
-                  <Tag key={label} color="processing">
-                    {label}
-                  </Tag>
-                );
-              })}
+            description={renderDesc()}
           />
         </List.Item>
         <div

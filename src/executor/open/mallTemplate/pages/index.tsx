@@ -1,7 +1,11 @@
+import OrgIcons from '@/components/Common/GlobalComps/orgIcons';
 import Banner from '@/pages/Home/components/Common/BannerImg';
 import { LoadBanner } from '@/pages/Home/components/Common/bannerDefaultConfig';
 import { schema } from '@/ts/base';
+import { clicksCount } from '@/ts/base/schema';
 import { IForm, IWork } from '@/ts/core';
+import { TemplateType } from '@/ts/core/public/enums';
+import { Form } from '@/ts/core/thing/standard/form';
 import { IMallTemplate } from '@/ts/core/thing/standard/page/mallTemplate';
 import { SearchOutlined, ShoppingCartOutlined } from '@ant-design/icons';
 import {
@@ -20,18 +24,15 @@ import {
 } from 'antd';
 import { Content, Header } from 'antd/lib/layout/layout';
 import { ScrollView, TreeView } from 'devextreme-react';
-import React, { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { cloneDeep } from 'lodash';
+import React, { ReactNode, useEffect, useRef, useState } from 'react';
+import WorkStartDo from '../../work';
+import DataDetails from '../components/dataDetails';
+import List from '../widget/list';
 import { Product } from '../widget/product';
 import { Virtually } from '../widget/virtually';
-import List from '../widget/list';
 import cls from './../index.module.less';
 import { RightCar } from './shoppingCar';
-import WorkStartDo from '../../work';
-import { TemplateType } from '@/ts/core/public/enums';
-import { cloneDeep } from 'lodash';
-import DataDetails from '../components/dataDetails';
-import { clicksCount, Xbase } from '@/ts/base/schema';
-import OrgIcons from '@/components/Common/GlobalComps/orgIcons';
 interface IProps {
   current: IMallTemplate;
 }
@@ -237,12 +238,15 @@ const HotBody: React.FC<IHotGroup> = ({ current, form, works, onPurchase, onAddC
       <div className={cls.header}>
         <div className={cls.title}>{'热门商品'}</div>
       </div>
-      <Provider
+      <HotProvider
         current={current}
         form={hot}
         renderBody={(products) => {
           return (
-            <ScrollView direction="horizontal" showScrollbar="always">
+            <ScrollView
+              direction="horizontal"
+              showScrollbar="always"
+              style={{ width: '100%', height: 'auto' }}>
               <Space direction="horizontal" size={[24, 16]} className={cls.space}>
                 {products.map((item) => {
                   return (
@@ -438,22 +442,39 @@ const Group: React.FC<IGroup> = ({
             size="large"
             placeholder="搜索"
             style={{ width: '240px' }}
-            onPressEnter={(e) => {
-              const reduce = form.fields
-                .filter(
+            onPressEnter={async (e) => {
+              try {
+                const inputValue = e.currentTarget?.value ?? e.target?.value;
+                if (!inputValue) {
+                  current.command.emitter('filter', 'all', []);
+                  return;
+                }
+                let fields = form.fields;
+                if (!fields.length) {
+                  const metadata = await form.loadReferenceForm(form.id);
+                  const myForm = new Form(metadata, form.directory);
+                  fields = await myForm.loadFields();
+                }
+                const searchFields = fields.filter(
                   (item) =>
-                    item.valueType == '描述型' &&
-                    (item.code === 'belongId' || item.code === 'title'),
-                )
-                .map((item) => [item.code, 'contains', e.currentTarget.value] as any[])
-                .reduce((p, n, i, f) => {
-                  const next = [...p, n];
-                  if (i !== f.length - 1) {
-                    next.push('or');
-                  }
-                  return next;
-                });
-              current.command.emitter('filter', 'all', reduce);
+                    item.valueType === '描述型' &&
+                    ['belongId', 'title'].includes(item.code),
+                );
+                if (!searchFields.length) return;
+                const filters: any = searchFields.flatMap((item, index) =>
+                  index === searchFields.length - 1
+                    ? [[item.code, 'contains', inputValue]]
+                    : [[item.code, 'contains', inputValue], 'or'],
+                );
+                if (
+                  filters.length &&
+                  !['', null, undefined].includes(filters[filters.length - 1])
+                ) {
+                  current.command.emitter('filter', 'all', filters);
+                }
+              } catch (error) {
+                console.error('搜索异常:', error);
+              }
             }}
             prefix={<SearchOutlined />}
           />
@@ -556,6 +577,46 @@ interface PageLoader {
   total: number;
   loadData: (page: number, size: number) => Promise<void>;
 }
+
+const HotProvider: React.FC<ProviderProps> = ({ current, form, renderBody }) => {
+  const [loading, setLoading] = useState(false);
+  const [products, setProducts] = useState<schema.XProduct[]>([]);
+  const [page, setPage] = useState(1);
+  const [size, setSize] = useState(24);
+  const [total, setTotal] = useState(0);
+  const filter = useRef<any[]>([]);
+  const match = useRef<FilterProps>({ species: { match: {} } });
+  const loadData = async (page: number, size: number) => {
+    setLoading(true);
+    const result = await form.loadThing({
+      requireTotalCount: true,
+      skip: (page - 1) * size,
+      take: size,
+      filter: form.parseFilter(filter.current),
+      options: {
+        match: {
+          ...Object.keys(match.current).reduce((p, n) => {
+            return { ...p, ...(match.current as any)[n].match };
+          }, {}),
+        },
+      },
+    });
+
+    setProducts(result.data as schema.XProduct[]);
+    setTotal(result.totalCount);
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    loadData(page, size);
+  }, []);
+
+  return (
+    <Spin spinning={loading}>
+      {renderBody(products, { page, setPage, size, setSize, total, loadData })}
+    </Spin>
+  );
+};
 
 const Provider: React.FC<ProviderProps> = ({ current, form, renderBody }) => {
   const [loading, setLoading] = useState(false);

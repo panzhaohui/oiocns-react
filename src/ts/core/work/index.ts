@@ -465,6 +465,7 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
         node: this.node,
         rules: [],
         reception: pdata?.reception,
+        assignTask: pdata?.assignTask,
       };
       if (pdata?.primary) {
         Object.keys(pdata.primary).forEach((k) => {

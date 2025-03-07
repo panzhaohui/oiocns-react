@@ -1,18 +1,12 @@
-import { Command, kernel, model, schema } from '@/ts/base';
+import { Command, model } from '@/ts/base';
 import { FieldModel, FiledLookup } from '@/ts/base/model';
-import { XAttribute, XForm, XReception, XReport, XSheet, XThing } from '@/ts/base/schema';
+import { XAssignTask, XForm, XReception, XThing } from '@/ts/base/schema';
 import { FunctionProvider } from '../FunctionProvider';
 import ScriptEnv from '../ScriptEnv';
 import { RefGraph } from '../graph';
 import { GraphNode } from '../graph/node';
 import { FormContextData } from '../types/rule';
-import {
-  FormInfo,
-  FormType,
-  IFormDataHost,
-  IService,
-  XSheetInfo,
-} from '../types/service';
+import { FormInfo, FormType, IFormDataHost, IService } from '../types/service';
 import { FormDataProxy } from '../util/FormDataProxy';
 import { IBelong, ITarget } from '@/ts/core';
 import { formatDate } from '@/ts/base/common';
@@ -21,8 +15,7 @@ import ValidateHandler from '../rule/ValidateHandler';
 import RenderHandler from '../rule/RenderHandler';
 import SplitHandler from '../rule/SplitHandler';
 import { Form } from '@/ts/core/thing/standard/form';
-import _ from 'lodash';
-import { isReport, sheetToForm } from '../util/report';
+import { isReport } from '../util/report';
 import { Report } from '@/ts/core/thing/standard/report';
 import ReportCellRefNode from '../graph/node/ReportCellRefNode';
 import ExcelFormulaContext from '../../excel/formula';
@@ -36,12 +29,14 @@ export default abstract class FormServiceBase
   readonly model: model.InstanceDataModel;
   readonly allowEdit: boolean;
   readonly reception?: XReception;
+  readonly assignTask?: XAssignTask;
 
   readonly formCodeMap: Dictionary<string> = {};
 
   formData: FormContextData = {
     primary: {},
     detail: {},
+    report: {},
   };
   readonly formInfo: Dictionary<FormInfo> = {};
 
@@ -77,6 +72,7 @@ export default abstract class FormServiceBase
     model: model.InstanceDataModel,
     allowEdit = true,
     reception?: XReception,
+    assignTask?: XAssignTask,
     functionProvider?: FunctionProvider,
   ) {
     super(functionProvider);
@@ -85,6 +81,7 @@ export default abstract class FormServiceBase
     this.model = model;
     this.allowEdit = allowEdit;
     this.reception = reception;
+    this.assignTask = assignTask;
 
     this.complete(this.model.node);
     this.executable = new ExecutableHandler(this, allowEdit);
@@ -226,6 +223,9 @@ export default abstract class FormServiceBase
       return a;
     }, {});
   }
+  updateReportData(data: Dictionary<any>) {
+    this.formData.report = data;
+  }
 
   getPrimaryData(formId: string) {
     return this.formData.primary[formId];
@@ -253,28 +253,34 @@ export default abstract class FormServiceBase
   }
 
   createSheetContext(node: ReportCellRefNode, ctx: Dictionary<any>) {
-    const form = this.formData.primary[node.ref.formId] || {};
+    // const form = this.formData.primary[node.ref.formId] || {};
+
+    // let sheet = ctx[node.sheet.code];
+    // if (!sheet) {
+    //   sheet = _.cloneDeep(form[node.sheetKey] || {});
+    // }
+
+    // if (node.cell.rule.value?.type == '属性型') {
+    //   const attr = node.cell.rule.value.valueString as XAttribute;
+    //   // 创建一个单元格名称的计算属性指向实际的特性值
+    //   Object.defineProperty(sheet, node.ref.cell, {
+    //     enumerable: false,
+    //     configurable: true,
+    //     get() {
+    //       return form[attr.id];
+    //     },
+    //     set(v) {
+    //       console.warn('无法在计算表达式里赋值');
+    //     },
+    //   });
+    // }
+
+    // return sheet;
 
     let sheet = ctx[node.sheet.code];
     if (!sheet) {
-      sheet = _.cloneDeep(form[node.sheetKey] || {});
+      sheet = this.formData.report[node.sheet.code];
     }
-
-    if (node.cell.rule.value?.type == '属性型') {
-      const attr = node.cell.rule.value.valueString as XAttribute;
-      // 创建一个单元格名称的计算属性指向实际的特性值
-      Object.defineProperty(sheet, node.ref.cell, {
-        enumerable: false,
-        configurable: true,
-        get() {
-          return form[attr.id];
-        },
-        set(v) {
-          console.warn('无法在计算表达式里赋值');
-        },
-      });
-    }
-
     return sheet;
   }
 
@@ -288,6 +294,7 @@ export default abstract class FormServiceBase
       isInSpeciesTree: proxy.isInSpeciesTree.bind(proxy),
       belong: this.belong.metadata,
       reception: this.reception,
+      assignTask: this.assignTask,
       emit: (type: string, cmd: string, args: model.RenderRule) =>
         this.command.emitter(type, cmd, args),
     };
@@ -363,5 +370,5 @@ export default abstract class FormServiceBase
   async getFinancial(): Promise<string> {
     await this.formProxy.model.belong.space.financial.loadContent();
     return this.formProxy.model.belong.space.financial.current || '';
-  } 
+  }
 }

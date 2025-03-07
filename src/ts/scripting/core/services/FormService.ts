@@ -9,6 +9,7 @@ import { FormChangeEvent } from '../types/rule';
 import { ConditionsType, CardConditionsType } from '@/executor/tools/uploadTemplate';
 import dayjs from 'dayjs';
 import { deepClone } from '@/ts/base/common';
+import { message } from 'antd'
 
 export async function setDefaultField(
   thing: schema.XThing,
@@ -276,7 +277,14 @@ export async function setDefaultFields(
     await getChanges(data[0], 2)
 
     for (let item of serial) {
-      let res = (await genCode(item, belong, 2, data.length) as string).split(',');
+      let res: string[]
+      let result = await genCode(item, belong, 2, data.length) as string
+      if (!result) {
+        message.error('编号规则缺失')
+        throw new Error('编号规则缺失');
+      } else {
+        res = result.split(',')
+      }
 
       data.map((i, j) => {
         i[item.id] = res[j]
@@ -286,7 +294,7 @@ export async function setDefaultFields(
   }
 }
 
-export async function genCode(field: model.FieldModel, belong: IBelong, flag?: number, serial?: number) {
+export async function genCode(field: model.FieldModel, belong: IBelong, flag: number = 0, serial?: number) {
   if (field.options?.asyncGeneateConditions?.length) {
     let ret = '';
     for (const rule of field.options.asyncGeneateConditions.sort(

@@ -15,6 +15,7 @@ import { AuthProvider } from '../core/provider/auth';
 import { IReception } from '../core/work/assign/reception';
 import { HomeProvider } from '../core/provider/home';
 import { XPrint } from '@/ts/base/schema';
+import { IAssignTask } from '@/ts/core/work/assign';
 /** 控制器基类 */
 export class Controller extends common.Emitter {
   public currentKey: string;
@@ -194,6 +195,38 @@ class IndexController extends Controller {
     tasks.sort((a, b) => {
       return (
         new Date(b.metadata.period).getTime() - new Date(a.metadata.period).getTime()
+      );
+    });
+    return tasks;
+  }
+
+  /** 加载单位任务 */
+  async loadAssignTasks(): Promise<IAssignTask[]> {
+    const tasks: IAssignTask[] = [];
+    const taskPromises = this.user.companys.map((belong) => belong.loadAssignTasks(true));
+    const taskResults = await Promise.all(taskPromises);
+    tasks.push(...taskResults.flat());
+    tasks.sort((a, b) => {
+      return (
+        new Date(b.metadata.createTime).getTime() -
+        new Date(a.metadata.createTime).getTime()
+      );
+    });
+    return tasks;
+  }
+
+  /** 加载集群任务 */
+  async loadGroupAssignTasks(): Promise<IAssignTask[]> {
+    const tasks: IAssignTask[] = [];
+    const taskPromises = this.user.companys.map((belong) =>
+      belong.loadPaddingTasks(true),
+    );
+    const taskResults = await Promise.all(taskPromises);
+    tasks.push(...taskResults.flat());
+    tasks.sort((a, b) => {
+      return (
+        new Date(b.metadata.createTime).getTime() -
+        new Date(a.metadata.createTime).getTime()
       );
     });
     return tasks;
