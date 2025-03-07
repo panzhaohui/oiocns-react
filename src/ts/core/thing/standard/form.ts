@@ -580,7 +580,7 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
     loadOptions.options = loadOptions.options || {};
     loadOptions.options.match = loadOptions.options.match || {};
     loadOptions.options.project = loadOptions.options.project || {};
-    loadOptions.options.match.isDeleted = false;
+    loadOptions.options.match.isDeleted = this.metadata?.formIsDelete ?? false;
     loadOptions.options.match = {
       ...loadOptions.options.match,
       ...this.parseClassify(),

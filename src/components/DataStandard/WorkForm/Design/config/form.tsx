@@ -216,6 +216,11 @@ const FormConfig: React.FC<IAttributeProps> = ({
             label={{ text: '是否允许复制', visible: true }}
           />
           <SimpleItem
+            dataField="formIsDelete"
+            editorType="dxCheckBox"
+            label={{ text: '查询已删除数据', visible: true }}
+          />
+          <SimpleItem
             dataField="sort"
             editorType="dxSelectBox"
             label={{ text: '修改时间排序' }}

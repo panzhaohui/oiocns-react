@@ -35,7 +35,7 @@ import { createRoot } from 'react-dom/client';
 import PrintTemplate from '@/components/Common/FlowDesign/Config/Components/PrintNode/printTemplate';
 import { getWorkNodes } from '@/components/Common/FlowDesign/Config/Components/PrintNode/printTemplate/utils';
 import { EditModal } from '../../editModal';
-import { XPrint } from '@/ts/base/schema';
+import { XPrint, XThing } from '@/ts/base/schema';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
 import type { MutableRefObject } from 'react';
 import { WorkTask } from '@/ts/core/work/task';
@@ -44,6 +44,7 @@ import { Form } from '@/ts/core/thing/standard/form';
 import { AssignTaskContext } from '@/components/DataPreview/assign';
 import { IAssignTask } from '@/ts/core/work/assign';
 import { delay } from 'lodash';
+import { kernel } from '@/ts/base';
 const pattern = /^T\d+$/;
 
 // 卡片渲染
@@ -209,6 +210,44 @@ const DefaultWayStart: React.FC<IProps> = ({
     } catch (error) {
       console.error('加载表单数据时出错:', error);
       return false; // 返回失败状态
+    }
+  };
+  const setRelatedData = async () => {
+    let mainForm: any;
+    apply.instanceData!.node.detailForms.forEach((element) => {
+      const hasItem =
+        element.attributes?.some((item) => item.code === 'BILL_CODE') ?? false;
+      if (hasItem) {
+        mainForm = element;
+      }
+    });
+    if (mainForm) {
+      const metaForm = new Form(mainForm, service.current.belong.directory);
+      for (const element of (service.current.formData as any).detail[mainForm.id]) {
+        const option: model.LoadOptions = {
+          options: {
+            match: {
+              isDeleted: false,
+              id: { $in: [element.id] },
+            },
+          },
+        };
+        let result: any = await metaForm.loadArchives(option);
+        const resultData = result.data || [];
+        const hasDoneTasks = Object.values(resultData[0].archives);
+        const tasks: any = hasDoneTasks[0];
+        const instance: schema.XWorkInstance | undefined = await kernel.findInstance(
+          tasks.shareId,
+          tasks.belongId,
+          tasks._id,
+        );
+        if (instance) {
+          let itemData = JSON.parse(instance.data);
+          element.detailCardIds = itemData.data[itemData.node.detailForms[0].id][0].after.map(
+            (item: XThing) => item.id,
+          );
+        }
+      }
     }
   };
   const filterFormRules = async () => {
@@ -448,14 +487,16 @@ const DefaultWayStart: React.FC<IProps> = ({
               }
               await loadAutoAllData();
               await service.current.validateAll(errors);
-              setBtnLoading(false);
               if (errors.some((e) => e.errorLevel == 'error')) {
+                setBtnLoading(false);
                 message.error('校验失败');
               } else {
+                await setRelatedData();
+                setBtnLoading(false);
                 setIsModalOpen(true);
               }
             }}>
-            数据上报
+            数据推送
           </Button>
         )}
         {!hasCheck && (
