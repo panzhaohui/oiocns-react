@@ -31,6 +31,7 @@ import WorkFormService from '@/ts/scripting/core/services/WorkFormService';
 import { DocumentTemplate, IDocumentTemplate } from '@/ts/core/thing/standard/document';
 import { DocumentViewerModal } from '../document/DocumentViewerModal';
 import LoadingView from '@/components/Common/Loading';
+import { XPrint } from '@/ts/base/schema';
 
 interface IProps {
   form: schema.XForm;
@@ -43,16 +44,14 @@ const DictFormView: React.FC<IProps> = ({ form, directory, finished }) => {
   useEffect(() => {
     if (form.primaryPrints) {
       //所有的打印模板拿到后做自动更新
-      orgCtrl.loadPrint().then((result) => {
-        result.forEach((item) => {
-          form.primaryPrints.forEach(
-            (primaryPrint: { id: string; name: string; table: TableModel[] }) => {
-              if (item.id == primaryPrint.id) {
-                primaryPrint.name = item.name;
-                primaryPrint.table = item.table;
-              }
-            },
-          );
+      form.primaryPrints.forEach((primaryPrint: any) => {
+        orgCtrl.loadFindPrint(primaryPrint.id, directory.spaceId).then((result) => {
+          if (result) {
+            if ((result as XPrint).id == primaryPrint.id) {
+              primaryPrint.name = (result as XPrint).name;
+              primaryPrint.table = (result as XPrint).table;
+            }
+          }
         });
       });
     }
