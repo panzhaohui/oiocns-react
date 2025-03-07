@@ -13,6 +13,7 @@ import {
   DatePickerProps,
 } from '@/components/Common/StringDatePickers/DatePicker';
 import { PeriodType } from '@/ts/base/enum';
+import orgCtrl from '@/ts/controller';
 
 interface Iprops {
   formType: string;
@@ -147,6 +148,9 @@ const ReportTaskForm = (props: Iprops) => {
         const space = assignTaskModel.target;
         if (!space) {
           throw new Error('未获取到模板对应组织!');
+        }
+        if (!space.hasSuperAuth()) {
+          throw new Error('您不是模板所在空间管理员!');
         }
         // 根据任务模板查询报表树
         const xReportTree = await assignTaskModel.loadReportTree();
