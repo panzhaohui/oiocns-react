@@ -37,8 +37,7 @@ export const GenerateColumn = (
     fixedPosition: 'left',
     fixed: field.options?.fixed === true,
     visible: field.options?.visible === true,
-    // dataField: dataIndex === 'attribute' ? field.id : field.code,
-    dataField: dataIndex === 'attribute' ? field.propId ?? field.id : field.code,
+    dataField: dataIndex === 'attribute' ? field.id : field.code,
     sortOrder: field.options?.sortOrder,
   };
   const cellRender: any = {};
