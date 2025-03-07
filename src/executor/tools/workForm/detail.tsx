@@ -190,8 +190,18 @@ const DetailTable: React.FC<FormProps> = (props) => {
     const resData = res.data.map((item: { [s: string]: any }) => {
       let newItem: any = {};
       Object.entries(item).forEach(([_key, value]) => {
+        let newKey;
         if (pattern.test(_key)) {
           _key = _key.replace('T', '');
+          if (_key && Array.isArray(fields)) {
+            const temp = fields.find((item) => item.propId === _key);
+            if (temp?.propId !== temp?.id) {
+              newKey = temp?.id;
+            }
+          }
+        }
+        if (newKey) {
+          newItem[newKey] = value;
         }
         newItem[_key] = value;
       });
@@ -773,10 +783,10 @@ const DetailTable: React.FC<FormProps> = (props) => {
     });
   };
   const getLoding = () => {
-    if(operateRule.autoAll && !operateRule.isAutoAll && !data.afterTempId){
+    if (operateRule.autoAll && !operateRule.isAutoAll && !data.afterTempId) {
       return true;
     }
-    return (data.afterTempId != undefined && data.afterTempId.length > 0)
+    return data.afterTempId != undefined && data.afterTempId.length > 0;
   };
   return (
     <>
