@@ -1701,6 +1701,8 @@ export type XOrder = {
   buyer: string;
   // 买方单位名称
   buyerName: string;
+  // 集群id
+  groupId:string;
   // 实付价
   actualPaidPrice: number;
   // 商品折扣

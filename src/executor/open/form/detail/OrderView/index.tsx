@@ -17,12 +17,21 @@ const OrderView: React.FC<{
   form: IForm;
   thingData: schema.XOrder;
 }> = (props) => {
-  const [resultFields, setResultFields] = useState([]);
-
   // 如果没有商品信息，显示提示
   if (!props.thingData?.itemList) {
     return <p>暂无商品信息</p>;
   }
+  const [resultFields, setResultFields] = useState([]);
+  const [itemList, setItemList] = useState<object[]>([]);
+  useEffect(() => {
+    if (Array.isArray(props.thingData.itemList)) {
+      const arr = props.thingData.itemList
+        .filter((item) => item.resource)
+        .map((item) => JSON.parse(item.resource));
+
+      setItemList(arr);
+    }
+  }, [props.thingData.itemList]);
 
   // 加载目标数据
   const loadTargetData = async (productItem: any, target: any) => {
@@ -61,7 +70,7 @@ const OrderView: React.FC<{
   };
 
   // 加载表单字段
-  const loadFormFields = async (formId: string, directoryId: string, target: any) => {
+  const loadFormFields = async (formId: string, target: any) => {
     try {
       const formInfo = await kernel.collectionLoad(
         target.id,
@@ -78,36 +87,8 @@ const OrderView: React.FC<{
           },
         },
       );
-
-      const dirInfo = await kernel.collectionLoad(
-        target.id,
-        target.belongId,
-        target.relations,
-        'resource-directory',
-        {
-          options: {
-            match: {
-              id: {
-                _in_: [directoryId],
-              },
-            },
-          },
-        },
-      );
-
-      if (
-        dirInfo.success &&
-        formInfo.success &&
-        Array.isArray(formInfo.data) &&
-        formInfo.data.length > 0 &&
-        Array.isArray(dirInfo.data) &&
-        dirInfo.data.length > 0
-      ) {
-        const dirItem = new Directory(
-          dirInfo.data[0] as unknown as schema.XDirectory,
-          target,
-        );
-        const newForm = new Form(formInfo.data[0], dirItem);
+      if (formInfo.success && Array.isArray(formInfo.data) && formInfo.data.length > 0) {
+        const newForm = new Form(formInfo.data[0], target.directory);
         return newForm.loadFields();
       }
       return [];
@@ -124,10 +105,7 @@ const OrderView: React.FC<{
         ),
       );
       // 1. 找到对应的目标（平台或卖方）
-      const target = targets.find(
-        (item) =>
-          item.metadata.belongId === (props.thingData.platform || props.thingData.seller),
-      );
+      const target = targets.find((item) => item.metadata.id === props.thingData.groupId);
       if (!target) return; // 如果没有找到目标，直接返回
       let resultFields: any = [];
       const productItem = props.thingData?.itemList.find((item) => {
@@ -138,17 +116,13 @@ const OrderView: React.FC<{
         const { form, hot } = await loadTargetData(productItem, target);
         // 3. 如果有常规商品表单，加载表单字段
         if (form?.id) {
-          const ordinaryFormFields = await loadFormFields(
-            form.id,
-            form.directoryId,
-            target,
-          );
+          const ordinaryFormFields = await loadFormFields(form.id, target);
           resultFields = [...resultFields, ...ordinaryFormFields];
         }
 
         // 4. 如果有热门商品表单，加载表单字段
         if (hot?.id) {
-          const hotFormFields = await loadFormFields(hot.id, hot.directoryId, target);
+          const hotFormFields = await loadFormFields(hot.id, target);
           resultFields = [...resultFields, ...hotFormFields];
         }
       }
@@ -166,7 +140,7 @@ const OrderView: React.FC<{
     <GenerateThingTable
       height={'50vh'}
       fields={resultFields}
-      dataSource={props.thingData.itemList}
+      dataSource={itemList}
       remoteOperations={true}
       onExporting={(e) => exportToExcel(e, props.form)}
     />
