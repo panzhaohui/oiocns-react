@@ -97,6 +97,7 @@ export class Order extends common.Emitter implements IOrder {
           platform: this.platform.metadata.belongId, // 平台方
           seller: key, // 卖方单位id
           sellerName: sellerEntity?.name, // 卖方单位名称
+          groupId: this.platform.metadata.id, // 集群id
           buyer: this.space.id, // 买方单位id
           buyerName: this.space.name, // 买方单位名称
           itemList: goods, // 商品集合
