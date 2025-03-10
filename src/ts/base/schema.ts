@@ -319,6 +319,8 @@ export type XForm = {
   matchImport?: string;
   // 分组展示
   groups?: XGroups[];
+  // 缓存数据
+  cacheValue?: { [key: string]: XCacheValue | any[] };
 } & XStandard &
   model.IDocumentConfigHost;
 
@@ -1699,6 +1701,8 @@ export type XOrder = {
   buyer: string;
   // 买方单位名称
   buyerName: string;
+  // 集群id
+  groupId:string;
   // 实付价
   actualPaidPrice: number;
   // 商品折扣

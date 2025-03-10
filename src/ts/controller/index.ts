@@ -80,9 +80,7 @@ class IndexController extends Controller {
   /** 加载所有当前成员能获取的打印模板 */
   async loadPrint(): Promise<XPrint[]> {
     const prints: XPrint[] = [];
-    for (const directory of this.targets
-      .filter((i) => i.session.isMyChat)
-      .map((a) => a.directory)) {
+    for (const directory of this.targets.map((a) => a.directory)) {
       prints.push(...(await directory.directory.resource.printColl.all()));
     }
     return prints;
@@ -108,9 +106,7 @@ class IndexController extends Controller {
   /** 加载当前单位下的全部打印模板文件用做更新当前办事所绑定的列表 */
   async loadAllFindIPrint(belongId: string): Promise<IPrint[]> {
     const prints: IPrint[] = [];
-    for (const directory of this.targets
-      .filter((i) => i.session.isMyChat)
-      .map((a) => a.directory)) {
+    for (const directory of this.targets.map((a) => a.directory)) {
       if (directory.belongId == belongId) {
         prints.push(...(await directory.loadAllPrints()));
         break;
@@ -121,9 +117,7 @@ class IndexController extends Controller {
   /** 加载当前单位下的预算一体化=>打印模板（目录）=>打印模板文件 */
   async loadAllDefaultIPrint(belongId: string): Promise<string[]> {
     const ids = [];
-    for (const directory of this.targets
-      .filter((i) => i.session.isMyChat)
-      .map((a) => a.directory)) {
+    for (const directory of this.targets.map((a) => a.directory)) {
       if (directory.belongId == belongId) {
         const defaultPrint = directory.children.filter(
           (item) =>

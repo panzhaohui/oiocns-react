@@ -24,6 +24,8 @@ import orgCtrl from '@/ts/controller';
 import { AssignStatusType, AssignType, NodeType } from '@/ts/base/enum';
 import { DatePicker } from '@/components/Common/StringDatePickers/DatePicker';
 import { deepClone } from '@/ts/base/common';
+import { Workbook } from 'exceljs';
+import _ from 'lodash';
 
 const EntityInput: any = _EntityInput;
 
@@ -41,6 +43,7 @@ export function AssignTree(props: {
   summary?: TaskTreeSummary;
   width?: number;
   readOnly?: boolean;
+  exportData?: XAssignTask[];
 }) {
   const [leftWidth, setLeftWidth] = useState(props.width ?? 430);
   const [nodeId, setNodeId] = useState('');
@@ -281,7 +284,7 @@ export function AssignTree(props: {
                 props.assignTask.metadata.modelId) && (
                 <div className="chat-leftBar-search_more" style={{ marginLeft: '5px' }}>
                   <OrgIcons
-                    type="/operate/newWork"
+                    type="/operate/distribute"
                     size={22}
                     notAvatar
                     title="分发界面"
@@ -291,6 +294,53 @@ export function AssignTree(props: {
                   />
                 </div>
               )}
+            <div className="chat-leftBar-search_more" style={{ marginLeft: '5px' }}>
+              <OrgIcons
+                type="/operate/shortcut"
+                size={22}
+                notAvatar
+                title="导出上报状态"
+                onClick={async () => {
+                  if (!props.exportData || props.exportData.length <= 0) {
+                    message.warning('当前任务无树形');
+                    return;
+                  }
+                  try {
+                    const workbook = new Workbook();
+                    const sheet = workbook.addWorksheet('上报状态');
+                    sheet.addRow(['节点名称', '节点类型', '上报状态']);
+                    const stack: { node: XAssignTask; level: number }[] =
+                      props.exportData.map((node) => ({ node, level: 0 }));
+                    const rows: (string | number)[][] = [];
+                    while (stack.length > 0) {
+                      const { node, level } = stack.pop()!;
+                      const indent = level > 0 ? _.repeat('　', level) : '';
+                      let row = [indent + node.name, node.nodeTypeName, '未接收'];
+                      row[2] = statusMap[node.taskStatus].label;
+                      rows.push(row);
+                      for (const child of node.children.reverse()) {
+                        stack.push({ node: child, level: level + 1 });
+                      }
+                    }
+                    sheet.addRows(rows);
+                    // 生成并返回文件
+                    const buffer = await workbook.xlsx.writeBuffer();
+                    const fileName = `${props.assignTask.name}上报状态.xlsx`;
+                    const file = new File([buffer], fileName, {
+                      type: 'application/octet-stream',
+                    });
+                    const url = URL.createObjectURL(file);
+                    const link = document.createElement('a');
+                    link.href = url;
+                    link.download = fileName;
+                    link.click();
+                    URL.revokeObjectURL(url);
+                  } catch (error) {
+                    message.error(error instanceof Error ? error.message : String(error));
+                  }
+                }}
+              />
+            </div>
           </div>
           {props.assignTask.metadata.nodeType === NodeType.Summary && (
             <>

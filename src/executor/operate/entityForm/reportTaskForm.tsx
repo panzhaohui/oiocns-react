@@ -13,6 +13,8 @@ import {
   DatePickerProps,
 } from '@/components/Common/StringDatePickers/DatePicker';
 import { PeriodType } from '@/ts/base/enum';
+import orgCtrl from '@/ts/controller';
+import message from '@/utils/message';
 
 interface Iprops {
   formType: string;
@@ -146,18 +148,25 @@ const ReportTaskForm = (props: Iprops) => {
         const assignTaskModel = taskModel as AssignTaskModel;
         const space = assignTaskModel.target;
         if (!space) {
-          throw new Error('未获取到模板对应组织!');
+          message.error('未获取到模板对应组织!');
+          return;
+        }
+        if (!space.hasSuperAuth()) {
+          message.error('您不是模板所在空间管理员!');
+          return;
         }
         // 根据任务模板查询报表树
         const xReportTree = await assignTaskModel.loadReportTree();
         if (!xReportTree) {
-          throw new Error('未获取到任务模板绑定的报表树!');
+          message.error('未获取到任务模板绑定的报表树!');
+          return;
         }
         const reportTree = new ReportTree(xReportTree, space.directory);
         // 报表树根节点信息 + 表单信息创建任务
         const nodes = await reportTree.loadNodeById([xReportTree.rootNodeId]);
         if (!nodes || nodes.length < 1) {
-          throw new Error('未获取到任务模板绑定的报表树!');
+          message.error('未获取到任务模板绑定的报表树!');
+          return;
         }
         const assignTask = {
           ...nodes[0],
@@ -166,7 +175,8 @@ const ReportTaskForm = (props: Iprops) => {
         } as XAssignTask;
         const task = await assignTaskModel.create(assignTask);
         if (!task) {
-          throw new Error('创建任务失败!');
+          message.error('创建任务失败!');
+          return;
         }
         // 根据任务生成任务树，任务树根节点为传入的任务
         await reportTree.createAssignTree(task, space.directory);

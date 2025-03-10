@@ -41,6 +41,9 @@ import { ReportStatus } from '@/ts/base/model';
 import { Modal, Table, Tag, message } from 'antd';
 import { formatNumber } from '@/utils';
 import { NodeType } from '@/ts/base/enum';
+import { cellsDataType } from '../../NewReportForm/types';
+import { deepClone } from '@/ts/base/common';
+import { excelCellRef } from '../../NewReportForm/Utils';
 registerLanguageDictionary(zhCN);
 registerAllModules();
 
@@ -76,6 +79,7 @@ const WorkReportViewer: React.FC<{
   const [floatRowsData, setFloatRowsData] = useState<floatRowsData | undefined>(
     undefined,
   );
+  const [cacheCellsData, setCacheCellsData] = useState<cellsDataType>({});
 
   const [ready, setReady] = useState(false);
   let metaForm = new Form(props.form, props.belong.directory);
@@ -149,6 +153,10 @@ const WorkReportViewer: React.FC<{
       }
       props.onValuesChange?.apply(this, [prop[0].id, subData, props.data]);
     } else {
+      const cacheData: cellsDataType = deepClone(cacheCellsData);
+      const coord = excelCellRef({ row: coordinate.row, col: coordinate.col });
+      cacheData['sheet_' + props.form.code][coord] = text;
+      setCacheCellsData(cacheData);
       hot.setDataAtCell(coordinate.row, coordinate.col, text, 'writeData');
       const coordinateId = [coordinate.row, coordinate.col].toString();
       props.onValuesChange?.apply(this, [coordinateId, text, props.data]);
@@ -217,6 +225,17 @@ const WorkReportViewer: React.FC<{
         }
       }
     }
+    const cacheData: cellsDataType = deepClone(cacheCellsData);
+    changeArray.forEach((change) => {
+      const [row, col, value] = change;
+      if (!props.readonly) {
+        const coord = excelCellRef({ row: row, col: col });
+        cacheData['sheet_' + props.form.code][coord] = value;
+      }
+    });
+    setCacheCellsData(cacheData);
+    props.form.cacheValue = cacheData;
+    props.service.updateReportData(cacheData);
     // 更新handsontable并阻止afterChange事件
     hot.setDataAtCell(changeArray, 'writeData');
   });
@@ -230,6 +249,9 @@ const WorkReportViewer: React.FC<{
     }
 
     const sheetListData: any = JSON.parse(props.form?.reportDatas ?? '{}');
+    props.form.cacheValue = props.form.cacheValue || {};
+    props.form.cacheValue!['sheet_' + props.form.code] = {};
+    props.service.updateReportData(props.form.cacheValue);
     const selectItem = Object.values(sheetListData)[0] as ReportInfo;
     const setting = selectItem?.data?.setting || {};
     const datas = selectItem?.data?.data || [[]];
@@ -306,11 +328,20 @@ const WorkReportViewer: React.FC<{
     // 这种写法会报错，但下面的不会？？
     // hot.setDataAtCell(changes);
 
+    const cacheData: cellsDataType = deepClone(props.form.cacheValue!);
     hot.batch(() => {
       for (const change of changes) {
+        const [row, col, value] = change;
+        if (!props.readonly) {
+          const coord = excelCellRef({ row: row, col: col });
+          cacheData['sheet_' + props.form.code][coord] = value;
+        }
         hot.setDataAtCell(...change);
       }
     });
+    setCacheCellsData(cacheData);
+    props.form.cacheValue = cacheData;
+    props.service.updateReportData(cacheData);
 
     hot.updateSettings({
       cell: cells,
@@ -658,10 +689,12 @@ const WorkReportViewer: React.FC<{
       !props.readonly
     ) {
       const hot = hotRef.current.hotInstance;
+      const cacheData: cellsDataType = deepClone(cacheCellsData);
       changes?.forEach((change: CellChange) => {
         var row = change[0];
         var col = change[1];
         var newValue = change[3];
+        const key = excelCellRef({ row: row, col: col as number });
         for (var i = 0; i < cells.length; i++) {
           const cell = cells[i];
           if (cell.row == row && cell.col == col) {
@@ -680,6 +713,7 @@ const WorkReportViewer: React.FC<{
             }
 
             if (canChange) {
+              cacheData['sheet_' + props.form.code][key] = newValue;
               onValueChange(prop.propId, newValue);
             } else {
               // 阻止粘贴和自动填充分类型与用户型，还原值
@@ -690,6 +724,9 @@ const WorkReportViewer: React.FC<{
           }
         }
       });
+      props.form.cacheValue = cacheData;
+      props.service.updateReportData(cacheData);
+      setCacheCellsData(cacheData);
     }
   };
 

@@ -32,7 +32,16 @@ export class CopyForm extends Executor<CopyFormExecutor> {
           );
           const _copyData: any = res.data[0];
           if (_copyData.orderNumber && 'itemList' in _copyData) {
-            targetData[0].after.push(...(_copyData.itemList || []));
+            if (Array.isArray(_copyData.itemList)) {
+              _copyData.itemList.forEach((item: any) => {
+                try {
+                  targetData[0].after.push({
+                    ...JSON.parse(item.resource),
+                    id: 'snowId()',
+                  });
+                } catch (error) {}
+              });
+            }
           } else {
             targetFields.forEach((field) => {
               if (data[field.id]) {
@@ -44,7 +53,16 @@ export class CopyForm extends Executor<CopyFormExecutor> {
         } else {
           const _copyData: any = lodash.cloneDeep(data);
           if (_copyData.orderNumber && 'itemList' in _copyData) {
-            targetData[0].after.push(...(_copyData.itemList || []));
+            if (Array.isArray(_copyData.itemList)) {
+              _copyData.itemList.forEach((item: any) => {
+                try {
+                  targetData[0].after.push({
+                    ...JSON.parse(item.resource),
+                    id: 'snowId()',
+                  });
+                } catch (error) {}
+              });
+            }
           } else {
             fields.forEach((field) => {
               if (data[field.id]) {

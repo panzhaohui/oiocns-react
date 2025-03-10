@@ -3,11 +3,13 @@ import { kernel, model } from '@/ts/base';
 import Handsontable from 'handsontable';
 import { textRenderer } from 'handsontable/renderers';
 import { getWidget } from '../../WorkForm/Utils';
-import { XCells, XSheet, XSheetCells } from '@/ts/base/schema';
+import { XCacheValue, XCells, XSheet, XSheetCells } from '@/ts/base/schema';
 import { IBelong } from '@/ts/core';
 import WorkFormService from '@/ts/scripting/core/services/WorkFormService';
 
-import { cellToCoord } from '@/ts/scripting/core/util/report';
+import { cellToCoord, coordToCell } from '@/ts/scripting/core/util/report';
+import { cellsDataType } from '../types';
+import { Data } from 'emoji-mart';
 export {
   coordToCell as excelCellRef,
   getSubData,
@@ -267,8 +269,9 @@ export const refreshFormData = async (
   formData: model.FormEditData | undefined,
   sheet: XSheet,
   type: string,
+  fields: model.FieldModel[],
 ) => {
-  const data: [number, number, any][] = [];
+  const data: [number, number, any, any][] = [];
   const cells = sheet.cells;
   if (formData?.after && type === 'primary') {
     if (formData?.after[0][sheet.attributeId!]) {
@@ -277,12 +280,24 @@ export const refreshFormData = async (
         if (cells[cellKey]) {
           const cell = cells[cellKey];
           let value = dataSource[cellKey];
-          data.push([cell.row, cell.col, value]);
+          let key = '';
+          if (
+            cell.rule.value?.type === '属性型' &&
+            cell.rule.value?.valueString.widget === '单选框'
+          ) {
+            const field = fields.find((field) => {
+              const propId = cell.rule.value?.valueString?.propId;
+              return propId !== undefined && field.propId === propId;
+            });
+            const lookUps = field?.lookups || [];
+            const foundItem = lookUps.find((item) => item.text === value);
+            key = foundItem?.value || '';
+          }
+          data.push([cell.row, cell.col, value, key]);
         }
       }
     }
   }
-
   return data;
 };
 
