@@ -156,7 +156,7 @@ const DefaultWayStart: React.FC<IProps> = ({
         '子表',
       );
       const take = 300;
-      const allData: any[] = [];
+      const allData: XThing[] = [];
       var progress = true;
       let lastId = '';
       while (progress) {
@@ -173,7 +173,7 @@ const DefaultWayStart: React.FC<IProps> = ({
         };
 
         let res = await metaForm.loadThing(loadOptions);
-        const resData = res.data.map((item: { [s: string]: any }) => {
+        const resData = res.data.map((item: { [s: string]: string }) => {
           let newItem: any = {};
           Object.entries(item).forEach(([_key, value]) => {
             if (pattern.test(_key)) {
@@ -201,56 +201,95 @@ const DefaultWayStart: React.FC<IProps> = ({
       return formData;
     };
     try {
-      const results: any[] = [];
-      for (const form of apply.instanceData!.node.detailForms) {
-        const metaForm = new Form(form, service.current.belong.directory);
-        const result = await loadForm(form, metaForm);
-        results.push(result);
+      let ids: string[] = [];
+      let mainForm = apply.instanceData!.node.detailForms.filter((form) =>
+        form.attributes?.some((item) => item.code === 'BILL_CODE'),
+      );
+      let detailForm = apply.instanceData!.node.detailForms.filter(
+        (form) =>
+          !(form.attributes?.some?.((item) => item.code === 'BILL_CODE') ?? false),
+      );
+      if (mainForm.length > 0) {
+        const metaForm = new Form(mainForm[0], service.current.belong.directory);
+        await loadForm(mainForm[0], metaForm);
+        ids = await setArchivesData(metaForm);
+        if (detailForm.length > 0) {
+          const metaForm = new Form(detailForm[0], service.current.belong.directory);
+          await getBusinessDetail(metaForm, ids);
+        }
+      } else {
+        for (const form of apply.instanceData!.node.detailForms) {
+          const metaForm = new Form(form, service.current.belong.directory);
+          await loadForm(form, metaForm);
+        }
       }
-      console.log('所有表单的数据加载完成:', results);
       return true; // 返回成功状态
     } catch (error) {
       console.error('加载表单数据时出错:', error);
       return false; // 返回失败状态
+    } finally {
+      setBtnLoading(false);
     }
   };
-  const setRelatedData = async () => {
-    let mainForm: any;
-    apply.instanceData!.node.detailForms.forEach((element) => {
-      const hasItem =
-        element.attributes?.some((item) => item.code === 'BILL_CODE') ?? false;
-      if (hasItem) {
-        mainForm = element;
-      }
+  const getBusinessDetail = async (metaForm: Form, ids: string[]) => {
+    let allData: schema.XThing[] = [];
+    const res = await metaForm.loadIdsForm(ids);
+    allData.push(...res);
+    // 查询已核销卡片
+    const existingIds = new Set(res.map((item) => item.id));
+    const filteredIds = ids.filter((id) => !existingIds.has(id));
+    metaForm.metadata.formIsDelete = true;
+    const deleteData = await metaForm.loadIdsForm(filteredIds);
+    allData.push(...deleteData);
+    let resData = allData.map((item: { [s: string]: string }) => {
+      let newItem: any = {};
+      Object.entries(item).forEach(([_key, value]) => {
+        if (pattern.test(_key)) {
+          _key = _key.replace('T', '');
+        }
+        const attr = metaForm.attributes.find((attr) => attr.propId === _key);
+        if (attr) {
+          newItem[attr.id] = value;
+        }
+        newItem[_key] = value;
+      });
+      return newItem;
     });
-    if (mainForm) {
-      const metaForm = new Form(mainForm, service.current.belong.directory);
-      for (const element of (service.current.formData as any).detail[mainForm.id]) {
-        const option: model.LoadOptions = {
-          options: {
-            match: {
-              isDeleted: false,
-              id: { $in: [element.id] },
-            },
+    service.current.model.data[metaForm.id][0].after = resData;
+    (service.current.formData as any).detail[metaForm.id] = resData;
+  };
+
+  const setArchivesData = async (metaForm: Form) => {
+    let ids: string[] = [];
+    for (const element of (service.current.formData as any).detail[metaForm.id]) {
+      const option: model.LoadOptions = {
+        options: {
+          match: {
+            isDeleted: false,
+            id: { $in: [element.id] },
           },
-        };
-        let result: any = await metaForm.loadArchives(option);
-        const resultData = result.data || [];
-        const hasDoneTasks = Object.values(resultData[0].archives);
-        const tasks: any = hasDoneTasks[0];
-        const instance: schema.XWorkInstance | undefined = await kernel.findInstance(
-          tasks.shareId,
-          tasks.belongId,
-          tasks._id,
-        );
-        if (instance) {
-          let itemData = JSON.parse(instance.data);
-          element.detailCardIds = itemData.data[itemData.node.detailForms[0].id][0].after.map(
-            (item: XThing) => item.id,
-          );
+        },
+      };
+      let result:model.LoadResult<schema.XThing[]>= await metaForm.loadArchives(option);
+      const resultData = result.data || [];
+      const hasDoneTasks = Object.values(resultData[0].archives);
+      const tasks = hasDoneTasks[0];
+      const instance: schema.XWorkInstance | undefined = await kernel.findInstance(
+        tasks.shareId,
+        tasks.belongId,
+        tasks?.id,
+      );
+      if (instance) {
+        let itemData = JSON.parse(instance.data);
+        element.detailCardIds = itemData.data[
+          itemData.node?.detailForms[0]?.id
+        ][0]?.after?.map((item: XThing) => item.id);
+        if (Array.isArray(element.detailCardIds)) {
+          ids = [...ids, ...element.detailCardIds];
         }
       }
     }
+    return ids;
   };
   const filterFormRules = async () => {
     let result: boolean = true;
@@ -493,7 +532,6 @@ const DefaultWayStart: React.FC<IProps> = ({
                 setBtnLoading(false);
                 message.error('校验失败');
               } else {
-                await setRelatedData();
                 setBtnLoading(false);
                 setIsModalOpen(true);
               }
