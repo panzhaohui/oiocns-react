@@ -147,7 +147,7 @@ export const Uploader: React.FC<IProps> = ({
         <Button onClick={async () => el.generateXlsx(excel, templateName)}>
           {templateName}下载
         </Button>
-        {/* {type && type === 'add' && (
+        {type && type === 'add' && (
           <div style={{ marginTop: '20px' }}>
             资产编号配置：
             <Select
@@ -158,7 +158,7 @@ export const Uploader: React.FC<IProps> = ({
               }}
               options={[
                 { value: 'allnew', label: '全部采用新增资产编号' },
-                { value: 'partnew', label: '仅新增资产编号空白项' },
+                { value: 'partnew', label: '全部采用当前资产编号' },
               ]}
             />
           </div>
@@ -174,11 +174,11 @@ export const Uploader: React.FC<IProps> = ({
               }}
               options={[
                 { value: 'allnew', label: '全部采用新增卡片编号' },
-                { value: 'partnew', label: '仅新增卡片编号空白项' },
+                { value: 'partnew', label: '全部采用当前卡片编号' },
               ]}
             />
           </div>
-        )} */}
+        )}
       </div>
       <Spin spinning={loading}>
         <Upload
