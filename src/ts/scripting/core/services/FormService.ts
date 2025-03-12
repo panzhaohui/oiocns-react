@@ -231,11 +231,20 @@ export async function setDefaultFields(
                   flag === 1 ? sequence.push({ ...field, thingId: item.id }) : ''
                   let result = await genCode(field, belong, flag, serial);
                   if (result) {
-                    item[field.id] = result;
-                    onChange(field.id, result);
+                    item[field.id] = '';
+                    onChange(field.id, '');
                   }
               }
               break;
+            }
+            case 'partnew':{
+              switch (field.name) {
+                case '资产编号':
+                  if (!Boolean(item[field.id])) {
+                    item[field.id] = '';
+                    onChange(field.id, '');
+                  }
+              }
             }
             default:
               break;
@@ -244,14 +253,23 @@ export async function setDefaultFields(
             case 'allnew': {
               switch (field.name) {
                 case '卡片编号':
-                  flag === 1 ? sequence.push({ ...field, thingId: item.id }) : ''
+                  flag === 1 ? sequence.push({ ...field, thingId: item.id,flag:true }) : ''
                   let result = await genCode(field, belong, flag, serial);
                   if (result) {
-                    item[field.id] = result;
-                    onChange(field.id, result);
+                    item[field.id] = '';
+                    onChange(field.id, '');
                   }
               }
               break;
+            }
+            case 'partnew':{
+              switch (field.name) {
+                case '卡片编号':
+                  if (!Boolean(item[field.id])) {
+                    item[field.id] = '';
+                    onChange(field.id, '');
+                  }
+              }
             }
             default:
               break;
@@ -283,7 +301,7 @@ export async function setDefaultFields(
         message.error('编号规则缺失')
         throw new Error('编号规则缺失');
       } else {
-        res = result.split(',')
+        res = result?.split(',')
       }
 
       data.map((i, j) => {
