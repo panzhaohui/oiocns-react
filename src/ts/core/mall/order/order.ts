@@ -84,7 +84,10 @@ export class Order extends common.Emitter implements IOrder {
           count: item.count,
           remark: item.remark,
           belongId: item.belongId,
-          resource: JSON.stringify(item),
+          resource: JSON.stringify({
+            ...item,
+            purchaseQuantity: item.carCount || 1,
+          }),
           createUser: item.createUser,
           updateUser: item.updateUser,
           createTime: item.createTime,

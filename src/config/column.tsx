@@ -767,6 +767,20 @@ export const ProductProperties = () => {
       remark: '商品概括',
     },
     {
+      id: 'isMultiple',
+      name: '是否能购买多件',
+      code: 'isMultiple',
+      valueType: '描述型',
+      remark: '是否能购买多件',
+    },
+    {
+      id: 'purchaseQuantity',
+      name: '购买数量',
+      code: 'purchaseQuantity',
+      valueType: '数值型',
+      remark: '购买数量',
+    },
+    {
       id: 'useInfo',
       name: '功能介绍',
       code: 'useInfo',
