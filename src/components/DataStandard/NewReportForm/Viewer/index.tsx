@@ -340,7 +340,9 @@ const WorkReportViewer: React.FC<IProps> = (props) => {
           ) : (
             assignTask && (
               <Space size={'small'}>
-                {assignTask.metadata.receiveUserId == orgCtrl.user.id && (
+                {orgCtrl.user.companys
+                  .find((com) => com.id === assignTask.metadata.belongId)
+                  ?.hasSuperAuth() && (
                   <Button
                     type="primary"
                     size="small"
