@@ -616,14 +616,11 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
       throw new Error('当前节点不可汇总');
     }
     if (!this.currentTree) {
-      const distTree = await this.loadDistAssignTree();
+      const distTree = await this.loadTree();
       if (!distTree) {
         throw new Error('找不到树形');
       }
       this.currentTree = distTree;
-    }
-    if (!this.distGroup) {
-      throw new Error('当前任务不可汇总');
     }
     let result: SummaryAssignTaskView = {
       ...this.metadata,
@@ -648,8 +645,8 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
       },
     };
     const thingColl = form.collName
-      ? this.distGroup.resource.genColl<schema.XThing>(form.collName)
-      : this.distGroup.resource.thingColl;
+      ? this.currentTree.directory.resource.genColl<schema.XThing>(form.collName)
+      : this.currentTree.directory.resource.thingColl;
     const list = await thingColl.loadSpace(loadOptions);
 
     const detailMap = list.reduce<Dictionary<schema.XThing>>((map, row) => {
