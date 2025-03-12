@@ -320,10 +320,9 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
       true,
     );
     if (work) {
-      // 补充流程实例数据数据
-      for (var form of work.forms) {
-        if (this.instanceData && this.instanceData.data[form.id]) {
-          const formData = this.instanceData!.data[form.id]?.at(-1);
+      if (this.instanceData) {
+        for (var formId of Object.keys(this.instanceData.data)) {
+          const formData = this.instanceData!.data[formId]?.at(-1);
           if (formData) {
             var afterData: schema.XThing[] = formData.after;
             var beforeData: schema.XThing[] = formData.before;
@@ -333,7 +332,7 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
             if (formData.beforeTempId != undefined && formData.beforeTempId.length > 0) {
               beforeData = await this.loadTempData(formData.beforeTempId);
             }
-            this.instanceData!.data[form.id] = [
+            this.instanceData!.data[formId] = [
               {
                 ...formData,
                 after: afterData,
@@ -491,7 +490,7 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
               tempId: tempId,
             },
             sort: {
-              _id: 1,
+              id: 1,
             },
           },
         },
