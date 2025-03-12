@@ -143,7 +143,7 @@ const ReportTreeNodeModal = ({
                 <SearchTargetItem
                   style={{ width: '100%' }}
                   value={operateType == 'add' ? '' : data?.targetId}
-                  typeName={TargetType.Company}
+                  typeName={TargetType.Group}
                   onValueChanged={(e) => form.setFieldValue('targetId', e.value)}
                 />
               )}
