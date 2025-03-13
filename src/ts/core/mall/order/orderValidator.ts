@@ -198,7 +198,7 @@ export class OrderValidator {
    * @returns 验证规则数组
    */
   public async generateValidationRules(): Promise<ValidationRule[]> {
-    await this.space.loadMembers();
+    await this.space.loadMembers(true);
     return [
       {
         ruleId: 'ORDER_BASIC_001',
