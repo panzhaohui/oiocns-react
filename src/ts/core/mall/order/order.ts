@@ -180,7 +180,9 @@ export class Order extends common.Emitter implements IOrder {
       (accumulator, currentValue) => accumulator + (currentValue?.success ? 0 : 1),
       0,
     );
-    message.info(`下单成功${successCount}个，失败${errorCount}个`);
+    setTimeout(() => {
+      message.info(`下单成功${successCount}个，失败${errorCount}个`);
+    }, 1500);
     return results.filter((item) => item !== undefined);
   }
   async saveOrder(orderItem: schema.XOrder): Promise<void> {
