@@ -122,6 +122,9 @@ const GenerateFormTable = (props: IProps) => {
         search: {
           enabled: true,
         },
+        selection:{
+          allowSelectAll:true
+        },
       }}
       paging={{ pageSize: 20, enabled: true }}
       pager={{
