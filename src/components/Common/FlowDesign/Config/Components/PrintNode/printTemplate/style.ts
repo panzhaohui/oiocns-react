@@ -73,4 +73,8 @@ margin: 10px 50px;
 .time{
   margin: 10px;
 }
+  .textDiv{
+  display: flex;
+  overflow: hidden;
+}
 `;

@@ -86,19 +86,31 @@ class IndexController extends Controller {
     return prints;
   }
   /** 查找具体打印模板 */
-  async loadFindPrint(id: string, shareId?: string): Promise<XPrint | boolean> {
+  async loadFindPrint(
+    id: string,
+    shareId?: string,
+    belongId?: string,
+  ): Promise<XPrint | boolean> {
     let print;
-    const prints = await this.loadPrint();
+    let prints;
+    //如果有当前打印模板的belongId，那么直接查找本单位下的打印模板合集
+    if (belongId) {
+      prints = await this.targets
+        .find((i) => i.id === belongId)
+        ?.directory.directory.resource.printColl.all();
+    } else {
+      prints = await this.loadPrint();
+    }
     // 1、先根据id查找，如果id相同返回的打印模板数量只有一个，那么直接返回这个打印模板即可
-    if (prints.filter((i) => i.id == id).length == 1) {
-      print = prints.filter((i) => i.id == id)[0];
+    if (prints!.filter((i) => i.id == id).length == 1) {
+      print = prints!.filter((i) => i.id == id)[0];
     } else {
       if (shareId) {
         //2、如果返回的有多个id相同的打印模板(多单位复制同一个打印模板的情况)，那么根据传入的办事的shareId查找匹配相同分享空间内的打印模板
-        print = prints.filter((i) => i.id == id).filter((i) => i.shareId == shareId)[0];
+        print = prints!.filter((i) => i.id == id).filter((i) => i.shareId == shareId)[0];
       } else {
         //3、如果返回有多个id相同的打印模板，并且没有传入的办事的shareId，那么返回第一个打印模板
-        print = prints.filter((i) => i.id == id)[0];
+        print = prints!.filter((i) => i.id == id)[0];
       }
     }
     return print ?? false;

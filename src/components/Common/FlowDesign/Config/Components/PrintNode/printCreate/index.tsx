@@ -565,8 +565,8 @@ const ContractTable: React.FC<IProps & EProps> = ({
                                     curIndex3 == subtitleIndex + 1 &&
                                     flag &&
                                     type == 'subText'
-                                      ? `${css.current} ${css.textDiv} parent-element`
-                                      : `${css.textDiv} parent-element`
+                                      ? `${css.current} ${css.textDiv}`
+                                      : `${css.textDiv}`
                                   }
                                   style={subtitleItem.style}
                                   onClick={(e) =>
@@ -678,8 +678,8 @@ const ContractTable: React.FC<IProps & EProps> = ({
                                               curIndex3 == index4 + 1 &&
                                               flag &&
                                               type == 'text'
-                                                ? `${css.current} ${css.textDiv} parent-element`
-                                                : `${css.textDiv} parent-element`
+                                                ? `${css.current} ${css.textDiv}`
+                                                : `${css.textDiv}`
                                             }
                                             style={item4.style}
                                             onClick={(e) =>
@@ -762,8 +762,8 @@ const ContractTable: React.FC<IProps & EProps> = ({
                                     curIndex3 == footerIndex + 1 &&
                                     flag &&
                                     type == 'footerText'
-                                      ? `${css.current} ${css.textDiv} parent-element`
-                                      : `${css.textDiv} parent-element`
+                                      ? `${css.current} ${css.textDiv}`
+                                      : `${css.textDiv}`
                                   }
                                   style={footerItem.style}
                                   onClick={(e) => clickFooterData(e, footerIndex + 1)}>
@@ -993,6 +993,7 @@ const ElementProps: React.FC<EProps> = ({
   const [fontSize, setFontSize] = useState(14);
   const [fontWeight, setFontWeight] = useState('400');
   const [textLayout, setTextLayout] = useState('center');
+  const [textLayout2, setTextLayout2] = useState('center');
   const [textDivLayout, setTextDivLayout] = useState('left');
   const [valueWidth, setValueWidth] = useState(25);
   const [valueHeight, setValueHeight] = useState(50);
@@ -1087,6 +1088,34 @@ const ElementProps: React.FC<EProps> = ({
     {
       value: 'right',
       label: '右对齐',
+    },
+  ];
+  const textLayoutData2 = [
+    {
+      value: 'flex-start',
+      label: '左对齐',
+    },
+    {
+      value: 'center',
+      label: '居中',
+    },
+    {
+      value: 'flex-end',
+      label: '右对齐',
+    },
+  ];
+  const textLayoutData3 = [
+    {
+      value: 'flex-start',
+      label: '贴上',
+    },
+    {
+      value: 'center',
+      label: '居中',
+    },
+    {
+      value: 'flex-end',
+      label: '贴下',
     },
   ];
   const textDivLayoutData = [
@@ -1204,7 +1233,13 @@ const ElementProps: React.FC<EProps> = ({
     };
     fontSize && (updatedStyle.fontSize = `${fontSize}px`);
     fontWeight && (updatedStyle.fontWeight = fontWeight);
-    if (type != 'tableSubData' && type != 'sum') {
+    if (
+      type != 'tableSubData' &&
+      type != 'sum' &&
+      type != 'text' &&
+      type != 'subText' &&
+      type != 'footerText'
+    ) {
       textLayout && (updatedStyle.textAlign = textLayout);
     }
     if (type == 'tableData') {
@@ -1220,6 +1255,8 @@ const ElementProps: React.FC<EProps> = ({
       valueWidth && (updatedStyle.width = `${valueWidth}%`);
       valueHeight && (updatedStyle.height = `${valueHeight}px`);
       textDivLayout && (updatedStyle.float = textDivLayout);
+      textLayout && (updatedStyle.justifyContent = textLayout);
+      textLayout && (updatedStyle.alignItems = textLayout2);
     }
     onValueChange(updatedStyle);
   };
@@ -1248,6 +1285,9 @@ const ElementProps: React.FC<EProps> = ({
   };
   const onChangeSelectLayout = (value: string) => {
     setTextLayout(value);
+  };
+  const onChangeSelectLayout2 = (value: string) => {
+    setTextLayout2(value);
   };
   const onChangeSelectDivLayout = (value: string) => {
     setTextDivLayout(value);
@@ -1568,7 +1608,8 @@ const ElementProps: React.FC<EProps> = ({
           ? setFontSize(Number((textStyle.fontSize as string).slice(0, -2)))
           : 16;
         textStyle.fontWeight ? setFontWeight(textStyle.fontWeight as string) : '600';
-        textStyle.textAlign ? setTextLayout(textStyle.textAlign) : '居中';
+        textStyle.justifyContent ? setTextLayout(textStyle.justifyContent) : '居中';
+        textStyle.alignItems ? setTextLayout2(textStyle.alignItems) : '居中';
         textStyle.height
           ? setValueHeight(Number((textStyle.height as string).slice(0, -2)))
           : 50;
@@ -1582,7 +1623,8 @@ const ElementProps: React.FC<EProps> = ({
               'color',
               'fontSize',
               'fontWeight',
-              'textAlign',
+              'justifyContent',
+              'alignItems',
               'height',
               'width',
               'float',
@@ -1613,7 +1655,8 @@ const ElementProps: React.FC<EProps> = ({
           ? setFontSize(Number((textStyle.fontSize as string).slice(0, -2)))
           : 16;
         textStyle.fontWeight ? setFontWeight(textStyle.fontWeight as string) : '600';
-        textStyle.textAlign ? setTextLayout(textStyle.textAlign) : '居中';
+        textStyle.justifyContent ? setTextLayout(textStyle.justifyContent) : '居中';
+        textStyle.alignItems ? setTextLayout2(textStyle.alignItems) : '居中';
         textStyle.height
           ? setValueHeight(Number((textStyle.height as string).slice(0, -2)))
           : 50;
@@ -1627,7 +1670,8 @@ const ElementProps: React.FC<EProps> = ({
               'color',
               'fontSize',
               'fontWeight',
-              'textAlign',
+              'justifyContent',
+              'alignItems',
               'height',
               'width',
               'float',
@@ -1818,7 +1862,8 @@ const ElementProps: React.FC<EProps> = ({
           ? setFontSize(Number((textStyle.fontSize as string).slice(0, -2)))
           : 16;
         textStyle.fontWeight ? setFontWeight(textStyle.fontWeight as string) : '600';
-        textStyle.textAlign ? setTextLayout(textStyle.textAlign) : '居中';
+        textStyle.justifyContent ? setTextLayout(textStyle.justifyContent) : '居中';
+        textStyle.alignItems ? setTextLayout2(textStyle.alignItems) : '居中';
         textStyle.height
           ? setValueHeight(Number((textStyle.height as string).slice(0, -2)))
           : 50;
@@ -1832,7 +1877,8 @@ const ElementProps: React.FC<EProps> = ({
               'color',
               'fontSize',
               'fontWeight',
-              'textAlign',
+              'justifyContent',
+              'alignItems',
               'height',
               'width',
               'float',
@@ -2282,7 +2328,18 @@ const ElementProps: React.FC<EProps> = ({
                 value={textLayout}
                 style={{ width: '100%' }}
                 onChange={onChangeSelectLayout}
-                options={textLayoutData}
+                options={textLayoutData2}
+              />
+            </div>
+            <div className="page-element-props-item">
+              <div className={'item-label'} style={{ width: '120px' }}>
+                纵向文字布局
+              </div>
+              <Select
+                value={textLayout2}
+                style={{ width: '100%' }}
+                onChange={onChangeSelectLayout2}
+                options={textLayoutData3}
               />
             </div>
             <div className="page-element-props-item">
@@ -2916,7 +2973,18 @@ const ElementProps: React.FC<EProps> = ({
                 value={textLayout}
                 style={{ width: '100%' }}
                 onChange={onChangeSelectLayout}
-                options={textLayoutData}
+                options={textLayoutData2}
+              />
+            </div>
+            <div className="page-element-props-item">
+              <div className={'item-label'} style={{ width: '120px' }}>
+                纵向文字布局
+              </div>
+              <Select
+                value={textLayout2}
+                style={{ width: '100%' }}
+                onChange={onChangeSelectLayout2}
+                options={textLayoutData3}
               />
             </div>
             <div className="page-element-props-item">
@@ -3067,7 +3135,18 @@ const ElementProps: React.FC<EProps> = ({
                 value={textLayout}
                 style={{ width: '100%' }}
                 onChange={onChangeSelectLayout}
-                options={textLayoutData}
+                options={textLayoutData2}
+              />
+            </div>
+            <div className="page-element-props-item">
+              <div className={'item-label'} style={{ width: '120px' }}>
+                纵向文字布局
+              </div>
+              <Select
+                value={textLayout2}
+                style={{ width: '100%' }}
+                onChange={onChangeSelectLayout2}
+                options={textLayoutData3}
               />
             </div>
             <div className="page-element-props-item">

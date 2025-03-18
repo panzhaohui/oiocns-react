@@ -66,7 +66,7 @@ const CustomNode: React.FC<IProps> = (props) => {
               item.path[1] == IDsIprint[0] &&
               item.path[2] == IDsIprint[1]
             ) {
-              newData.push({ name: item.name, id: item.id });
+              newData.push({ name: item.name, id: item.id, belongId: item.belongId });
             }
           }
         });
@@ -386,6 +386,7 @@ const CustomNode: React.FC<IProps> = (props) => {
               const prints = (files as unknown[] as IPrint[]).map((i) => ({
                 id: i.metadata.id,
                 name: i.metadata.name,
+                belongId: i.belongId,
               }));
               const setPrintInfos = () => {
                 props.current.print = [...(props.current.print ?? []), ...prints];

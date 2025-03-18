@@ -125,7 +125,11 @@ const FormPrint: React.FC<Iprops> = (props) => {
               onCancel={() => setPrintModalCreate(false)}
               onOk={(files) => {
                 if (files.length > 0) {
-                  const prints = (files as unknown[] as IPrint[]).map((i) => i.metadata);
+                  const prints = (files as unknown[] as IPrint[]).map((i) => ({
+                    id: i.metadata.id,
+                    name: i.metadata.name,
+                    belongId: i.belongId,
+                  }));
                   props.current.metadata.primaryPrints = [
                     ...(props.current.metadata.primaryPrints ?? []),
                     ...prints,
