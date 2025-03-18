@@ -27,6 +27,7 @@ import {
   Uploader,
   directImport,
   generating,
+  generatingMatch,
   insertData,
   matching,
   showErrors,
@@ -1027,6 +1028,63 @@ const DetailTable: React.FC<FormProps> = (props) => {
                             return;
                           }
                           generating(
+                            props.service.belong,
+                            form.name,
+                            fields,
+                            excel.handlers[0].sheet.data,
+                            formData.current,
+                            () => setData({ ...formData.current }),
+                            conditions,
+                            cardconditions,
+                          );
+                        }}
+                        type="add"
+                      />
+                    ),
+                  });
+                },
+              },
+              visible: props.allowEdit && operateRule['allowAdd'],
+            },
+            {
+              name: 'importMatch',
+              location: 'after',
+              widget: 'dxButton',
+              options: {
+                text: '匹配导入',
+                icon: 'add',
+                onClick: async () => {
+                  const values = deepClone(fields);
+                  values.unshift({
+                    id: 'id',
+                    name: '唯一标识',
+                    code: 'id',
+                    valueType: '描述型',
+                    remark: '唯一标识',
+                  } as model.FieldModel);
+                  const excel = new el.Excel(
+                    props.service.belong,
+                    el.getAnythingSheets(form, values, 'id'),
+                  );
+                  const modal = Modal.info({
+                    icon: <></>,
+                    okText: '关闭',
+                    width: 610,
+                    className: 'uploader-model',
+                    title: form.name + '导入',
+                    maskClosable: true,
+                    content: (
+                      <Uploader
+                        templateName={form.name}
+                        excel={excel}
+                        belondId={form.shareId}
+                        finished={(_, errors, conditions, cardconditions) => {
+                          modal.destroy();
+                          if (errors.length > 0) {
+                            showErrors(errors);
+                            return;
+                          }
+                          generatingMatch(
                             props.service.belong,
                             form.name,
                             fields,

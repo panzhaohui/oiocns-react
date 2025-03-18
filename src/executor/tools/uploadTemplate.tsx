@@ -19,7 +19,10 @@ import {
 } from 'antd';
 import React, { useEffect, useRef, useState } from 'react';
 import _ from 'lodash';
-import { setDefaultFields } from '@/ts/scripting/core/services/FormService';
+import {
+  setDefaultFields,
+  setDefaultField,
+} from '@/ts/scripting/core/services/FormService';
 import { Form } from '@/ts/core/thing/standard/form';
 import { mergeConditions } from '../design/dataAnalysisModal/utils';
 
@@ -397,6 +400,90 @@ export const generating = (
       formData.before.push(...newData);
       formData.after.push(...newData);
       onAdd(newData.length);
+    }
+  };
+  const modal = Modal.info({
+    icon: <></>,
+    okText: '关闭',
+    width: 610,
+    title: '导入数据中',
+    maskClosable: true,
+    content: <Progressing />,
+  });
+};
+
+export const generatingMatch = (
+  belong: IBelong,
+  formName: string,
+  fields: model.FieldModel[],
+  data: el.schema.XThing[],
+  formData: model.FormEditData,
+  finished: () => void,
+  conditions: ConditionsType,
+  cardconditions: CardConditionsType,
+) => {
+  const Progressing = () => {
+    const counting = useRef(0);
+    const [progress, setProgress] = useState(0);
+    useEffect(() => {
+      createThings(data, (count: number) => {
+        counting.current += count;
+        setProgress((counting.current * 100) / data.length);
+      }).then(() => {
+        modal.destroy();
+        finished();
+      });
+    }, []);
+    return (
+      <div style={{ marginTop: 20 }}>
+        <Progress percent={progress} showInfo={false} />
+        <span>正在生成数据中...</span>
+      </div>
+    );
+  };
+
+  const createThings = async (
+    data: el.schema.XThing[],
+    onAdd: (count: number) => void,
+  ) => {
+    const existIds = data.filter((item) => item.id).map((item) => item.id);
+    console.log(existIds, belong.id)
+    const existThings: { [key: string]: el.schema.XThing } = {};
+    if (existIds.length > 0) {
+      const res = await kernel.loadThing(belong.id, belong.id, [belong.id], {
+        options: { match: { id: { _in_: existIds } } },
+      });
+      console.log(res);
+      if (res.success) {
+        res.data.forEach((item) => {
+          for (const field of fields) {
+            item[field.id] = item[field.code];
+          }
+          existThings[item.id] = item;
+        });
+      }
+    }
+    const generatedNum = data.length - Object.keys(existThings).length;
+    const generatedThing = await kernel.createThing(
+      belong.id,
+      [belong.id],
+      formName,
+      generatedNum,
+    );
+    console.log(generatedThing);
+    let offset = 0;
+    for (const item of data) {
+      let merge: el.schema.XThing;
+      if (existThings[item.id]) {
+        merge = { ...existThings[item.id], ...item };
+      } else {
+        merge = { ...item, ...generatedThing.data[offset] };
+        await setDefaultField(merge, fields, belong, conditions, cardconditions);
+        offset += 1;
+      }
+      formData.before.push(merge);
+      formData.after.push(merge);
+      onAdd(1);
     }
   };
   const modal = Modal.info({
