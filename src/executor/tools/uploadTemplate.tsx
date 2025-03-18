@@ -447,13 +447,11 @@ export const generatingMatch = (
     onAdd: (count: number) => void,
   ) => {
     const existIds = data.filter((item) => item.id).map((item) => item.id);
-    console.log(existIds, belong.id)
     const existThings: { [key: string]: el.schema.XThing } = {};
     if (existIds.length > 0) {
       const res = await kernel.loadThing(belong.id, belong.id, [belong.id], {
         options: { match: { id: { _in_: existIds } } },
       });
-      console.log(res);
       if (res.success) {
         res.data.forEach((item) => {
           for (const field of fields) {
@@ -470,7 +468,6 @@ export const generatingMatch = (
       formName,
       generatedNum,
     );
-    console.log(generatedThing);
     let offset = 0;
     for (const item of data) {
       let merge: el.schema.XThing;
