@@ -101,7 +101,6 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
     var target = orgCtrl.targets.find(
       (item) => item.id == current.instance!.defineShareId,
     );
-    current.createApply();
     const svc = new WorkFormService(
       target ?? current.belong,
       current.instanceData,
