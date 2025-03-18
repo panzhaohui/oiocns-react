@@ -254,6 +254,9 @@ const GenerateThingTable = (props: IProps) => {
         search: {
           enabled: true,
         },
+        selection:{
+          allowSelectAll:true
+        },
       }}
       paging={{ enabled: true }}
       pager={{
