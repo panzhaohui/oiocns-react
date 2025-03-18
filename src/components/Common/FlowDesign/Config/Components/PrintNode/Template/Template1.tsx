@@ -1,7 +1,6 @@
 import React, { FC, useEffect, useState } from 'react';
 import './index.less';
 import css from './designer.module.less';
-import { IPrint } from '@/ts/core';
 import {
   Input,
   Button,
@@ -35,7 +34,6 @@ const Template1: FC<IProps> = ({ fields, forms, printType, print, resource }) =>
   const [sumShowKey, setSumShowKey] = useState(false);
   const [subTableNameShow, setSubTableNameShow] = useState(false);
   const [sumNameDialog, setSumNameDialog] = useState(false);
-  const [checkAttrShow, setCheckAttrShow] = useState(false);
   const [formAttrShow, setFormAttrShow] = useState(false);
   const [treeShowFlag, setTreeShowFlag] = useState(false);
   const [treeData, setTreeData] = useState([]);
@@ -44,17 +42,13 @@ const Template1: FC<IProps> = ({ fields, forms, printType, print, resource }) =>
   const [target, setTarget] = useState();
   const [nowkey, setNowkey] = useState('');
   const [title, setTitle] = useState('');
-  const [targetKeys, setTargetKeys] = useState<string[]>([]);
   const [targetFormKeys, setTargetFormKeys] = useState<string[]>([]);
-  const [mockData, setMockData] = useState<any[]>([]);
   const [mockFormData, setMockFormData] = useState<any[]>([]);
   const [foreignCheckedKeysList, setForeignCheckedKeysList] = useState<any[]>([]);
-  const [selectedKeys, setSelectedKeys] = useState<string[]>([]);
   const [selectedKeys2, setSelectedKeys2] = useState<string[]>([]);
   const [formKey, setFormKey] = useState<string>('');
   const [sumKey, setSumKey] = useState<string>('');
   const [foreignCheckedList, setForeignCheckedList] = useState<CheckboxValueType[]>([]);
-  const [radioValue, setRadioValue] = useState(1);
   const [sumPrimaryValue, setSumPrimaryValue] = useState('');
   const [radioValue2, setRadioValue2] = useState(1);
   const [treeIndexNumber, setTreeIndexNumber] = useState(1);
@@ -74,15 +68,8 @@ const Template1: FC<IProps> = ({ fields, forms, printType, print, resource }) =>
     );
     setForeignCheckedKeysList(foreignList);
   };
-  const onChange = (nextTargetKeys: string[]) => {
-    setTargetKeys(nextTargetKeys);
-  };
   const onChange2 = (nextTargetKeys: string[]) => {
     setTargetFormKeys(nextTargetKeys);
-  };
-
-  const onSelectChange = (sourceSelectedKeys: string[], targetSelectedKeys: string[]) => {
-    setSelectedKeys([...sourceSelectedKeys, ...targetSelectedKeys]);
   };
   const onSelectChange2 = (
     sourceSelectedKeys: string[],
@@ -140,12 +127,6 @@ const Template1: FC<IProps> = ({ fields, forms, printType, print, resource }) =>
     });
     setFormKey(key);
   };
-  const changeCheckAttrShow = (flag: boolean, lookups: any) => {
-    const newData = lookups.filter((item: any) => item.hide).map((item: any) => item.id);
-    setTargetKeys([...newData]);
-    setMockData(lookups);
-    setCheckAttrShow(flag);
-  };
   const changeFormAttrShow = (flag: boolean, item: any, key: string) => {
     if (!item) {
       return false;
@@ -181,18 +162,6 @@ const Template1: FC<IProps> = ({ fields, forms, printType, print, resource }) =>
       }
     });
     return tree;
-  };
-  const onRadioChange = (e: RadioChangeEvent) => {
-    setRadioValue(e.target.value);
-    if (e.target.value === 1) {
-      //开启选择 操作子表中的数据结构
-      changeCheckAttrShow(
-        true,
-        templateMap[formKey].attributes.filter((item: { hide: any }) => !item.hide)[
-          tableListIndex.subindex
-        ].lookups,
-      );
-    }
   };
   const onRadioChange2 = (e: RadioChangeEvent) => {
     setRadioValue2(e.target.value);
@@ -243,31 +212,7 @@ const Template1: FC<IProps> = ({ fields, forms, printType, print, resource }) =>
       case '分类型':
         return obj.name;
       case '选择型':
-        return (
-          <div style={{ display: 'flex', flexWrap: 'wrap' }}>
-            {obj.lookups
-              .filter((item: any) => !item.hide)
-              .map((lookup: any) => (
-                <label
-                  className="print-checkbox-label"
-                  key={lookup.value}
-                  style={{ marginRight: '30px', display: 'flex', alignItems: 'center' }}>
-                  <input
-                    type="checkbox"
-                    value={lookup.value}
-                    checked={
-                      obj.widget == '多选框'
-                        ? obj.options.defaultValue.includes(lookup.id)
-                        : obj.options.defaultValue == lookup.value
-                    }
-                  />
-                  <span style={{ verticalAlign: 'middle', marginLeft: '8px' }}>
-                    {lookup.text}
-                  </span>
-                </label>
-              ))}
-          </div>
-        );
+        return obj.name;
       case '输出型':
         return obj.name;
       default:
@@ -839,42 +784,6 @@ const Template1: FC<IProps> = ({ fields, forms, printType, print, resource }) =>
       <Modal
         zIndex={2000}
         width={700}
-        title="选择选框是否隐藏"
-        open={checkAttrShow}
-        onOk={() => {
-          const newData = [...mockData];
-          newData.forEach((item) => {
-            if (targetKeys.includes(item.id)) {
-              //隐藏项
-              item.hide = true;
-            } else {
-              //显示项
-              item.hide = false;
-            }
-          });
-          setMockData([...newData]);
-          setCheckAttrShow(false);
-        }}
-        onCancel={() => setCheckAttrShow(false)}>
-        <Transfer
-          listStyle={{
-            width: 500,
-            height: 300,
-          }}
-          dataSource={mockData}
-          showSearch
-          rowKey={(record) => record.id}
-          titles={['显示', '隐藏']}
-          targetKeys={targetKeys}
-          selectedKeys={selectedKeys}
-          onChange={onChange}
-          onSelectChange={onSelectChange}
-          render={(item) => item.text}
-        />
-      </Modal>
-      <Modal
-        zIndex={2000}
-        width={700}
         title="选择子表字段"
         open={formAttrShow}
         onOk={() => {
@@ -984,11 +893,6 @@ const Template1: FC<IProps> = ({ fields, forms, printType, print, resource }) =>
               <span title={item?.xfield?.caption}>{item?.xfield?.caption}</span>
             )}
             onSelectionChanged={(e) => {
-              // 判断是否是选择框，如果是选择框的话那么再来一个弹窗可以选择字段隐藏和显示的。
-              if (e.selectedItem && e.selectedItem.valueType == '选择型') {
-                // 给一个弹窗
-                changeCheckAttrShow(true, e.selectedItem.lookups);
-              }
               setTarget(e.selectedItem);
             }}
           />
@@ -1041,14 +945,6 @@ const Template1: FC<IProps> = ({ fields, forms, printType, print, resource }) =>
                   }
                 } else {
                   checkForm.parentCheck = treeIndexNumber;
-                }
-              } else if (checkForm.valueType == '选择型') {
-                if (radioValue == 1) {
-                  if (checkForm.checkTrue) {
-                    delete checkForm.checkTrue;
-                  }
-                } else {
-                  checkForm.checkTrue = true;
                 }
               }
               setTemplateMap((prevState: any) => ({
@@ -1136,21 +1032,6 @@ const Template1: FC<IProps> = ({ fields, forms, printType, print, resource }) =>
                     <Radio value={2}>
                       选择返回{radioValue2 === 2 ? `${treeIndexNumber}层` : ''}
                     </Radio>
-                  </Radio.Group>
-                </div>
-              )}
-              {templateMap[formKey].attributes.filter(
-                (item: { hide: any }) => !item.hide,
-              )[tableListIndex.subindex].valueType == '选择型' && (
-                <div className="page-element-props-item">
-                  <div
-                    className={'item-label'}
-                    style={{ width: '150px', textAlign: 'center' }}>
-                    类型设置
-                  </div>
-                  <Radio.Group onChange={onRadioChange} value={radioValue}>
-                    <Radio value={1}>自由设定</Radio>
-                    <Radio value={2}>选择设定</Radio>
                   </Radio.Group>
                 </div>
               )}

@@ -268,6 +268,8 @@ const Template1: FC<IProps> = ({
       }
     }
     const fieldValue = fieldAfter[0]?.[attrsObj['id']] ?? newPrimary[attrsObj['id']];
+    console.log(fieldValue, attrsObj);
+
     useEffect(() => {
       if (type === '用户型') {
         (async () => {
@@ -292,43 +294,28 @@ const Template1: FC<IProps> = ({
       const parentNodeText = newParentObj.join('、');
       return <span>{parentNodeText}</span>;
     } else if (type === '选择型') {
-      return (
-        <div style={{ display: 'flex', flexWrap: 'wrap' }}>
-          {attrsObj.lookups
-            .filter((item: any) => !item.hide)
-            .map((lookup: any) => (
-              <label
-                className="print-checkbox-label"
-                key={lookup.id}
-                style={{ marginRight: '30px', display: 'flex', alignItems: 'center' }}>
-                <input
-                  type="checkbox"
-                  value={lookup.value}
-                  checked={
-                    attrsObj.widget == '多选框'
-                      ? instanceData!.data[
-                          attrsObj.xfield.name.split('-')[0]
-                        ][0].after?.[0]?.[attrsObj.id].includes(lookup.value)
-                      : instanceData!.data[attrsObj.xfield.name.split('-')[0]][0]
-                          .after?.[0]?.[attrsObj.id] === lookup.value
-                  }
-                />
-                <span style={{ verticalAlign: 'middle', marginLeft: '8px' }}>
-                  {lookup.text}
-                </span>
-              </label>
-            ))}
-        </div>
-      );
-    } else if (type === '分类型') {
-      let flText = '';
-      attrsObj.lookups.forEach((item: any) => {
-        if (
-          item.value ==
-          instanceData!.data[attrsObj.xfield.name.split('-')[0]][0].after?.[0]?.[
+      const value = instanceData!.data[attrsObj.xfield.name.split('-')[0]][0]
+        .after?.[0]?.[attrsObj.id]
+        ? instanceData!.data[attrsObj.xfield.name.split('-')[0]][0].after?.[0]?.[
             attrsObj.id
           ]
-        ) {
+        : fieldValue;
+      const selectedValues = attrsObj.widget == '多选框' ? value || [] : [value];
+      const selectedTexts = attrsObj.lookups
+        .filter((lookup: any) => selectedValues.includes(lookup.value))
+        .map((lookup: any) => lookup.text);
+
+      return <span>{selectedTexts.join('、')}</span>;
+    } else if (type === '分类型') {
+      let flText = '';
+      const value = instanceData!.data[attrsObj.xfield.name.split('-')[0]][0]
+        .after?.[0]?.[attrsObj.id]
+        ? instanceData!.data[attrsObj.xfield.name.split('-')[0]][0].after?.[0]?.[
+            attrsObj.id
+          ]
+        : fieldValue;
+      attrsObj.lookups.forEach((item: any) => {
+        if (item.value == value) {
           flText = item.text;
         }
       });
@@ -362,38 +349,10 @@ const Template1: FC<IProps> = ({
       const parentNodeText = newParentObj.join('、');
       return <span>{parentNodeText}</span>;
     } else if (valueType == '选择型') {
-      const lookups = attrsObj.checkTrue
-        ? attrsObj.lookups.filter((item: any) =>
-            attrsObj.widget == '多选框'
-              ? value.includes(item.value)
-              : value === item.value,
-          )
-        : attrsObj.lookups;
-      return (
-        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center' }}>
-          {lookups
-            .filter((item: any) => !item.hide)
-            .map((lookup: any) => (
-              <label
-                className="print-checkbox-label"
-                key={lookup.id}
-                style={{ marginRight: '30px', display: 'flex', alignItems: 'center' }}>
-                <input
-                  type="checkbox"
-                  value={lookup.value}
-                  checked={
-                    attrsObj.widget == '多选框'
-                      ? value.includes(lookup.value)
-                      : value === lookup.value
-                  }
-                />
-                <span style={{ verticalAlign: 'middle', marginLeft: '8px' }}>
-                  {lookup.text}
-                </span>
-              </label>
-            ))}
-        </div>
+      const selectedLookups = attrsObj.lookups.filter((item: any) =>
+        attrsObj.widget == '多选框' ? value.includes(item.value) : value === item.value,
       );
+      return <span>{selectedLookups.map((lookup: any) => lookup.text).join('、')}</span>;
     } else if (valueType == '分类型') {
       if (!attrsObj.parentCheck) {
         let flText = '';
@@ -491,7 +450,7 @@ const Template1: FC<IProps> = ({
                               (subtitleItem: any, subtitleIndex: number) => (
                                 <div
                                   key={subtitleIndex + 100000}
-                                  className={css.textDiv}
+                                  className="textDiv"
                                   style={subtitleItem.style}>
                                   <span
                                     data-index={-888}
@@ -644,7 +603,7 @@ const Template1: FC<IProps> = ({
                                   item3.text.map((item4: any, index4: number) => (
                                     <div
                                       key={index4 + 100000}
-                                      className={css.textDiv}
+                                      className="textDiv"
                                       style={item4.style}>
                                       <span
                                         dangerouslySetInnerHTML={{ __html: item4.name }}
@@ -1024,7 +983,7 @@ const Template1: FC<IProps> = ({
                               (footerItem: any, footerIndex: number) => (
                                 <div
                                   key={footerIndex + 100000}
-                                  className={css.textDiv}
+                                  className="textDiv"
                                   style={footerItem.style}>
                                   <span
                                     data-index={-888}

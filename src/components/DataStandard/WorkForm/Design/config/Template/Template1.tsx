@@ -2,7 +2,7 @@ import React, { FC, useEffect, useState } from 'react';
 import './index.less';
 import css from './designer.module.less';
 import { IPrint } from '@/ts/core';
-import { Button, Modal, Space, Transfer } from 'antd';
+import { Button, Modal, Space } from 'antd';
 import { SelectBox } from 'devextreme-react';
 import { itemsTable } from '@/ts/base/model';
 import QrCode from 'qrcode.react';
@@ -15,30 +15,12 @@ interface IProps {
 }
 const Template1: FC<IProps> = ({ fields, printType, print, current }) => {
   const [attrShow, setAttrShow] = useState(false);
-  const [checkAttrShow, setCheckAttrShow] = useState(false);
   const [target, setTarget] = useState();
   const [nowkey, setNowkey] = useState('');
   const [title, setTitle] = useState('');
-  const [targetKeys, setTargetKeys] = useState<string[]>([]);
-  const [mockData, setMockData] = useState<any[]>([]);
-  const [selectedKeys, setSelectedKeys] = useState<string[]>([]);
-  const onChange = (nextTargetKeys: string[]) => {
-    setTargetKeys(nextTargetKeys);
-  };
-
-  const onSelectChange = (sourceSelectedKeys: string[], targetSelectedKeys: string[]) => {
-    setSelectedKeys([...sourceSelectedKeys, ...targetSelectedKeys]);
-  };
-
   const showDialog = (key: string) => {
     setNowkey(key);
     setAttrShow(true);
-  };
-  const changeCheckAttrShow = (flag: boolean, lookups: any) => {
-    const newData = lookups.filter((item: any) => item.hide).map((item: any) => item.id);
-    setTargetKeys([...newData]);
-    setMockData(lookups);
-    setCheckAttrShow(flag);
   };
   const [templateMap, setTemplateMap] = useState<any>({});
   const [items, setItems] = useState<itemsTable[]>([]);
@@ -321,42 +303,6 @@ const Template1: FC<IProps> = ({ fields, printType, print, current }) => {
         ))}
       </div>
       <Modal
-        zIndex={2000}
-        width={700}
-        title="选择选框是否隐藏"
-        open={checkAttrShow}
-        onOk={() => {
-          const newData = [...mockData];
-          newData.forEach((item) => {
-            if (targetKeys.includes(item.id)) {
-              //隐藏项
-              item.hide = true;
-            } else {
-              //显示项
-              item.hide = false;
-            }
-          });
-          setMockData([...newData]);
-          setCheckAttrShow(false);
-        }}
-        onCancel={() => setCheckAttrShow(false)}>
-        <Transfer
-          listStyle={{
-            width: 500,
-            height: 300,
-          }}
-          dataSource={mockData}
-          showSearch
-          rowKey={(record) => record.id}
-          titles={['显示', '隐藏']}
-          targetKeys={targetKeys}
-          selectedKeys={selectedKeys}
-          onChange={onChange}
-          onSelectChange={onSelectChange}
-          render={(item) => item.text}
-        />
-      </Modal>
-      <Modal
         destroyOnClose
         title={'选择表单属性'}
         open={attrShow}
@@ -409,11 +355,6 @@ const Template1: FC<IProps> = ({ fields, printType, print, current }) => {
             }}
             dataSource={fields}
             onSelectionChanged={(e) => {
-              //判断是否是选择框，如果是选择框的话那么再来一个弹窗可以选择字段隐藏和显示的。
-              if (e.selectedItem && e.selectedItem.valueType == '选择型') {
-                //给一个弹窗
-                changeCheckAttrShow(true, e.selectedItem.lookups);
-              }
               setTarget(e.selectedItem);
             }}
           />

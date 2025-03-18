@@ -333,34 +333,21 @@ const Template1: FC<IProps> = ({
           : current.instanceData!.fields[attrsObj.xfield.formId].filter(
               (obj) => obj.id == attrsObj.id,
             )[0].lookups;
-      return (
-        <div style={{ display: 'flex', flexWrap: 'wrap' }}>
-          {lookups
-            .filter((item: any) => !item.hide)
-            .map((lookup: any) => (
-              <label
-                className="print-checkbox-label"
-                key={lookup.id}
-                style={{ marginRight: '30px', display: 'flex', alignItems: 'center' }}>
-                <input
-                  type="checkbox"
-                  value={lookup.value}
-                  checked={
-                    attrsObj.widget == '多选框'
-                      ? current.instanceData!.data[
-                          attrsObj.xfield.name.split('-')[0]
-                        ][0].after?.[0]?.[attrsObj.id].includes(lookup.value)
-                      : current.instanceData!.data[attrsObj.xfield.name.split('-')[0]][0]
-                          .after?.[0]?.[attrsObj.id] === lookup.value
-                  }
-                />
-                <span style={{ verticalAlign: 'middle', marginLeft: '8px' }}>
-                  {lookup.text}
-                </span>
-              </label>
-            ))}
-        </div>
-      );
+      const currentValue =
+        current.instanceData!.data[attrsObj.xfield.name.split('-')[0]][0].after?.[0]?.[
+          attrsObj.id
+        ];
+      if (attrsObj.widget === '多选框' && Array.isArray(currentValue)) {
+        const selectedTexts = lookups
+          .filter((lookup: any) => currentValue.includes(lookup.value))
+          .map((lookup: any) => lookup.text);
+        return <span>{selectedTexts.join('、')}</span>;
+      } else {
+        const selectedLookup = lookups.find(
+          (lookup: any) => lookup.value === currentValue,
+        );
+        return selectedLookup ? <span>{selectedLookup.text}</span> : <span></span>;
+      }
     } else if (type === '分类型') {
       const lookups =
         attrsObj.lookups != undefined && attrsObj.lookups.length > 0
@@ -499,31 +486,13 @@ const Template1: FC<IProps> = ({
               : value === item.value,
           )
         : isLookups;
-      return (
-        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center' }}>
-          {lookups
-            .filter((item: any) => !item.hide)
-            .map((lookup: any) => (
-              <label
-                className="print-checkbox-label"
-                key={lookup.id}
-                style={{ marginRight: '30px', display: 'flex', alignItems: 'center' }}>
-                <input
-                  type="checkbox"
-                  value={lookup.value}
-                  checked={
-                    attrsObj.widget == '多选框'
-                      ? value.includes(lookup.value)
-                      : value === lookup.value
-                  }
-                />
-                <span style={{ verticalAlign: 'middle', marginLeft: '8px' }}>
-                  {lookup.text}
-                </span>
-              </label>
-            ))}
-        </div>
+      const selectedLookups = lookups.filter((lookup: any) =>
+        attrsObj.widget == '多选框'
+          ? value.includes(lookup.value)
+          : value === lookup.value,
       );
+      const selectedTexts = selectedLookups.map((lookup: any) => lookup.text);
+      return <span>{selectedTexts.join('、')}</span>;
     } else if (valueType == '分类型') {
       const lookups =
         attrsObj.lookups != undefined && attrsObj.lookups.length > 0
@@ -627,7 +596,7 @@ const Template1: FC<IProps> = ({
                               (subtitleItem: any, subtitleIndex: number) => (
                                 <div
                                   key={subtitleIndex + 100000}
-                                  className={css.textDiv}
+                                  className="textDiv"
                                   style={subtitleItem.style}>
                                   <span
                                     data-index={-888}
@@ -765,7 +734,7 @@ const Template1: FC<IProps> = ({
                                   item3.text.map((item4: any, index4: number) => (
                                     <div
                                       key={index4 + 100000}
-                                      className={css.textDiv}
+                                      className="textDiv"
                                       style={item4.style}>
                                       <span
                                         dangerouslySetInnerHTML={{ __html: item4.name }}
@@ -1141,7 +1110,7 @@ const Template1: FC<IProps> = ({
                               (footerItem: any, footerIndex: number) => (
                                 <div
                                   key={footerIndex + 100000}
-                                  className={css.textDiv}
+                                  className="textDiv"
                                   style={footerItem.style}>
                                   <span
                                     data-index={-888}

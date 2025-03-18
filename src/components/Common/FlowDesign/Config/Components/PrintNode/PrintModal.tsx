@@ -24,9 +24,15 @@ const ConfigModal: FC<IProps> = (props) => {
   useEffect(() => {
     const fetchData = async () => {
       setLoaded(false);
+      const belong = props.print.find((i) => i.id == props.printType);
+      let belongId;
+      if ('belongId' in belong) {
+        belongId = belong.belongId;
+      }
       const IPrints = await orgCtrl.loadFindPrint(
         props.printType,
         props.work?.metadata.shareId,
+        belongId,
       );
       if (IPrints) {
         setPrint2(IPrints as schema.XPrint);

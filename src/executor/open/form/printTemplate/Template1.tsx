@@ -103,31 +103,19 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
       const parentNodeText = newParentObj.join('、');
       return <span>{parentNodeText}</span>;
     } else if (type === '选择型') {
-      return (
-        <div style={{ display: 'flex', flexWrap: 'wrap' }}>
-          {attrsObj.lookups
-            .filter((item: any) => !item.hide)
-            .map((lookup: any) => (
-              <label
-                className="print-checkbox-label"
-                key={lookup.id}
-                style={{ marginRight: '30px', display: 'flex', alignItems: 'center' }}>
-                <input
-                  type="checkbox"
-                  value={lookup.value}
-                  checked={
-                    attrsObj.widget == '多选框'
-                      ? current[index][attrsObj['id']].includes(lookup.value)
-                      : current[index][attrsObj['id']] === lookup.value
-                  }
-                />
-                <span style={{ verticalAlign: 'middle', marginLeft: '8px' }}>
-                  {lookup.text}
-                </span>
-              </label>
-            ))}
-        </div>
-      );
+      if (attrsObj.widget === '多选框') {
+        const selectedValues = current[index][attrsObj['id']] || [];
+        const selectedTexts = attrsObj.lookups
+          .filter((item: any) => selectedValues.includes(item.value))
+          .map((item: any) => item.text);
+        return <span>{selectedTexts.join('、')}</span>;
+      } else {
+        const selectedValue = current[index][attrsObj['id']];
+        const selectedItem = attrsObj.lookups.find(
+          (item: any) => item.value === selectedValue,
+        );
+        return <span>{selectedItem?.text || ''}</span>;
+      }
     } else if (type === '分类型') {
       let flText = '';
       attrsObj.lookups.forEach((item: any) => {
@@ -211,7 +199,7 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
                               (subtitleItem: any, subtitleIndex: number) => (
                                 <div
                                   key={subtitleIndex + 100000}
-                                  className={css.textDiv}
+                                  className="textDiv"
                                   style={subtitleItem.style}>
                                   <span
                                     data-index={-888}
@@ -269,7 +257,7 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
                                   item3.text.map((item4: any, index4: number) => (
                                     <div
                                       key={index4 + 100000}
-                                      className={css.textDiv}
+                                      className="textDiv"
                                       style={item4.style}>
                                       <span
                                         dangerouslySetInnerHTML={{ __html: item4.name }}
@@ -327,7 +315,7 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
                               (footerItem: any, footerIndex: number) => (
                                 <div
                                   key={footerIndex + 100000}
-                                  className={css.textDiv}
+                                  className="textDiv"
                                   style={footerItem.style}>
                                   <span
                                     data-index={-888}
