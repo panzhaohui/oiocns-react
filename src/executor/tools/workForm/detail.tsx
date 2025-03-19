@@ -65,23 +65,23 @@ const DetailTable: React.FC<FormProps> = (props) => {
   const [differences, setDifferences] = useState<any[]>([]);
   const [center, setCenter] = useState(<></>);
   const loadFields = () => {
-    const newFields: model.FieldModel[] = props.service.model.fields[form.id];
-    if (
-      data.afterTempId != undefined &&
-      data.afterTempId.length > 0 &&
-      newFields.every((a) => a.id != 'thingId')
-    ) {
-      newFields.unshift({
-        id: 'thingId',
-        code: 'thingId',
-        name: '唯一标识',
-        valueType: '描述型',
-        remark: '由系统生成的唯一标记,无实义.',
-        options: {
-          fixed: true,
-          visible: true,
-        },
-      } as model.FieldModel);
+    var newFields: model.FieldModel[] = deepClone(props.service.model.fields[form.id]);
+    if (data.afterTempId != undefined && data.afterTempId.length > 0) {
+      if (newFields.every((a) => a.id != 'thingId')) {
+        newFields.unshift({
+          id: 'thingId',
+          code: 'thingId',
+          name: '唯一标识',
+          valueType: '描述型',
+          remark: '由系统生成的唯一标记,无实义.',
+          options: {
+            fixed: true,
+            visible: true,
+          },
+        } as model.FieldModel);
+      }
+    } else {
+      newFields = newFields.filter((a) => a.code != 'thingId');
     }
     return newFields;
   };
