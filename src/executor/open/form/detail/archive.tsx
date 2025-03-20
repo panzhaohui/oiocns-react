@@ -47,8 +47,10 @@ const ArchiveItem: React.FC<{ instance: schema.XWorkInstance }> = ({ instance })
           )
         : null;
       if (detail) {
-        setTask(detail.tasks?.filter((i) => i.instanceId === instance._id));
-        const detailItems = detail.tasks?.filter((i) => i.instanceId === instance._id);
+        const detailItems = detail.tasks?.filter((i) =>
+          [instance._id, instance.id].includes(i.instanceId),
+        );
+        setTask(detailItems);
         const item =
           detailItems!.length > 0
             ? await getDetail(
