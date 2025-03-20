@@ -98,8 +98,6 @@ export interface IForm extends IStandardFileInfo<schema.XForm> {
   ): Promise<{ [key: string]: number }>;
   /** 解锁 */
   unlock(things: schema.XThing[]): Promise<schema.XThing[]>;
-  /** 查询Ids数据 */ 
-  loadIdsForm(ids:string[]): Promise<schema.XThing[]>;
   /** 加载图表统计 */
   loadChartSummary(loadOptions: LoadOptions<XThing>): Promise<LoadResult<any>>;
 }
@@ -598,7 +596,6 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
     res.totalCount = res.totalCount ?? 0;
     res.groupCount = res.groupCount ?? 0;
     res.summary = Array.isArray(res.summary) ? res.summary : [];
-
     return res;
   }
 
@@ -1073,37 +1070,6 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
       things.map((item) => item.id),
       { _unset_: { locks: '' } },
     );
-  }
-  async loadIdsForm(ids: string[]): Promise<schema.XThing[]> {
-    if(ids.length == 0){
-      return []
-    }
-    const dataSize = 300;
-    const allResults: schema.XThing[] = [];
-    this.metadata.formIsDelete = false;
-    const processBatch = async (batchIds: string[]) => {
-      const loadOptions = {
-        requireTotalCount: false,
-        isCountQuery: false,
-        options: {
-          match: { id: { _in_: batchIds } },
-          project: { data: 0, labels: 0, archives: 0 },
-        },
-      };
-      try {
-        const res = await this.loadThing(loadOptions);
-        if (res?.data) {
-          allResults.push(...res.data);
-        }
-      } catch (error) {
-        console.error(error);
-      }
-    };
-    for (let i = 0; i < ids.length; i += dataSize) {
-      const batchIds = ids.slice(i, i + dataSize);
-      await processBatch(batchIds);
-    }
-    return allResults;
   }
 }
 // 函数：提取匹配的数据

@@ -212,52 +212,6 @@ const DetailTable: React.FC<FormProps> = (props) => {
     formData.current.after = resData;
     setData({ ...formData.current });
   };
-  const getSource = (things: schema.XThing[], tempId: string) => {
-    if (operateRule.autoAll) {
-      const metaForm = new Form(form, props.service.belong.directory);
-      if (tempId || things.length > 0) {
-        return loadFormData(things, tempId);
-      }
-      if (formData.current.after.length > 0 || formData.current.before.length > 0) {
-        return loadFormData(things, tempId);
-      }
-      if (props.activeTabKey !== metaForm.id) {
-        return loadFormData(things, tempId);
-      }
-      return new CustomStore({
-        key: 'id',
-        async load(loadOptions: any) {
-          loadOptions.filter = await userFormatFilter(loadOptions.filter, metaForm);
-          const filtter = loadOptions.filter;
-          loadOptions.filter = metaForm.parseFilter(filtter);
-          const classify = metaForm.parseClassify();
-          if (loadOptions.filter.length == 0 && Object.keys(classify).length == 0) {
-            return { data: [], totalCount: 0 };
-          }
-          loadOptions.userData = [];
-          loadOptions.options = loadOptions.options || {};
-          loadOptions.options.match = loadOptions.options.match || {};
-          let res = await metaForm.loadThing(loadOptions);
-          res.data = res.data.map((item: { [s: string]: any }) => {
-            let newItem: any = {};
-            Object.entries(item).forEach(([_key, value]) => {
-              if (pattern.test(_key)) {
-                _key = _key.replace('T', '');
-              }
-              const item = form.attributes.find((item) => item.propId === _key);
-              if (item) {
-                newItem[item.id] = value;
-              }
-              newItem[_key] = value;
-            });
-            return newItem;
-          });
-          return res;
-        },
-      });
-    }
-    return loadFormData(things, tempId);
-  };
   const findDifferentValues = (arr1: any, arr2: any) => {
     const result: any[] = []; // 存储结果的数组
     arr1.forEach((obj1: any) => {
@@ -1247,11 +1201,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
           ],
         }}
         dataMenus={loadMenus()}
-        dataSource={
-          operateRule.autoAll
-            ? getSource(data.after, data.afterTempId)
-            : loadFormData(data.after, data.afterTempId)
-        }
+        dataSource={loadFormData(data.after, data.afterTempId)}
         beforeSource={data.before}
       />
       {center}
