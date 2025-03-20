@@ -752,6 +752,9 @@ export default class KernelApi {
         options: {
           match: {
             instanceId: instanceId,
+            id: {
+              _ne_: instanceId,
+            },
           },
         },
         collName: 'work-task',
