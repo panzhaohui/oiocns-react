@@ -1,6 +1,6 @@
 import { Card, Table } from 'antd';
 import React, { useState, useEffect } from 'react';
-import { IForm } from '@/ts/core';
+import { IForm, TaskStatusZhMap } from '@/ts/core';
 import { schema } from '@/ts/base';
 import orgCtrl from '@/ts/controller';
 import { InstanceDataModel } from '@/ts/base/model';
@@ -48,7 +48,7 @@ const MatterView: React.FC<IProps> = (props) => {
     return <p>暂无归档信息</p>;
   }
   const hasDoneTasks = Object.values(props.thingData.archives);
-  const instance = hasDoneTasks[0];
+  const instance: any = hasDoneTasks[0];
   const [task, setTask] = useState<schema.XWorkTask[]>();
   const [data, setData] = useState<InstanceDataModel>();
   const belong =
@@ -68,8 +68,10 @@ const MatterView: React.FC<IProps> = (props) => {
           )
         : null;
       if (detail) {
-        setTask(detail.tasks?.filter((i) => i.instanceId === instance._id));
-        const detailItems = detail.tasks?.filter((i) => i.instanceId === instance._id);
+        const detailItems = detail.tasks?.filter((i) =>
+          [instance._id, instance.id].includes(i.instanceId),
+        );
+        setTask(detailItems);
         const item =
           detailItems!.length > 0
             ? await getDetail(
@@ -90,15 +92,7 @@ const MatterView: React.FC<IProps> = (props) => {
     if (!data || !task) {
       return <></>;
     }
-    const instanceList = [
-      {
-        title: '开始',
-        belongId: instance?.belongId,
-        createTime: instance?.createTime,
-        createUser: instance?.createUser,
-        comment: '提交',
-      },
-    ];
+    let instanceList: any[] = [];
     task.forEach((tItem) => {
       if (!tItem.records) {
         return;
@@ -109,10 +103,24 @@ const MatterView: React.FC<IProps> = (props) => {
           belongId: instance?.belongId,
           createTime: record.createTime,
           createUser: record.createUser,
-          comment: record.comment ?? '同意',
+          comment:
+            record.comment ?? !tItem.title.includes('驳回重批')
+              ? TaskStatusZhMap[record.status]
+              : '--',
         };
       });
       instanceList.push(...instanceItems);
+    });
+    // 使用createTime排序
+    instanceList = instanceList.sort(
+      (a, b) => new Date(a.createTime).getTime() - new Date(b.createTime).getTime(),
+    );
+    instanceList.unshift({
+      title: '开始',
+      belongId: instance?.belongId,
+      createTime: instance.createTime,
+      createUser: instance?.createUser,
+      comment: '提交',
     });
     return (
       <>
