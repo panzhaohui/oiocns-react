@@ -210,9 +210,11 @@ const DefaultWayStart: React.FC<IProps> = ({
           !(form.attributes?.some?.((item) => item.code === 'BILL_CODE') ?? false),
       );
       if (mainForm.length > 0) {
+        let collName = mainForm[0].collName;
         mainForm[0].collName = 'formdata-business';
         const metaForm = new Form(mainForm[0], service.current.belong.directory);
         await loadForm(mainForm[0], metaForm);
+        mainForm[0].collName = collName;
         let card: XThing[] = await setArchivesData(metaForm);
         if (detailForm.length > 0) {
           const metaForm = new Form(detailForm[0], service.current.belong.directory);
@@ -234,9 +236,11 @@ const DefaultWayStart: React.FC<IProps> = ({
         }
       } else {
         for (const form of apply.instanceData!.node.detailForms) {
+          let collName = form.collName;
           form.collName = '_system-things';
           const metaForm = new Form(form, service.current.belong.directory);
           await loadForm(form, metaForm);
+          form.collName = collName;
         }
       }
       setDataPullType(false)
