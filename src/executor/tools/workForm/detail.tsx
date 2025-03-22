@@ -33,6 +33,7 @@ import {
   showErrors,
 } from '../uploadTemplate';
 import { userFormatFilter } from '@/utils/tools';
+import SplitHandler from '@/ts/scripting/core/rule/SplitHandler';
 
 const pattern = /^T\d+$/;
 interface FormProps {
@@ -452,50 +453,194 @@ const DetailTable: React.FC<FormProps> = (props) => {
     detailToDetailRule: model.Rule<model.RuleType>,
     actionType: 'add' | 'remove',
   ) => {
-    let mergeArr: schema.XThing[] = [];
+    let mergeArr: schema.XThing[] | schema.XOrder[] = [];
     if (actionType === 'add') {
       mergeArr = _.unionBy(formData.current.after, values, 'id');
     } else if (actionType === 'remove') {
       mergeArr = [...values];
     }
-    const loadOptions: model.LoadOptions = {
-      options: {
-        match: {
-          isDeleted: false,
-          id: { $in: mergeArr.map((item) => item.id) },
+    const isOrder = mergeArr.some((item: any) => item.orderNumber);
+    let details: any[] = [];
+    let changeItems: any[] = [];
+    if (isOrder) {
+      const target = props.service.target;
+      const isOrdeForm = mergeArr.some((item: any) => item.itemList);
+      if (Array.isArray(mergeArr) && isOrdeForm) {
+        await Promise.all(
+          mergeArr.map(async (itm) => {
+            let handleCount = 0;
+            // 处理订单资产拆分
+            await Promise.all(
+              itm.itemList.map(async (itm1: any) => {
+                if (itm1.pendingCount <= 0) return;
+                const asset =
+                  itm.seller === target.id
+                    ? await target.resource.thingColl.find([itm1.id])
+                    : itm1;
+                const splitRule = props.node.formRules.filter(
+                  (i) => i.type === 'combination' && i.applyType === '拆分',
+                );
+                if (!splitRule) return;
+                const splitInstance = new SplitHandler(
+                  props.service,
+                  asset,
+                  splitRule[0],
+                );
+                let resource = {};
+                try {
+                  resource = itm1?.resource ? JSON.parse(itm1.resource) : {};
+                } catch (error) {
+                  console.warn('Failed to parse resource:', itm1.resource, error);
+                }
+
+                let data = {
+                  ...itm1,
+                  ...(asset[0] || {}),
+                  orderNumber: itm.orderNumber,
+                };
+                if (itm.seller !== target.id) {
+                  data = {
+                    ...resource,
+                    ...data,
+                  };
+                }
+                const result = await splitInstance.splitOrder(
+                  data,
+                  itm1.pendingCount,
+                  itm.seller === target.id ? itm.seller : itm.buyer,
+                );
+                details = details.concat(result.after);
+                const totals = _.mapValues(
+                  _.groupBy(details, 'recordId'),
+                  (v) => v.length,
+                );
+                itm1.pendingCount = itm1.pendingCount - (totals[itm1.id] || 0);
+                handleCount += result.after.length;
+                // 如果当前单位是卖方，需更新台账
+                if (itm.seller === target.id) {
+                  changeItems = changeItems.concat(result.before);
+                }
+              }),
+            );
+            itm.pendingCount = itm.pendingCount - handleCount;
+            if (itm.pendingCount === 0) {
+              itm.orderStatus = 'COMPLETED';
+            }
+          }),
+        );
+        props.service.model['changeItems'] = changeItems;
+        props.service.command.emitter('change', 'combination', {
+          formId: props.form.id,
+          data: mergeArr,
+        });
+        // 删除订单，更新商品列表
+        if (details.length === 0) {
+          const detailPrimaryData =
+            props.service.model.data[detailToDetailRule.detailToDetail!.forms![0].id];
+          const detailData = detailPrimaryData[0]['after'];
+          const remainingAssetIds = new Set(
+            mergeArr
+              .map((item) => {
+                return item.itemList.map((asset: any) => asset.id);
+              })
+              .flat(),
+          );
+          const filteredAsset = detailData.filter((asset) =>
+            remainingAssetIds.has(asset.recordId),
+          );
+          details = filteredAsset;
+        }
+      } else {
+        const detailPrimary = props.node.detailForms.at(0);
+        if (detailPrimary && detailPrimary.id) {
+          const detailPrimaryData = props.service.model.data[detailPrimary.id];
+          const detailData = detailPrimaryData[0]['after'];
+          const remainingAssetIds = new Set(
+            mergeArr.map((asset: any) => asset.recordId ?? asset.id),
+          );
+          const filteredOrders = detailData.filter((order) => {
+            const hasMatchingItem = order.itemList.some((item: any) =>
+              remainingAssetIds.has(item.id),
+            );
+            return hasMatchingItem;
+          });
+          const orderItems = mergeArr;
+          const orderInfo = filteredOrders;
+          const recordIdCount = new Map();
+          orderItems.forEach((item: any) => {
+            const recordId = item.recordId;
+            recordIdCount.set(recordId, (recordIdCount.get(recordId) || 0) + 1);
+          });
+          // 更新订单信息
+          const updatedOrderInfo = orderInfo.map((order) => {
+            const updatedOrder = _.cloneDeep(order);
+            updatedOrder.itemList = updatedOrder.itemList.map((item: any) => {
+              const count = recordIdCount.get(item.id) || 0;
+              // 初始 pendingCount 为 purchaseQuantity
+              item.pendingCount = Math.max(0, item.purchaseQuantity - count);
+              return item;
+            });
+            const totals = _.mapValues(
+              _.groupBy(orderItems, 'orderNumber'),
+              (v) => v.length,
+            );
+            updatedOrder.pendingCount =
+              updatedOrder.totalCount - totals[order.orderNumber];
+            updatedOrder.orderStatus =
+              updatedOrder.pendingCount > 0 ? 'PROCESSING' : 'COMPLETED';
+            return updatedOrder;
+          });
+          props.service.command.emitter('change', 'combination', {
+            formId: detailPrimary.id,
+            data: updatedOrderInfo,
+          });
+        }
+        details = mergeArr;
+      }
+    } else {
+      const loadOptions: model.LoadOptions = {
+        options: {
+          match: {
+            isDeleted: false,
+            id: { $in: mergeArr.map((item) => item.id) },
+          },
         },
-      },
-    };
-
-    const metaForm = new Form(form, props.service.belong.directory);
-    const result = await metaForm.loadArchives(loadOptions);
-    const resultData = result.data || [];
-
-    const mergedResult = _.mergeWith(
-      _.keyBy(mergeArr, 'id'),
-      _.keyBy(resultData, 'id'),
-      (a, b) => ({ archives: Object.values(b.archives)[0] || {}, ...a }),
-    );
-
-    const details: any[] = [];
-    const instanceDetails = _.values(mergedResult).map(async (instance: any) => {
-      const { archives } = instance;
-      const detail = await orgCtrl.work.loadInstanceDetail(
-        archives.id || archives._id,
-        archives.shareId,
-        archives.belongId,
+      };
+      const metaForm = new Form(form, props.service.belong.directory);
+      const result = await metaForm.loadArchives(loadOptions);
+      const resultData = result.data || [];
+      const mergedResult = _.mergeWith(
+        _.keyBy(mergeArr, 'id'),
+        _.keyBy(resultData, 'id'),
+        (a, b) => ({ archives: Object.values(b.archives)[0] || {}, ...a }),
       );
-      const data = detail?.data ? JSON.parse(detail.data) : {};
-      const billsField = instance[detailToDetailRule.detailToDetail!.billsField!.id];
-      const newDetails = data.node.detailForms.flatMap((detailForm: schema.XForm) =>
-        data.data[detailForm.id][0].after.map((item: any) => ({
-          [detailToDetailRule.detailToDetail!.detailField!.id]: billsField,
-          ...item,
-        })),
-      );
-      details.push(...newDetails);
-    });
-    await Promise.all(instanceDetails);
+
+      const instanceDetails = _.values(mergedResult).map(async (instance: any) => {
+        const { archives } = instance;
+        const detail = await orgCtrl.work.loadInstanceDetail(
+          archives.id || archives._id,
+          archives.shareId,
+          archives.belongId,
+        );
+        const data = detail?.data ? JSON.parse(detail.data) : {};
+        const billsField = instance[detailToDetailRule.detailToDetail!.billsField!.id];
+        const newDetails = data.node.detailForms.flatMap((detailForm: schema.XForm) =>
+          data.data[detailForm.id][0].after.map((item: any) => ({
+            [detailToDetailRule.detailToDetail!.detailField!.id]: billsField,
+            ...item,
+          })),
+        );
+        details.push(...newDetails);
+      });
+      await Promise.all(instanceDetails);
+    }
+    if (mergeArr.length === 0) {
+      const detailPrimary = props.node.detailForms.at(0);
+      props.service.command.emitter('change', 'combination', {
+        formId: detailPrimary?.id,
+        data: [],
+      });
+    }
     props.service.command.emitter('change', 'combination', {
       formId: detailToDetailRule.detailToDetail!.forms![0].id,
       data: details,
@@ -1202,6 +1347,14 @@ const DetailTable: React.FC<FormProps> = (props) => {
                   formData.current.after = formData.current.after.filter(
                     (i) => !selectKeys.includes(i.id),
                   );
+
+                  const detailToDetailRule = props.node.formRules.find(
+                    (i) => i.ruleType === 'detailToDetail',
+                  );
+                  if (detailToDetailRule) {
+                    detailToDetail(formData.current.after, detailToDetailRule, 'remove');
+                  }
+
                   setSelectKeys([]);
                   setData({ ...formData.current });
                 },

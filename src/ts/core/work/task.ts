@@ -12,6 +12,7 @@ import { FieldsChange } from './executor/change';
 import { Webhook } from './executor/webhook';
 import { CopyForm } from './executor/copyForm';
 import { MallGoodsSync } from './executor/mallGoodsSync';
+import { ThingsSync } from './executor/thingsSync';
 import message from '@/utils/message';
 import { AcquireExecutor, WorkNodeModel } from '@/ts/base/model';
 import { ReceptionChange } from './executor/reception';
@@ -289,6 +290,9 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
               break;
             case '商品信息同步':
               executors.push(new MallGoodsSync(item, this));
+              break;
+            case '台账信息同步':
+              executors.push(new ThingsSync(item, this));
               break;
             default:
               break;

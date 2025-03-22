@@ -94,6 +94,12 @@ const ExecutorShowComp: React.FC<IProps> = (props) => {
                   用于将商品信息写入单位空间
                 </Common>
               );
+            case '台账信息同步':
+              return (
+                <Common key={item.id} executor={item} deleteFuc={props.deleteFuc}>
+                  用于更新单位空间台账
+                </Common>
+              );
 
             default:
               return <></>;
@@ -961,6 +967,7 @@ export const ExecutorForm: React.FC<FieldChangeFormProps> = (props) => {
               const field = fields.find((item) => item.id == id);
               if (isRule && field) {
                 field.valueType = '描述型';
+                field.widget = undefined;
               }
               if (field) {
                 const clone = cloneField(field);

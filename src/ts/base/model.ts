@@ -1450,6 +1450,8 @@ export type CombinationType = {
   verificationFormId?: string;
   // 子表id
   detailFormId?: string;
+  // 业务依据
+  bizSource?: XForm[];
 };
 
 // 计算配置限额规则
@@ -1530,8 +1532,9 @@ export interface CopyFormExecutor extends ExecutorBase<'复制表到子表'> {
   copyForm: CopyForm[][];
 }
 
-export interface GoodsSyncExecutor extends ExecutorBase<'商品信息同步'> {
-}
+export interface GoodsSyncExecutor extends ExecutorBase<'商品信息同步'> {}
+
+export interface ThingsSyncExecutor extends ExecutorBase<'台账信息同步'> {}
 
 // 执行器
 export type Executor =
@@ -1541,7 +1544,8 @@ export type Executor =
   | AcquireGroupExecutor
   | ReceptionChangeExecutor
   | CopyFormExecutor
-  | GoodsSyncExecutor;
+  | GoodsSyncExecutor
+  | ThingsSyncExecutor;
 
 export type Acquire = {
   // 主键

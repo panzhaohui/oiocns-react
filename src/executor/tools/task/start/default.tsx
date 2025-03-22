@@ -143,7 +143,8 @@ const DefaultWayStart: React.FC<IProps> = ({
   const hasSplit = useMemo(
     () =>
       apply.instanceData.node.formRules.filter(
-        (i) => i.type === 'combination' && i.applyType === '拆分',
+        (i) =>
+          i.type === 'combination' && i.applyType === '拆分' && i.remark !== '订单拆分',
       ),
     [apply.instanceData.node],
   );
@@ -270,7 +271,7 @@ const DefaultWayStart: React.FC<IProps> = ({
           },
         },
       };
-      let result:model.LoadResult<schema.XThing[]>= await metaForm.loadArchives(option);
+      let result: model.LoadResult<schema.XThing[]> = await metaForm.loadArchives(option);
       const resultData = result.data || [];
       const hasDoneTasks = Object.values(resultData[0].archives);
       const tasks = hasDoneTasks[0];
