@@ -1691,6 +1691,10 @@ export type XProduct = {
 export type XOrder = {
   // 订单编号
   orderNumber: string;
+  // 商城id
+  mallId:string;
+  // 商城名称
+  mallName: string;
   // 平台方（集群）id
   platform: string;
   // 卖方单位id
@@ -1702,7 +1706,7 @@ export type XOrder = {
   // 买方单位名称
   buyerName: string;
   // 集群id
-  groupId:string;
+  groupId: string;
   // 实付价
   actualPaidPrice: number;
   // 商品折扣
@@ -1711,6 +1715,8 @@ export type XOrder = {
   totalPrice: number;
   // 订单数量
   totalCount: number;
+  // 待处理订单数量
+  pendingCount: number;
   // 原价
   originalPrice: number;
   // 优惠金额
