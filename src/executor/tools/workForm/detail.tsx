@@ -514,11 +514,12 @@ const DetailTable: React.FC<FormProps> = (props) => {
                   _.groupBy(details, 'recordId'),
                   (v) => v.length,
                 );
+                itm1.processedCount = itm1.purchaseQuantity - itm1.pendingCount; // 已处理数量
                 itm1.pendingCount = itm1.pendingCount - (totals[itm1.id] || 0);
                 handleCount += result.after.length;
                 // 如果当前单位是卖方，需更新台账
                 if (itm.seller === target.id) {
-                  changeItems = changeItems.concat(result.before);
+                  changeItems = changeItems.concat(result.after);
                 }
               }),
             );
@@ -539,16 +540,17 @@ const DetailTable: React.FC<FormProps> = (props) => {
             props.service.model.data[detailToDetailRule.detailToDetail!.forms![0].id];
           const detailData = detailPrimaryData[0]['after'];
           const remainingAssetIds = new Set(
-            mergeArr
-              .map((item) => {
-                return item.itemList.map((asset: any) => asset.id);
-              })
-              .flat(),
+            mergeArr.map((item) => item.orderNumber).flat(),
           );
           const filteredAsset = detailData.filter((asset) =>
-            remainingAssetIds.has(asset.recordId),
+            remainingAssetIds.has(asset.orderNumber),
           );
           details = filteredAsset;
+        } else {
+          const detailPrimaryData =
+            props.service.model.data[detailToDetailRule.detailToDetail!.forms![0].id];
+          const detailData = detailPrimaryData[0]['after'];
+          details = _.unionBy(details, detailData, 'id');
         }
       } else {
         const detailPrimary = props.node.detailForms.at(0);
@@ -556,36 +558,34 @@ const DetailTable: React.FC<FormProps> = (props) => {
           const detailPrimaryData = props.service.model.data[detailPrimary.id];
           const detailData = detailPrimaryData[0]['after'];
           const remainingAssetIds = new Set(
-            mergeArr.map((asset: any) => asset.recordId ?? asset.id),
+            mergeArr.map((asset: any) => asset.orderNumber),
           );
           const filteredOrders = detailData.filter((order) => {
             const hasMatchingItem = order.itemList.some((item: any) =>
-              remainingAssetIds.has(item.id),
+              remainingAssetIds.has(item.orderNumber),
             );
             return hasMatchingItem;
           });
           const orderItems = mergeArr;
           const orderInfo = filteredOrders;
-          const recordIdCount = new Map();
-          orderItems.forEach((item: any) => {
-            const recordId = item.recordId;
-            recordIdCount.set(recordId, (recordIdCount.get(recordId) || 0) + 1);
+          //  根据 orderNumber 进行分组
+          const groupedByOrder = _.groupBy(orderItems, 'orderNumber');
+
+          //  统计每个分组中 recordId 出现的次数
+          const totals = _.mapValues(groupedByOrder, (items) => {
+            return _.countBy(items, 'recordId');
           });
           // 更新订单信息
           const updatedOrderInfo = orderInfo.map((order) => {
             const updatedOrder = _.cloneDeep(order);
             updatedOrder.itemList = updatedOrder.itemList.map((item: any) => {
-              const count = recordIdCount.get(item.id) || 0;
-              // 初始 pendingCount 为 purchaseQuantity
-              item.pendingCount = Math.max(0, item.purchaseQuantity - count);
+              if (totals[item.orderNumber]) {
+                const count = totals?.[item.orderNumber]?.[item.id] || 0;
+                item.pendingCount = item.purchaseQuantity - (item.processedCount + count);
+              }
               return item;
             });
-            const totals = _.mapValues(
-              _.groupBy(orderItems, 'orderNumber'),
-              (v) => v.length,
-            );
-            updatedOrder.pendingCount =
-              updatedOrder.totalCount - totals[order.orderNumber];
+            updatedOrder.pendingCount = _.sumBy(updatedOrder.itemList, 'pendingCount');
             updatedOrder.orderStatus =
               updatedOrder.pendingCount > 0 ? 'PROCESSING' : 'COMPLETED';
             return updatedOrder;
@@ -595,6 +595,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
             data: updatedOrderInfo,
           });
         }
+        props.service.model['changeItems'] = mergeArr as any;
         details = mergeArr;
       }
     } else {
