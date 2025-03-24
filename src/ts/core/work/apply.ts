@@ -242,17 +242,19 @@ export class WorkApply implements IWorkApply {
       }
     };
     for (const formDatas of Object.values(this.instanceData.data)) {
-      totalLength += formDatas[0].after.length;
-      totalLength += formDatas[0].before.length;
-      if (totalLength > 500) {
-        formDatas[0].afterTempId = await _stagFormData(formDatas[0].after);
-        tempIds.push(formDatas[0].afterTempId);
-        formDatas[0].after = [];
-      }
-      if (totalLength > 500) {
-        formDatas[0].beforeTempId = await _stagFormData(formDatas[0].before);
-        tempIds.push(formDatas[0].beforeTempId);
-        formDatas[0].before = [];
+      if (formDatas.length > 1) {
+        totalLength += formDatas[0].after.length;
+        totalLength += formDatas[0].before.length;
+        if (totalLength > 500) {
+          formDatas[0].afterTempId = await _stagFormData(formDatas[0].after);
+          tempIds.push(formDatas[0].afterTempId);
+          formDatas[0].after = [];
+        }
+        if (totalLength > 500) {
+          formDatas[0].beforeTempId = await _stagFormData(formDatas[0].before);
+          tempIds.push(formDatas[0].beforeTempId);
+          formDatas[0].before = [];
+        }
       }
     }
     return tempIds;
