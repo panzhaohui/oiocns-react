@@ -52,7 +52,7 @@ export class ThingsSync extends Executor<ThingsSyncExecutor> {
   private async getAssets(assetIds: string[]): Promise<any[]> {
     const assets = await Promise.all(
       assetIds.map(async (assetId: string) => {
-        const asset:any = this.task.instanceData?.changeItems?.find(
+        const asset: any = this.task.instanceData?.changeItems?.find(
           (item: any) => item.recordId === assetId,
         );
         if (!asset) return null;
@@ -77,13 +77,15 @@ export class ThingsSync extends Executor<ThingsSyncExecutor> {
       changeItems.map(async (change: any) => {
         const asset = assets.find((item: any) => item.id === change.recordId);
         if (!asset) return;
+        asset['locks'] = undefined;
         // 更新资产字段
         Object.keys(asset).forEach((key) => {
           Object.keys(change).forEach((changeKey) => {
             if (
               key === changeKey &&
               typeof change[changeKey] === 'number' &&
-              (/^(?:\d{18}|T\d+)$/.test(changeKey) || ['price', 'count'].includes(changeKey))
+              (/^(?:\d{18}|T\d+)$/.test(changeKey) ||
+                ['price', 'count'].includes(changeKey))
             ) {
               asset[key] -= change[changeKey];
             }
