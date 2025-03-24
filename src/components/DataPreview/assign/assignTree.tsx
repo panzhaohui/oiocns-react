@@ -55,7 +55,7 @@ export function AssignTree(props: {
     props.assignTask.distContent! as model.ReportContent,
   );
   const [assignFields, setAssignFields] = useState<any>();
-
+  const [treeData, setTreeData] = useState<XAssignTask[]>(props.tree);
   const [newForm] = Form.useForm();
   const companys = orgCtrl.user.companys;
   const company = useMemo(
@@ -100,7 +100,9 @@ export function AssignTree(props: {
     setNodeId(e.id);
     props.onNodeSelect(e);
   }
-
+  useEffect(() => {
+    setTreeData(props.tree);
+  }, [props.tree]);
   function renderNode(node: XAssignTask) {
     const taskStatus = (node.taskStatus ?? 'empty') as taskStatus;
     let color = getColorName(statusMap[taskStatus]?.color);
@@ -369,10 +371,7 @@ export function AssignTree(props: {
               onSelect={(_, n) => {
                 selectNode(n.node);
               }}
-              checkable={
-                props.assignTask.metadata.modelId != undefined ||
-                props.assignTask.metadata.assignType == AssignType.STEP
-              }
+              checkable={nodeId != props.assignTask.id}
               currentTag={currentTag}
               searchText={searchText}
               externalField={assignFields}
