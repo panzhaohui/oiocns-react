@@ -304,6 +304,7 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
   }
 
   async recallApply(): Promise<boolean> {
+    await this.dealInstanceChangeData();
     if ((await this.loadInstance()) && this.instance) {
       if (this.instance.createUser === this.belong.userId) {
         var recallId =
@@ -315,6 +316,26 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
       }
     }
     return false;
+  }
+
+  private async dealInstanceChangeData(): Promise<void> {
+    const changeItems = this.instanceData?.changeItems;
+    if (
+      Array.isArray(changeItems) &&
+      changeItems.length > 0 &&
+      changeItems.every((item) => typeof item === 'object' && item !== null)
+    ) {
+      // 获取待处理的资产ID
+      const assetIdsToProcess = new Set(
+        changeItems.map((asset: any) => asset.recordId ?? asset.id),
+      );
+      const assetIdsToProcessArr = Array.from(assetIdsToProcess);
+      await this.belong.resource.thingColl.updateMany(assetIdsToProcessArr, {
+        _unset_: {
+          locks: '',
+        },
+      });
+    }
   }
 
   async createApply(): Promise<IWorkApply | undefined> {

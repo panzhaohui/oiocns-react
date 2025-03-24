@@ -486,7 +486,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
                   asset,
                   splitRule[0],
                 );
-                let resource = {};
+                let resource: any = {};
                 try {
                   resource = itm1?.resource ? JSON.parse(itm1.resource) : {};
                 } catch (error) {
@@ -502,6 +502,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
                   data = {
                     ...resource,
                     ...data,
+                    count: resource?.count || data?.count,
                   };
                 }
                 const result = await splitInstance.splitOrder(
