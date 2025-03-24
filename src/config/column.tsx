@@ -316,11 +316,41 @@ export const OrderSyncProperties = () => {
       },
     },
     {
+      id: 'mallName',
+      name: '商城名称',
+      code: 'mallName',
+      valueType: '描述型',
+      remark: '商城名称',
+      options: {
+        isRequired: false,
+      },
+    },
+    {
+      id: 'mallId',
+      name: '商城ID',
+      code: 'mallId',
+      valueType: '描述型',
+      remark: '商城ID',
+      options: {
+        isRequired: false,
+      },
+    },
+    {
       id: 'platform',
       name: '平台方',
       code: 'platform',
       valueType: '描述型',
       remark: '平台方',
+      options: {
+        isRequired: false,
+      },
+    },
+    {
+      id: 'groupId',
+      name: '集群ID',
+      code: 'groupId',
+      valueType: '描述型',
+      remark: '集群ID',
       options: {
         isRequired: false,
       },
@@ -411,6 +441,16 @@ export const OrderSyncProperties = () => {
       code: 'totalCount',
       valueType: '数值型',
       remark: '商品总数',
+      options: {
+        isRequired: false,
+      },
+    },
+    {
+      id: 'pendingCount',
+      name: '待处理数量',
+      code: 'pendingCount',
+      valueType: '数值型',
+      remark: '待处理数量',
       options: {
         isRequired: false,
       },
@@ -779,6 +819,13 @@ export const ProductProperties = () => {
       code: 'purchaseQuantity',
       valueType: '数值型',
       remark: '购买数量',
+    },
+    {
+      id: 'pendingCount',
+      name: '待处理数量',
+      code: 'pendingCount',
+      valueType: '数值型',
+      remark: '待处理数量',
     },
     {
       id: 'useInfo',

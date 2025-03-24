@@ -13,6 +13,7 @@ export const executorNames: Executor['funcName'][] = [
   '任务状态变更',
   '复制表到子表',
   '商品信息同步',
+  '台账信息同步'
 ];
 // 类型 枚举
 enum dataType {

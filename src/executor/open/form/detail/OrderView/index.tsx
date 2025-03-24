@@ -1,9 +1,8 @@
 import { FullEntityColumns } from '@/config/column';
 import GenerateThingTable from '@/executor/tools/generate/thingTable';
-import { kernel, schema } from '@/ts/base';
+import { schema } from '@/ts/base';
 import orgCtrl from '@/ts/controller';
-import { IForm, TargetType } from '@/ts/core';
-import { Directory } from '@/ts/core/thing/directory';
+import { IForm, ITarget, TargetType } from '@/ts/core';
 import { Form } from '@/ts/core/thing/standard/form';
 import { exportToExcel } from '@/utils/export';
 import _ from 'lodash';
@@ -27,39 +26,24 @@ const OrderView: React.FC<{
     if (Array.isArray(props.thingData.itemList)) {
       const arr = props.thingData.itemList
         .filter((item) => item.resource)
-        .map((item) => JSON.parse(item.resource));
+        .map((item) => {
+          return {
+            ...JSON.parse(item.resource),
+            pendingCount: item.pendingCount,
+          };
+        });
 
       setItemList(arr);
     }
   }, [props.thingData.itemList]);
 
   // 加载目标数据
-  const loadTargetData = async (productItem: any, target: any) => {
+  const loadTargetData = async (mallId: string, target: ITarget) => {
     try {
-      const resource = JSON.parse(productItem.resource);
-      // 2. 查找商城模板
-      const mallTemplate = await kernel.collectionLoad(
-        target.id,
-        target.belongId,
-        target.relations,
-        'standard-page-template',
-        {
-          options: {
-            match: {
-              id: {
-                _in_: [resource?.mallId],
-              },
-            },
-          },
-        },
-      );
+      const mallTemplate = await target.resource.templateColl.find([mallId]);
 
-      if (
-        mallTemplate.success &&
-        Array.isArray(mallTemplate.data) &&
-        mallTemplate.data.length > 0
-      ) {
-        const mallConfig = mallTemplate.data[0];
+      if (Array.isArray(mallTemplate) && mallTemplate.length > 0) {
+        const mallConfig = mallTemplate[0];
         return mallConfig.params; // 返回表单和热门商品配置
       }
       return {};
@@ -70,25 +54,11 @@ const OrderView: React.FC<{
   };
 
   // 加载表单字段
-  const loadFormFields = async (formId: string, target: any) => {
+  const loadFormFields = async (formId: string, target: ITarget) => {
     try {
-      const formInfo = await kernel.collectionLoad(
-        target.id,
-        target.belongId,
-        target.relations,
-        'standard-form',
-        {
-          options: {
-            match: {
-              id: {
-                _in_: [formId],
-              },
-            },
-          },
-        },
-      );
-      if (formInfo.success && Array.isArray(formInfo.data) && formInfo.data.length > 0) {
-        const newForm = new Form(formInfo.data[0], target.directory);
+      const formInfo = await target.resource.formColl.find([formId]);
+      if (Array.isArray(formInfo) && formInfo.length > 0) {
+        const newForm = new Form(formInfo[0], target.directory);
         return newForm.loadFields();
       }
       return [];
@@ -108,12 +78,10 @@ const OrderView: React.FC<{
       const target = targets.find((item) => item.metadata.id === props.thingData.groupId);
       if (!target) return; // 如果没有找到目标，直接返回
       let resultFields: any = [];
-      const productItem = props.thingData?.itemList.find((item) => {
-        const resource = JSON.parse(item.resource);
-        return resource.mallId;
-      });
-      if (productItem) {
-        const { form, hot } = await loadTargetData(productItem, target);
+
+      const mallId = props.thingData.mallId;
+      if (mallId) {
+        const { form, hot } = await loadTargetData(mallId, target);
         // 3. 如果有常规商品表单，加载表单字段
         if (form?.id) {
           const ordinaryFormFields = await loadFormFields(form.id, target);

@@ -275,6 +275,7 @@ const RuleList: React.FC<IProps> = (props) => {
           <CombinationWork
             primarys={primaryForms}
             details={detailForms}
+            work={props.work}
             onCancel={() => setOpenType(0)}
             current={select as model.NodeCombinationRule}
             onOk={(rule) => {

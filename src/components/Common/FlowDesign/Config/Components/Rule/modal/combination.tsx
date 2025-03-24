@@ -5,10 +5,12 @@ import { model, schema } from '@/ts/base';
 import { getUuid } from '@/utils/tools';
 import FullScreenModal from '@/components/Common/fullScreen';
 import { Combination } from './components';
+import { IWork } from '@/ts/core';
 
 interface Iprops {
   primarys: schema.XForm[];
   details: schema.XForm[];
+  work: IWork;
   current: model.NodeCombinationRule;
   onOk: (rule: model.NodeCombinationRule) => void;
   onCancel: () => void;
@@ -18,6 +20,7 @@ const CombinationWork: React.FC<Iprops> = ({
   primarys,
   details,
   current,
+  work,
   onOk,
   onCancel,
 }) => {
@@ -66,6 +69,7 @@ const CombinationWork: React.FC<Iprops> = ({
             combination={combination}
             onValueChange={conditionChange}
             applyType={applyType}
+            work={work}
           />
         );
       default:

@@ -105,7 +105,8 @@ export class WorkProvider implements IWorkProvider {
             (item) =>
               item.metadata.funcName == '字段变更' ||
               item.metadata.funcName == '任务状态变更' ||
-              item.metadata.funcName === '商品信息同步',
+              item.metadata.funcName === '商品信息同步' ||
+              item.metadata.funcName === '台账信息同步',
           );
           if (!executor || executor.metadata.funcName === '任务状态变更') {
             if (executor && item.instanceData?.reception) {

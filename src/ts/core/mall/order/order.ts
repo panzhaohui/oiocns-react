@@ -74,29 +74,36 @@ export class Order extends common.Emitter implements IOrder {
         const totalPrice = this.calculateTotal(value);
         const totalCount = this.calculateCount(value);
         const orderNumber = this.generateOrderNumber();
-        const goods = value.map((item) => ({
-          orderNumber: orderNumber, // 订单编号
-          purchaseQuantity: item.carCount || 1, // 购买数量
-          id: item.id,
-          title: item.title,
-          name: item.title,
-          price: item.price,
-          count: item.count,
-          remark: item.remark,
-          belongId: item.belongId,
-          resource: JSON.stringify({
-            ...item,
-            purchaseQuantity: item.carCount || 1,
-          }),
-          createUser: item.createUser,
-          updateUser: item.updateUser,
-          createTime: item.createTime,
-          updateTime: item.updateTime,
-        }));
+        const goods = value.map((item) => {
+          const count = item.carCount || 1;
+          return {
+            orderNumber: orderNumber, // 订单编号
+            purchaseQuantity: count, // 购买数量
+            pendingCount: count, // 待处理数量
+            id: item.id,
+            title: item.title,
+            name: item.title,
+            price: item.price,
+            count: item.count,
+            remark: item.remark,
+            belongId: item.belongId,
+            resource: JSON.stringify({
+              ...item,
+              purchaseQuantity: count,
+              pendingCount: count,
+            }),
+            createUser: item.createUser,
+            updateUser: item.updateUser,
+            createTime: item.createTime,
+            updateTime: item.updateTime,
+          };
+        });
         const orderItem = {
           id: 'snowId()',
           name: `订单:${orderNumber}`,
           orderNumber: orderNumber, // 订单编号
+          mallId: this.mall.id, // 商城id
+          mallName: this.mall.name, // 商城名称
           platform: this.platform.metadata.belongId, // 平台方
           seller: key, // 卖方单位id
           sellerName: sellerEntity?.name, // 卖方单位名称
@@ -109,6 +116,7 @@ export class Order extends common.Emitter implements IOrder {
           discountAmount: 0, // 优惠金额
           discount: 0, // 商品折扣
           totalCount: totalCount, // 订单数量
+          pendingCount: totalCount, // 待处理订单数量
           totalPrice: totalPrice, // 商品总价
           orderStatus: 'PROCESSING', // 订单状态
           orderTime: now, // 下单时间

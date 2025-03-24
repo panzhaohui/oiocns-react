@@ -11,8 +11,13 @@ import _ from 'lodash';
 
 export default class SplitHandler implements IService {
   readonly service: FormServiceBase;
-  constructor(service: FormServiceBase) {
+  constructor(service: FormServiceBase, ...reset: any) {
     this.service = service;
+    try {
+      this.curSplitAsset = reset[0] ?? undefined;
+      this.splitDetailFormId = reset[1]['combination']['bizSource'][0]['id'] ?? '';
+      this.splitRule = reset[1] ?? '';
+    } catch (error) {}
   }
   // 拆分子表id
   splitDetailFormId: string = '';
@@ -175,6 +180,85 @@ export default class SplitHandler implements IService {
       newThing.push({ ...newAsset });
     }
     this.commandDetailForm([...this.changeData, ...newThing]);
+  }
+
+  async splitOrder(data: XThing, splitCount: number, belongId: string) {
+    // 输入校验
+    if (!Number.isInteger(splitCount) || splitCount < 0) {
+      throw new Error('拆分数量必须是非负整数');
+    }
+    this.loadDetailFields();
+    const result: any = { before: [], after: [] };
+    const obj = data;
+    const splitTarget = this.splitRule!.combination!.splitTarget!.id;
+    if (splitCount > obj[splitTarget]) {
+      throw new Error(`拆分数量 ${splitCount} 超过对象数量 ${obj[splitTarget]}`);
+    }
+    const res = await kernel.createThing(belongId, [], '', splitCount);
+    if (!res.success) {
+      message.error('唯一标识生成失败，请稍后重试！');
+      return false;
+    }
+    // 识别数字型字段
+    const numericFields = Object.keys(obj).filter(
+      (key) =>
+        typeof obj[key] === 'number' &&
+        (/^(?:\d{18}|T\d+)$/.test(key) || ['price'].includes(key)),
+    );
+
+    if (splitCount === obj[splitTarget]) {
+      // 拆分数量等于 count，所有对象放入 after
+      for (let i = 0; i < splitCount; i++) {
+        const newObj: any = {
+          ...obj,
+          id: i === 0 ? obj.id : res.data[i].id,
+          updateTime: res.data[i].updateTime,
+          recordId: obj.id,
+          [splitTarget]: 1,
+        };
+
+        newObj[this.detailConditions[0].id] = await this.asyncSplitGeneateConditions();
+        this?.detailConditions[1]?.id
+          ? (newObj[this?.detailConditions[1]?.id] =
+              await this.asyncSplitKeyGeneateConditions())
+          : '';
+
+        numericFields.forEach((field) => {
+          newObj[field] = parseFloat((obj[field] / obj[splitTarget]).toFixed(2));
+        });
+        result.after.push(newObj);
+      }
+    } else {
+      // 拆分数量小于 count，after 包含新对象，before 包含剩余
+      for (let i = 0; i < splitCount; i++) {
+        const newObj: any = {
+          ...obj,
+          id: res.data[i].id,
+          recordId: obj.id,
+          updateTime: res.data[i].updateTime,
+          [splitTarget]: 1,
+        };
+        newObj[this.detailConditions[0].id] = await this.asyncSplitGeneateConditions();
+        this?.detailConditions[1]?.id
+          ? (newObj[this?.detailConditions[1]?.id] =
+              await this.asyncSplitKeyGeneateConditions())
+          : '';
+        numericFields.forEach((field) => {
+          newObj[field] = parseFloat((obj[field] / obj[splitTarget]).toFixed(2));
+        });
+        result.after.push(newObj);
+      }
+      const remainingCount = obj[splitTarget] - splitCount;
+      const remainingObj: any = { ...obj, [splitTarget]: remainingCount };
+      numericFields.forEach((field) => {
+        remainingObj[field] = parseFloat(
+          ((obj[field] / obj[splitTarget]) * remainingCount).toFixed(2),
+        );
+      });
+      result.before.push(remainingObj);
+    }
+
+    return result;
   }
 
   /** 通知子表变更 */
