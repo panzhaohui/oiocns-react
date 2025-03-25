@@ -28,6 +28,7 @@ interface IProps<T extends schema.XReportTreeNode> {
   searchText?: string;
   type?: string;
   externalField?: any;
+  curRootNodeId?: string;
 }
 
 interface TreeState<T> {
@@ -81,7 +82,7 @@ const ReportTree = <T extends schema.XReportTreeNode = schema.XReportTreeNode>(
   const [state, dispatch] = useReducer(treeReducer, initialState);
   const { selectedKeys, expandedKeys, treeData, filterTreeData } = state;
   const [activeModel, setActiveModel] = useState<string>('');
-  const [curRootNodeId, setCurRootNodeId] = useState<string>('');
+  const [curRootNodeId, setCurRootNodeId] = useState(props.curRootNodeId ?? '');
   const [item, setItem] = useState<schema.XReportTreeNode>();
   const [parentId, setParentId] = useState('');
   const [adjustmentNodeMap, setAdjustmentNodeMap] = useState<
