@@ -84,8 +84,7 @@ export class ThingsSync extends Executor<ThingsSyncExecutor> {
             if (
               key === changeKey &&
               typeof change[changeKey] === 'number' &&
-              (/^(?:\d{18}|T\d+)$/.test(changeKey) ||
-                ['price', 'count'].includes(changeKey))
+              /^(?:\d{18}|T\d+)$/.test(changeKey)
             ) {
               asset[key] -= change[changeKey];
             }

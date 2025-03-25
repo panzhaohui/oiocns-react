@@ -201,9 +201,7 @@ export default class SplitHandler implements IService {
     }
     // 识别数字型字段
     const numericFields = Object.keys(obj).filter(
-      (key) =>
-        typeof obj[key] === 'number' &&
-        (/^(?:\d{18}|T\d+)$/.test(key) || ['price'].includes(key)),
+      (key) => typeof obj[key] === 'number' && /^(?:\d{18}|T\d+)$/.test(key),
     );
 
     if (splitCount === obj[splitTarget]) {
