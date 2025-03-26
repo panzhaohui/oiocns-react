@@ -93,6 +93,7 @@ const DefaultWayStart: React.FC<IProps> = ({
   const [ser, setSer] = useState<any>();
   const [printModal, setPrintModal] = useState(false);
   const [btnLoading, setBtnLoading] = useState(false);
+  const [dataPullType, setDataPullType] = useState(true);
   const [instanceData, setInstanceData] = useState<model.InstanceDataModel>();
   const service = useRef(
     new WorkFormService(
@@ -202,7 +203,6 @@ const DefaultWayStart: React.FC<IProps> = ({
       return formData;
     };
     try {
-      let ids: string[] = [];
       let mainForm = apply.instanceData!.node.detailForms.filter((form) =>
         form.attributes?.some((item) => item.code === 'BILL_CODE'),
       );
@@ -211,57 +211,53 @@ const DefaultWayStart: React.FC<IProps> = ({
           !(form.attributes?.some?.((item) => item.code === 'BILL_CODE') ?? false),
       );
       if (mainForm.length > 0) {
+        let collName = mainForm[0].collName;
+        mainForm[0].collName = 'formdata-business';
         const metaForm = new Form(mainForm[0], service.current.belong.directory);
         await loadForm(mainForm[0], metaForm);
-        ids = await setArchivesData(metaForm);
+        mainForm[0].collName = collName;
+        let card: XThing[] = await setArchivesData(metaForm);
         if (detailForm.length > 0) {
           const metaForm = new Form(detailForm[0], service.current.belong.directory);
-          await getBusinessDetail(metaForm, ids);
+          const resData = card.map((item: { [s: string]: string }) => {
+            let newItem: any = {};
+            Object.entries(item).forEach(([_key, value]) => {
+              const attr = metaForm.attributes.find((attr) => attr.propId === _key);
+              if (attr) {
+                newItem[attr.id] = value;
+              }
+              newItem[_key] = value;
+            });
+            newItem.afterId = newItem.id;
+            newItem.id = newItem.id + '_' + newItem.instanceId;
+            return newItem;
+          });
+          service.current.model.data[metaForm.id][0].after = resData;
+          (service.current.formData as any).detail[metaForm.id] = resData;
         }
       } else {
         for (const form of apply.instanceData!.node.detailForms) {
+          let collName = form.collName;
+          form.collName = '_system-things';
           const metaForm = new Form(form, service.current.belong.directory);
           await loadForm(form, metaForm);
+          form.collName = collName;
         }
       }
+      setDataPullType(false)
       return true; // 返回成功状态
     } catch (error) {
       console.error('加载表单数据时出错:', error);
       return false; // 返回失败状态
     } finally {
+      setDataPullType(false)
       setBtnLoading(false);
     }
-  };
-  const getBusinessDetail = async (metaForm: Form, ids: string[]) => {
-    let allData: schema.XThing[] = [];
-    const res = await metaForm.loadIdsForm(ids);
-    allData.push(...res);
-    // 查询已核销卡片
-    const existingIds = new Set(res.map((item) => item.id));
-    const filteredIds = ids.filter((id) => !existingIds.has(id));
-    metaForm.metadata.formIsDelete = true;
-    const deleteData = await metaForm.loadIdsForm(filteredIds);
-    allData.push(...deleteData);
-    let resData = allData.map((item: { [s: string]: string }) => {
-      let newItem: any = {};
-      Object.entries(item).forEach(([_key, value]) => {
-        if (pattern.test(_key)) {
-          _key = _key.replace('T', '');
-        }
-        const attr = metaForm.attributes.find((attr) => attr.propId === _key);
-        if (attr) {
-          newItem[attr.id] = value;
-        }
-        newItem[_key] = value;
-      });
-      return newItem;
-    });
-    service.current.model.data[metaForm.id][0].after = resData;
-    (service.current.formData as any).detail[metaForm.id] = resData;
   };
 
   const setArchivesData = async (metaForm: Form) => {
     let ids: string[] = [];
+    let card: any[] = [];
     for (const element of (service.current.formData as any).detail[metaForm.id]) {
       const option: model.LoadOptions = {
         options: {
@@ -281,16 +277,31 @@ const DefaultWayStart: React.FC<IProps> = ({
         tasks?.id,
       );
       if (instance) {
-        let itemData = JSON.parse(instance.data);
-        element.detailCardIds = itemData.data[
-          itemData.node?.detailForms[0]?.id
-        ][0]?.after?.map((item: XThing) => item.id);
-        if (Array.isArray(element.detailCardIds)) {
-          ids = [...ids, ...element.detailCardIds];
-        }
+        try {
+          let itemData = JSON.parse(instance.data);
+          element.detailCardIds = itemData.data[
+            itemData.node?.detailForms[0]?.id
+          ][0]?.after?.map((item: XThing) => item.id);
+          let mainDetial = itemData.data[itemData.node?.primaryForms[0]?.id][0]?.after[0];
+          let itemCard = itemData.data[itemData.node?.detailForms[0]?.id][0]?.after;
+          if (itemCard) {
+            for (const iCard of itemCard) {
+              let subCard = {
+                instanceId: instance.id,
+                title: instance.title,
+                ...mainDetial,
+                ...iCard,
+              };
+              card.push(subCard);
+            }
+          }
+          if (Array.isArray(element.detailCardIds)) {
+            ids = [...ids, ...element.detailCardIds];
+          }
+        } catch (e) {}
       }
     }
-    return ids;
+    return card;
   };
   const filterFormRules = async () => {
     let result: boolean = true;
@@ -519,26 +530,35 @@ const DefaultWayStart: React.FC<IProps> = ({
           </div>
         </div>
         {hasCheck && (
-          <Button
-            type="primary"
-            loading={btnLoading}
-            onClick={async () => {
-              let errors: model.ValidateErrorInfo[] = [];
-              for (const element of apply.instanceData!.node.forms) {
-                element.isAutoAll = true;
-              }
-              await loadAutoAllData();
-              await service.current.validateAll(errors);
-              if (errors.some((e) => e.errorLevel == 'error')) {
-                setBtnLoading(false);
-                message.error('校验失败');
-              } else {
-                setBtnLoading(false);
-                setIsModalOpen(true);
-              }
-            }}>
-            数据推送
-          </Button>
+          <>
+            <Button
+              type="primary"
+              loading={btnLoading}
+              onClick={async () => {
+                for (const element of apply.instanceData!.node.forms) {
+                  element.isAutoAll = true;
+                }
+                await loadAutoAllData();
+              }}>
+              初始化数据
+            </Button>
+            <Button
+              type="primary"
+              disabled={dataPullType}
+              onClick={async () => {
+                let errors: model.ValidateErrorInfo[] = [];
+                await service.current.validateAll(errors);
+                if (errors.some((e) => e.errorLevel == 'error')) {
+                  setBtnLoading(false);
+                  message.error('校验失败');
+                } else {
+                  setBtnLoading(false);
+                  setIsModalOpen(true);
+                }
+              }}>
+              数据推送
+            </Button>
+          </>
         )}
         {!hasCheck && (
           <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
