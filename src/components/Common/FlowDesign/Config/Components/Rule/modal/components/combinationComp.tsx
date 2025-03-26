@@ -29,7 +29,7 @@ const CombinationComp: React.FC<Iprops> = ({
   const [files, setFiles] = useState<schema.XForm[]>([]);
   useEffect(() => {
     onValueChange({ ...combinations });
-    if (Array.isArray(combination.bizSource)) {
+    if (Array.isArray(combination?.bizSource)) {
       setFiles(combination.bizSource);
     }
   }, [combinations]);
