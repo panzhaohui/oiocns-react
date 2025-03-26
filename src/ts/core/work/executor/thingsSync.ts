@@ -2,6 +2,7 @@ import { ThingsSyncExecutor } from '@/ts/base/model';
 import { Executor } from '.';
 import { FormData } from './index';
 import orgCtrl from '@/ts/controller';
+import _ from 'lodash';
 
 /**
  * 台账信息同步类
@@ -81,13 +82,17 @@ export class ThingsSync extends Executor<ThingsSyncExecutor> {
         // 更新资产字段
         Object.keys(asset).forEach((key) => {
           Object.keys(change).forEach((changeKey) => {
+            if (asset[`T${changeKey}`] && typeof asset[`T${changeKey}`] === 'number') {
+              asset[`T${changeKey}`] =
+                _.round(asset[`T${changeKey}`], 2) - _.round(change[changeKey], 2);
+            }
             if (
               key === changeKey &&
               typeof change[changeKey] === 'number' &&
               (/^(?:\d{18}|T\d+)$/.test(changeKey) ||
                 ['price', 'count'].includes(changeKey))
             ) {
-              asset[key] -= change[changeKey];
+              asset[key] = _.round(asset[key], 2) - _.round(change[changeKey], 2);
             }
           });
         });

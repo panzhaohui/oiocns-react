@@ -465,6 +465,8 @@ const DetailTable: React.FC<FormProps> = (props) => {
     if (isOrder) {
       const target = props.service.target;
       const isOrdeForm = mergeArr.some((item: any) => item.itemList);
+      const detailFormFields =
+        props.service.model.fields[detailToDetailRule.detailToDetail!.forms![0].id];
       if (Array.isArray(mergeArr) && isOrdeForm) {
         await Promise.all(
           mergeArr.map(async (itm) => {
@@ -473,10 +475,26 @@ const DetailTable: React.FC<FormProps> = (props) => {
             await Promise.all(
               itm.itemList.map(async (itm1: any) => {
                 if (itm1.pendingCount <= 0) return;
-                const asset =
+                let asset =
                   itm.seller === target.id
                     ? await target.resource.thingColl.find([itm1.id])
                     : itm1;
+                if (itm.seller === target.id) {
+                  asset = asset.map((item: { [s: string]: any }) => {
+                    let newItem: any = {};
+                    Object.entries(item).forEach(([_key, value]) => {
+                      if (pattern.test(_key)) {
+                        _key = _key.replace('T', '');
+                      }
+                      const item = detailFormFields.find((item) => item.propId === _key);
+                      if (item) {
+                        newItem[item.id] = value;
+                      }
+                      newItem[_key] = value;
+                    });
+                    return newItem;
+                  });
+                }
                 const splitRule = props.node.formRules.filter(
                   (i) => i.type === 'combination' && i.applyType === '拆分',
                 );
@@ -504,6 +522,17 @@ const DetailTable: React.FC<FormProps> = (props) => {
                     ...data,
                     count: resource?.count || data?.count,
                   };
+
+                  data = Object.entries(data).reduce((acc, [_key, value]) => {
+                    const newKey = _key.replace(/^T/, '');
+                    const item = detailFormFields.find((item) => item.propId === newKey);
+                    if (item) {
+                      acc[item.id] = value;
+                    } else {
+                      acc[newKey] = value;
+                    }
+                    return acc;
+                  }, {} as Record<string, any>);
                 }
                 const result = await splitInstance.splitOrder(
                   data,
