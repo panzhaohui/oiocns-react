@@ -82,7 +82,12 @@ export class ThingsSync extends Executor<ThingsSyncExecutor> {
         // 更新资产字段
         Object.keys(asset).forEach((key) => {
           Object.keys(change).forEach((changeKey) => {
-            if (asset[`T${changeKey}`] && typeof asset[`T${changeKey}`] === 'number') {
+            if (
+              key.includes(changeKey) &&
+              key !== changeKey &&
+              asset[`T${changeKey}`] &&
+              typeof asset[`T${changeKey}`] === 'number'
+            ) {
               asset[`T${changeKey}`] =
                 _.round(asset[`T${changeKey}`], 2) - _.round(change[changeKey], 2);
             }

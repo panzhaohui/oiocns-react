@@ -521,6 +521,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
                     ...resource,
                     ...data,
                     count: resource?.count || data?.count,
+                    belongId: itm.buyer,
                   };
 
                   data = Object.entries(data).reduce((acc, [_key, value]) => {
