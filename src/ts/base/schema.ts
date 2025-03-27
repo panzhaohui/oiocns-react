@@ -1247,6 +1247,9 @@ export type MallContent = {
   borrow?: Binding;
   // 商品点击量
   clicksCount?: Binding;
+  // 区块标题
+  boxName1?: string;
+  boxName2?: string;
 };
 
 export type DashboardContent = {};

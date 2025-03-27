@@ -236,7 +236,9 @@ const HotBody: React.FC<IHotGroup> = ({ current, form, works, onPurchase, onAddC
   return (
     <div className={cls.cardInfo}>
       <div className={cls.header}>
-        <div className={cls.title}>{'热门商品'}</div>
+        <div className={cls.title}>
+          {current.metadata?.params?.boxName2 ?? '热门商品'}
+        </div>
       </div>
       <HotProvider
         current={current}
@@ -435,7 +437,7 @@ const Group: React.FC<IGroup> = ({
 
   return (
     <div className={cls.header}>
-      <div className={cls.title}>{'实体商品'}</div>
+      <div className={cls.title}>{current.metadata?.params?.boxName1 ?? '实体商品'}</div>
       <Space size={20}>
         {openMode !== 'vertical' && (
           <Input

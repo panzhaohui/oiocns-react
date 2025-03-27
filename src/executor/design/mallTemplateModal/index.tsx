@@ -2,8 +2,8 @@ import FullScreenModal from '@/components/Common/fullScreen';
 import OpenFileDialog from '@/components/OpenFileDialog';
 import { schema } from '@/ts/base';
 import { IMallTemplate } from '@/ts/core/thing/standard/page/mallTemplate';
-import { Card, Input, Space, Typography } from 'antd';
-import React, { useEffect, useState } from 'react';
+import { Button, Card, Input, Space, Typography } from 'antd';
+import React, { useEffect, useRef, useState } from 'react';
 import { AiOutlineCloseCircle } from 'react-icons/ai';
 import cls from './index.module.less';
 
@@ -16,6 +16,7 @@ interface IRenderCard {
   current: IMallTemplate;
   keyword: 'form' | 'hot' | 'work' | 'text' | 'borrow';
   title: string;
+  name: string;
   accepts: string[];
 }
 
@@ -30,6 +31,7 @@ const RenderCard = (props: IRenderCard) => {
       props.current.unsubscribe(id);
     };
   }, []);
+  const boxName = useRef<any>();
 
   const renderList = (_bind: schema.Binding) => {
     return (
@@ -131,6 +133,43 @@ const RenderCard = (props: IRenderCard) => {
               绑定
             </a>
           }>
+          {(props.keyword == 'form' || (props.keyword == 'hot' && props.name)) && (
+            <div style={{ marginBottom: 10 }}>
+              <div
+                style={{
+                  fontSize: 12,
+                  width: '200px',
+                  lineHeight: '24px',
+                  color: '#888',
+                  marginBottom: 5,
+                }}>
+                区块标题
+              </div>
+              <Input.Group compact>
+                <Input
+                  placeholder="请输入区块标题"
+                  style={{ width: 'calc(100% - 100px)' }}
+                  defaultValue={props.current.metadata?.params?.[props.name] ?? ''}
+                  onChange={(e) => {
+                    boxName.current = e.target.value;
+                  }}
+                />
+                <Button
+                  type="primary"
+                  onClick={(e) => {
+                    props.current.update({
+                      ...props.current.metadata,
+                      params: {
+                        ...props.current.metadata.params,
+                        [props.name]: boxName.current,
+                      },
+                    });
+                  }}>
+                  保存
+                </Button>
+              </Input.Group>
+            </div>
+          )}
           {bind ? (
             Array.isArray(bind) ? (
               bind.map((item) => {
@@ -167,24 +206,28 @@ const TemplateModal: React.FC<IProps> = ({ current, finished }) => {
             current={current}
             title={'常规商品'}
             accepts={['表单']}
+            name={'boxName1'}
           />
           <RenderCard
             keyword={'hot'}
             current={current}
             title={'热度商品'}
             accepts={['表单']}
+            name={'boxName2'}
           />
           <RenderCard
             keyword={'work'}
             current={current}
             title={'领用办事'}
             accepts={['办事']}
+            name=""
           />
           <RenderCard
             keyword={'borrow'}
             current={current}
             title={'借用办事'}
             accepts={['办事']}
+            name=""
           />
         </div>
       </div>
