@@ -47,17 +47,13 @@ export class FieldsChange extends Executor<FieldsChangeExecutor> {
                           'yyyy-MM-dd HH:mm:ss.SSS',
                         );
                         item['T' + fieldChange.id] = formatAuditTime;
-                        const fileds = instance.node.primaryForms[0].attributes;
-                        let targetId;
-                        for (const field of fileds) {
-                          if (field.propId == fieldChange.id) {
-                            targetId = field.id;
+                        if (instance.node.primaryForms.length > 0) {
+                          let targetId = instance.node.primaryForms[0].attributes.find(
+                            (a) => a.propId == fieldChange.id,
+                          )?.id;
+                          if (targetId) {
+                            item[targetId] = formatAuditTime;
                           }
-                        }
-                        if (targetId) {
-                          item['T' + fieldChange.id] = formatAuditTime;
-                          item[targetId] = formatAuditTime;
-                          console.log(item[targetId], fieldChange.id);
                         }
                       } else if (fieldChange.options?.defaultType === 'currentPeriod') {
                         item[fieldChange.id] = this.task.belong.financial.current;
