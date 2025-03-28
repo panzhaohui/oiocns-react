@@ -17,7 +17,12 @@ const authLayout: React.FC<{ children: ReactNode }> = ({ children }) => {
           autoplay
           draggable
           autoplaySpeed={4000}
-          style={{ height: '100vh', display:'flex', alignItems:'center', cursor: 'pointer' }}
+          style={{
+            height: '100vh',
+            display: 'flex',
+            alignItems: 'center',
+            cursor: 'pointer',
+          }}
           dots={{ className: 'carousel' }}>
           {resources.passport.map((index) => {
             return (
@@ -76,6 +81,7 @@ const authLayout: React.FC<{ children: ReactNode }> = ({ children }) => {
               备案号:浙ICP备2024055135号
             </a>
           </div>
+          <div className={cls.copyrightEn}>本系统是非涉密系统，请勿上传涉密文件</div>
         </div>
       </div>
     </div>
