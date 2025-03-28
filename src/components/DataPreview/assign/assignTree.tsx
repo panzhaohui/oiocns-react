@@ -55,7 +55,7 @@ export function AssignTree(props: {
     props.assignTask.distContent! as model.ReportContent,
   );
   const [assignFields, setAssignFields] = useState<any>();
-
+  const [treeData, setTreeData] = useState<XAssignTask[]>(props.tree);
   const [newForm] = Form.useForm();
   const companys = orgCtrl.user.companys;
   const company = useMemo(
@@ -100,7 +100,9 @@ export function AssignTree(props: {
     setNodeId(e.id);
     props.onNodeSelect(e);
   }
-
+  useEffect(() => {
+    setTreeData(props.tree);
+  }, [props.tree]);
   function renderNode(node: XAssignTask) {
     const taskStatus = (node.taskStatus ?? 'empty') as taskStatus;
     let color = getColorName(statusMap[taskStatus]?.color);
@@ -239,7 +241,6 @@ export function AssignTree(props: {
         </div>
       );
     };
-
     // if (info.status == 'approving' && !child) {
     //   tagValue = sum.submitted + sum.changed;
     //   return (
@@ -261,6 +262,59 @@ export function AssignTree(props: {
     // } else {
     return e();
     // }
+  };
+
+  const exportTreeStructure = async (exportData, assignTask) => {
+    if (!exportData || exportData.length <= 0) {
+      message.warning('当前任务无树形');
+      return;
+    }
+
+    try {
+      const workbook = new Workbook();
+      const sheet = workbook.addWorksheet('当前树形结构');
+      sheet.addRow([
+        '节点编码',
+        '上级节点编码',
+        '节点名称',
+        '节点类型',
+        '归属组织信用代码',
+      ]);
+
+      const stack = exportData.map((node) => ({ node, parentId: null, level: 0 }));
+      const rows = [];
+
+      while (stack.length > 0) {
+        const { node, parentId, level } = stack.pop();
+        const indent = level > 0 ? _.repeat('　', level) : '';
+        let row = [
+          node.id,
+          parentId,
+          indent + node.name,
+          node.nodeTypeName,
+          node.code || '',
+        ];
+        rows.push(row);
+        for (const child of node.children.reverse()) {
+          stack.push({ node: child, parentId: node.id, level: level + 1 });
+        }
+      }
+
+      sheet.addRows(rows);
+
+      // 异步生成并下载文件
+      const buffer = await workbook.xlsx.writeBuffer();
+      const fileName = `${assignTask.name}当前树形结构.xlsx`;
+      const file = new File([buffer], fileName, { type: 'application/octet-stream' });
+      const url = URL.createObjectURL(file);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = fileName;
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      message.error(error instanceof Error ? error.message : String(error));
+    }
   };
 
   return (
@@ -309,9 +363,8 @@ export function AssignTree(props: {
                     const workbook = new Workbook();
                     const sheet = workbook.addWorksheet('上报状态');
                     sheet.addRow(['节点名称', '节点类型', '上报状态']);
-                    const stack: { node: XAssignTask; level: number }[] =
-                      props.exportData.map((node) => ({ node, level: 0 }));
-                    const rows: (string | number)[][] = [];
+                    const stack = props.exportData.map((node) => ({ node, level: 0 }));
+                    const rows = [];
                     while (stack.length > 0) {
                       const { node, level } = stack.pop()!;
                       const indent = level > 0 ? _.repeat('　', level) : '';
@@ -323,7 +376,6 @@ export function AssignTree(props: {
                       }
                     }
                     sheet.addRows(rows);
-                    // 生成并返回文件
                     const buffer = await workbook.xlsx.writeBuffer();
                     const fileName = `${props.assignTask.name}上报状态.xlsx`;
                     const file = new File([buffer], fileName, {
@@ -338,6 +390,17 @@ export function AssignTree(props: {
                   } catch (error) {
                     message.error(error instanceof Error ? error.message : String(error));
                   }
+                }}
+              />
+            </div>
+            <div className="chat-leftBar-search_more" style={{ marginLeft: '5px' }}>
+              <OrgIcons
+                type="/operate/shortcut"
+                size={22}
+                notAvatar
+                title="导出当前树形结构"
+                onClick={async () => {
+                  exportTreeStructure(props.exportData, props.assignTask);
                 }}
               />
             </div>
@@ -369,13 +432,11 @@ export function AssignTree(props: {
               onSelect={(_, n) => {
                 selectNode(n.node);
               }}
-              checkable={
-                props.assignTask.metadata.modelId != undefined ||
-                props.assignTask.metadata.assignType == AssignType.STEP
-              }
+              checkable={true}
               currentTag={currentTag}
               searchText={searchText}
               externalField={assignFields}
+              curRootNodeId={props.assignTask.id}
             />
           </div>
         </div>
