@@ -432,7 +432,7 @@ export function AssignTree(props: {
               onSelect={(_, n) => {
                 selectNode(n.node);
               }}
-              checkable={nodeId != props.assignTask.id}
+              checkable={true}
               currentTag={currentTag}
               searchText={searchText}
               externalField={assignFields}
