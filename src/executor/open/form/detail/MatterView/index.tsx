@@ -104,9 +104,10 @@ const MatterView: React.FC<IProps> = (props) => {
           createTime: record.createTime,
           createUser: record.createUser,
           comment:
-            record.comment ?? !tItem.title.includes('驳回重批')
-              ? TaskStatusZhMap[record.status]
-              : '--',
+            record.comment ??
+            (tItem.title.includes('起始: 发起人') || tItem.title.includes('驳回重批'))
+              ? '提交'
+              : TaskStatusZhMap[record.status],
         };
       });
       instanceList.push(...instanceItems);
@@ -115,13 +116,6 @@ const MatterView: React.FC<IProps> = (props) => {
     instanceList = instanceList.sort(
       (a, b) => new Date(a.createTime).getTime() - new Date(b.createTime).getTime(),
     );
-    instanceList.unshift({
-      title: '开始',
-      belongId: instance?.belongId,
-      createTime: instance.createTime,
-      createUser: instance?.createUser,
-      comment: '提交',
-    });
     return (
       <>
         {data && (
