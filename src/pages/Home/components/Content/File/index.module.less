@@ -24,12 +24,20 @@
     .file-list {
       height: 1px;
       flex: auto;
+      overflow-y: auto;
       padding: 16px;
       display: flex;
       flex-direction: column;
       gap: 8px;
-      :global(.ogo-list-item-action) {
-        margin-left: 8px;
+      :global {
+        .ogo-list-item-action {
+          margin-left: 8px;
+        }
+        .ogo-dropdown-trigger {
+          > :last-child {
+            display: none;
+          }
+        }
       }
     }
     .footer {
