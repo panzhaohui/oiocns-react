@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import FullScreenModal from '@/components/Common/fullScreen';
 import { SheetViewer, DocxViewer } from 'react-office-viewer';
 import { FileItemShare } from '@/ts/base/model';
@@ -12,11 +12,8 @@ interface IProps {
   finished: () => void;
 }
 
-const OfficeView: React.FC<IProps> = ({ share, finished, current }) => {
-  let mkHtml = '<p></p>';
-  const getHtml = (html: any) => {
-    mkHtml = html;
-  };
+const OfficeViewModal: React.FC<IProps> = ({ share, finished, current }) => {
+  const [mkHtml, setMkHtml] = useState('<p></p>');
   const mkSave = async () => {
     let type; //给传递的类型
     let content; //给传递的内容
@@ -57,35 +54,8 @@ const OfficeView: React.FC<IProps> = ({ share, finished, current }) => {
     await directory.createFile(share.name, file);
     finished();
   };
+
   if (share.shareLink) {
-    const LoadViewer = () => {
-      const config = {
-        locale: 'zh',
-        timeout: 5000,
-        fileName: share.name,
-        file: shareOpenLink(share.shareLink),
-      };
-      switch (share.extension) {
-        case '.xls':
-        case '.xlsx':
-          return <SheetViewer {...config} />;
-        case '.docx':
-          return <DocxViewer {...config} />;
-        case '.pdf':
-          return (
-            <iframe
-              width={'100%'}
-              height={'100%'}
-              loading="eager"
-              name={share.name}
-              src={shareOpenLink(share.shareLink)}
-            />
-          );
-        case '.md':
-          return <ByteMD share={share} getHtml={getHtml} current={current} />;
-      }
-      return <></>;
-    };
     return (
       <FullScreenModal
         onSave={['.md'].includes(share.extension ?? '') ? mkSave : undefined}
@@ -97,7 +67,7 @@ const OfficeView: React.FC<IProps> = ({ share, finished, current }) => {
         title={share.name}
         bodyHeight={'80vh'}
         onCancel={() => finished()}>
-        <LoadViewer />
+        <OfficeView share={share} current={current} onMkChange={setMkHtml}/>
       </FullScreenModal>
     );
   }
@@ -105,4 +75,41 @@ const OfficeView: React.FC<IProps> = ({ share, finished, current }) => {
   return <></>;
 };
 
-export default OfficeView;
+interface OfficeViewProps {
+  share: FileItemShare;
+  current: IDirectory;
+  onMkChange?: (html: string) => void;
+}
+export const OfficeView: React.FC<OfficeViewProps> = ({ share, current, onMkChange }) => {
+  const getHtml = (html: any) => {
+    onMkChange?.(html);
+  };
+
+  const config = {
+    locale: 'zh',
+    timeout: 5000,
+    fileName: share.name,
+    file: shareOpenLink(share.shareLink),
+  };
+  switch (share.extension) {
+    case '.xls':
+    case '.xlsx':
+      return <SheetViewer {...config} />;
+    case '.docx':
+      return <DocxViewer {...config} />;
+    case '.pdf':
+      return (
+        <iframe
+          width={'100%'}
+          height={'100%'}
+          loading="eager"
+          name={share.name}
+          src={shareOpenLink(share.shareLink)}
+        />
+      );
+    case '.md':
+      return <ByteMD share={share} getHtml={getHtml} current={current} />;
+  }
+  return <></>;
+};
+export default OfficeViewModal;

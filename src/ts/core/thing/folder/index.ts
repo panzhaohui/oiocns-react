@@ -11,11 +11,13 @@ export interface ISpecialFolder<T extends readonly string[] = string[]> {
 }
 
 export interface ILoadFileOptions {
-  onFoundFiles: (files: ISysFileInfo[], finished: boolean) => void;
+  onFoundFiles: (files: WithPath<ISysFileInfo>[], finished: boolean) => void;
   onNextDirectory?: (directory: IDirectory) => void;
   onError: (error: Error) => void;
   cancelToken?: AbortSignal;
 }
+
+export type WithPath<T> = T & { filePath?: string };
 
 export abstract class SpecialFolderBase<T extends readonly string[]>
   implements ISpecialFolder<T>
@@ -45,16 +47,19 @@ export abstract class SpecialFolderBase<T extends readonly string[]>
 
     const loadSpaceDirectory = async (directory: IDirectory) => {
       await directory.resource.preLoad();
-  
-      for await (const directories of this.loadAllDirectory(directory)) {
+
+      for await (const directories of this.loadAllDirectory(directory, '')) {
         this.allDirectories.push(...directories);
         checkAbort();
         for (const dir of directories) {
           options.onNextDirectory?.(dir);
-          let files = await dir.loadFiles();
+          let files = await dir.loadFiles() as WithPath<ISysFileInfo>[];
           files = this.fileFilter(files);
+          for (const f of files) {
+            f.filePath = dir.filePath + (dir.filePath == '/' ? '' : '/') + f.metadata.name;
+          }
           this.files.push(...files);
-          options.onFoundFiles(files, false);  
+          options.onFoundFiles(files, false);
           checkAbort();
         }
       }
@@ -66,20 +71,23 @@ export abstract class SpecialFolderBase<T extends readonly string[]>
 
       await loadSpaceDirectory(this.spaceDirectory);
 
-      options.onFoundFiles([], true);  
+      options.onFoundFiles([], true);
     } catch (error: any) {
       options.onError(error);
     }
   }
 
-  
-
-  async *loadAllDirectory(directory: IDirectory, reload: boolean = false): AsyncGenerator<IDirectory[]> {
+  async *loadAllDirectory(
+    directory: WithPath<IDirectory>,
+    parent: string,
+    reload: boolean = false,
+  ): AsyncGenerator<WithPath<IDirectory>[]> {
+    directory.filePath = parent || '/';
     yield [directory];
 
     const dirs = await directory.standard.loadDirectorys(reload);
     for (const item of dirs) {
-      yield* this.loadAllDirectory (item, reload);
+      yield* this.loadAllDirectory(item, parent + '/' + item.metadata.name, reload);
     }
 
     // 不查应用，因为应用里不能放文件
