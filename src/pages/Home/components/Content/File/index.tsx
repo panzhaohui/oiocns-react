@@ -6,7 +6,7 @@ import { IDirectory, ISysFileInfo } from '@/ts/core';
 import cls from './index.module.less';
 import { Resizable } from 'devextreme-react';
 import { OfficeView } from '@/executor/open/office';
-import { Empty, Input } from 'antd';
+import { Empty, Input, Tag } from 'antd';
 import ListMode from '@/components/Directory/views/listMode';
 import { WithPath } from '@/ts/core/thing/folder';
 
@@ -93,7 +93,10 @@ const FileIndex: React.FC = () => {
       <div className={cls['right']}>
         {currentFile ? (
           <>
-            <div className={cls['path']}>{currentFile.filePath}</div>
+            <div className={cls['path']}>
+              <Tag color="processing">{currentFile.directory.target.name}</Tag>
+              <span>{currentFile.filePath}</span>
+            </div>
             <div className={cls['preview']}>
               <OfficeView current={currentFile.directory} share={currentFile.filedata} />
             </div>

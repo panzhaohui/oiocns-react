@@ -24,7 +24,6 @@
     .file-list {
       height: 1px;
       flex: auto;
-      overflow-y: auto;
       padding: 16px;
       display: flex;
       flex-direction: column;
@@ -60,13 +59,14 @@
         margin: 0 !important;
         height: 100%;
         width: 100%;
-      }
-      > :global(.ogo-empty) {
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-        align-items: center;
-      }      
+      }    
     }
+    > :global(.ogo-empty) {
+      display: flex;
+      flex: auto;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    }  
   }
 }

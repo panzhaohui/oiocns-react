@@ -1,6 +1,7 @@
 import { FileItemModel } from '@/ts/base/model';
 import { IDirectory } from '../directory';
 import { ISysFileInfo } from '../systemfile';
+import { ICompany } from '../..';
 
 export interface ISpecialFolder<T extends readonly string[] = string[]> {
   spaceDirectory: IDirectory;
@@ -70,6 +71,15 @@ export abstract class SpecialFolderBase<T extends readonly string[]>
       signal.addEventListener('abort', checkAbort);
 
       await loadSpaceDirectory(this.spaceDirectory);
+
+      if (this.spaceDirectory.target.typeName == '单位') {
+        const company = this.spaceDirectory.target as ICompany;
+        await company.loadGroups();
+        for (const group of company.groups) {
+          checkAbort();
+          await loadSpaceDirectory(group.directory);
+        }        
+      }
 
       options.onFoundFiles([], true);
     } catch (error: any) {
