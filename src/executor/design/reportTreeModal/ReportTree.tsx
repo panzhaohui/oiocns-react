@@ -28,6 +28,7 @@ interface IProps<T extends schema.XReportTreeNode> {
   searchText?: string;
   type?: string;
   externalField?: any;
+  curRootNodeId?: string;
 }
 
 interface TreeState<T> {
@@ -81,7 +82,7 @@ const ReportTree = <T extends schema.XReportTreeNode = schema.XReportTreeNode>(
   const [state, dispatch] = useReducer(treeReducer, initialState);
   const { selectedKeys, expandedKeys, treeData, filterTreeData } = state;
   const [activeModel, setActiveModel] = useState<string>('');
-  const [curRootNodeId, setCurRootNodeId] = useState<string>('');
+  const [curRootNodeId, setCurRootNodeId] = useState(props.curRootNodeId ?? '');
   const [item, setItem] = useState<schema.XReportTreeNode>();
   const [parentId, setParentId] = useState('');
   const [adjustmentNodeMap, setAdjustmentNodeMap] = useState<
@@ -207,8 +208,15 @@ const ReportTree = <T extends schema.XReportTreeNode = schema.XReportTreeNode>(
 
   const handleActionClick = useCallback(
     async (action: string, node: T) => {
+      // 检查是否是根节点
+      const isRootNode = node.id === props.curRootNodeId;
+
       switch (action) {
         case '编辑':
+          if (isRootNode) {
+            message.warning('您不能编辑该节点的信息');
+            return;
+          }
           setItem(node);
           setActiveModel('edit');
           break;
@@ -217,11 +225,19 @@ const ReportTree = <T extends schema.XReportTreeNode = schema.XReportTreeNode>(
           setActiveModel('add');
           break;
         case '调整':
+          if (isRootNode) {
+            message.warning('您不能调整该节点的上下级');
+            return;
+          }
           setItem(node);
           setParentId('');
           setActiveModel('parent');
           break;
         case '删除':
+          if (isRootNode) {
+            message.warning('您不能删除该节点');
+            return;
+          }
           Modal.confirm({
             content: '确实要删除所选节点及其下级吗？',
             onOk: async () => {
@@ -234,7 +250,7 @@ const ReportTree = <T extends schema.XReportTreeNode = schema.XReportTreeNode>(
           break;
       }
     },
-    [loadNodes, props.current],
+    [loadNodes, props.current, props.curRootNodeId],
   );
   const [openPopoverNodeId, setOpenPopoverNodeId] = useState<string | null>(null);
   const treeTitleRender = useCallback(
