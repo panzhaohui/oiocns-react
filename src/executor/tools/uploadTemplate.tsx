@@ -635,7 +635,7 @@ export const matching = (
     if (fieldsData) {
       const fieldCodes = new Set();
       for (const i of fieldsData) {
-        if (i.options?.readOnly === true) {
+        if (i.options?.readOnly === true && i.code !== assetNumberField?.code) {
           fieldCodes.add(i.code);
         }
       }

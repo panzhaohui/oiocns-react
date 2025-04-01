@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { schema } from '@/ts/base';
+import { model, schema } from '@/ts/base';
 import orgCtrl from '@/ts/controller';
 import { Card, Collapse, Timeline } from 'antd';
 import WorkForm from '@/executor/tools/workForm';
@@ -41,14 +41,14 @@ const ArchiveItem: React.FC<{ instance: schema.XWorkInstance }> = ({ instance })
     setTimeout(async () => {
       const detail = instance
         ? await orgCtrl.work.loadInstanceDetail(
-            instance._id ?? instance.id,
+            (instance as any)._id ?? instance.id,
             instance.shareId,
             instance.belongId,
           )
         : null;
       if (detail) {
         const detailItems = detail.tasks?.filter((i) =>
-          [instance._id, instance.id].includes(i.instanceId),
+          [(instance as any)._id, instance.id].includes(i.instanceId),
         );
         setTask(detailItems);
         const item =
@@ -65,6 +65,31 @@ const ArchiveItem: React.FC<{ instance: schema.XWorkInstance }> = ({ instance })
       }
     }, 10);
   }, []);
+  function getSortedRecords(tasks: model.AllTask[]): any[] {
+    let instanceList: any[] = [];
+    tasks.forEach((tItem) => {
+      if (!tItem.records) {
+        return;
+      }
+      const instanceItems: any[] = tItem.records?.map((record: any) => {
+        return {
+          title: tItem.title,
+          belongId: instance?.belongId,
+          createTime: record.createTime,
+          updateTime: record.updateTime,
+          createUser: record.createUser,
+          status: record.status,
+          comment: record.comment,
+        };
+      });
+      instanceList.push(...instanceItems);
+    });
+    // 使用createTime排序
+    instanceList = instanceList.sort(
+      (a, b) => new Date(b.createTime).getTime() - new Date(a.createTime).getTime(),
+    );
+    return instanceList;
+  }
 
   const loadDeatil = (instance: schema.XWorkInstance) => {
     if (task == undefined) return <></>;
@@ -90,46 +115,40 @@ const ArchiveItem: React.FC<{ instance: schema.XWorkInstance }> = ({ instance })
             )}
           </Card>
         </Timeline.Item>
-        {task.map((item) => {
+        {getSortedRecords(task)!.map((record) => {
           return (
-            <div key={item.id}>
-              {item.records?.map((record) => {
-                return (
-                  <Timeline.Item key={record.id} color={'green'}>
-                    <Card>
-                      <div style={{ display: 'flex' }}>
-                        <div style={{ paddingRight: '24px' }}>{item.node?.nodeType}</div>
-                        <div style={{ paddingRight: '24px' }}>{item.updateTime}</div>
-                        <div style={{ paddingRight: '24px' }}>
-                          <div style={{ paddingRight: '24px' }}>{item.title}</div>
-                          审核人：
-                          <EntityIcon entityId={record.createUser} showName />
-                        </div>
-                        <div
-                          style={{
-                            paddingRight: '24px',
-                            color: `${record.status < 200 ? '' : 'red'}`,
-                          }}>
-                          审核结果：{loadWorkStatus(record.status).text}
-                        </div>
-                        <div>
-                          {record.comment && <div>审核意见：{record.comment}</div>}
-                        </div>
-                      </div>
-                      <Collapse ghost>
-                        {data && (
-                          <WorkForm
-                            allowEdit={false}
-                            belong={belong}
-                            nodeId={item.nodeId}
-                            data={data}
-                          />
-                        )}
-                      </Collapse>
-                    </Card>
-                  </Timeline.Item>
-                );
-              })}
+            <div key={record.id}>
+              <Timeline.Item key={record.id} color={'green'}>
+                <Card>
+                  <div style={{ display: 'flex' }}>
+                    <div style={{ paddingRight: '24px' }}>{record.node?.nodeType}</div>
+                    <div style={{ paddingRight: '24px' }}>{record.createTime}</div>
+                    <div style={{ paddingRight: '24px' }}>
+                      <div style={{ paddingRight: '24px' }}>{record.title}</div>
+                      审核人：
+                      <EntityIcon entityId={record.createUser} showName />
+                    </div>
+                    <div
+                      style={{
+                        paddingRight: '24px',
+                        color: `${record.status < 200 ? '' : 'red'}`,
+                      }}>
+                      审核结果：{loadWorkStatus(record.status).text}
+                    </div>
+                    <div>{record.comment && <div>审核意见：{record.comment}</div>}</div>
+                  </div>
+                  <Collapse ghost>
+                    {data && (
+                      <WorkForm
+                        allowEdit={false}
+                        belong={belong}
+                        nodeId={record.nodeId}
+                        data={data}
+                      />
+                    )}
+                  </Collapse>
+                </Card>
+              </Timeline.Item>
             </div>
           );
         })}
