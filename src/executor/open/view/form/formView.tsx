@@ -3,7 +3,7 @@ import GenerateThingTable from '@/executor/tools/generate/thingTable';
 import useAsyncLoad from '@/hooks/useAsyncLoad';
 import { command, model, schema } from '@/ts/base';
 import { IDirectory, TargetType } from '@/ts/core';
-import { message, Layout } from 'antd';
+import { message, Layout, Modal, Form, Select } from 'antd';
 import CustomStore from 'devextreme/data/custom_store';
 import React, { useRef, useState, useEffect, useCallback } from 'react';
 import { ImCopy, ImHistory, ImProfile, ImShuffle, ImTicket } from 'react-icons/im';
@@ -86,6 +86,7 @@ const DictFormView: React.FC<IProps> = (props) => {
     const [treeMatchs, setTreeMatchs] = useState<Record<string, any>>({});
     if (metaForm.allowView) return <EmptyTemp />;
     const [center, setCenter] = useState(<></>);
+    const indexField = useRef('');
     if (!loaded) return <></>;
 
     const loadDeatil = () => {
@@ -146,10 +147,11 @@ const DictFormView: React.FC<IProps> = (props) => {
         (loadOptions: any) => {
           // 重置分类筛选条件
           viewFilterField.forEach((field) => {
-            if (field.options!.viewFilterKey) {
-              delete loadOptions.options.match[field.options!.viewFilterKey!];
+            if (field.options?.viewFilterKey) {
+              delete loadOptions.options.match[field.options.viewFilterKey];
             }
           });
+          const belongIds = new Set(loadOptions.options.match['belongId']?._in_ ?? []);
           selectSpecies.forEach((item) => {
             if (!item) return;
             if (item.value && ['分类项', '分类型'].includes(item.typeName)) {
@@ -166,18 +168,21 @@ const DictFormView: React.FC<IProps> = (props) => {
                 loadOptions.belongId = directory.target.belongId;
                 loadOptions.extraReations = item.targetId;
               } else {
-                const belongIds = loadOptions.options.match['belongId']?._in_ ?? [];
                 if (item.targetId) {
-                  belongIds.push(item.targetId);
+                  belongIds.add(item.targetId); // 使用 Set 进行去重
                 } else {
                   message.warning(`${item.name} 节点未绑定关联单位`);
                 }
-                loadOptions.options.match['belongId'] = { _in_: belongIds };
               }
             } else if (item.code) {
               loadOptions.options.match[item.code] = { _exists_: true };
             }
           });
+
+          // 重新赋值去重后的 belongId
+          if (belongIds.size > 0) {
+            loadOptions.options.match['belongId'] = { _in_: Array.from(belongIds) };
+          }
         },
         [selectSpecies],
       );
@@ -196,6 +201,14 @@ const DictFormView: React.FC<IProps> = (props) => {
           loadOptions.extraReations = treeMatchs.belongId._in_[0];
         }
       };
+
+      const handleCreateIndexs = async () => {
+        if (!indexField.current) return message.error('请选择要创建索引的字段');
+        await metaForm.createIndex(indexField.current);
+        message.success('索引创建成功，请稍后重试。');
+        setCenter(<></>);
+      };
+
       return (
         <GenerateThingTable
           key={form.key}
@@ -307,6 +320,49 @@ const DictFormView: React.FC<IProps> = (props) => {
               {
                 name: 'exportButton',
                 location: 'after',
+              },
+              {
+                name: 'createIndexs',
+                location: 'after',
+                widget: 'dxButton',
+                options: {
+                  icon: 'shrinkfont',
+                  onClick: () => {
+                    setCenter(
+                      <Modal
+                        width={500}
+                        title="创建字段索引"
+                        open={true}
+                        onOk={async () => {
+                          handleCreateIndexs();
+                        }}
+                        onCancel={() => {
+                          indexField.current = '';
+                          setCenter(<></>);
+                        }}>
+                        <Form layout="horizontal" autoComplete="off">
+                          <Form.Item label="索引字段">
+                            <Select
+                              onSelect={(value) => {
+                                indexField.current = value as string;
+                              }}
+                              placeholder={'请选择'}
+                              showSearch
+                              allowClear
+                              style={{ width: '100%' }}>
+                              {Array.isArray(metaForm.fields) &&
+                                metaForm.fields.map((item) => (
+                                  <Select.Option value={item.code} key={item.id}>
+                                    {item.name}
+                                  </Select.Option>
+                                ))}
+                            </Select>
+                          </Form.Item>
+                        </Form>
+                      </Modal>,
+                    );
+                  },
+                },
               },
               {
                 name: 'columnChooserButton',

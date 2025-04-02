@@ -1,5 +1,5 @@
 // import { round } from '@/ts/scripting/core/functions/primitive';
-import Decimal from "decimal.js";
+import Decimal from 'decimal.js';
 /* eslint-disable no-useless-escape */
 /* eslint-disable no-prototype-builtins */
 /* eslint-disable no-unused-vars */
@@ -242,7 +242,7 @@ export function formatNumber(
 
   if (typeof decimalPlaces === 'number') {
     let t = new Decimal(number);
-    formatted =  t.toFixed(decimalPlaces, Decimal.ROUND_HALF_UP)
+    formatted = t.toFixed(decimalPlaces, Decimal.ROUND_HALF_UP);
   }
 
   if (showThousandSeparator) {
@@ -490,6 +490,161 @@ function isLoadOptions(obj: any): {
     msg: '',
   };
 }
+
+type DevExtremeFilter = string | (string | number | null | DevExtremeFilter)[];
+interface MongoQuery {
+  [key: string]: any;
+  _and_?: MongoQuery[];
+  _or_?: MongoQuery[];
+}
+
+// 转换匹配条件
+function convertToMongoMatch(filter: DevExtremeFilter): MongoQuery {
+  if (!Array.isArray(filter)) {
+    throw new Error('过滤条件必须是数组');
+  }
+
+  // 递归解析过滤条件数组
+  function parseFilter(filterArray: any[]): MongoQuery {
+    const conditions: MongoQuery[] = [];
+    let currentOperator: '_and_' | '_or_' = '_and_'; // 默认使用 $and 连接条件
+
+    for (let i = 0; i < filterArray.length; i++) {
+      const item = filterArray[i];
+
+      // 处理逻辑操作符
+      if (item === 'and' || item === 'or') {
+        currentOperator = item === 'and' ? '_and_' : '_or_';
+        continue;
+      }
+
+      // 处理条件或嵌套过滤条件
+      if (Array.isArray(item)) {
+        if (
+          item.length === 3 &&
+          typeof item[0] === 'string' &&
+          typeof item[1] === 'string'
+        ) {
+          // 单一条件：[字段, 操作符, 值]
+          const [field, operator, value] = item as [string, string, any];
+          const condition = convertCondition(field, operator, value);
+          conditions.push(condition);
+        } else {
+          // 嵌套的过滤条件数组
+          const nestedCondition = parseFilter(item);
+          if (Object.keys(nestedCondition).length > 0) {
+            conditions.push(nestedCondition);
+          }
+        }
+      }
+    }
+
+    if (conditions.length === 0) {
+      return {};
+    } else if (conditions.length === 1) {
+      return conditions[0];
+    } else {
+      return { [currentOperator]: conditions };
+    }
+  }
+
+  function convertCondition(field: string, operator: string, value: any): MongoQuery {
+    switch (operator) {
+      case '=':
+        return { [field]: value };
+      case '<>':
+        return { [field]: { _ne_: value } };
+      case '<':
+        return { [field]: { _lt_: value } };
+      case '<=':
+        return { [field]: { _lte_: value } };
+      case '>':
+        return { [field]: { _gt_: value } };
+      case '>=':
+        return { [field]: { _gte_: value } };
+      case 'contains':
+        return { [field]: { _regex_: value, $options: 'i' } };
+      case 'notcontains':
+        return { [field]: { _not_: { _regex_: value, $options: 'i' } } };
+      case 'startswith':
+        return { [field]: { _regex_: '^' + value, $options: 'i' } };
+      case 'endswith':
+        return { [field]: { _regex_: value + '$', $options: 'i' } };
+      case 'isblank':
+        return { $or: [{ [field]: { _exists_: false } }, { [field]: null }] };
+      case 'isnotblank':
+        return { [field]: { _exists_: true, _ne_: null } };
+      default:
+        throw new Error(`不支持的操作符: ${operator}`);
+    }
+  }
+
+  const result = parseFilter(filter);
+  return result;
+}
+
+interface SortOptions {
+  selector: string;
+  desc: boolean;
+}
+interface MongoSortQuery {
+  [key: string]: 1 | -1;
+}
+
+// 转换排序条件
+function convertToMongoSort(sortConditions: SortOptions[] | undefined): MongoSortQuery {
+  if (!Array.isArray(sortConditions)) {
+    throw new Error('排序条件必须是数组');
+  }
+  const sortQuery: MongoSortQuery = {};
+  for (const condition of sortConditions) {
+    const { selector, desc } = condition;
+    if (typeof selector !== 'string' || selector.trim() === '') {
+      throw new Error('排序字段名 (selector) 必须是非空字符串');
+    }
+    sortQuery[selector] = desc ? -1 : 1;
+  }
+
+  return sortQuery;
+}
+
+
+interface DevExtremeSummaryCondition {
+  selector: string;
+  summaryType: '_sum_' | '_avg_' | '_min_' | '_max_' | '_count_'; // 支持常见的汇总类型
+}
+interface MongoSummaryQuery {
+  [key: string]: {
+      [key: string]: string;
+  };
+}
+
+// 转换汇总条件
+function convertToMongoSummary(summaryConditions: DevExtremeSummaryCondition[]): MongoSummaryQuery {
+  if (!Array.isArray(summaryConditions)) {
+      throw new Error('聚合条件必须是数组');
+  }
+  const summaryQuery: MongoSummaryQuery = {};
+  // 遍历聚合条件数组
+  for (const condition of summaryConditions) {
+      const { selector, summaryType } = condition;
+
+      // 检查 selector 是否有效
+      if (typeof selector !== 'string' || selector.trim() === '') {
+          throw new Error('字段名 (selector) 必须是非空字符串');
+      }
+      if (typeof summaryType !== 'string' || !['sum', 'avg', 'min', 'max', 'count'].includes(summaryType)) {
+          throw new Error(`不支持的汇总类型: ${summaryType}`);
+      }
+      const mongoOperator = `_${summaryType}_`;
+      summaryQuery[selector] = {
+          [mongoOperator]: `$${selector}`
+      };
+  }
+
+  return summaryQuery;
+}
+
 export {
   assignment,
   ellipsisText,
@@ -505,4 +660,7 @@ export {
   uniqueArrayBy,
   visitTree,
   isLoadOptions,
+  convertToMongoMatch,
+  convertToMongoSort,
+  convertToMongoSummary
 };
