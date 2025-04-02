@@ -244,8 +244,6 @@ export class FormView extends BaseView implements IFormView {
       if (!queryOptionsEqual) {
         this._lastId = '';
       }
-
-      console.log('查询条件是否相等', queryOptionsEqual);
       this.queryLoadOptions = newLoadOptions;
 
       if (!this._summaryLoaded || !queryOptionsEqual) {
