@@ -1,7 +1,7 @@
 import OrgIcons from '@/components/Common/GlobalComps/orgIcons';
 import Banner from '@/pages/Home/components/Common/BannerImg';
 import { LoadBanner } from '@/pages/Home/components/Common/bannerDefaultConfig';
-import { schema } from '@/ts/base';
+import { kernel, schema } from '@/ts/base';
 import { clicksCount } from '@/ts/base/schema';
 import { IForm, IWork } from '@/ts/core';
 import { TemplateType } from '@/ts/core/public/enums';
@@ -687,6 +687,11 @@ const Provider: React.FC<ProviderProps> = ({ current, form, renderBody }) => {
     loadData(page, size);
   }, []);
   useEffect(() => {
+    kernel.subscribe(`mall-change`, ['mall-change'], (data: any) => {
+      if (data?.operate === 'mall-change') {
+        loadData(page, size);
+      }
+    });
     const id = current.command.subscribe((type, cmd, args) => {
       switch (type) {
         case 'filter':

@@ -3,6 +3,7 @@ import { Executor } from '.';
 import { FormData } from './index';
 import orgCtrl from '@/ts/controller';
 import _ from 'lodash';
+import Decimal from 'decimal.js';
 
 /**
  * 台账信息同步类
@@ -88,15 +89,18 @@ export class ThingsSync extends Executor<ThingsSyncExecutor> {
               asset[`T${changeKey}`] &&
               typeof asset[`T${changeKey}`] === 'number'
             ) {
-              asset[`T${changeKey}`] =
-                _.round(asset[`T${changeKey}`], 2) - _.round(change[changeKey], 2);
+              asset[`T${changeKey}`] = new Decimal(asset[`T${changeKey}`])
+                .minus(new Decimal(change[changeKey]))
+                .toNumber(); // 确保转换为普通数字
             }
             if (
               key === changeKey &&
               typeof change[changeKey] === 'number' &&
               (/^(?:\d{18}|T\d+)$/.test(changeKey) || ['count'].includes(changeKey))
             ) {
-              asset[key] = _.round(asset[key], 2) - _.round(change[changeKey], 2);
+              asset[key] = new Decimal(asset[key])
+                .minus(new Decimal(change[changeKey]))
+                .toNumber();
             }
           });
         });

@@ -1426,6 +1426,7 @@ export type MappingData = {
   name: string;
   formName: string;
   formId: string;
+  propId: string;
   typeName: string;
   trigger: string;
   widget?: string;
