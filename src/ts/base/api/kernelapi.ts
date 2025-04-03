@@ -1372,7 +1372,10 @@ export default class KernelApi {
             return;
           }
           const flag = `${data.belongId}-${data.targetId}-${data.flag}`.toLowerCase();
-          const methods = this._subMethods[flag];
+          const methods = [
+            ...this._subMethods[flag],
+            ...(this._subMethods['mall-change'] || []),
+          ];
           if (methods) {
             try {
               methods.forEach((m) => m.operation.apply(this, [data.data]));
