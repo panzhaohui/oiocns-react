@@ -183,13 +183,12 @@ export default class SplitHandler implements IService {
   }
 
   async splitOrder(data: XThing, splitCount: number, belongId: string) {
-    // 输入校验
-    if (!Number.isInteger(splitCount) || splitCount < 0) {
-      throw new Error('拆分数量必须是非负整数');
+    if (!Number.isInteger(splitCount) || splitCount <= 0) {
+      throw new Error('拆分数量必须是正整数');
     }
     this.loadDetailFields();
     const result: any = { before: [], after: [] };
-    const obj = data;
+    const obj = { ...data }; 
     const splitTarget = this.splitRule!.combination!.splitTarget!.id;
     if (splitCount > obj[splitTarget]) {
       throw new Error(`拆分数量 ${splitCount} 超过对象数量 ${obj[splitTarget]}`);
@@ -199,13 +198,25 @@ export default class SplitHandler implements IService {
       message.error('唯一标识生成失败，请稍后重试！');
       return false;
     }
-    // 识别数字型字段
+    // 识别需要拆分的数值字段
     const numericFields = Object.keys(obj).filter(
       (key) => typeof obj[key] === 'number' && /^(?:\d{18}|T\d+)$/.test(key),
     );
+    // 拆分逻辑
+    const splitValues: Record<string, number[]> = {};
+    numericFields.forEach((field) => {
+      const totalValue = Math.round(obj[field] * 100); // 乘100转整数，避免浮点误差
+      const baseValue = Math.floor(totalValue / splitCount); // 初步均分
+      const remainder = totalValue - baseValue * splitCount; // 计算误差
+      splitValues[field] = new Array(splitCount).fill(baseValue); // 先填充均值
+      for (let i = 0; i < remainder; i++) {
+        splitValues[field][i] += 1; // 前 remainder 个元素 +1，保证总和相等
+      }
+      splitValues[field] = splitValues[field].map((v) => v / 100); // 还原为小数
+    });
 
     if (splitCount === obj[splitTarget]) {
-      // 拆分数量等于 count，所有对象放入 after
+       // 拆分数量等于 count，所有对象放入 after
       for (let i = 0; i < splitCount; i++) {
         const newObj: any = {
           ...obj,
@@ -214,20 +225,18 @@ export default class SplitHandler implements IService {
           recordId: obj.id,
           [splitTarget]: 1,
         };
-
         newObj[this.detailConditions[0].id] = await this.asyncSplitGeneateConditions();
-        this?.detailConditions[1]?.id
-          ? (newObj[this?.detailConditions[1]?.id] =
-              await this.asyncSplitKeyGeneateConditions())
-          : '';
-
+        if (this.detailConditions[1]?.id) {
+          newObj[this.detailConditions[1].id] =
+            await this.asyncSplitKeyGeneateConditions();
+        }
         numericFields.forEach((field) => {
-          newObj[field] = parseFloat((obj[field] / obj[splitTarget]).toFixed(2));
+          newObj[field] = splitValues[field][i];
         });
         result.after.push(newObj);
       }
     } else {
-      // 拆分数量小于 count，after 包含新对象，before 包含剩余
+       // 拆分数量小于 count，after 包含新对象，before 包含剩余
       for (let i = 0; i < splitCount; i++) {
         const newObj: any = {
           ...obj,
@@ -237,12 +246,12 @@ export default class SplitHandler implements IService {
           [splitTarget]: 1,
         };
         newObj[this.detailConditions[0].id] = await this.asyncSplitGeneateConditions();
-        this?.detailConditions[1]?.id
-          ? (newObj[this?.detailConditions[1]?.id] =
-              await this.asyncSplitKeyGeneateConditions())
-          : '';
+        if (this.detailConditions[1]?.id) {
+          newObj[this.detailConditions[1].id] =
+            await this.asyncSplitKeyGeneateConditions();
+        }
         numericFields.forEach((field) => {
-          newObj[field] = parseFloat((obj[field] / obj[splitTarget]).toFixed(2));
+          newObj[field] = splitValues[field][i];
         });
         result.after.push(newObj);
       }
