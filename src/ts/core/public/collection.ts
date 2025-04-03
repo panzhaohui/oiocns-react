@@ -117,6 +117,22 @@ export class XCollection<T extends schema.Xbase> {
     }
   }
 
+  /**
+   * 创建索引
+   */
+  async createIndex(params: any): Promise<boolean> {
+    const res = await kernel.collectionCommand(
+      this._target.id,
+      this._target.belongId,
+      this._relations,
+      {
+        createIndexes: this._collName,
+        indexes: params,
+      },
+    );
+    return res.success;
+  }
+
   async count(options: LoadOptions<T> = {}): Promise<number> {
     options.userData ||= [];
     options.options ||= {};
