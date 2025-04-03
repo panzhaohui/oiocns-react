@@ -254,6 +254,8 @@ export type XAttributeProps = {
   dateRange?: any;
   /** 绑定节点 */
   bindNode?: string;
+  /** 引用型展示字段 */
+  nameAttribute?: string;
 };
 
 //权限定义
