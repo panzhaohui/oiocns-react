@@ -80,7 +80,7 @@ export class Order extends common.Emitter implements IOrder {
             const count = item.carCount || 1;
             const coll = this.mall.directory.resource.genColl('goods-sync');
             const asset = await coll.find([item.id]);
-            const newItem: any = Array.isArray(asset) && asset.length > 0 ? asset[0] : {};
+            const newItem: any = Array.isArray(asset) && asset.length > 0 ? asset[0] : item;
             return {
               orderNumber, // 订单编号
               purchaseQuantity: count, // 购买数量
