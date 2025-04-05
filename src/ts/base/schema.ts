@@ -1252,6 +1252,7 @@ export type MallContent = {
   // 区块标题
   boxName1?: string;
   boxName2?: string;
+  splitField?: model.MappingData;
 };
 
 export type DashboardContent = {};
@@ -1697,7 +1698,7 @@ export type XOrder = {
   // 订单编号
   orderNumber: string;
   // 商城id
-  mallId:string;
+  mallId: string;
   // 商城名称
   mallName: string;
   // 平台方（集群）id

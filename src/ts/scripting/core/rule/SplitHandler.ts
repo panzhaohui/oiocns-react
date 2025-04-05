@@ -182,85 +182,113 @@ export default class SplitHandler implements IService {
     this.commandDetailForm([...this.changeData, ...newThing]);
   }
 
+  // 计算每个单位的数值字段值（静态方法）
+  private static calculateUnitValues(
+    obj: any,
+    C: number,
+    numericFields: string[],
+  ): Record<string, number[]> {
+    const unitValues: Record<string, number[]> = {};
+    numericFields.forEach((field) => {
+      const totalValue = Math.round(obj[field] * 100); // 转换为分
+      const baseValue = Math.floor(totalValue / C); // 每单位基础值
+      const remainder = totalValue - baseValue * C; // 剩余分
+      unitValues[field] = new Array(C).fill(0).map(
+        (_, i) => (baseValue + (i < remainder ? 1 : 0)) / 100, // 将剩余部分分配给前几个单位
+      );
+    });
+    return unitValues;
+  }
+
   async splitOrder(data: XThing, splitCount: number, belongId: string) {
     if (!Number.isInteger(splitCount) || splitCount <= 0) {
       throw new Error('拆分数量必须是正整数');
     }
     this.loadDetailFields();
     const result: any = { before: [], after: [] };
-    const obj = { ...data }; 
+    const obj = { ...data };
     const splitTarget = this.splitRule!.combination!.splitTarget!.id;
-    if (splitCount > obj[splitTarget]) {
-      throw new Error(`拆分数量 ${splitCount} 超过对象数量 ${obj[splitTarget]}`);
+    const C = obj[splitTarget];
+    if (splitCount > C) {
+      throw new Error(`拆分数量 ${splitCount} 超过对象数量 ${C}`);
     }
     const res = await kernel.createThing(belongId, [], '', splitCount);
     if (!res.success) {
       message.error('唯一标识生成失败，请稍后重试！');
       return false;
     }
-    // 识别需要拆分的数值字段
+
     const numericFields = Object.keys(obj).filter(
       (key) => typeof obj[key] === 'number' && /^(?:\d{18}|T\d+)$/.test(key),
     );
-    // 拆分逻辑
-    const splitValues: Record<string, number[]> = {};
-    numericFields.forEach((field) => {
-      const totalValue = Math.round(obj[field] * 100); // 乘100转整数，避免浮点误差
-      const baseValue = Math.floor(totalValue / splitCount); // 初步均分
-      const remainder = totalValue - baseValue * splitCount; // 计算误差
-      splitValues[field] = new Array(splitCount).fill(baseValue); // 先填充均值
-      for (let i = 0; i < remainder; i++) {
-        splitValues[field][i] += 1; // 前 remainder 个元素 +1，保证总和相等
-      }
-      splitValues[field] = splitValues[field].map((v) => v / 100); // 还原为小数
-    });
 
-    if (splitCount === obj[splitTarget]) {
-       // 拆分数量等于 count，所有对象放入 after
-      for (let i = 0; i < splitCount; i++) {
-        const newObj: any = {
-          ...obj,
-          id: i === 0 ? obj.id : res.data[i].id,
-          updateTime: res.data[i].updateTime,
-          recordId: obj.id,
-          [splitTarget]: 1,
-        };
+    const unitValues = SplitHandler.calculateUnitValues(obj, C, numericFields);
+
+    // 创建拆分后新对象
+    for (let i = 0; i < splitCount; i++) {
+      const newObj: any = {
+        ...obj,
+        id: res.data[i].id,
+        recordId: obj.id,
+        updateTime: res.data[i].updateTime,
+        [splitTarget]: 1,
+      };
+      numericFields.forEach((field) => {
+        newObj[field] = unitValues[field][i]; 
+      });
+
+      if (this.detailConditions?.[0]?.id) {
         newObj[this.detailConditions[0].id] = await this.asyncSplitGeneateConditions();
-        if (this.detailConditions[1]?.id) {
-          newObj[this.detailConditions[1].id] =
-            await this.asyncSplitKeyGeneateConditions();
-        }
-        numericFields.forEach((field) => {
-          newObj[field] = splitValues[field][i];
-        });
-        result.after.push(newObj);
       }
-    } else {
-       // 拆分数量小于 count，after 包含新对象，before 包含剩余
-      for (let i = 0; i < splitCount; i++) {
-        const newObj: any = {
-          ...obj,
-          id: res.data[i].id,
-          recordId: obj.id,
-          updateTime: res.data[i].updateTime,
-          [splitTarget]: 1,
-        };
-        newObj[this.detailConditions[0].id] = await this.asyncSplitGeneateConditions();
-        if (this.detailConditions[1]?.id) {
-          newObj[this.detailConditions[1].id] =
-            await this.asyncSplitKeyGeneateConditions();
-        }
-        numericFields.forEach((field) => {
-          newObj[field] = splitValues[field][i];
-        });
-        result.after.push(newObj);
+      if (this.detailConditions?.[1]?.id) {
+        newObj[this.detailConditions[1].id] = await this.asyncSplitKeyGeneateConditions();
       }
-      const remainingCount = obj[splitTarget] - splitCount;
+      result.after.push(newObj);
+    }
+
+    if (splitCount < C) {
+      const remainingCount = C - splitCount;
       const remainingObj: any = { ...obj, [splitTarget]: remainingCount };
       numericFields.forEach((field) => {
-        remainingObj[field] = parseFloat(
-          ((obj[field] / obj[splitTarget]) * remainingCount).toFixed(2),
-        );
+        remainingObj[field] = unitValues[field]
+          .slice(splitCount)
+          .reduce((a, b) => a + b, 0); 
+      });
+      result.before.push(remainingObj);
+    }
+
+    return result;
+  }
+
+  static splitOrder(data: XThing, splitCount: number, splitTarget: string) {
+    if (!Number.isInteger(splitCount) || splitCount <= 0) {
+      throw new Error('拆分数量必须是正整数');
+    }
+    const result: any = { before: [], after: [] };
+    const obj = { ...data };
+    const C = obj[splitTarget];
+    if (splitCount > C) {
+      throw new Error(`拆分数量 ${splitCount} 超过对象数量 ${C}`);
+    }
+    const numericFields = Object.keys(obj).filter(
+      (key) => typeof obj[key] === 'number' && /^(?:\d{18}|T\d+)$/.test(key),
+    );
+    const unitValues = SplitHandler.calculateUnitValues(obj, C, numericFields);
+    for (let i = 0; i < splitCount; i++) {
+      const newObj: any = {
+        ...obj,
+      };
+      numericFields.forEach((field) => {
+        newObj[field] = unitValues[field][i];
+      });
+      result.after.push(newObj);
+    }
+    if (splitCount < C) {
+      const remainingObj: any = { ...obj };
+      numericFields.forEach((field) => {
+        remainingObj[field] = unitValues[field]
+          .slice(splitCount)
+          .reduce((a, b) => a + b, 0);
       });
       result.before.push(remainingObj);
     }

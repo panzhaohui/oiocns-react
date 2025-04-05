@@ -7,6 +7,7 @@ import _ from 'lodash';
 import { IMallTemplate } from '../../thing/standard/page/mallTemplate';
 import { OrderValidator } from './orderValidator';
 import message from '@/utils/message';
+import SplitHandler from '@/ts/scripting/core/rule/SplitHandler';
 
 /** 订单接口 */
 export interface IOrder extends common.Emitter {
@@ -74,30 +75,35 @@ export class Order extends common.Emitter implements IOrder {
         const totalPrice = this.calculateTotal(value);
         const totalCount = this.calculateCount(value);
         const orderNumber = this.generateOrderNumber();
-        const goods = value.map((item) => {
-          const count = item.carCount || 1;
-          return {
-            orderNumber: orderNumber, // 订单编号
-            purchaseQuantity: count, // 购买数量
-            pendingCount: count, // 待处理数量
-            id: item.id,
-            title: item.title,
-            name: item.title,
-            price: item.price,
-            count: item.count,
-            remark: item.remark,
-            belongId: item.belongId,
-            resource: JSON.stringify({
-              ...item,
-              purchaseQuantity: count,
-              pendingCount: count,
-            }),
-            createUser: item.createUser,
-            updateUser: item.updateUser,
-            createTime: item.createTime,
-            updateTime: item.updateTime,
-          };
-        });
+        const goods = await Promise.all(
+          value.map(async (item) => {
+            const count = item.carCount || 1;
+            const coll = this.mall.directory.resource.genColl('goods-sync');
+            const asset = await coll.find([item.id]);
+            const newItem: any = Array.isArray(asset) && asset.length > 0 ? asset[0] : item;
+            return {
+              orderNumber, // 订单编号
+              purchaseQuantity: count, // 购买数量
+              pendingCount: count, // 待处理数量
+              id: item.id,
+              title: newItem.title,
+              name: newItem.title,
+              price: newItem.price,
+              count: newItem.count,
+              remark: newItem.remark,
+              belongId: newItem.belongId,
+              resource: this.splitOrder({
+                ...newItem,
+                purchaseQuantity: count,
+                pendingCount: count,
+              }),
+              createUser: newItem.createUser,
+              updateUser: newItem.updateUser,
+              createTime: newItem.createTime,
+              updateTime: newItem.updateTime,
+            };
+          })
+        );
         const orderItem = {
           id: 'snowId()',
           name: `订单:${orderNumber}`,
@@ -142,6 +148,7 @@ export class Order extends common.Emitter implements IOrder {
           'totalPrice',
         ]);
         const validationResult = this.orderValidator.validateOrder(orderItem);
+        console.log("订单校验：",validationResult)
         if (!validationResult.length) {
           const result = await kernel.createOrder(
             orderItem.platform,
@@ -169,6 +176,10 @@ export class Order extends common.Emitter implements IOrder {
           }
           if (result.success) {
             this.mall.shoppingCar.batchRemove(orderItem.itemList);
+            await this.mall.directory.resource.templateColl.notity({
+              operate: 'mall-change',
+              data: this.mall.metadata,
+            });
           }
           return { success: result.success, order: orderItem, result: validationResult };
         } else {
@@ -230,6 +241,19 @@ export class Order extends common.Emitter implements IOrder {
   }
   async hasDiscussionChat(sellerId: string, buyerId: string): Promise<boolean> {
     return true;
+  }
+
+  private splitOrder(data: schema.XThing): string {
+    const splitField = this.mall.metadata.params?.splitField;
+    if (!splitField || data['count'] === data[`T${splitField.propId}`]) {
+      return JSON.stringify(data);
+    }
+    const splitCount = data[`T${splitField.propId}`] - data['count'];
+    const result = SplitHandler.splitOrder(data, splitCount, `T${splitField.propId}`);
+    if (Array.isArray(result.before) && result.before.length > 0) {
+      return JSON.stringify(result.before[0]);
+    }
+    return JSON.stringify(data);
   }
 
   private calculateTotal(products: schema.XProduct[]): number {
