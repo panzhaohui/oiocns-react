@@ -310,9 +310,10 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
         var recallId =
           '起始' == this.taskdata.approveType ? this.taskdata.id : this.instance.id;
         let res = await kernel.recallWorkInstance({ id: recallId });
-        if (res.success) {
-          return true;
+        if (!res.success) {
+          message.warn(res.msg);
         }
+        return res.success;
       }
     }
     return false;
