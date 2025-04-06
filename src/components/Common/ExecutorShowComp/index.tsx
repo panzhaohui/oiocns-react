@@ -4,26 +4,12 @@ import SchemaForm from '@/components/SchemaForm';
 import { CollectionTable } from '@/executor/operate/entityForm/collectionForm';
 import { model, schema } from '@/ts/base';
 import { deepClone } from '@/ts/base/common';
-import {
-  AcquireExecutor,
-  FieldModel,
-  WebhookExecutor
-} from '@/ts/base/model';
+import { AcquireExecutor, FieldModel, WebhookExecutor } from '@/ts/base/model';
 import { IWork } from '@/ts/core';
 import { ShareIdSet } from '@/ts/core/public/entity';
 import { ProFormInstance } from '@ant-design/pro-form';
 import ProTable from '@ant-design/pro-table';
-import {
-  Button,
-  Card,
-  Checkbox,
-  Empty,
-  Input,
-  message,
-  Modal,
-  Space,
-  Table
-} from 'antd';
+import { Button, Card, Checkbox, Empty, Input, message, Modal, Space, Table } from 'antd';
 import { SelectBox } from 'devextreme-react';
 import React, { ReactNode, useEffect, useRef, useState } from 'react';
 import { AiOutlineCloseCircle } from 'react-icons/ai';
@@ -87,7 +73,7 @@ const ExecutorShowComp: React.FC<IProps> = (props) => {
                   executor={item}
                   deleteFuc={props.deleteFuc}
                 />
-              );              
+              );
             case '商品信息同步':
               return (
                 <Common key={item.id} executor={item} deleteFuc={props.deleteFuc}>
@@ -1027,10 +1013,32 @@ export const ExecutorForm: React.FC<FieldChangeFormProps> = (props) => {
 
 export const Webhook: React.FC<CommonProps<WebhookExecutor>> = (props) => {
   const [hookUrl, setHookUrl] = useState(props.executor.hookUrl);
+  const [execType, setExecType] = useState(props.executor.execType ?? '0');
   return (
     <Common executor={props.executor} deleteFuc={props.deleteFuc}>
       <Space style={{ width: '100%' }} direction="vertical">
         <span>用于对接外部系统，审核通过后会发送流程信息到指定地点。</span>
+        <SelectBox
+          showClearButton
+          placeholder={'请选择webhook调用方式'}
+          dataSource={[
+            { text: '关系核调用', value: '0' },
+            { text: '数据核调用', value: '1' },
+            { text: '前端调用', value: '2' },
+          ]}
+          defaultValue={'0'}
+          value={execType}
+          displayExpr={'text'}
+          valueExpr={'value'}
+          onFocusIn={() => {
+            setExecType('0');
+            props.executor.execType = '0';
+          }}
+          onValueChange={(e) => {
+            props.executor.execType = e;
+            setExecType(e);
+          }}
+        />
         <Input
           placeholder="输入请求地址"
           value={hookUrl}

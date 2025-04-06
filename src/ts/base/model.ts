@@ -99,6 +99,8 @@ export type HttpRequestType = {
   };
   // 请求体
   content: string;
+  // 共享组织Id
+  targetId: string;
 };
 // Http请求响应类型定义
 export type HttpResponseType = {
@@ -1512,6 +1514,8 @@ export interface AcquireExecutor extends ExecutorBase<'数据申领'> {
 }
 
 export interface WebhookExecutor extends ExecutorBase<'Webhook'> {
+  // WebHook类型。0:前端直接调用。 1:通过关系核调用。 2:通过数据核调用
+  execType: string;
   // 请求地址
   hookUrl: string;
 }
