@@ -314,7 +314,7 @@ const CustomNode: React.FC<IProps> = (props) => {
               setPrintType('');
             }}
             onValueChange={(e) => {
-              props.current.printData
+              props.current.printData && props.current.printData.attributes
                 ? (props.current.printData.type = e)
                 : (props.current.printData = { attributes: [], type: e });
               setPrintType(e);
