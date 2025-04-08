@@ -605,7 +605,7 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
     return data.map((obj) => {
       let newObj: any = {};
       for (let key in obj) {
-        if (/^\d{18}$/.test(key)) {
+        if (/^\d{18}$/.test(key) && !obj[`T${key}`]) {
           newObj[`T${key}`] = obj[key]; // 给 18 位数字 key 加上 "T"
         } else {
           newObj[key] = obj[key]; // 其他 key 保持不变
