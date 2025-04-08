@@ -157,12 +157,12 @@ export class FormView extends BaseView implements IFormView {
     if (!loadOptions.filter?.length && Object.keys(this.parseClassify()).length === 0) {
       return { data: [], totalCount: 0 } as any;
     }
-    const belongIds = loadOptions.options.match.belongId;
+    const belongIds = loadOptions.options.match?.belongId;
     const keys = ['_in_', '_all_'];
     // 是否使用聚合查询：belongId 数组长度大于 30
-    const isAggregatedQuery = keys.some(
-      (key) => Array.isArray(belongIds[key]) && belongIds[key].length > 30,
-    );
+    const isAggregatedQuery = belongIds
+      ? keys.some((key) => Array.isArray(belongIds[key]) && belongIds[key].length > 30)
+      : false;
 
     let res: any = {};
     // 普通查询
