@@ -36,7 +36,7 @@ const allPages: NavigationItem[] = [
   },
   {
     key: 'file',
-    name: '文件',
+    name: '文档',
     type: 'inner',
     backgroundImageUrl: `/img/${resource.location}/banner/groupactivity.png`,
     component: React.lazy(() => import('../Content/File/index')),

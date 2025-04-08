@@ -6,9 +6,12 @@ import { IDirectory, ISysFileInfo } from '@/ts/core';
 import cls from './index.module.less';
 import { Resizable } from 'devextreme-react';
 import { OfficeView } from '@/executor/open/office';
-import { Empty, Input, Tag } from 'antd';
+import { Button, Empty, Input, Tag } from 'antd';
 import ListMode from '@/components/Directory/views/listMode';
 import { WithPath } from '@/ts/core/thing/folder';
+import { DownloadOutlined } from '@ant-design/icons';
+import { shareOpenLink } from '@/utils/tools';
+import { BiLeftArrow, BiRightArrow } from 'react-icons/bi';
 
 const FileIndex: React.FC = () => {
   const folder = useRefInit(() => new OfficeFolder(orgCtrl.home.current.directory));
@@ -63,14 +66,40 @@ const FileIndex: React.FC = () => {
     setCurrentFile(file);
   }
 
+  function prevFile() {
+    let f = filtered[0];
+    if (currentFile) {
+      let index = filtered.findIndex((file) => file.id == currentFile.id);
+      if (index > 0) {
+        f = filtered[index - 1];
+      } else if (index == 0) {
+        f = filtered[filtered.length - 1];
+      }
+    }
+    fileOpen(f);
+  }
+
+  function nextFile() {
+    let f = filtered[0];
+    if (currentFile) {
+      let index = filtered.findIndex((file) => file.id == currentFile.id);
+      if (index < filtered.length - 1) {
+        f = filtered[index + 1];
+      } else if (index == filtered.length - 1) {
+        f = filtered[0];
+      }
+    }
+    fileOpen(f);
+  }
+
   return (
     <div className={cls['root']}>
       <Resizable width="480px" style={{ height: '100%' }}>
         <div className={cls['left']}>
           <div className={cls['header']}>
-            <span className={cls['title']}>文件列表</span>
+            <span className={cls['title']}>文档列表</span>
             <Input
-              placeholder="搜索文件"
+              placeholder="搜索文档"
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
               allowClear
@@ -93,9 +122,25 @@ const FileIndex: React.FC = () => {
       <div className={cls['right']}>
         {currentFile ? (
           <>
-            <div className={cls['path']}>
+            <div className={cls['topbar']}>
               <Tag color="processing">{currentFile.directory.target.name}</Tag>
-              <span>{currentFile.filePath}</span>
+              <span className={cls['path']}>{currentFile.filePath}</span>
+
+              <div style={{flex: 1}}></div>
+
+              <Button type="primary" shape="round" icon={<DownloadOutlined />}
+                onClick={() => {
+                  const link = shareOpenLink(currentFile.filedata.shareLink, true);
+                  window.open(link, '_blank');
+                }}>
+                下载
+              </Button>
+              <Button shape="circle" icon={<BiLeftArrow />} 
+                onClick={() => prevFile()}>
+              </Button>
+              <Button shape="circle" icon={<BiRightArrow />}
+                onClick={() => nextFile()}>
+              </Button>
             </div>
             <div className={cls['preview']}>
               <OfficeView current={currentFile.directory} share={currentFile.filedata} />
