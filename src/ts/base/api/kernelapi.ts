@@ -1074,6 +1074,28 @@ export default class KernelApi {
       params: { collName, filter, options },
     });
   }
+
+  /**
+   * 集合操作
+   * @param {string} belongId 对象所在的归属用户ID
+   * @returns {model.ResultType<T>} 对象异步结果
+   */
+  public async collectionCommand(
+    targetId: string,
+    belongId: string,
+    relations: string[],
+    params: any,
+  ): Promise<model.ResultType<any>> {
+    return await this.dataProxy({
+      module: 'Db',
+      action: 'Command',
+      belongId,
+      targetId,
+      relations,
+      params,
+    });
+  }
+
   /**
    * 从数据集汇总数据
    * @param {string} collName 数据集名称（eg: history-message）
@@ -1372,7 +1394,10 @@ export default class KernelApi {
             return;
           }
           const flag = `${data.belongId}-${data.targetId}-${data.flag}`.toLowerCase();
-          const methods = this._subMethods[flag];
+          const methods = [
+            ...this._subMethods[flag],
+            ...(this._subMethods['mall-change'] || []),
+          ];
           if (methods) {
             try {
               methods.forEach((m) => m.operation.apply(this, [data.data]));

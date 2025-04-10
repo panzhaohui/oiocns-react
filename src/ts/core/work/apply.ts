@@ -156,6 +156,7 @@ export class WorkApply implements IWorkApply {
       data: JSON.stringify(this.instanceData),
       gateways: JSON.stringify(this.gatewayData),
     });
+    res.success && (await this.dealInstanceChangeData(res.data.id));
     if (res.success && tempIds.length > 0) {
       // 回写实例Id
       await kernel.collectionUpdate(
@@ -179,6 +180,33 @@ export class WorkApply implements IWorkApply {
     }
     return res.data;
   }
+
+  private async dealInstanceChangeData(instanceId: string): Promise<void> {
+    const changeItems = this.instanceData.changeItems;
+    if (
+      Array.isArray(changeItems) &&
+      changeItems.length > 0 &&
+      changeItems.every((item) => typeof item === 'object' && item !== null)
+    ) {
+      // 获取待处理的资产ID
+      const assetIdsToProcess = new Set(
+        changeItems.map((asset: any) => asset.recordId ?? asset.id),
+      );
+      const assetIdsToProcessArr = Array.from(assetIdsToProcess);
+      await this.target.resource.thingColl.updateMany(assetIdsToProcessArr, {
+        _set_: {
+          locks: {
+            exclusion: {
+              id: instanceId,
+              name: this.metadata.title,
+              type: '',
+            },
+          },
+        },
+      });
+    }
+  }
+
   async staggingApply(
     content: string,
     gateways: Map<string, string[]>,
@@ -242,17 +270,19 @@ export class WorkApply implements IWorkApply {
       }
     };
     for (const formDatas of Object.values(this.instanceData.data)) {
-      totalLength += formDatas[0].after.length;
-      totalLength += formDatas[0].before.length;
-      if (totalLength > 500) {
-        formDatas[0].afterTempId = await _stagFormData(formDatas[0].after);
-        tempIds.push(formDatas[0].afterTempId);
-        formDatas[0].after = [];
-      }
-      if (totalLength > 500) {
-        formDatas[0].beforeTempId = await _stagFormData(formDatas[0].before);
-        tempIds.push(formDatas[0].beforeTempId);
-        formDatas[0].before = [];
+      if (formDatas.length > 1) {
+        totalLength += formDatas[0].after.length;
+        totalLength += formDatas[0].before.length;
+        if (totalLength > 500) {
+          formDatas[0].afterTempId = await _stagFormData(formDatas[0].after);
+          tempIds.push(formDatas[0].afterTempId);
+          formDatas[0].after = [];
+        }
+        if (totalLength > 500) {
+          formDatas[0].beforeTempId = await _stagFormData(formDatas[0].before);
+          tempIds.push(formDatas[0].beforeTempId);
+          formDatas[0].before = [];
+        }
       }
     }
     return tempIds;

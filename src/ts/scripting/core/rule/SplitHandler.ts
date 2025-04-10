@@ -11,8 +11,13 @@ import _ from 'lodash';
 
 export default class SplitHandler implements IService {
   readonly service: FormServiceBase;
-  constructor(service: FormServiceBase) {
+  constructor(service: FormServiceBase, ...reset: any) {
     this.service = service;
+    try {
+      this.curSplitAsset = reset[0] ?? undefined;
+      this.splitDetailFormId = reset[1]['combination']['bizSource'][0]['id'] ?? '';
+      this.splitRule = reset[1] ?? '';
+    } catch (error) {}
   }
   // 拆分子表id
   splitDetailFormId: string = '';
@@ -175,6 +180,120 @@ export default class SplitHandler implements IService {
       newThing.push({ ...newAsset });
     }
     this.commandDetailForm([...this.changeData, ...newThing]);
+  }
+
+  // 计算每个单位的数值字段值（静态方法）
+  private static calculateUnitValues(
+    obj: any,
+    C: number,
+    numericFields: string[],
+  ): Record<string, number[]> {
+    const unitValues: Record<string, number[]> = {};
+    numericFields.forEach((field) => {
+      const totalValue = Math.round(obj[field] * 100); // 转换为分
+      const baseValue = Math.floor(totalValue / C); // 每单位基础值
+      const remainder = totalValue - baseValue * C; // 剩余分
+      unitValues[field] = new Array(C).fill(0).map(
+        (_, i) => (baseValue + (i < remainder ? 1 : 0)) / 100, // 将剩余部分分配给前几个单位
+      );
+    });
+    return unitValues;
+  }
+
+  async splitOrder(data: XThing, splitCount: number, belongId: string) {
+    if (!Number.isInteger(splitCount) || splitCount <= 0) {
+      throw new Error('拆分数量必须是正整数');
+    }
+    this.loadDetailFields();
+    const result: any = { before: [], after: [] };
+    const obj = { ...data };
+    const splitTarget = this.splitRule!.combination!.splitTarget!.id;
+    const C = obj[splitTarget];
+    if (splitCount > C) {
+      throw new Error(`拆分数量 ${splitCount} 超过对象数量 ${C}`);
+    }
+    const res = await kernel.createThing(belongId, [], '', splitCount);
+    if (!res.success) {
+      message.error('唯一标识生成失败，请稍后重试！');
+      return false;
+    }
+
+    const numericFields = Object.keys(obj).filter(
+      (key) => typeof obj[key] === 'number' && /^(?:\d{18}|T\d+)$/.test(key),
+    );
+
+    const unitValues = SplitHandler.calculateUnitValues(obj, C, numericFields);
+
+    // 创建拆分后新对象
+    for (let i = 0; i < splitCount; i++) {
+      const newObj: any = {
+        ...obj,
+        id: res.data[i].id,
+        recordId: obj.id,
+        updateTime: res.data[i].updateTime,
+        [splitTarget]: 1,
+      };
+      numericFields.forEach((field) => {
+        newObj[field] = unitValues[field][i]; 
+      });
+
+      if (this.detailConditions?.[0]?.id) {
+        newObj[this.detailConditions[0].id] = await this.asyncSplitGeneateConditions();
+      }
+      if (this.detailConditions?.[1]?.id) {
+        newObj[this.detailConditions[1].id] = await this.asyncSplitKeyGeneateConditions();
+      }
+      result.after.push(newObj);
+    }
+
+    if (splitCount < C) {
+      const remainingCount = C - splitCount;
+      const remainingObj: any = { ...obj, [splitTarget]: remainingCount };
+      numericFields.forEach((field) => {
+        remainingObj[field] = unitValues[field]
+          .slice(splitCount)
+          .reduce((a, b) => a + b, 0); 
+      });
+      result.before.push(remainingObj);
+    }
+
+    return result;
+  }
+
+  static splitOrder(data: XThing, splitCount: number, splitTarget: string) {
+    if (!Number.isInteger(splitCount) || splitCount <= 0) {
+      throw new Error('拆分数量必须是正整数');
+    }
+    const result: any = { before: [], after: [] };
+    const obj = { ...data };
+    const C = obj[splitTarget];
+    if (splitCount > C) {
+      throw new Error(`拆分数量 ${splitCount} 超过对象数量 ${C}`);
+    }
+    const numericFields = Object.keys(obj).filter(
+      (key) => typeof obj[key] === 'number' && /^(?:\d{18}|T\d+)$/.test(key),
+    );
+    const unitValues = SplitHandler.calculateUnitValues(obj, C, numericFields);
+    for (let i = 0; i < splitCount; i++) {
+      const newObj: any = {
+        ...obj,
+      };
+      numericFields.forEach((field) => {
+        newObj[field] = unitValues[field][i];
+      });
+      result.after.push(newObj);
+    }
+    if (splitCount < C) {
+      const remainingObj: any = { ...obj };
+      numericFields.forEach((field) => {
+        remainingObj[field] = unitValues[field]
+          .slice(splitCount)
+          .reduce((a, b) => a + b, 0);
+      });
+      result.before.push(remainingObj);
+    }
+
+    return result;
   }
 
   /** 通知子表变更 */

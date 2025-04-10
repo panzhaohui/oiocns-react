@@ -18,6 +18,7 @@ import orgCtrl from '@/ts/controller';
 import saveAs from 'file-saver';
 import { isUndefined } from 'lodash';
 import { formatDate } from '@/utils';
+import { tryParseJson } from '@/utils/tools';
 
 interface IProps extends IDataGridOptions {
   form?: schema.XForm | schema.XView;
@@ -160,6 +161,8 @@ const GenerateThingTable = (props: IProps) => {
                 e.component.beginCustomLoading(`正在导出数据... ${percentage}%`);
                 const userTypeList = fields.filter((i) => i.valueType === '用户型');
                 const userTypeList2 = fields.filter((i) => i.valueType === '分类型');
+                const linkTypeList = fields.filter((i) => i.valueType === '引用型');
+
                 for (let rowIndex = 0; rowIndex < data.length; rowIndex++) {
                   let item = data[rowIndex];
                   for (const column of columns) {
@@ -191,6 +194,20 @@ const GenerateThingTable = (props: IProps) => {
                       type.lookups.length > 0
                     ) {
                       item[type.code] = findTextWithParent(item[type.code], type.lookups);
+                    }
+                    //处理引用型 导出时 未展示具体名称问题
+                    const linkField = linkTypeList.find((its) => its.code === column.dataField);
+                    if (
+                      linkField &&
+                      column.dataField &&
+                      linkField.options?.nameAttribute
+                    ) {
+                      const linkData = tryParseJson(item[linkField.code]);
+                      if (linkData && Array.isArray(linkData) && linkData.length > 0) {
+                        item[linkField.code] = linkData
+                          .map((i) => i[linkField.options!.nameAttribute!])
+                          .join(',');
+                      }
                     }
                     if (
                       user &&

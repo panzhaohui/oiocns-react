@@ -223,31 +223,48 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
                   for (const fieldChange of change.fieldChanges) {
                     let afterValue = fieldChange.after;
                     if (fieldChange.switch && typeof afterValue === 'string') {
-                      afterValue = afterValue && afterValue.replace(/\s/g, '');
-                      let current = 0;
-                      const afterValueArr: (number | string)[] = [];
-                      const regex = /[-+*/]/;
-                      afterValue.split('').forEach((i: string, index: number) => {
-                        if (regex.test(i)) {
-                          const value = item[afterValue.slice(current, index)];
-                          afterValueArr.push(value);
-                          current = index + 1;
-                          afterValueArr.push(i);
-                        } else if (index === afterValue.length - 1) {
-                          const value =
-                            item[afterValue.slice(current, afterValue.length)];
-                          afterValueArr.push(value);
-                        }
-                      });
-                      afterValue = eval(afterValueArr.join(''));
-                      if (!lodash.isNumber(afterValue)) {
-                        throw new Error(`公式${fieldChange.after}填写错误`);
+                      try {
+                        // 获取字段名列表
+                        const fieldNames = Object.keys(item);
+                        // 替换字段名为 item['字段名']
+                        const replacedAfterValue = afterValue.replace(
+                          /\b(\w+)\b/g,
+                          (match) => {
+                            // 如果匹配的单词是字段名，则替换
+                            if (fieldNames.includes(match)) {
+                              return `item['${match}']`;
+                            }
+                            // 否则保持原样
+                            return match;
+                          },
+                        );
+                        // 检查是否为简单表达式（不含return）
+                        const isSimpleExpression =
+                          !replacedAfterValue.trim().startsWith('return ') &&
+                          !replacedAfterValue.includes('return');
+                        // 如果是简单表达式，自动添加 return
+                        const code = isSimpleExpression
+                          ? `return ${replacedAfterValue};`
+                          : replacedAfterValue;
+                        // 创建动态函数
+                        const func = new Function(
+                          'item',
+                          `
+                          return (function() {
+                            ${code}
+                          })();
+                        `,
+                        );
+                        // 执行函数并获取结果
+                        const result = func(item);
+                        // 更新字段值
+                        item[fieldChange.id] = result;
+                        fieldChange.after = result;
+                        fieldChange.afterName = result;
+                      } catch (error: any) {
+                        console.error(`执行 after 代码时出错: ${error.message}`);
+                        // throw new Error(`执行 after 代码时出错: ${error.message}`);
                       }
-                      if (!(afterValue >= 0)) {
-                        throw new Error(`计算为负数`);
-                      }
-                      fieldChange.after = afterValue;
-                      fieldChange.afterName = afterValue;
                     }
                   }
                 });
@@ -332,6 +349,13 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
       content = (
         <Space style={{ width: '100%' }} direction="vertical">
           <span>确认后，将会将子表商品信息写入单位空间</span>
+        </Space>
+      );
+    } else if (funcName == '台账信息同步') {
+      title = '台账信息同步';
+      content = (
+        <Space style={{ width: '100%' }} direction="vertical">
+          <span>确认后，将会将拆分变更台账写入单位空间</span>
         </Space>
       );
     } else {
@@ -817,7 +841,8 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
                     item.metadata.funcName == '字段变更' ||
                     item.metadata.funcName == '任务状态变更' ||
                     item.metadata.funcName === '复制表到子表' ||
-                    item.metadata.funcName === '商品信息同步',
+                    item.metadata.funcName === '商品信息同步' ||
+                    item.metadata.funcName === '台账信息同步',
                 );
                 if (executor) {
                   if (executor.metadata.visible) {

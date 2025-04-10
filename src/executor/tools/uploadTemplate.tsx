@@ -588,7 +588,7 @@ export const matching = (
           formData.before.unshift({ ...newData });
         }
       }
-      const result = modifyData(res.data, changeData, assetNumberField);
+      const result = modifyData(res.data, changeData, assetNumberField, fieldsData);
       resultData = result;
     } else {
       resultData = res.data;
@@ -630,7 +630,23 @@ export const matching = (
     data: schema.XForm[],
     changeData: el.schema.XThing[],
     assetNumberField: model.FieldModel | undefined,
+    fieldsData?: model.FieldModel[],
   ) => {
+    if (fieldsData) {
+      const fieldCodes = new Set();
+      for (const i of fieldsData) {
+        if (i.options?.readOnly === true && i.code !== assetNumberField?.code) {
+          fieldCodes.add(i.code);
+        }
+      }
+      for (const item of changeData) {
+        for (const key in item) {
+          if (fieldCodes.has(key)) {
+            delete item[key];
+          }
+        }
+      }
+    }
     return data.map((item) => {
       const curItem = changeData.find(
         (i) => i[assetNumberField!.code] === item[assetNumberField!.code],

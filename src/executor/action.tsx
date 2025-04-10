@@ -832,11 +832,8 @@ const withDrawWorkTask = (entity: IWorkTask) => {
     ),
     onOk: async () => {
       try {
-        const success = await entity.recallApply();
-        if (success) {
+        if (await entity.recallApply()) {
           orgCtrl.changCallback();
-        } else {
-          message.warn('tb_work_instance 没有找到');
         }
       } catch (error) {
         message.error(error instanceof Error ? error.message : String(error));

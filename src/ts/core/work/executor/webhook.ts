@@ -3,6 +3,8 @@ import Ajv from 'ajv';
 import { Executor } from '.';
 import { FormData } from './index';
 import { WebhookExecutor } from '@/ts/base/model';
+import axios from 'axios';
+import message from '@/utils/message';
 
 const ajv = new Ajv();
 const object = {
@@ -50,23 +52,53 @@ export class Webhook extends Executor<WebhookExecutor> {
       this.task.taskdata.defineId,
       this.task.taskdata.defineShareId || this.task.taskdata.shareId,
     );
-    const result = await kernel.httpForward({
-      uri: this.metadata.hookUrl,
-      method: 'POST',
-      header: { 'Content-Type': 'application/json' },
-      content: JSON.stringify({
-        work: work?.metadata,
-        taskData: this.task.taskdata,
-        person: kernel.user,
-        belong: this.task.belong.metadata,
-        instanceData: this.task.instanceData,
-      }),
-    });
-    if (result.success) {
-      await this.writeBack(data, result);
+    //前端调用
+    if (this.metadata.execType == '2') {
+      try {
+        const result: any = await axios.post(
+          this.metadata.hookUrl,
+          {
+            work: work?.metadata,
+            taskData: this.task.taskdata,
+            person: kernel.user,
+            belong: this.task.belong.metadata,
+            instanceData: this.task.instanceData,
+          },
+          {
+            headers: {
+              'Content-Type': 'application/json',
+            },
+          },
+        );
+        if (result.success) {
+          await this.writeBack(data, result);
+          this.changeProgress(100);
+          return true;
+        }
+      } catch (ex: any) {
+        message.error('webhook执行失败!' + ex);
+      }
+    } else {
+      const result = await kernel.httpForward({
+        uri: this.metadata.hookUrl,
+        method: 'POST',
+        header: { 'Content-Type': 'application/json' },
+        content: JSON.stringify({
+          work: work?.metadata,
+          taskData: this.task.taskdata,
+          person: kernel.user,
+          belong: this.task.belong.metadata,
+          instanceData: this.task.instanceData,
+        }),
+        targetId: this.metadata.execType == '1' ? this.task.taskdata.defineShareId : '0',
+      });
+      if (result.success) {
+        await this.writeBack(data, result);
+        this.changeProgress(100);
+        return true;
+      }
     }
-    this.changeProgress(100);
-    return true;
+    return false;
   }
   async writeBack(
     data: FormData,

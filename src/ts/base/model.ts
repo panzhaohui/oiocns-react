@@ -99,6 +99,8 @@ export type HttpRequestType = {
   };
   // 请求体
   content: string;
+  // 共享组织Id
+  targetId: string;
 };
 // Http请求响应类型定义
 export type HttpResponseType = {
@@ -1426,6 +1428,7 @@ export type MappingData = {
   name: string;
   formName: string;
   formId: string;
+  propId: string;
   typeName: string;
   trigger: string;
   widget?: string;
@@ -1450,6 +1453,8 @@ export type CombinationType = {
   verificationFormId?: string;
   // 子表id
   detailFormId?: string;
+  // 业务依据
+  bizSource?: XForm[];
 };
 
 // 计算配置限额规则
@@ -1509,6 +1514,8 @@ export interface AcquireExecutor extends ExecutorBase<'数据申领'> {
 }
 
 export interface WebhookExecutor extends ExecutorBase<'Webhook'> {
+  // WebHook类型。0:前端直接调用。 1:通过关系核调用。 2:通过数据核调用
+  execType: string;
   // 请求地址
   hookUrl: string;
 }
@@ -1530,8 +1537,9 @@ export interface CopyFormExecutor extends ExecutorBase<'复制表到子表'> {
   copyForm: CopyForm[][];
 }
 
-export interface GoodsSyncExecutor extends ExecutorBase<'商品信息同步'> {
-}
+export interface GoodsSyncExecutor extends ExecutorBase<'商品信息同步'> {}
+
+export interface ThingsSyncExecutor extends ExecutorBase<'台账信息同步'> {}
 
 // 执行器
 export type Executor =
@@ -1541,7 +1549,8 @@ export type Executor =
   | AcquireGroupExecutor
   | ReceptionChangeExecutor
   | CopyFormExecutor
-  | GoodsSyncExecutor;
+  | GoodsSyncExecutor
+  | ThingsSyncExecutor;
 
 export type Acquire = {
   // 主键

@@ -32,7 +32,8 @@ import {
   matching,
   showErrors,
 } from '../uploadTemplate';
-import { userFormatFilter } from '@/utils/tools';
+import SplitHandler from '@/ts/scripting/core/rule/SplitHandler';
+import Decimal from 'decimal.js';
 
 const pattern = /^T\d+$/;
 interface FormProps {
@@ -211,52 +212,6 @@ const DetailTable: React.FC<FormProps> = (props) => {
 
     formData.current.after = resData;
     setData({ ...formData.current });
-  };
-  const getSource = (things: schema.XThing[], tempId: string) => {
-    if (operateRule.autoAll) {
-      const metaForm = new Form(form, props.service.belong.directory);
-      if (tempId || things.length > 0) {
-        return loadFormData(things, tempId);
-      }
-      if (formData.current.after.length > 0 || formData.current.before.length > 0) {
-        return loadFormData(things, tempId);
-      }
-      if (props.activeTabKey !== metaForm.id) {
-        return loadFormData(things, tempId);
-      }
-      return new CustomStore({
-        key: 'id',
-        async load(loadOptions: any) {
-          loadOptions.filter = await userFormatFilter(loadOptions.filter, metaForm);
-          const filtter = loadOptions.filter;
-          loadOptions.filter = metaForm.parseFilter(filtter);
-          const classify = metaForm.parseClassify();
-          if (loadOptions.filter.length == 0 && Object.keys(classify).length == 0) {
-            return { data: [], totalCount: 0 };
-          }
-          loadOptions.userData = [];
-          loadOptions.options = loadOptions.options || {};
-          loadOptions.options.match = loadOptions.options.match || {};
-          let res = await metaForm.loadThing(loadOptions);
-          res.data = res.data.map((item: { [s: string]: any }) => {
-            let newItem: any = {};
-            Object.entries(item).forEach(([_key, value]) => {
-              if (pattern.test(_key)) {
-                _key = _key.replace('T', '');
-              }
-              const item = form.attributes.find((item) => item.propId === _key);
-              if (item) {
-                newItem[item.id] = value;
-              }
-              newItem[_key] = value;
-            });
-            return newItem;
-          });
-          return res;
-        },
-      });
-    }
-    return loadFormData(things, tempId);
   };
   const findDifferentValues = (arr1: any, arr2: any) => {
     const result: any[] = []; // 存储结果的数组
@@ -452,50 +407,355 @@ const DetailTable: React.FC<FormProps> = (props) => {
     detailToDetailRule: model.Rule<model.RuleType>,
     actionType: 'add' | 'remove',
   ) => {
-    let mergeArr: schema.XThing[] = [];
+    let mergeArr: schema.XThing[] | schema.XOrder[] = [];
     if (actionType === 'add') {
       mergeArr = _.unionBy(formData.current.after, values, 'id');
     } else if (actionType === 'remove') {
       mergeArr = [...values];
     }
-    const loadOptions: model.LoadOptions = {
-      options: {
-        match: {
-          isDeleted: false,
-          id: { $in: mergeArr.map((item) => item.id) },
+    const isOrder = mergeArr.some((item: any) => item.orderNumber);
+    let details: any[] = [];
+    let changeItems: any[] = [];
+    if (isOrder) {
+      const target = props.service.target;
+      const isOrdeForm = mergeArr.some((item: any) => item.itemList);
+      const detailFormFields =
+        props.service.model.fields[detailToDetailRule.detailToDetail!.forms![0].id];
+      if (Array.isArray(mergeArr) && isOrdeForm) {
+        let pendingAssets: Record<string, any> = {};
+        const promises = mergeArr.map((itm) => {
+          return Promise.all(
+            itm.itemList.map(async (itm1: any) => {
+              if (itm1.pendingCount <= 0) return;
+              // 卖方
+              if (itm.seller === target.id) {
+                if (pendingAssets?.hasOwnProperty(itm1.id)) return;
+                let result = await target.resource.thingColl.find([itm1.id]);
+                // 卖方：商品id相同，订单编号不管
+                if (Array.isArray(result) && result.length > 0) {
+                  result = result.map((item: { [s: string]: any }) => {
+                    let newItem: any = {
+                      orderNumber: itm.orderNumber,
+                    };
+                    Object.entries(item).forEach(([_key, value]) => {
+                      if (pattern.test(_key)) {
+                        _key = _key.replace('T', '');
+                      }
+                      const item = detailFormFields.find((item) => item.propId === _key);
+                      if (item) {
+                        newItem[item.id] = value;
+                      }
+                      newItem[_key] = value;
+                    });
+                    return newItem;
+                  });
+                }
+                pendingAssets[itm1.id] = result;
+              } else {
+                if (pendingAssets[itm.orderNumber]?.hasOwnProperty(itm1.id)) return;
+                const result = await target.resource.thingColl.loadSpace({
+                  options: {
+                    match: {
+                      recordId: itm1.id,
+                      orderNumber: itm.orderNumber,
+                    },
+                    project: {
+                      resource: 0,
+                      archives: 0,
+                    },
+                  },
+                });
+                let resource: any = {};
+                try {
+                  resource = itm1?.resource ? JSON.parse(itm1.resource) : {};
+                } catch (error) {
+                  console.warn('Failed to parse resource:', itm1.resource, error);
+                }
+                const asset = Object.entries({
+                  ...resource,
+                  ...itm1,
+                  count: resource?.count || itm1?.count,
+                  belongId: itm.buyer,
+                }).reduce((acc, [_key, value]) => {
+                  const newKey = _key.replace(/^T/, '');
+                  const item = detailFormFields.find((item) => item.propId === newKey);
+                  if (item) {
+                    acc[item.id] = value;
+                  } else {
+                    acc[newKey] = value;
+                  }
+                  return acc;
+                }, {} as Record<string, any>);
+
+                // 买家处理了一部分的情况
+                if (Array.isArray(result) && result.length > 0) {
+                  const data1 = result.map((item: { [s: string]: any }) => {
+                    let newItem: any = {};
+                    Object.entries(item).forEach(([_key, value]) => {
+                      if (pattern.test(_key)) {
+                        _key = _key.replace('T', '');
+                      }
+                      const item = detailFormFields.find((item) => item.propId === _key);
+                      if (item) {
+                        newItem[item.id] = value;
+                      }
+                      newItem[_key] = value;
+                    });
+                    return newItem;
+                  });
+                  data1.map(async (change: any) => {
+                    Object.keys(asset).forEach((key) => {
+                      Object.keys(change).forEach((changeKey) => {
+                        if (
+                          key.includes(changeKey) &&
+                          key !== changeKey &&
+                          typeof asset[`T${changeKey}`] === 'number'
+                        ) {
+                          asset[`T${changeKey}`] = new Decimal(asset[`T${changeKey}`])
+                            .minus(new Decimal(change[changeKey]))
+                            .toNumber();
+                        }
+                        if (
+                          key === changeKey &&
+                          typeof change[changeKey] === 'number' &&
+                          (/^(?:\d{18}|T\d+)$/.test(changeKey) ||
+                            ['count'].includes(changeKey))
+                        ) {
+                          asset[key] = new Decimal(asset[key])
+                            .minus(new Decimal(change[changeKey]))
+                            .toNumber();
+                        }
+                      });
+                    });
+                  });
+                }
+                (pendingAssets[itm.orderNumber] ||= {})[itm1.id] = [asset];
+              }
+            }),
+          );
+        });
+        await Promise.all(promises);
+        const detailPrimaryData =
+          props.service.model.data[detailToDetailRule.detailToDetail!.forms![0].id];
+        const detailData = detailPrimaryData[0]['after'];
+
+        // 处理删除了资产卡片，又重新把重复的订单选择进来的情况
+        if (Array.isArray(detailData) && detailData.length > 0) {
+          detailData.forEach((item: any) => {
+            const pdAssets =
+              pendingAssets?.[item.orderNumber]?.[item.recordId] ??
+              pendingAssets?.[item.recordId];
+            if (!pdAssets) return;
+            let asset = Array.isArray(pdAssets) ? pdAssets[0] : pdAssets;
+            // 买方处理
+            if (asset.orderNumber === item.orderNumber) {
+              Object.keys(asset).forEach((key) => {
+                Object.keys(item).forEach((changeKey) => {
+                  if (
+                    key.includes(changeKey) &&
+                    key !== changeKey &&
+                    asset[`T${changeKey}`] &&
+                    typeof asset[`T${changeKey}`] === 'number'
+                  ) {
+                    asset[key] -= item[changeKey];
+                  }
+                  if (
+                    key === changeKey &&
+                    typeof item[changeKey] === 'number' &&
+                    (/^(?:\d{18}|T\d+)$/.test(changeKey) || ['count'].includes(changeKey))
+                  ) {
+                    asset[key] -= item[key];
+                  }
+                });
+              });
+            }
+          });
+        }
+
+        for (const itm of mergeArr) {
+          let handleCount = 0;
+          for (const itm1 of itm.itemList) {
+            if (itm1.pendingCount <= 0) continue;
+            const pdAssets =
+              itm.seller === target.id
+                ? pendingAssets?.[itm1.id]
+                : pendingAssets?.[itm.orderNumber]?.[itm1.id];
+            let asset = _.cloneDeep(pdAssets);
+            if (!asset) {
+              console.warn(`未找到资产，itm1.id: ${itm1.id}`);
+              continue;
+            }
+
+            const splitRule = props.node.formRules.find(
+              (i) => i.type === 'combination' && i.applyType === '拆分',
+            );
+            if (!splitRule) continue;
+            const splitInstance = new SplitHandler(props.service, asset, splitRule);
+
+            let data = {
+              ...itm1,
+              ...(asset[0] || {}),
+              orderNumber: itm.orderNumber,
+            };
+            const result = await splitInstance.splitOrder(
+              data,
+              itm1.pendingCount,
+              itm.seller === target.id ? itm.seller : itm.buyer,
+            );
+
+            const newResult = _.cloneDeep(result.before);
+            if (itm.seller === target.id) {
+              Object.assign(pendingAssets, {
+                [itm1.id]: newResult,
+              });
+            } else {
+              Object.assign(pendingAssets, {
+                [itm.orderNumber]: {
+                  [itm1.id]: newResult,
+                },
+              });
+            }
+            details = details.concat(result.after);
+            const totals = _.mapValues(_.groupBy(details, 'recordId'), (v) => v.length);
+            itm1.processedCount = itm1.purchaseQuantity - itm1.pendingCount; // 已处理数量
+            itm1.pendingCount = itm1.pendingCount - (totals[itm1.id] || 0);
+            handleCount += result.after.length;
+            if (itm.seller === target.id) {
+              changeItems = changeItems.concat(result.after);
+            }
+          }
+
+          itm.pendingCount = itm.pendingCount - handleCount;
+          if (itm.pendingCount === 0) {
+            itm.orderStatus = 'COMPLETED';
+          }
+        }
+        props.service.model['changeItems'] = [...changeItems, ...detailData];
+        props.service.command.emitter('change', 'combination', {
+          formId: props.form.id,
+          data: mergeArr,
+        });
+        // 删除订单，更新商品列表
+        if (details.length === 0) {
+          const detailPrimaryData =
+            props.service.model.data[detailToDetailRule.detailToDetail!.forms![0].id];
+          const detailData = detailPrimaryData[0]['after'];
+          const remainingAssetIds = new Set(
+            mergeArr.map((item) => item.orderNumber).flat(),
+          );
+          const filteredAsset = detailData.filter((asset) =>
+            remainingAssetIds.has(asset.orderNumber),
+          );
+          details = filteredAsset;
+        } else {
+          const detailPrimaryData =
+            props.service.model.data[detailToDetailRule.detailToDetail!.forms![0].id];
+          const detailData = detailPrimaryData[0]['after'];
+          details = _.unionBy(details, detailData, 'id');
+        }
+      } else {
+        // 子子表移除后，要给主表加上 待处理数量
+        const detailPrimary = props.node.detailForms.at(0);
+
+        if (detailPrimary && detailPrimary.id) {
+          const detailPrimaryData = props.service.model.data[detailPrimary.id];
+          const detailData = detailPrimaryData[0]['after'];
+
+          const remainingAssetIds = new Set(
+            mergeArr.map((asset: any) => asset.orderNumber),
+          );
+          const filteredOrders = detailData.filter((order) => {
+            const hasMatchingItem = order.itemList.some((item: any) =>
+              remainingAssetIds.has(item.orderNumber),
+            );
+            return hasMatchingItem;
+          });
+          const orderItems = mergeArr;
+          const orderInfo = filteredOrders;
+          //  根据 orderNumber 进行分组
+          const groupedByOrder = _.groupBy(orderItems, 'orderNumber');
+
+          //  统计每个分组中 recordId 出现的次数
+          const totals = _.mapValues(groupedByOrder, (items) => {
+            return _.countBy(items, 'recordId');
+          });
+          orderInfo.forEach((order) => {
+            order.itemList.forEach((item: any) => {
+              if (totals[item.orderNumber]) {
+                const count = totals?.[item.orderNumber]?.[item.id] || 0;
+                // 已处理数量
+                item.processedCount = count;
+              }
+            });
+          });
+
+          // 更新订单信息
+          const updatedOrderInfo = orderInfo.map((order) => {
+            const updatedOrder = _.cloneDeep(order);
+            updatedOrder.itemList = updatedOrder.itemList.map((item: any) => {
+              if (totals[item.orderNumber]) {
+                //  待处理数量  =  购买数量 - 已处理数量
+                item.pendingCount = item.purchaseQuantity - item.processedCount;
+              }
+              return item;
+            });
+            updatedOrder.pendingCount = _.sumBy(updatedOrder.itemList, 'pendingCount');
+            updatedOrder.orderStatus =
+              updatedOrder.pendingCount > 0 ? 'PROCESSING' : 'COMPLETED';
+            return updatedOrder;
+          });
+          props.service.command.emitter('change', 'combination', {
+            formId: detailPrimary.id,
+            data: updatedOrderInfo,
+          });
+        }
+        props.service.model['changeItems'] = mergeArr as any;
+        details = mergeArr;
+      }
+    } else {
+      const loadOptions: model.LoadOptions = {
+        options: {
+          match: {
+            isDeleted: false,
+            id: { $in: mergeArr.map((item) => item.id) },
+          },
         },
-      },
-    };
-
-    const metaForm = new Form(form, props.service.belong.directory);
-    const result = await metaForm.loadArchives(loadOptions);
-    const resultData = result.data || [];
-
-    const mergedResult = _.mergeWith(
-      _.keyBy(mergeArr, 'id'),
-      _.keyBy(resultData, 'id'),
-      (a, b) => ({ archives: Object.values(b.archives)[0] || {}, ...a }),
-    );
-
-    const details: any[] = [];
-    const instanceDetails = _.values(mergedResult).map(async (instance: any) => {
-      const { archives } = instance;
-      const detail = await orgCtrl.work.loadInstanceDetail(
-        archives.id || archives._id,
-        archives.shareId,
-        archives.belongId,
+      };
+      const metaForm = new Form(form, props.service.belong.directory);
+      const result = await metaForm.loadArchives(loadOptions);
+      const resultData = result.data || [];
+      const mergedResult = _.mergeWith(
+        _.keyBy(mergeArr, 'id'),
+        _.keyBy(resultData, 'id'),
+        (a, b) => ({ archives: Object.values(b.archives)[0] || {}, ...a }),
       );
-      const data = detail?.data ? JSON.parse(detail.data) : {};
-      const billsField = instance[detailToDetailRule.detailToDetail!.billsField!.id];
-      const newDetails = data.node.detailForms.flatMap((detailForm: schema.XForm) =>
-        data.data[detailForm.id][0].after.map((item: any) => ({
-          [detailToDetailRule.detailToDetail!.detailField!.id]: billsField,
-          ...item,
-        })),
-      );
-      details.push(...newDetails);
-    });
-    await Promise.all(instanceDetails);
+
+      const instanceDetails = _.values(mergedResult).map(async (instance: any) => {
+        const { archives } = instance;
+        const detail = await orgCtrl.work.loadInstanceDetail(
+          archives.id || archives._id,
+          archives.shareId,
+          archives.belongId,
+        );
+        const data = detail?.data ? JSON.parse(detail.data) : {};
+        const billsField = instance[detailToDetailRule.detailToDetail!.billsField!.id];
+        const newDetails = data.node.detailForms.flatMap((detailForm: schema.XForm) =>
+          data.data[detailForm.id][0].after.map((item: any) => ({
+            [detailToDetailRule.detailToDetail!.detailField!.id]: billsField,
+            ...item,
+          })),
+        );
+        details.push(...newDetails);
+      });
+      await Promise.all(instanceDetails);
+    }
+    if (mergeArr.length === 0) {
+      const detailPrimary = props.node.detailForms.at(0);
+      props.service.command.emitter('change', 'combination', {
+        formId: detailPrimary?.id,
+        data: [],
+      });
+    }
     props.service.command.emitter('change', 'combination', {
       formId: detailToDetailRule.detailToDetail!.forms![0].id,
       data: details,
@@ -1202,6 +1462,14 @@ const DetailTable: React.FC<FormProps> = (props) => {
                   formData.current.after = formData.current.after.filter(
                     (i) => !selectKeys.includes(i.id),
                   );
+
+                  const detailToDetailRule = props.node.formRules.find(
+                    (i) => i.ruleType === 'detailToDetail',
+                  );
+                  if (detailToDetailRule) {
+                    detailToDetail(formData.current.after, detailToDetailRule, 'remove');
+                  }
+
                   setSelectKeys([]);
                   setData({ ...formData.current });
                 },
@@ -1247,11 +1515,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
           ],
         }}
         dataMenus={loadMenus()}
-        dataSource={
-          operateRule.autoAll
-            ? getSource(data.after, data.afterTempId)
-            : loadFormData(data.after, data.afterTempId)
-        }
+        dataSource={loadFormData(data.after, data.afterTempId)}
         beforeSource={data.before}
       />
       {center}

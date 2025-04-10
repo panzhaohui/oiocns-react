@@ -1,7 +1,7 @@
 import OrgIcons from '@/components/Common/GlobalComps/orgIcons';
 import Banner from '@/pages/Home/components/Common/BannerImg';
 import { LoadBanner } from '@/pages/Home/components/Common/bannerDefaultConfig';
-import { schema } from '@/ts/base';
+import { kernel, schema } from '@/ts/base';
 import { clicksCount } from '@/ts/base/schema';
 import { IForm, IWork } from '@/ts/core';
 import { TemplateType } from '@/ts/core/public/enums';
@@ -236,7 +236,9 @@ const HotBody: React.FC<IHotGroup> = ({ current, form, works, onPurchase, onAddC
   return (
     <div className={cls.cardInfo}>
       <div className={cls.header}>
-        <div className={cls.title}>{'热门商品'}</div>
+        <div className={cls.title}>
+          {current.metadata?.params?.boxName2 ?? '热门商品'}
+        </div>
       </div>
       <HotProvider
         current={current}
@@ -435,7 +437,7 @@ const Group: React.FC<IGroup> = ({
 
   return (
     <div className={cls.header}>
-      <div className={cls.title}>{'实体商品'}</div>
+      <div className={cls.title}>{current.metadata?.params?.boxName1 ?? '实体商品'}</div>
       <Space size={20}>
         {openMode !== 'vertical' && (
           <Input
@@ -685,6 +687,11 @@ const Provider: React.FC<ProviderProps> = ({ current, form, renderBody }) => {
     loadData(page, size);
   }, []);
   useEffect(() => {
+    kernel.subscribe(`mall-change`, ['mall-change'], (data: any) => {
+      if (data?.operate === 'mall-change') {
+        loadData(page, size);
+      }
+    });
     const id = current.command.subscribe((type, cmd, args) => {
       switch (type) {
         case 'filter':

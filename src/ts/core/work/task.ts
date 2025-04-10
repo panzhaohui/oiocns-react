@@ -12,6 +12,7 @@ import { FieldsChange } from './executor/change';
 import { Webhook } from './executor/webhook';
 import { CopyForm } from './executor/copyForm';
 import { MallGoodsSync } from './executor/mallGoodsSync';
+import { ThingsSync } from './executor/thingsSync';
 import message from '@/utils/message';
 import { AcquireExecutor, WorkNodeModel } from '@/ts/base/model';
 import { ReceptionChange } from './executor/reception';
@@ -290,6 +291,9 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
             case '商品信息同步':
               executors.push(new MallGoodsSync(item, this));
               break;
+            case '台账信息同步':
+              executors.push(new ThingsSync(item, this));
+              break;
             default:
               break;
           }
@@ -300,17 +304,39 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
   }
 
   async recallApply(): Promise<boolean> {
+    await this.dealInstanceChangeData();
     if ((await this.loadInstance()) && this.instance) {
       if (this.instance.createUser === this.belong.userId) {
         var recallId =
           '起始' == this.taskdata.approveType ? this.taskdata.id : this.instance.id;
         let res = await kernel.recallWorkInstance({ id: recallId });
-        if (res.success) {
-          return true;
+        if (!res.success) {
+          message.warn(res.msg);
         }
+        return res.success;
       }
     }
     return false;
+  }
+
+  private async dealInstanceChangeData(): Promise<void> {
+    const changeItems = this.instanceData?.changeItems;
+    if (
+      Array.isArray(changeItems) &&
+      changeItems.length > 0 &&
+      changeItems.every((item) => typeof item === 'object' && item !== null)
+    ) {
+      // 获取待处理的资产ID
+      const assetIdsToProcess = new Set(
+        changeItems.map((asset: any) => asset.recordId ?? asset.id),
+      );
+      const assetIdsToProcessArr = Array.from(assetIdsToProcess);
+      await this.belong.resource.thingColl.updateMany(assetIdsToProcessArr, {
+        _unset_: {
+          locks: '',
+        },
+      });
+    }
   }
 
   async createApply(): Promise<IWorkApply | undefined> {

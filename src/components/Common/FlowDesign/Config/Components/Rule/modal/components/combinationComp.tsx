@@ -1,15 +1,18 @@
 import React, { useState, useEffect } from 'react';
-import { Space, Select } from 'antd';
+import { Space, Select, Button } from 'antd';
 import { TextArea, TextBox } from 'devextreme-react';
 import _ from 'lodash';
 import { model, schema } from '@/ts/base';
 import { FieldSelect } from '@/components/Common/FlowDesign/Config/Components/Rule/modal/FieldSelect';
+import OpenFileDialog from '@/components/OpenFileDialog';
+import { IForm, IWork } from '@/ts/core';
 
 interface Iprops {
   targetSource: model.MappingData[];
   detailForms: schema.XForm[];
   combination: model.CombinationType;
   applyType: string;
+  work: IWork;
   onValueChange: (combinations: model.CombinationType) => void;
 }
 
@@ -18,12 +21,17 @@ const CombinationComp: React.FC<Iprops> = ({
   detailForms,
   combination,
   applyType,
+  work,
   onValueChange,
 }) => {
   const [combinations, setCombinations] = useState<model.CombinationType>(combination);
-
+  const [formModel, setFormModel] = useState<boolean>(false);
+  const [files, setFiles] = useState<schema.XForm[]>([]);
   useEffect(() => {
     onValueChange({ ...combinations });
+    if (Array.isArray(combination?.bizSource)) {
+      setFiles(combination.bizSource);
+    }
   }, [combinations]);
 
   const onFieldChange = (fieldObj: {
@@ -143,7 +151,41 @@ const CombinationComp: React.FC<Iprops> = ({
               )}
             />
           </div>
+          <div className="flex items-center">
+            <div style={{ marginRight: '16px' }}>业务依据：</div>
+            <span style={{ marginRight: 16 }}>
+              {files.length > 0 && files.map((item) => item.name)}
+            </span>
+            <Button
+              type="primary"
+              onClick={() => {
+                setFormModel(true);
+              }}>
+              选择
+            </Button>
+          </div>
         </React.Fragment>
+      )}
+      {formModel && (
+        <OpenFileDialog
+          title={`选择表单`}
+          rootKey={work.application.key}
+          accepts={['表单']}
+          excludeIds={files.map((i) => i.id)}
+          onCancel={() => setFormModel(false)}
+          onOk={(files) => {
+            if (files.length > 0) {
+              const forms = (files as unknown[] as IForm[]).map((i) => i.metadata);
+              console.log('forms', forms);
+              setCombinations({
+                ...combinations,
+                bizSource: forms,
+              });
+              setFiles(forms);
+            }
+            setFormModel(false);
+          }}
+        />
       )}
       <TextArea
         label="备注"
