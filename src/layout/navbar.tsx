@@ -8,10 +8,12 @@ import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
 import OrgIcons from '@/components/Common/GlobalComps/orgIcons';
 import { useHistory } from 'react-router-dom';
 import OnlineInfo from './online';
-
+import { OrderStatus, orderStatusMap } from '@/ts/base/enum';
+import { kernel } from '@/ts/base';
 const Navbar: React.FC = () => {
   const history = useHistory();
   const [workCount, setWorkCount] = useState(0);
+  const [orderCount, setOrderCount] = useState(0);
   const [msgCount, setMsgCount] = useState(0);
   const [onlineVisible, setOnlineVisible] = useState(false);
   useFlagCmdEmitter('session', () => {
@@ -24,12 +26,32 @@ const Navbar: React.FC = () => {
   useEffect(() => {
     const workId = orgCtrl.work.notity.subscribe(async () => {
       var todos = await orgCtrl.work.loadTodos();
+      const orderResult = await orgCtrl.loadOrder(orderStatusMap[OrderStatus.PROCESSING]);
       setWorkCount(todos.length);
+      setOrderCount(orderResult?.totalCount || 0);
     });
     return () => {
       orgCtrl.work.notity.unsubscribe(workId);
     };
   }, []);
+
+  useEffect(() => {
+    kernel.subscribe(`mall-change`, ['mall-change'], async (data: any) => {
+      if (data?.operate === 'mall-change') {
+        await orgCtrl.loadOrder(orderStatusMap[OrderStatus.PROCESSING]);
+      }
+    });
+
+    const id = orgCtrl.subscribe(async (_, type, data) => {
+      if (type === 'orderNumber') {
+        setOrderCount(data);
+      }
+    });
+    return () => {
+      orgCtrl.unsubscribe(id);
+    };
+  }, []);
+
   const actions = [
     {
       text: '门户',
@@ -47,7 +69,7 @@ const Navbar: React.FC = () => {
       text: '办事',
       icon: 'navbar/work',
       path: '/work',
-      count: workCount,
+      count: workCount + orderCount,
     },
     {
       text: '数据',
@@ -76,8 +98,9 @@ const Navbar: React.FC = () => {
     return (
       <a
         key={item.path}
-        className={`${styles['navbar-item']} ${selected ? styles['navbar-item_selected'] : ''
-          }`}
+        className={`${styles['navbar-item']} ${
+          selected ? styles['navbar-item_selected'] : ''
+        }`}
         onClick={() => {
           history.push(item.path);
           orgCtrl.currentKey = '';
