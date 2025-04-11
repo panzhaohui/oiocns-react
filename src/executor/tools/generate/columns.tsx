@@ -127,6 +127,7 @@ export const GenerateColumn = (
     case '数值型':
       props.dataType = 'number';
       cellRender.render = (data: any) => {
+        if (data.value == null) return 0;
         if (
           data.value !== undefined &&
           data.value !== null &&
