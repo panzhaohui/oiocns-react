@@ -34,6 +34,14 @@ const allPages: NavigationItem[] = [
     component: React.lazy(() => import('../Content/Activity/index')),
     readonly: true,
   },
+  {
+    key: 'file',
+    name: '文档',
+    type: 'inner',
+    backgroundImageUrl: `/img/${resource.location}/banner/groupactivity.png`,
+    component: React.lazy(() => import('../Content/File/index')),
+    readonly: true,
+  },
 ];
 const HomeNavTemplate: React.FC = () => {
   const [headData, setHeadData] = useState<any>([]);
