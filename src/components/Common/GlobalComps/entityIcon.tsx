@@ -43,7 +43,7 @@ const EntityIcon = (info: teamTypeInfo) => {
   };
   const entity = getEntity();
   let typeName = entity?.typeName as string;
-  if (entity?.typeName === '商城模板') {
+  if (entity?.typeName === '商城模板' || entity?.typeName === '订单') {
     typeName =
       entity?.template === TemplateType.dataTemplate ? '商城模板-数据' : '商城模板-实体';
   }

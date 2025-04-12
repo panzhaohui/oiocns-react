@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { IFile, ITarget, IWork, IWorkTask, TaskTypeName } from '@/ts/core';
 import { command } from '@/ts/base';
 import orgCtrl from '@/ts/controller';
-import { Spin, Image, Modal, Form as UIForm, Input, Tabs } from 'antd';
+import { Spin, Image, Modal, Form as UIForm, Input, Tabs, Badge } from 'antd';
 import DirectoryViewer from '@/components/Directory/views';
 import { loadFileMenus } from '@/executor/fileOperate';
 import { cleanMenus, getUuid } from '@/utils/tools';
@@ -16,11 +16,12 @@ import message from '@/utils/message';
 import { FormEditData } from '@/ts/base/model';
 import './index.less';
 import TaskViewer from './TaskViewer';
+import { OrderStatus, orderStatusMap } from '@/ts/base/enum';
 /**
  * 办事-事项清单
  */
 const WorkContent: React.FC = () => {
-  const [tab, setTab] = useState<'办事' | '任务'>('办事');
+  const [tab, setTab] = useState<'办事' | '任务' | '订单'>('办事');
 
   const currentTag = useRef<string>('待办');
   const [loaded, setLoaded] = useState(false);
@@ -34,6 +35,7 @@ const WorkContent: React.FC = () => {
   const autoApprovalComment = useRef<string>('自动通过');
   const [center, setCenter] = useState(<></>);
   const [autoName, setAutoName] = useState('-');
+  const [pendingOrderCount, setPendingOrderCount] = useState(0);
   const ids: string[] = [];
   const [, key] = useFlagCmdEmitter('_commons', () => {
     if (currentTag.current === '常用') {
@@ -41,6 +43,7 @@ const WorkContent: React.FC = () => {
     }
   });
   useEffect(() => {
+    setPendingOrderCount(orgCtrl.pendingOrderCount);
     const id = orgCtrl.work.notity.subscribe((...args) => {
       const [_key, tag] = args;
       if (tag === undefined || tag === '待办') {
@@ -54,8 +57,16 @@ const WorkContent: React.FC = () => {
         loadContent(tag);
       }
     });
+
+    const orderId = orgCtrl.subscribe((_, type, data) => {
+      if (type === 'orderNumber') {
+        setPendingOrderCount(data);
+      }
+    });
+
     return () => {
       orgCtrl.work.notity.unsubscribe(id);
+      orgCtrl.unsubscribe(orderId);
       orgCtrl.work.tiggleAutoApproval(false, autoApprovalComment.current, [], (msg) =>
         message.info(msg),
       );
@@ -126,6 +137,8 @@ const WorkContent: React.FC = () => {
       loadCommons();
     } else if (tag === '任务') {
       loadReceptions();
+    } else if (tag === OrderStatus.PROCESSING || tag === OrderStatus.COMPLETED) {
+      loadOrder(tag, []);
     } else if (tag === '重载任务') {
       loadReceptions();
     } else if (tag === '草稿') {
@@ -145,6 +158,18 @@ const WorkContent: React.FC = () => {
       setLoaded(true);
       const data = value.filter((i) => i.typeName === '办事');
       setContent(data);
+    });
+  };
+
+  const loadOrder = (tag: string, args: any[]) => {
+    setLoaded(false);
+    orgCtrl.loadOrder(orderStatusMap[tag], args.length).then((value) => {
+      const newOrderItems = [...args, ...(value?.orderItems || [])].sort((a, b) => {
+        return new Date(b.updateTime).getTime() - new Date(a.updateTime).getTime();
+      });
+      setContent(newOrderItems);
+      tag === OrderStatus.PROCESSING && setPendingOrderCount(value?.totalCount || 0);
+      setLoaded(true);
     });
   };
 
@@ -333,7 +358,16 @@ const WorkContent: React.FC = () => {
             activeKey={tab}
             onChange={(key) => {
               setTab(key as any);
-              currentTag.current = key == '任务' ? '任务' : '待办';
+              switch (key) {
+                case '任务':
+                  currentTag.current = '任务';
+                  break;
+                case '订单':
+                  currentTag.current = OrderStatus.PROCESSING;
+                  break;
+                default:
+                  currentTag.current = '待办';
+              }
               loadContent(currentTag.current);
             }}
             size="small"
@@ -346,6 +380,18 @@ const WorkContent: React.FC = () => {
               {
                 key: '任务',
                 label: '任务',
+                children: <></>,
+              },
+              {
+                key: '订单',
+                label: (
+                  <Badge
+                    count={pendingOrderCount}
+                    size="small"
+                    offset={pendingOrderCount > 99 ? [18, 0] : [6, 0]}>
+                    <span>订单</span>
+                  </Badge>
+                ),
                 children: <></>,
               },
             ]}
@@ -391,6 +437,40 @@ const WorkContent: React.FC = () => {
             openTask={(reception) => {
               clickHanlder(reception, false);
             }}
+          />
+        )}
+        {tab == '订单' && (
+          <DirectoryViewer
+            isMenu
+            extraTags={false}
+            currentTag={currentTag.current}
+            height={'calc(100% - 120px)'}
+            selectFiles={[]}
+            focusFile={focusFile}
+            content={content}
+            badgeCount={getBadgeCount}
+            tagChanged={(t) => {
+              currentTag.current = t;
+              setAutoApproval(false);
+              loadContent(t);
+            }}
+            initTags={[OrderStatus.PROCESSING, OrderStatus.COMPLETED]}
+            fileOpen={(entity, dblclick) => clickHanlder(entity as IWorkTask, dblclick)}
+            contextMenu={() => ({ items: [], onClick: () => {} })}
+            rightBars={renderMore()}
+            onScrollEnd={() => {
+              if (
+                [OrderStatus.PROCESSING, OrderStatus.COMPLETED].includes(
+                  currentTag.current as OrderStatus,
+                )
+              ) {
+                loadOrder(currentTag.current, content);
+              }
+            }}
+            onFocusFile={(file) => {
+              setFocusFile(file as IFile);
+            }}
+            onViewChanged={(files) => setViewContent(files as IFile[])}
           />
         )}
         {selectOpen && (

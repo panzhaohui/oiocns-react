@@ -13,7 +13,7 @@ import React, { useEffect, useState } from 'react';
  * @returns
  */
 const OrderView: React.FC<{
-  form: IForm;
+  form?: IForm;
   thingData: schema.XOrder;
 }> = (props) => {
   // 如果没有商品信息，显示提示
@@ -110,7 +110,17 @@ const OrderView: React.FC<{
       fields={resultFields}
       dataSource={itemList}
       remoteOperations={true}
-      onExporting={(e) => exportToExcel(e, props.form)}
+      onExporting={(e) =>
+        exportToExcel(
+          e,
+          props.form
+            ? props.form
+            : {
+                name: props.thingData.remark,
+                attributes:resultFields
+              },
+        )
+      }
     />
   );
 };
