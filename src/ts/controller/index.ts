@@ -31,6 +31,7 @@ export class Controller extends common.Emitter {
 class IndexController extends Controller {
   static _data: DataProvider;
   private _pendingOrderCount: number = 0;
+  viewEntity: IFile = this.user;
   constructor() {
     super('');
   }

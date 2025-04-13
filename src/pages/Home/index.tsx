@@ -1,64 +1,128 @@
-import { Tabs } from 'antd';
-import React, { useState } from 'react';
-import HomeNavTemplate from './components/HomeNavTemplate/index';
+import { Badge, Layout, Space } from 'antd';
+import React, { useEffect, useState } from 'react';
 import cls from './index.module.less';
 import orgCtrl from '@/ts/controller';
-import { useFlagCmdEmitter } from '@/hooks/useCtrlUpdate';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
-import LoadingPage from './components/loadingPage';
+import OrgIcons from '@/components/Common/GlobalComps/orgIcons';
+import SessionBody from '@/components/DataPreview/session/content';
+import FormView from '@/executor/open/view/form/formView';
+import AssetModule from '@/components/DataPreview/session/WorkBench/AssetModule';
+import { MallTemplate } from '@/executor/open/mallTemplate/pages';
+import { DashboardTemplateHomeView } from '@/executor/open/dashboardTemplate';
+import { IMallTemplate } from '@/ts/core/thing/standard/page/mallTemplate';
+import { TotalView } from '@/ts/core/thing/standard/view/totalView';
+import LedgerForm from '@/executor/open/view/ledger/LedgerForm';
+import { IView } from '@/ts/core';
+import { command } from '@/ts/base';
 
 const Home: React.FC = () => {
-  const [pages, setPages] = useState<any[]>([]);
-  const [loaded, key, forceRefresh] = useFlagCmdEmitter('', () => {
-    setPages([
-      ...orgCtrl.home.spaces.map((item) => {
-        return {
-          key: item.id,
-          label: item.name,
-          belong: item,
-          type: 'inner',
-        };
-      }),
-    ]);
-  });
-  const onChange = (key: string) => {
-    const belong = pages.find((item) => item.key === key).belong;
-    orgCtrl.home.switchSpace(belong);
-    forceRefresh();
+  const [actions, setActions] = useState<any[]>([]);
+  const [bodyType, setBodyType] = useState<any>('bench');
+  useEffect(() => {
+    const id = command.subscribeByFlag('topChanged', async () => {
+      const tops = await orgCtrl.home.getTops();
+      setActions([
+        { text: '首页', icon: 'topbar/home', count: 0, bodyType: 'home' },
+        { text: '工作台', icon: 'topbar/bench', count: 0, bodyType: 'bench' },
+        { text: '消息', icon: 'topbar/chat', count: 0, bodyType: 'chat' },
+        { text: '动态', icon: 'topbar/activity', count: 0, bodyType: 'activity' },
+        { text: '成员', icon: 'topbar/relation', count: 0, bodyType: 'relation' },
+        { text: '文件', icon: 'topbar/store', count: 0, bodyType: 'store' },
+        { text: '设置', icon: 'topbar/setting', count: 0, bodyType: 'setting' },
+        { text: '智能体', icon: 'topbar/smartAuto', count: 0, bodyType: 'smart' },
+        { bodyType: 'splitLine' },
+        ...tops.map((item) => {
+          return { text: item.name, icon: item.metadata, count: 0, bodyType: item };
+        }),
+      ]);
+    });
+    return () => {
+      command.unsubscribeByFlag(id);
+    };
+  }, []);
+  const NavItem = (item: any) => {
+    if (item.bodyType === 'splitLine') {
+      return <div className={cls.splitLine}></div>;
+    }
+    const selected = item.bodyType === bodyType;
+    let content =
+      typeof item.icon === 'string' ? (
+        <OrgIcons size={20} type={item.icon} notAvatar selected={selected} />
+      ) : (
+        <EntityIcon disableInfo entity={item.icon} size={22} />
+      );
+    if (item.count > 0) {
+      content = (
+        <Badge count={item.count} size="small">
+          {content}
+        </Badge>
+      );
+    }
+    return (
+      <a
+        key={item.path}
+        onClick={() => {
+          setBodyType(item.bodyType);
+        }}
+        className={`${cls['navbar-item']} ${
+          selected ? cls['navbar-item_selected'] : ''
+        }`}>
+        {content}
+        <span className={cls['navbar-item-text']}>{item.text}</span>
+      </a>
+    );
   };
-  if (!loaded) {
-    return <LoadingPage />;
-  }
 
+  const renderApp = (entity: any) => {
+    const typeName = entity.metadata?.typeName;
+    let data = <></>;
+    switch (typeName) {
+      case '应用':
+        data = <AssetModule key={entity.key} selectXApp={entity}></AssetModule>;
+        break;
+      case '商城模板':
+        data = <MallTemplate current={entity as IMallTemplate} />;
+        break;
+      case '视图':
+        if (entity.groupTags.includes('图表视图')) {
+          data = <DashboardTemplateHomeView current={entity as any} />;
+          break;
+        } else if (entity instanceof TotalView) {
+          data = (
+            <LedgerForm
+              isFull={false}
+              current={entity as IView}
+              form={entity.metadata as any}
+              directory={entity.directory}
+            />
+          );
+        } else {
+          data = (
+            <FormView
+              form={entity.metadata}
+              directory={entity.directory}
+              isMemberView={false}
+            />
+          );
+        }
+        break;
+    }
+    return data;
+  };
   return (
     <div className={cls.homepage}>
-      <Tabs
-        type="card"
-        items={pages.map((item) => {
-          return {
-            label: (
-              <div style={{ display: 'flex', alignItems: 'center' }}>
-                {orgCtrl.home.current.id === item.key && (
-                  <>
-                    <EntityIcon entityId={orgCtrl.home.current.id} size={20} />
-                    &nbsp;&nbsp;
-                  </>
-                )}
-                <div
-                  style={{
-                    color: orgCtrl.home.current.id === item.key ? '#15181D' : '#424A57',
-                  }}>
-                  {item.label}
-                </div>
-              </div>
-            ),
-            key: item.key,
-          };
-        })}
-        activeKey={orgCtrl.home.current.id}
-        onChange={onChange}
-      />
-      <HomeNavTemplate key={key} />
+      <Layout.Header>
+        <Space direction="horizontal" size={6}>
+          {actions.map((item) => NavItem(item))}
+        </Space>
+      </Layout.Header>
+      <div style={{ overflowY: 'scroll' }}>
+        {typeof bodyType === 'string' ? (
+          <SessionBody session={orgCtrl.home.current.session} bodyType={bodyType} />
+        ) : (
+          renderApp(bodyType)
+        )}
+      </div>
     </div>
   );
 };

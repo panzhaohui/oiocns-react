@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Card, Button, Col } from 'antd';
 import { ICompany } from '@/ts/core';
 import OpenFileDialog from '@/components/OpenFileDialog';
-import ContentCard from '@/pages/Home/components/Content/components/card';
+import ContentCard from '@/components/DataPreview/session/WorkBench/components/card';
 
 interface IProps {
   current: ICompany;

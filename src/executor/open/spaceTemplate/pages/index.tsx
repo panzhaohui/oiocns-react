@@ -1,5 +1,5 @@
-import Banner from '@/pages/Home/components/Common/BannerImg';
-import { LoadBanner } from '@/pages/Home/components/Common/bannerDefaultConfig';
+import Banner from '@/components/DataPreview/session/WorkBench/components/Banner/Common/BannerImg';
+import { LoadBanner } from '@/components/DataPreview/session/WorkBench/components/Banner/Common/bannerDefaultConfig';
 import { schema } from '@/ts/base';
 import { IForm } from '@/ts/core';
 import { ISpaceTemplate } from '@/ts/core/thing/standard/page/spaceTemplate';

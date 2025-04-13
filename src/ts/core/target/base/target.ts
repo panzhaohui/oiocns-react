@@ -38,6 +38,8 @@ export interface ITarget extends ITeam, IFileInfo<schema.XTarget> {
   storeId: string;
   /** 接受的文件 */
   accepts: string[];
+  /** 深度加载完成 */
+  deepLoaded: boolean;
   /** 成员目录 */
   memberDirectory: IDirectory;
   /** 退出用户群 */
@@ -96,6 +98,7 @@ export abstract class Target extends Team implements ITarget {
       this.id === this.userId ? 100 : 0,
     );
   }
+  deepLoaded: boolean = false;
   cacheObj: XObject<schema.Xbase>;
   sourceId?: string | undefined;
   path: string[];

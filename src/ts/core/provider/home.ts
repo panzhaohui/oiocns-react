@@ -1,4 +1,4 @@
-import { model } from '@/ts/base';
+import { command, model } from '@/ts/base';
 import { DataProvider } from '.';
 import { IFile, ITarget, XObject } from '..';
 import { IBelong } from '../target/base/belong';
@@ -41,23 +41,29 @@ export class HomeProvider {
   async switchSpace(space: IBelong) {
     this.selectSpace = space;
     this.cacheObj.set('homeLastSpaceId', space.id);
-    this.homeConfig = (await this.current.cacheObj.get('homeConfig')) || { tops: [] };
+    this.homeConfig = (await this.current.cacheObj.get('homeConfig')) || { tops: [] };  
+    this.loadCommons().then(() => {
+      command.emitterFlag('topChanged');
+    });
   }
   findLastSpace(lastSpaceId: string): IBelong | undefined {
-    return this.spaces.find(i => i.id === lastSpaceId)
+    return this.spaces.find((i) => i.id === lastSpaceId);
   }
   async loadConfig(): Promise<void> {
     const lastSpaceId = await this.cacheObj.get<string>('homeLastSpaceId');
     if (lastSpaceId) {
-      const lastSpace = this.findLastSpace(lastSpaceId)
+      const lastSpace = this.findLastSpace(lastSpaceId);
       if (lastSpace) {
-        this.selectSpace = lastSpace
+        this.selectSpace = lastSpace;
       }
     }
     const cache = await this.current.cacheObj.get<model.HomeConfig>('homeConfig');
     if (cache?.tops) {
       this.homeConfig = cache;
     }
+    this.loadCommons().then(() => {
+      command.emitterFlag('topChanged');
+    });
   }
   async switchTops(id: string) {
     const isSave = this.homeConfig.tops?.find((i) => i === id);
@@ -66,12 +72,8 @@ export class HomeProvider {
     } else {
       this.homeConfig.tops.push(id);
     }
-    const value = await this.current.cacheObj.set('homeConfig', this.homeConfig);
-    if (value) {
-      await this.current.cacheObj.notity('homeConfig', this.homeConfig);
-      return true;
-    }
-    return false;
+    command.emitterFlag('topChanged');
+    return await this.current.cacheObj.set('homeConfig', this.homeConfig);
   }
 
   async getTops(_homeConfig?: model.HomeConfig): Promise<IFile[]> {
@@ -90,7 +92,7 @@ export class HomeProvider {
       if (target) {
         const file = await target.directory.searchComment(item);
         if (file) {
-          const isShow = AuthApps.includes(file.typeName) ? file.isAuth : true
+          const isShow = AuthApps.includes(file.typeName) ? file.isAuth : true;
           if (isShow) {
             if (file.groupTags.includes('已删除')) {
               belong.updateCommon(item, false);
@@ -102,7 +104,6 @@ export class HomeProvider {
       }
     }
     this.cacheCommons.set(belong.id, files);
-    await this.current.cacheObj.notity('homeConfig', await this.homeConfig);
     return files;
   }
 }

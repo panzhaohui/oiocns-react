@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { Empty } from 'antd';
-import { IApplication, IFile } from '@/ts/core';
+import { IApplication } from '@/ts/core';
 import RenderCard from './renderCard';
-import BannerImg from '../../Common/BannerImg';
-import { LoadBanner } from '../../Common/bannerDefaultConfig';
+import BannerImg from '../components/Banner/Common/BannerImg';
+import { LoadBanner } from '../components/Banner/Common/bannerDefaultConfig';
 
 const AssetModule: React.FC<{
   reLoad?: boolean;

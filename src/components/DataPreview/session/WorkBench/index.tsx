@@ -3,20 +3,20 @@ import RenderOperate from './components/RenderOperate';
 import DataInfo from './components/DataInfo';
 import Banner from './components/Banner';
 import cls from './index.module.less';
-import ContentCard from '../components/card';
+import ContentCard from './components/card';
 import orgCtrl from '@/ts/controller';
 import MatterInfo from './components/MatterInfo';
-import { ICompany } from '@/ts/core';
+import { IBelong, ICompany } from '@/ts/core';
 
 // 工作台
-const WorkBenchView: React.FC = () => {
+const WorkBenchView: React.FC<{space: IBelong}> = ({space}) => {
   return (
     <div className="workbench-content">
-      <Banner space={orgCtrl.home.current}></Banner>
+      <Banner space={space}></Banner>
       <RenderOperate />
-      {!orgCtrl.home.isUser && <MatterInfo company={orgCtrl.home.current as ICompany} />}
-      <ContentCard space={orgCtrl.home.current} />
-      {orgCtrl.home.current.hasDataAuth() && <DataInfo space={orgCtrl.home.current} />}
+      {!orgCtrl.home.isUser && <MatterInfo company={space as ICompany} />}
+      <ContentCard space={space} />
+      {space.hasDataAuth() && <DataInfo space={space} />}
       <div className="cardGroup">
         <div className={cls['flex-space']}></div>
       </div>

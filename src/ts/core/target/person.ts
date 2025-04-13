@@ -1,4 +1,4 @@
-import { kernel, model, parseAvatar, schema } from '@/ts/base';
+import { command, kernel, model, parseAvatar, schema } from '@/ts/base';
 import { IBelong, Belong } from './base/belong';
 import { ICohort, Cohort } from './outTeam/cohort';
 import { departmentTypes, PageAll } from '../public/consts';
@@ -298,6 +298,7 @@ export class Person extends Belong implements IPerson {
     await this.directory.loadDirectoryResource(reload);
     await this.manager.loadSubscriptions();
     await this.superAuth?.deepLoad(reload);
+    this.deepLoaded = true;
   }
 
   override operates(): model.OperateModel[] {

@@ -1,7 +1,7 @@
 import React from 'react';
-import BannerImg from '../../../../Common/BannerImg';
+import BannerImg from './Common/BannerImg';
 import cls from '../../index.module.less';
-import { LoadBanner } from '../../../../Common/bannerDefaultConfig';
+import { LoadBanner } from './Common/bannerDefaultConfig';
 import { IBelong } from '@/ts/core';
 
 interface IProps {
