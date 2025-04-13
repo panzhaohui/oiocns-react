@@ -8,6 +8,7 @@ import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
 import OrgIcons from '@/components/Common/GlobalComps/orgIcons';
 import { useHistory } from 'react-router-dom';
 import OnlineInfo from './online';
+import SpaceSwitch from './switch';
 import { OrderStatus, orderStatusMap } from '@/ts/base/enum';
 import { command, kernel, model } from '@/ts/base';
 const Navbar: React.FC = () => {
@@ -16,6 +17,7 @@ const Navbar: React.FC = () => {
   const [orderCount, setOrderCount] = useState(0);
   const [msgCount, setMsgCount] = useState(0);
   const [onlineVisible, setOnlineVisible] = useState(false);
+  const [switchVisible, setSwitchVisible] = useState(false);
   const [actions, setActions] = useState<any[]>([]);
   const [bodyType, setBodyType] = useState<any>('home');
   useFlagCmdEmitter('session', () => {
@@ -145,7 +147,7 @@ const Navbar: React.FC = () => {
           path: '/home',
           bodyType: 'home'
         })}
-        <div style={{ paddingBottom: 2, marginTop: -2 }}>
+        <div style={{ paddingBottom: 2, marginTop: -2 }} onClick={() => setSwitchVisible(!switchVisible)}>
           <OrgIcons size={26} type={'navbar/switch'} notAvatar />
         </div>
         {actions.map((item) => NavItem(item))}
@@ -184,6 +186,7 @@ const Navbar: React.FC = () => {
           onClick: () => setOnlineVisible(!onlineVisible),
         })}
       </Space>
+      {switchVisible && <SpaceSwitch onClose={() => setSwitchVisible(false)} />}
       {onlineVisible && <OnlineInfo onClose={() => setOnlineVisible(false)} />}
     </Layout.Sider>
   );
