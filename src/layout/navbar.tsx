@@ -134,8 +134,8 @@ const Navbar: React.FC = () => {
   return (
     <Layout.Sider className={styles.navBar} width={70}>
       <Space direction="vertical" wrap align="center" size={6} className={styles.navbar}>
-        <div style={{ padding: 2 }}>
-          <img src={resources.favicon} width={30} height={30} />
+        <div style={{ padding: 3 }}>
+          <img src={resources.favicon} width={32} height={32} />
         </div>
         {NavItem({
           text: '门户',

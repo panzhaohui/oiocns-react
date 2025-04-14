@@ -42,8 +42,9 @@ export class HomeProvider {
     this.selectSpace = space;
     this.cacheObj.set('homeLastSpaceId', space.id);
     this.homeConfig = (await this.current.cacheObj.get('homeConfig')) || { tops: [] };
+    command.emitterFlag('topChanged', 1);
     this.loadCommons().then(() => {
-      command.emitterFlag('topChanged');
+      command.emitterFlag('topChanged', 2);
     });
   }
   findLastSpace(lastSpaceId: string): IBelong | undefined {
@@ -61,8 +62,9 @@ export class HomeProvider {
     if (cache?.tops) {
       this.homeConfig = cache;
     }
+    command.emitterFlag('topChanged', 1);
     this.loadCommons().then(() => {
-      command.emitterFlag('topChanged');
+      command.emitterFlag('topChanged', 2);
     });
   }
   async switchTops(id: string) {
@@ -72,7 +74,7 @@ export class HomeProvider {
     } else {
       this.homeConfig.tops.push(id);
     }
-    command.emitterFlag('topChanged');
+    command.emitterFlag('topChanged', 2);
     return await this.current.cacheObj.set('homeConfig', this.homeConfig);
   }
 

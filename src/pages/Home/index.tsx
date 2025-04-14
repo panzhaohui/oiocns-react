@@ -1,4 +1,4 @@
-import { Badge, Layout, Select, Tabs, Tooltip, Typography } from 'antd';
+import { Badge, Layout, Select, Spin, Tabs, Tooltip, Typography } from 'antd';
 import React, { useEffect, useState } from 'react';
 import cls from './index.module.less';
 import orgCtrl from '@/ts/controller';
@@ -34,8 +34,15 @@ const Home: React.FC = () => {
   const [actions, setActions] = useState<any[]>([]);
   const [bodyType, setBodyType] = useState<any>('bench');
   const [toolBar, setToolBar] = useState(orgCtrl.toolbarLayout);
+  const [loading, setLoading] = useState(false);
   useEffect(() => {
-    const id = command.subscribeByFlag('topChanged', async () => {
+    const id = command.subscribeByFlag('topChanged', async (flag: number) => {
+      if (flag === 1) {
+        setLoading(true);
+        return;
+      } else if (flag === 2) {
+        setLoading(false);
+      }
       const tops = await orgCtrl.home.getTops();
       const commonStatus = await orgCtrl.home.current.webSiteProvider.loadConfig();
 
@@ -182,97 +189,102 @@ const Home: React.FC = () => {
   };
 
   return (
-    <div
-      className={cls.homepage}
-      style={toolBar === 'top' ? { display: 'inline-flex' } : {}}>
-      <div className={toolBar === 'top' ? cls.homeBarLeft : cls.homeBarTop}>
-        <Select
-          bordered={false}
-          value={orgCtrl.home.current.id}
-          style={{
-            width: '200px',
-            height: 40,
-            background: 'transparent',
-            position: 'absolute',
-          }}
-          onChange={onChange}
-          options={orgCtrl.home.spaces.map((page) => {
-            return {
-              label: (
-                <Typography.Text
-                  style={{ width: '160px' }}
-                  ellipsis={{
-                    tooltip: {
-                      title: <EntityIcon entityId={page.id} size={26} showName />,
-                      color: '#fff',
-                    },
-                  }}>
-                  <EntityIcon entityId={page.id} size={26} />
-                  &nbsp;
-                  {page.name}
-                </Typography.Text>
-              ),
-              value: page.id,
-            };
-          })}
-        />
-        <Tabs
-          className={cls.navbar}
-          defaultActiveKey="bench"
-          tabBarGutter={6}
-          tabPosition={toolBar === 'top' ? 'left' : 'top'}
-          spellCheck={false}
-          items={actions
-            .filter((v) => v.status !== 0)
-            .map((item) => {
+    <Spin spinning={loading} size="large" className={cls.loading}>
+      <div
+        className={cls.homepage}
+        style={toolBar === 'top' ? { display: 'inline-flex' } : {}}>
+        <div className={toolBar === 'top' ? cls.homeBarLeft : cls.homeBarTop}>
+          <Select
+            bordered={false}
+            value={orgCtrl.home.current.id}
+            style={{
+              width: '200px',
+              height: 40,
+              background: 'transparent',
+              position: 'absolute',
+            }}
+            size="large"
+            onChange={onChange}
+            options={orgCtrl.home.spaces.map((page) => {
               return {
-                label: NavItem(item),
-                key: item.key || item.bodyType,
+                label: (
+                  <Typography.Text
+                    style={{ width: '160px' }}
+                    ellipsis={{
+                      tooltip: {
+                        title: <EntityIcon entityId={page.id} size={26} showName />,
+                        color: '#fff',
+                      },
+                    }}>
+                    <EntityIcon entityId={page.id} size={26} />
+                    &nbsp;
+                    {page.name}
+                  </Typography.Text>
+                ),
+                value: page.id,
               };
             })}
-          tabBarExtraContent={
-            <div
-              style={{
-                display: 'flex',
-                flexDirection: toolBar === 'top' ? 'column' : 'row',
-              }}>
-              {[
-                {
-                  text: '在线',
-                  icon: 'homebar/line-chart-up-03',
-                  count: 0,
-                  visible: orgCtrl.home.isUser,
-                  bodyType: 'online',
-                },
-                {
-                  text: '智能体',
-                  icon: 'homebar/smartAuto',
-                  count: 0,
-                  bodyType: 'smart',
-                },
-                {
-                  text: '设置',
-                  icon: 'homebar/setting',
-                  count: 0,
-                  bodyType: 'setting',
-                },
-              ].filter((i) => i.visible !== false).map((item) => (
-                <NavItem {...item} />
-              ))}
-            </div>
-          }
-        />
+          />
+          <Tabs
+            className={cls.navbar}
+            defaultActiveKey="bench"
+            tabBarGutter={6}
+            tabPosition={toolBar === 'top' ? 'left' : 'top'}
+            spellCheck={false}
+            items={actions
+              .filter((v) => v.status !== 0)
+              .map((item) => {
+                return {
+                  label: NavItem(item),
+                  key: item.key || item.bodyType,
+                };
+              })}
+            tabBarExtraContent={
+              <div
+                style={{
+                  display: 'flex',
+                  flexDirection: toolBar === 'top' ? 'column' : 'row',
+                }}>
+                {[
+                  {
+                    text: '在线',
+                    icon: 'homebar/line-chart-up-03',
+                    count: 0,
+                    visible: orgCtrl.home.isUser,
+                    bodyType: 'online',
+                  },
+                  {
+                    text: '智能体',
+                    icon: 'homebar/smartAuto',
+                    count: 0,
+                    bodyType: 'smart',
+                  },
+                  {
+                    text: '设置',
+                    icon: 'homebar/setting',
+                    count: 0,
+                    bodyType: 'setting',
+                  },
+                ]
+                  .filter((i) => i.visible !== false)
+                  .map((item) => (
+                    <NavItem {...item} />
+                  ))}
+              </div>
+            }
+          />
+        </div>
+        <div className={cls.homeContent}>
+          {bodyType === 'chat' ? (
+            <RenderHomeChat />
+          ) : typeof bodyType === 'string' ? (
+            <SessionBody session={orgCtrl.home.current.session} bodyType={bodyType} />
+          ) : (
+            renderApp(bodyType)
+          )}
+        </div>
       </div>
-      <div className={cls.homeContent}>
-        {bodyType === 'chat' ? (
-          <RenderHomeChat />
-        ) : typeof bodyType === 'string' ? (
-          <SessionBody session={orgCtrl.home.current.session} bodyType={bodyType} />
-        ) : (
-          renderApp(bodyType)
-        )}
-      </div>
-    </div>
+    </Spin>
   );
 };
 export default Home;

@@ -285,20 +285,26 @@ export class Person extends Belong implements IPerson {
   async deepLoad(reload: boolean = false): Promise<void> {
     await this.cacheObj.all();
     await this._loadCommons();
-    await Promise.all([
-      this.loadTeams(reload),
-      this.loadMembers(reload),
-      this.loadSuperAuth(reload),
-      this.loadIdentitys(reload),
-      this.loadGivedIdentitys(reload),
-    ]);
-    await Promise.all(this.companys.map((company) => company.deepLoad(reload)));
-    await Promise.all(this.cohorts.map((cohort) => cohort.deepLoad(reload)));
-    await Promise.all(this.storages.map((storage) => storage.deepLoad(reload)));
-    await this.directory.loadDirectoryResource(reload);
-    await this.manager.loadSubscriptions();
-    await this.superAuth?.deepLoad(reload);
-    this.deepLoaded = true;
+    await this.loadTeams(reload);
+    const lastSpaceId = await this.cacheObj.get<string>('homeLastSpaceId');
+    if (lastSpaceId && lastSpaceId != this.id) {
+      await this.companys.find((i) => i.id === lastSpaceId)?.deepLoad(reload);
+    }
+    setTimeout(async () => {
+      await Promise.all([
+        this.loadMembers(reload),
+        this.loadSuperAuth(reload),
+        this.loadIdentitys(reload),
+        this.loadGivedIdentitys(reload),
+      ]);
+      await Promise.all(this.companys.map((company) => company.deepLoad(reload)));
+      await Promise.all(this.cohorts.map((cohort) => cohort.deepLoad(reload)));
+      await Promise.all(this.storages.map((storage) => storage.deepLoad(reload)));
+      await this.directory.loadDirectoryResource(reload);
+      await this.manager.loadSubscriptions();
+      await this.superAuth?.deepLoad(reload);
+      this.deepLoaded = true;
+    }, 1000);
   }
 
   override operates(): model.OperateModel[] {
