@@ -7,15 +7,12 @@ import { useFlagCmdEmitter } from '@/hooks/useCtrlUpdate';
 import { useHistory } from 'react-router-dom';
 import OrgIcons from '@/components/Common/GlobalComps/orgIcons';
 import OnlineInfo from './online';
-import SpaceSwitch from './switch';
-import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
 
 const HeaderBar: React.FC = () => {
   const history = useHistory();
   const [workCount, setWorkCount] = useState(0);
   const [msgCount, setMsgCount] = useState(0);
   const [onlineVisible, setOnlineVisible] = useState(false);
-  const [switchVisible, setSwitchVisible] = useState(false);
   useFlagCmdEmitter('session', () => {
     setMsgCount(
       orgCtrl.chats
@@ -83,11 +80,16 @@ const HeaderBar: React.FC = () => {
       },
     },
     {
+      text: '年度：' + new Date().getFullYear(),
+      count: 0,
+      path: '/x',
+      onClick: () => {},
+    },
+    {
       text: orgCtrl.user.name,
       count: 0,
       path: '/home',
       onClick: () => {
-        // setOnlineVisible(!onlineVisible);
         history.push('/home');
         orgCtrl.home.switchSpace(orgCtrl.user);
         orgCtrl.currentKey = '';
@@ -137,26 +139,9 @@ const HeaderBar: React.FC = () => {
             orgCtrl.currentKey = '';
             orgCtrl.changCallback();
           }}>
-          {/* <img src="/img/assetcloud.png" width={28} height={28} /> */}
-          <div
-            style={{
-              fontSize: 22,
-              fontWeight: 'bold',
-              lineHeight: '52px',
-            }}>
-            {/* {getPlatFormName()} */}
-            <EntityIcon
-              size={35}
-              entity={orgCtrl.home.current.metadata as any}
-              disableInfo
-            />
-            <span>{orgCtrl.home.current.name}</span>
-            <OrgIcons
-              size={22}
-              type={'navbar/switch'}
-              notAvatar
-              onClick={() => setSwitchVisible(true)}
-            />
+          <img src="/img/assetcloud.png" width={28} height={28} />
+          <div style={{ fontSize: 22, marginLeft: 10, fontWeight: 'bold' }}>
+            预算管理一体化系统
           </div>
         </div>
         <Space
@@ -170,7 +155,6 @@ const HeaderBar: React.FC = () => {
           {onlineVisible && <OnlineInfo onClose={() => setOnlineVisible(false)} />}
         </Space>
       </div>
-      {switchVisible && <SpaceSwitch onClose={() => setSwitchVisible(false)} />}
     </Layout.Header>
   );
 };

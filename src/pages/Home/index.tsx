@@ -1,5 +1,6 @@
-import { Badge, Layout, Tabs, Tooltip } from 'antd';
-import React, { useEffect, useMemo, useState } from 'react';
+import { Badge, Layout, Select, Tabs, Tooltip, Typography } from 'antd';
+import React, { useEffect, useState } from 'react';
+import cls from './index.module.less';
 import orgCtrl from '@/ts/controller';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
 import OrgIcons from '@/components/Common/GlobalComps/orgIcons';
@@ -19,25 +20,19 @@ import useStorage from '@/hooks/useStorage';
 import ChatContentView from '@/components/DataPreview/session/ChatContentView';
 import ChatBody from '@/components/DataPreview/session/chat';
 import PreviewLayout from '@/components/DataPreview/layout';
-import OnlineInfo from '@/layout/online';
-import './index.less';
-const { Content, Sider, Header } = Layout;
+const { Content, Sider } = Layout;
 
 const defaultActions = [
   { text: '首页', icon: 'homebar/home', count: 0, bodyType: 'home' },
   { text: '工作台', icon: 'homebar/bench', count: 0, bodyType: 'bench' },
   { text: '消息', icon: 'homebar/chat', count: 0, bodyType: 'chat' },
-  { text: '待办', icon: 'homebar/work', count: 0, bodyType: 'work' },
   { text: '动态', icon: 'homebar/activity', count: 0, bodyType: 'activity' },
   { text: '文件', icon: 'homebar/store', count: 0, bodyType: 'store' },
   { text: '成员', icon: 'homebar/relation', count: 0, bodyType: 'relation' },
-  // { text: '设置', icon: 'homebar/setting', count: 0, bodyType: 'setting' },
-  { text: '智能体', icon: 'homebar/smartAuto', count: 0, bodyType: 'smart' },
 ];
 const Home: React.FC = () => {
   const [actions, setActions] = useState<any[]>([]);
   const [bodyType, setBodyType] = useState<any>('bench');
-  const [onlineVisible, setOnlineVisible] = useState(false);
   const [toolBarPosition, setToolBarPosition] = useState('top');
   useEffect(() => {
     const id = command.subscribeByFlag('topChanged', async () => {
@@ -46,7 +41,9 @@ const Home: React.FC = () => {
 
       const _actionsMerged = defaultActions.map((v) => {
         const find = commonStatus.find((item: any) => item.bodyType === v.bodyType);
-        return { ...v, status: find?.status ?? 0 };
+        if (find) {
+          return { ...v, status: find.status };
+        }
       });
 
       setActions([
@@ -76,7 +73,7 @@ const Home: React.FC = () => {
   }, []);
   const NavItem = (item: any) => {
     if (item.bodyType === 'splitLine') {
-      return <div className={`splitLine  ${toolBarPosition}`}></div>;
+      return <div className={cls.splitLine}></div>;
     }
     const selected = item.bodyType === bodyType;
     let content =
@@ -98,9 +95,11 @@ const Home: React.FC = () => {
         onClick={() => {
           setBodyType(item.bodyType);
         }}
-        className={`navbar-item ${selected ? 'navbar-item_selected' : ''}`}>
+        className={`${cls['navbar-item']} ${
+          selected ? cls['navbar-item_selected'] : ''
+        }`}>
         {content}
-        <span className={'navbar-item-text'}>
+        <span className={cls['navbar-item-text']}>
           {item.text.length < 5 ? (
             item.text
           ) : (
@@ -177,47 +176,100 @@ const Home: React.FC = () => {
       </Layout>
     );
   };
-  const LayoutDiv = useMemo(() => {
-    return toolBarPosition === 'top' ? Sider : Header;
-  }, [toolBarPosition]);
+
+  const onChange = async (id: string) => {
+    const space = orgCtrl.home.spaces.find((i) => i.id === id);
+    if (space) {
+      await orgCtrl.home.switchSpace(space);
+    }
+  };
+
   return (
-    <div className={`homepage ${toolBarPosition}`}>
-      <LayoutDiv>
+    <div
+      className={cls.homepage}
+      style={toolBarPosition === 'top' ? { display: 'inline-flex' } : {}}>
+      <div className={toolBarPosition === 'top' ? cls.homeBarLeft : cls.homeBarTop}>
+        <Select
+          bordered={false}
+          value={orgCtrl.home.current.id}
+          style={{
+            width: '200px',
+            height: 35,
+            background: '#fff',
+            position: 'absolute',
+          }}
+          onChange={onChange}
+          options={orgCtrl.home.spaces.map((page) => {
+            return {
+              label: (
+                <Typography.Text
+                  style={{ width: '160px' }}
+                  ellipsis={{
+                    tooltip: {
+                      title: <EntityIcon entityId={page.id} size={26} showName />,
+                      color: '#fff',
+                    },
+                  }}>
+                  <EntityIcon entityId={page.id} size={26} />
+                  &nbsp;
+                  {page.name}
+                </Typography.Text>
+              ),
+              value: page.id,
+            };
+          })}
+        />
         <Tabs
+          className={cls.navbar}
           defaultActiveKey="bench"
-          size="small"
+          tabBarGutter={6}
           tabPosition={toolBarPosition === 'top' ? 'left' : 'top'}
-          tabBarExtraContent={
-            <div style={{ display: 'flex', paddingBottom: 10 }}>
-              <NavItem
-                count={0}
-                text="设置"
-                icon="homebar/setting"
-                bodyType="setting"
-                path="settings"
-              />
-            </div>
-          }
           spellCheck={false}
           items={actions
             .filter((v) => v.status !== 0)
-            .map((item) => ({
-              label: NavItem(item),
-              key: item.key || item.bodyType,
-            }))}
+            .map((item) => {
+              return {
+                label: NavItem(item),
+                key: item.key || item.bodyType,
+              };
+            })}
+          tabBarExtraContent={
+            <div style={{ display: 'flex', flexDirection: toolBarPosition === 'top' ? 'column' : 'row' }}>
+              {[
+                {
+                  text: '监控',
+                  icon: 'homebar/line-chart-up-03',
+                  count: 0,
+                  bodyType: 'monitor',
+                },
+                {
+                  text: '智能体',
+                  icon: 'homebar/smartAuto',
+                  count: 0,
+                  bodyType: 'smart',
+                },
+                {
+                  text: '设置',
+                  icon: 'homebar/setting',
+                  count: 0,
+                  bodyType: 'setting',
+                },
+              ].map((item) => (
+                <NavItem {...item} />
+              ))}
+            </div>
+          }
         />
-      </LayoutDiv>
-      <Layout.Content>
-        {onlineVisible ? (
-          <OnlineInfo onClose={() => setOnlineVisible(false)} />
-        ) : bodyType === 'chat' ? (
+      </div>
+      <div className={cls.homeContent}>
+        {bodyType === 'chat' ? (
           <RenderHomeChat />
         ) : typeof bodyType === 'string' ? (
           <SessionBody session={orgCtrl.home.current.session} bodyType={bodyType} />
         ) : (
           renderApp(bodyType)
         )}
-      </Layout.Content>
+      </div>
     </div>
   );
 };

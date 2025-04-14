@@ -43,11 +43,6 @@ const Routers: IRouteConfig[] = [
         component: React.lazy(() => import('@/pages/Home')),
       },
       {
-        path: '/homeUser',
-        title: '个人首页',
-        component: React.lazy(() => import('@/pages/HomeUser')),
-      },
-      {
         path: '/chat',
         title: '沟通',
         component: React.lazy(() => import('@/pages/Chats')),

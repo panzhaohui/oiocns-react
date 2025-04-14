@@ -7,7 +7,6 @@ import styles from './index.module.less';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
 import OrgIcons from '@/components/Common/GlobalComps/orgIcons';
 import { useHistory, useLocation } from 'react-router-dom';
-import SpaceSwitch from './switch';
 import { OrderStatus, orderStatusMap } from '@/ts/base/enum';
 import { command, kernel, model } from '@/ts/base';
 import OnlineInfo from './online';
@@ -60,30 +59,6 @@ const Navbar: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    updateActions([]);
-    const id = command.subscribeByFlag('topChanged', async () => {
-      const userConfig = await orgCtrl.user.cacheObj.get<model.HomeConfig>('homeConfig');
-      const tops = ((await orgCtrl.home.loadCommons(orgCtrl.user)) ?? []).filter((item) =>
-        (userConfig?.tops ?? []).includes(item.id),
-      );
-      updateActions(
-        tops.map((item) => {
-          return {
-            text: item.name,
-            icon: item.metadata,
-            count: 0,
-            bodyType: item,
-            path: 'view',
-          };
-        }),
-      );
-    });
-    return () => {
-      command.unsubscribeByFlag(id);
-    };
-  }, [msgCount, workCount, orderCount]);
-
-  const updateActions = (actions: any[]) => {
     setActions([
       {
         text: '沟通',
@@ -108,9 +83,8 @@ const Navbar: React.FC = () => {
         bodyType: 'relation',
       },
       { bodyType: 'splitLine' },
-      ...actions,
     ]);
-  };
+  }, [msgCount, workCount, orderCount]);
 
   const NavItem = (item: any) => {
     if (item.bodyType === 'splitLine') {
@@ -159,11 +133,14 @@ const Navbar: React.FC = () => {
     );
   };
   return (
-    <Layout.Sider className={styles.navBar} width={65}>
+    <Layout.Sider className={styles.navBar} width={70}>
       <Space direction="vertical" wrap align="center" size={6} className={styles.navbar}>
+        <div style={{ padding: 2 }}>
+          <img src="/img/assetcloud.png" width={30} height={30} />
+        </div>
         {NavItem({
           text: '门户',
-          icon: orgCtrl.home.current.metadata,
+          icon: 'navbar/home',
           count: 0,
           path: '/home',
           bodyType: 'home',
@@ -172,15 +149,6 @@ const Navbar: React.FC = () => {
             history.push('./home');
           },
         })}
-        <div
-          style={{ paddingBottom: 2, marginTop: -2 }}
-          onClick={() => {
-            setSwitchVisible(!switchVisible);
-            setBodyType('home');
-            history.push('home');
-          }}>
-          <OrgIcons size={26} type={'navbar/switch'} notAvatar />
-        </div>
         {actions.map((item) => NavItem(item))}
       </Space>
       <Space
@@ -212,15 +180,15 @@ const Navbar: React.FC = () => {
           text: '我的',
           icon: orgCtrl.user.metadata,
           count: 0,
-          path: '/homeUser',
+          path: '/home',
           bodyType: 'user',
           onClick: async () => {
             setBodyType('user');
-            history.push('./homeUser');
+            orgCtrl.home.switchSpace(orgCtrl.user);
+            history.push('./home');
           },
         })}
       </Space>
-      {switchVisible && <SpaceSwitch onClose={() => setSwitchVisible(false)} />}
       {onlineVisible && <OnlineInfo onClose={() => setOnlineVisible(false)} />}
     </Layout.Sider>
   );
