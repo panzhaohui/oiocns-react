@@ -48,6 +48,9 @@
           if (names[0] === 'ai' && names[1] === 'zjhealthcloud') {
             names[0] = 'healthcloud';
           }
+          if (window.location.port === '8081') {
+            names[0] = 'assetcloud';
+          }
           switch (names[0]) {
             case 'anxinwu':
               document.title = '安心屋';
@@ -57,11 +60,11 @@
               document.title = '公益仓';
               shortcut.setAttribute('href', 'favicon/gongyicang.ico');
               return;
-            case 'asset':
-              document.title = '资产共享云';
+            case 'assetcloud':
+              document.title = '预算管理一体化';
               shortcut.setAttribute('href', 'favicon/asset.ico');
               return;
-            case 'assetcloud':
+            case 'asset':
               document.title = '资产共享云';
               shortcut.setAttribute('href', 'favicon/asset.ico');
               return;

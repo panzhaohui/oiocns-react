@@ -8,6 +8,16 @@ interface IResources {
 }
 export const getResouces = (): IResources => {
   const hostname = window.location.hostname;
+  if (hostname.startsWith('assetcloud') || window.location.port === '8081') {
+    return {
+      platName: '预算管理一体化',
+      location: 'assetcloud',
+      passport: [1],
+      unitName: '浙江省财政厅',
+      favicon: '/favicon/assetcloud.png',
+      unitPage: 'https://czt.zj.gov.cn',
+    };
+  }
   //健康云
   if (hostname.startsWith('ai.zjhealthcloud')) {
     return {
@@ -49,16 +59,6 @@ export const getResouces = (): IResources => {
       passport: [1, 2, 3, 4, 5],
       unitName: '浙江省财政厅',
       favicon: '/favicon/asset.ico',
-      unitPage: 'https://czt.zj.gov.cn',
-    };
-  }
-  if (hostname.startsWith('assetcloud')) {
-    return {
-      platName: '预算管理一体化',
-      location: 'assetcloud',
-      passport: [1],
-      unitName: '浙江省财政厅',
-      favicon: '/favicon/assetcloud.png',
       unitPage: 'https://czt.zj.gov.cn',
     };
   }
