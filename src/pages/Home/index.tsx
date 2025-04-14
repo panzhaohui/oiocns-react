@@ -20,7 +20,6 @@ import useStorage from '@/hooks/useStorage';
 import ChatContentView from '@/components/DataPreview/session/ChatContentView';
 import ChatBody from '@/components/DataPreview/session/chat';
 import PreviewLayout from '@/components/DataPreview/layout';
-import { useSessionStorage } from 'react-use';
 const { Content, Sider } = Layout;
 
 const defaultActions = [
@@ -34,11 +33,8 @@ const defaultActions = [
 const Home: React.FC = () => {
   const [actions, setActions] = useState<any[]>([]);
   const [bodyType, setBodyType] = useState<any>('bench');
-  const [toolBar, setToolBar] = useSessionStorage<string>('toolBar', 'top');
+  const [toolBar, setToolBar] = useState(orgCtrl.toolbarLayout);
   useEffect(() => {
-    command.subscribeByFlag('toolBarChanged', (flag: string) => {
-      setToolBar(flag);
-    });
     const id = command.subscribeByFlag('topChanged', async () => {
       const tops = await orgCtrl.home.getTops();
       const commonStatus = await orgCtrl.home.current.webSiteProvider.loadConfig();
@@ -64,8 +60,12 @@ const Home: React.FC = () => {
         }),
       ]);
     });
+    const tid = command.subscribeByFlag('toolbarLayoutChanged', () => {
+      setToolBar(orgCtrl.toolbarLayout);
+    });
     return () => {
       command.unsubscribeByFlag(id);
+      command.unsubscribeByFlag(tid);
     };
   }, []);
   const NavItem = (item: any) => {

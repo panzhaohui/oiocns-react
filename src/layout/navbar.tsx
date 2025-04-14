@@ -8,8 +8,7 @@ import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
 import OrgIcons from '@/components/Common/GlobalComps/orgIcons';
 import { useHistory } from 'react-router-dom';
 import { OrderStatus, orderStatusMap } from '@/ts/base/enum';
-import { command, kernel } from '@/ts/base';
-import { useSessionStorage } from 'react-use';
+import { kernel } from '@/ts/base';
 import { getResouces } from '@/config/location';
 const Navbar: React.FC = () => {
   const history = useHistory();
@@ -19,7 +18,7 @@ const Navbar: React.FC = () => {
   const [msgCount, setMsgCount] = useState(0);
   const [actions, setActions] = useState<any[]>([]);
   const [bodyType, setBodyType] = useState<any>('home');
-  const [toolBar, setToolBar] = useSessionStorage<string>('toolBar', 'top');
+  const [toolBar] = useState(orgCtrl.toolbarLayout);
   useFlagCmdEmitter('session', () => {
     setMsgCount(
       orgCtrl.chats
@@ -187,8 +186,7 @@ const Navbar: React.FC = () => {
         })}
         <div
           onClick={() => {
-            command.emitterFlag('toolBarChanged', toolBar === 'top' ? 'left' : 'top');
-            setToolBar(toolBar === 'top' ? 'left' : 'top');
+            orgCtrl.toolbarLayout = toolBar === 'top' ? 'left' : 'top';
           }}>
           <OrgIcons size={30} type={'navbar/more'} notAvatar />
         </div>

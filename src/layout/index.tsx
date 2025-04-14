@@ -9,7 +9,6 @@ import Navbar from './navbar';
 import HeaderBar from './header';
 import Executor from '@/executor';
 import { command, kernel } from '@/ts/base';
-import { useSessionStorage } from 'react-use';
 
 type BasicLayoutProps = {
   route: IRouteConfig;
@@ -20,7 +19,7 @@ const BasicLayout: React.FC<BasicLayoutProps> = (props) => {
   const { route, history } = props;
   const [inited, setInited] = useState(false);
   const [connectStatus, setConnectStatus] = useState(false);
-  const [toolBar,setToolBar] = useSessionStorage<string>('toolBar', 'top');
+  const [toolBar, setToolBar] = useState(orgCtrl.toolbarLayout);
   useEffect(() => {
     if (!orgCtrl.logined) {
       setTimeout(() => {
@@ -32,7 +31,9 @@ const BasicLayout: React.FC<BasicLayoutProps> = (props) => {
     } else {
       setInited(true);
     }
-    command.subscribeByFlag('toolBarChanged', (flag: string) => {setToolBar(flag)});
+    command.subscribeByFlag('toolbarLayoutChanged', () => {
+      setToolBar(orgCtrl.toolbarLayout);
+    });
     kernel.onConnectedChanged((res: boolean) => {
       setConnectStatus(res);
     });

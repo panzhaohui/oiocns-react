@@ -8,7 +8,7 @@ import {
   TargetType,
   DataProvider,
 } from '@/ts/core';
-import { common } from '@/ts/base';
+import { command, common } from '@/ts/base';
 import { IWorkProvider } from '../core/work/provider';
 import { IPageTemplate } from '../core/thing/standard/page';
 import { AuthProvider } from '../core/provider/auth';
@@ -69,6 +69,14 @@ class IndexController extends Controller {
   /** 获取待处理订单数量 */
   get pendingOrderCount(): number {
     return this._pendingOrderCount;
+  }
+  get toolbarLayout(): 'top' | 'left' {
+    const layout = localStorage.getItem('toolbarLayout');
+    return layout === 'top' ? 'top' : 'left';
+  }
+  set toolbarLayout(layout: 'top' | 'left') {
+    localStorage.setItem('toolbarLayout', layout);
+    command.emitterFlag('toolbarLayoutChanged', layout);
   }
   /** 退出 */
   exit(): void {

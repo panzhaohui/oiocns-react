@@ -7,8 +7,6 @@ import { useFlagCmdEmitter } from '@/hooks/useCtrlUpdate';
 import { useHistory } from 'react-router-dom';
 import OrgIcons from '@/components/Common/GlobalComps/orgIcons';
 import OnlineInfo from './online';
-import { useSessionStorage } from 'react-use';
-import { command } from '@/ts/base';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
 import { getResouces } from '@/config/location';
 
@@ -18,7 +16,7 @@ const HeaderBar: React.FC = () => {
   const [workCount, setWorkCount] = useState(0);
   const [msgCount, setMsgCount] = useState(0);
   const [onlineVisible, setOnlineVisible] = useState(false);
-  const [toolBar, setToolBar] = useSessionStorage<string>('toolBar', 'top');
+  const [toolBar] =  useState(orgCtrl.toolbarLayout);
   useFlagCmdEmitter('session', () => {
     setMsgCount(
       orgCtrl.chats
@@ -122,8 +120,7 @@ const HeaderBar: React.FC = () => {
       count: 0,
       icon: <OrgIcons size={28} type={'navbar/more'} />,
       onClick: () => {
-        command.emitterFlag('toolBarChanged', toolBar === 'top' ? 'left' : 'top');
-        setToolBar(toolBar === 'top' ? 'left' : 'top');
+        orgCtrl.toolbarLayout = toolBar === 'top' ? 'left' : 'top';
       },
     },
   ];
