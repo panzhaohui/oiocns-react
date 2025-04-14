@@ -52,7 +52,7 @@ export const getResouces = (): IResources => {
       unitPage: 'https://czt.zj.gov.cn',
     };
   }
-  if (hostname.startsWith('assetcloud')) {
+  if (true || hostname.startsWith('assetcloud')) {
     return {
       platName: '预算管理一体化',
       location: 'assetcloud',

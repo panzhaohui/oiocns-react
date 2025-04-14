@@ -10,9 +10,11 @@ import OnlineInfo from './online';
 import { useSessionStorage } from 'react-use';
 import { command } from '@/ts/base';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
+import { getResouces } from '@/config/location';
 
 const HeaderBar: React.FC = () => {
   const history = useHistory();
+  const resources = getResouces();
   const [workCount, setWorkCount] = useState(0);
   const [msgCount, setMsgCount] = useState(0);
   const [onlineVisible, setOnlineVisible] = useState(false);
@@ -155,9 +157,9 @@ const HeaderBar: React.FC = () => {
             orgCtrl.currentKey = '';
             orgCtrl.changCallback();
           }}>
-          <img src="/img/assetcloud.png" width={28} height={28} />
+          <img src={resources.favicon} width={28} height={28} />
           <div style={{ fontSize: 22, marginLeft: 10, fontWeight: 'bold' }}>
-            预算管理一体化系统
+            {resources.platName}
           </div>
         </div>
         <Space

@@ -10,8 +10,10 @@ import { useHistory } from 'react-router-dom';
 import { OrderStatus, orderStatusMap } from '@/ts/base/enum';
 import { command, kernel } from '@/ts/base';
 import { useSessionStorage } from 'react-use';
+import { getResouces } from '@/config/location';
 const Navbar: React.FC = () => {
   const history = useHistory();
+  const resources = getResouces();
   const [workCount, setWorkCount] = useState(0);
   const [orderCount, setOrderCount] = useState(0);
   const [msgCount, setMsgCount] = useState(0);
@@ -134,7 +136,7 @@ const Navbar: React.FC = () => {
     <Layout.Sider className={styles.navBar} width={70}>
       <Space direction="vertical" wrap align="center" size={6} className={styles.navbar}>
         <div style={{ padding: 2 }}>
-          <img src="/img/assetcloud.png" width={30} height={30} />
+          <img src={resources.favicon} width={30} height={30} />
         </div>
         {NavItem({
           text: '门户',
@@ -186,7 +188,7 @@ const Navbar: React.FC = () => {
         <div
           onClick={() => {
             command.emitterFlag('toolBarChanged', toolBar === 'top' ? 'left' : 'top');
-            setToolBar((toolBar === 'top' ? 'left' : 'top'));
+            setToolBar(toolBar === 'top' ? 'left' : 'top');
           }}>
           <OrgIcons size={30} type={'navbar/more'} notAvatar />
         </div>
