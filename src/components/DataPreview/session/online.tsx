@@ -10,8 +10,9 @@ import { formatDate } from '@/utils';
 import FullScreenModal from '@/components/Common/fullScreen';
 import { Layout } from 'antd';
 import { Resizable } from 'devextreme-react';
+import { IBelong } from '@/utils/excel';
 
-const OnlineInfo: React.FC<{ onClose: () => void }> = ({ onClose }) => {
+const OnlineInfo: React.FC<{ space: IBelong }> = ({ space }) => {
   const [key, setKey] = useState('1');
   const [loaded, setloaded] = useState(false);
   const [users, setUsers] = useState<model.OnlineInfo[]>([]);
@@ -106,35 +107,27 @@ const OnlineInfo: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   };
 
   return (
-    <Drawer
-      open
-      width={650}
-      height={'100vh'}
-      closable={false}
-      placement="right"
-      onClose={() => onClose()}>
-      <Tabs
-        key={key}
-        centered
-        items={[
-          {
-            key: 'online_user',
-            label: `在线用户(${users.length})`,
-            children: loadOnlineInfo(users),
-          },
-          {
-            key: 'online_data',
-            label: `在线数据核(${storages.length})`,
-            children: loadOnlineInfo(storages),
-          },
-          {
-            key: 'error_logs',
-            label: `错误日志(${kernel.requestLogs.length})`,
-            children: loadErrorLogs(),
-          },
-        ]}
-      />
-    </Drawer>
+    <Tabs
+      key={key}
+      centered
+      items={[
+        {
+          key: 'online_user',
+          label: `在线用户(${users.length})`,
+          children: loadOnlineInfo(users),
+        },
+        {
+          key: 'online_data',
+          label: `在线数据核(${storages.length})`,
+          children: loadOnlineInfo(storages),
+        },
+        {
+          key: 'error_logs',
+          label: `错误日志(${kernel.requestLogs.length})`,
+          children: loadErrorLogs(),
+        },
+      ]}
+    />
   );
 };
 

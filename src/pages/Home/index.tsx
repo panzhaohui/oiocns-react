@@ -238,10 +238,11 @@ const Home: React.FC = () => {
               }}>
               {[
                 {
-                  text: '监控',
+                  text: '在线',
                   icon: 'homebar/line-chart-up-03',
                   count: 0,
-                  bodyType: 'monitor',
+                  visible: orgCtrl.home.isUser,
+                  bodyType: 'online',
                 },
                 {
                   text: '智能体',
@@ -255,7 +256,7 @@ const Home: React.FC = () => {
                   count: 0,
                   bodyType: 'setting',
                 },
-              ].map((item) => (
+              ].filter((i) => i.visible !== false).map((item) => (
                 <NavItem {...item} />
               ))}
             </div>

@@ -6,7 +6,6 @@ import React from 'react';
 import { useFlagCmdEmitter } from '@/hooks/useCtrlUpdate';
 import { useHistory } from 'react-router-dom';
 import OrgIcons from '@/components/Common/GlobalComps/orgIcons';
-import OnlineInfo from './online';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
 import { getResouces } from '@/config/location';
 
@@ -167,7 +166,6 @@ const HeaderBar: React.FC = () => {
             <Divider type="vertical" style={{ backgroundColor: '#999', height: 30 }} />
           }>
           {actions.map((item) => NavItem(item))}
-          {onlineVisible && <OnlineInfo onClose={() => setOnlineVisible(false)} />}
         </Space>
       </div>
     </Layout.Header>

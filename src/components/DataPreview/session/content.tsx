@@ -14,6 +14,7 @@ import useAsyncLoad from '@/hooks/useAsyncLoad';
 import { Spin } from 'antd';
 import PortalPage from './portal';
 import AiAgent from './agent';
+import OnlineInfo from './online';
 const SessionItem = ({ session, bodyType }: { session: ISession; bodyType: string }) => {
   const [loaded] = useAsyncLoad(async () => {
     if (session.target.members.length < 30) {
@@ -71,6 +72,8 @@ const SessionItem = ({ session, bodyType }: { session: ISession; bodyType: strin
     );
   };
   switch (bodyType) {
+    case 'online':
+      return <OnlineInfo key={session.target.key} space={session.target.space}/>;
     case 'chat':
       return <ChatBody key={session.target.key} chat={session} filter={''} />;
     case 'activity':
@@ -100,9 +103,9 @@ const SessionItem = ({ session, bodyType }: { session: ISession; bodyType: strin
       return (
         <TaskViewer
           targetMetadataId={session.target.metadata.id}
-          openTask={(task) => {
-            command.emitter('executor', 'openTask', task);
-          }}
+          // openTask={(task: any) => {
+          //   command.emitter('executor', 'openTask', task);
+          // }}
         />
       );
     default:
