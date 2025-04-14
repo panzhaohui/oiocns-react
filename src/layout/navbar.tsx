@@ -19,6 +19,7 @@ const Navbar: React.FC = () => {
   const [actions, setActions] = useState<any[]>([]);
   const [bodyType, setBodyType] = useState<any>('home');
   const [toolBar] = useState(orgCtrl.toolbarLayout);
+  const [connectStatus, setConnectStatus] = useState(false);
   useFlagCmdEmitter('session', () => {
     setMsgCount(
       orgCtrl.chats
@@ -27,6 +28,9 @@ const Navbar: React.FC = () => {
     );
   });
   useEffect(() => {
+    kernel.onConnectedChanged((res: boolean) => {
+      setConnectStatus(res);
+    });
     const workId = orgCtrl.work.notity.subscribe(async () => {
       var todos = await orgCtrl.work.loadTodos();
       setWorkCount(todos.length);
@@ -132,7 +136,7 @@ const Navbar: React.FC = () => {
     );
   };
   return (
-    <Layout.Sider className={styles.navBar} width={70}>
+    <Layout.Sider className={styles.navBar} width={70} style={connectStatus ? {} : { borderLeft: '#f00', borderWidth: 2, borderLeftStyle: 'dotted' }}>
       <Space direction="vertical" wrap align="center" size={6} className={styles.navbar}>
         <div style={{ padding: 3 }}>
           <img src={resources.favicon} width={32} height={32} />

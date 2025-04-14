@@ -18,7 +18,6 @@ type BasicLayoutProps = {
 const BasicLayout: React.FC<BasicLayoutProps> = (props) => {
   const { route, history } = props;
   const [inited, setInited] = useState(false);
-  const [connectStatus, setConnectStatus] = useState(false);
   const [toolBar, setToolBar] = useState(orgCtrl.toolbarLayout);
   useEffect(() => {
     if (!orgCtrl.logined) {
@@ -34,24 +33,12 @@ const BasicLayout: React.FC<BasicLayoutProps> = (props) => {
     command.subscribeByFlag('toolbarLayoutChanged', () => {
       setToolBar(orgCtrl.toolbarLayout);
     });
-    kernel.onConnectedChanged((res: boolean) => {
-      setConnectStatus(res);
-    });
   }, []);
   return (
     <Layout className={styles.main_body}>
       {inited ? (
         <>
           {toolBar === 'top' ? <HeaderBar /> : <Navbar />}
-          {/* 连接掉线通知 */}
-          {!connectStatus && (
-            <Alert
-              message="当前网络不可用，需检查你的网络设置"
-              type="warning"
-              showIcon
-              closable
-            />
-          )}
           <Layout>
             {/** 命令执行器 */}
             <Executor />

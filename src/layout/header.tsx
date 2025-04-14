@@ -8,14 +8,15 @@ import { useHistory } from 'react-router-dom';
 import OrgIcons from '@/components/Common/GlobalComps/orgIcons';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
 import { getResouces } from '@/config/location';
+import { kernel } from '@/ts/base';
 
 const HeaderBar: React.FC = () => {
   const history = useHistory();
   const resources = getResouces();
   const [workCount, setWorkCount] = useState(0);
   const [msgCount, setMsgCount] = useState(0);
-  const [onlineVisible, setOnlineVisible] = useState(false);
-  const [toolBar] =  useState(orgCtrl.toolbarLayout);
+  const [connectStatus, setConnectStatus] = useState(false);
+  const [toolBar] = useState(orgCtrl.toolbarLayout);
   useFlagCmdEmitter('session', () => {
     setMsgCount(
       orgCtrl.chats
@@ -24,6 +25,9 @@ const HeaderBar: React.FC = () => {
     );
   });
   useEffect(() => {
+    kernel.onConnectedChanged((res: boolean) => {
+      setConnectStatus(res);
+    });
     const workId = orgCtrl.work.notity.subscribe(async () => {
       setWorkCount(orgCtrl.work.todos.length);
     });
@@ -128,11 +132,19 @@ const HeaderBar: React.FC = () => {
     const titleClass = location.hash.startsWith('#' + item.path)
       ? styles.title_selected
       : styles.title;
-    let content = <div className={titleClass}><span style={{padding: 2}}>{item.icon}</span>{item.text}</div>;
+    let content = (
+      <div className={titleClass}>
+        <span style={{ padding: 2 }}>{item.icon}</span>
+        {item.text}
+      </div>
+    );
     if (item.count > 0) {
       content = (
         <Badge count={item.count} size="small" offset={[2, -5]}>
-          <div className={titleClass}><span style={{padding: 2}}>{item.icon}</span>{item.text}</div>
+          <div className={titleClass}>
+            <span style={{ padding: 2 }}>{item.icon}</span>
+            {item.text}
+          </div>
         </Badge>
       );
     }
@@ -144,7 +156,7 @@ const HeaderBar: React.FC = () => {
   };
 
   return (
-    <Layout.Header className={styles.Header}>
+    <Layout.Header className={styles.Header} style={connectStatus ? {} : { borderTop: '#f00', borderWidth: 2, borderTopStyle: 'dotted' }}>
       <div className={styles.topHeader}>
         <div
           className={styles.budget}
