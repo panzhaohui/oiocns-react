@@ -7,12 +7,16 @@ import { useFlagCmdEmitter } from '@/hooks/useCtrlUpdate';
 import { useHistory } from 'react-router-dom';
 import OrgIcons from '@/components/Common/GlobalComps/orgIcons';
 import OnlineInfo from './online';
+import { useSessionStorage } from 'react-use';
+import { command } from '@/ts/base';
+import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
 
 const HeaderBar: React.FC = () => {
   const history = useHistory();
   const [workCount, setWorkCount] = useState(0);
   const [msgCount, setMsgCount] = useState(0);
   const [onlineVisible, setOnlineVisible] = useState(false);
+  const [toolBar, setToolBar] = useSessionStorage<string>('toolBar', 'top');
   useFlagCmdEmitter('session', () => {
     setMsgCount(
       orgCtrl.chats
@@ -33,6 +37,7 @@ const HeaderBar: React.FC = () => {
       text: '门户',
       count: 0,
       path: '/home',
+      icon: <OrgIcons type={'navbar/home'} />,
       onClick: () => {
         history.push('/home');
         orgCtrl.currentKey = '';
@@ -42,6 +47,7 @@ const HeaderBar: React.FC = () => {
     {
       text: '沟通',
       path: '/chat',
+      icon: <OrgIcons type={'navbar/chat'} />,
       count: msgCount,
       onClick: () => {
         history.push('/chat');
@@ -52,6 +58,7 @@ const HeaderBar: React.FC = () => {
     {
       text: '办事',
       path: '/work',
+      icon: <OrgIcons type={'navbar/work'} />,
       count: workCount,
       onClick: () => {
         history.push('/work');
@@ -62,6 +69,7 @@ const HeaderBar: React.FC = () => {
     {
       text: '数据',
       path: '/store',
+      icon: <OrgIcons type={'navbar/store'} />,
       count: 0,
       onClick: () => {
         history.push('/store');
@@ -72,6 +80,7 @@ const HeaderBar: React.FC = () => {
     {
       text: '关系',
       path: '/relation',
+      icon: <OrgIcons type={'navbar/relation'} />,
       count: 0,
       onClick: () => {
         history.push('/relation');
@@ -89,6 +98,7 @@ const HeaderBar: React.FC = () => {
       text: orgCtrl.user.name,
       count: 0,
       path: '/home',
+      icon: <EntityIcon entity={orgCtrl.user.metadata} disableInfo />,
       onClick: () => {
         history.push('/home');
         orgCtrl.home.switchSpace(orgCtrl.user);
@@ -97,12 +107,21 @@ const HeaderBar: React.FC = () => {
       },
     },
     {
-      text: '退出',
+      text: '',
       count: 0,
-      icon: <OrgIcons type={'homebar/Union'} />,
+      icon: <OrgIcons type={'navbar/exit'} />,
       onClick: () => {
         orgCtrl.exit();
         window.location.reload();
+      },
+    },
+    {
+      text: '',
+      count: 0,
+      icon: <OrgIcons size={28} type={'navbar/more'} />,
+      onClick: () => {
+        command.emitterFlag('toolBarChanged', toolBar === 'top' ? 'left' : 'top');
+        setToolBar(toolBar === 'top' ? 'left' : 'top');
       },
     },
   ];
@@ -111,14 +130,11 @@ const HeaderBar: React.FC = () => {
     const titleClass = location.hash.startsWith('#' + item.path)
       ? styles.title_selected
       : styles.title;
-    let content = <div className={titleClass}>{item.text}</div>;
-    if (item.icon) {
-      content = item.icon;
-    }
+    let content = <div className={titleClass}><span style={{padding: 2}}>{item.icon}</span>{item.text}</div>;
     if (item.count > 0) {
       content = (
         <Badge count={item.count} size="small" offset={[2, -5]}>
-          <div className={titleClass}>{item.text}</div>
+          <div className={titleClass}><span style={{padding: 2}}>{item.icon}</span>{item.text}</div>
         </Badge>
       );
     }

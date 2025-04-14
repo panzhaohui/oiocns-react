@@ -1,4 +1,4 @@
-import { command, kernel, model, parseAvatar, schema } from '@/ts/base';
+import { kernel, model, parseAvatar, schema } from '@/ts/base';
 import { IBelong, Belong } from './base/belong';
 import { ICohort, Cohort } from './outTeam/cohort';
 import { departmentTypes, PageAll } from '../public/consts';
@@ -22,10 +22,6 @@ export interface IPerson extends IBelong {
   givedIdentitys: schema.XIdProof[];
   /** 拷贝的文件 */
   copyFiles: Map<string, IFile>;
-  /** 获取个人 工具栏配置 */
-  getToolBarPosition(): Promise<string>;
-  /** 修改个人 工具栏配置 */
-  changeToolBarPosition(position: 'left' | 'top'): Promise<void>;
   /** 判断是否已加入 部门 */
   hasJoinedTeam(teamId: string): boolean;
   /** 根据ID查询共享信息 */
@@ -315,15 +311,7 @@ export class Person extends Belong implements IPerson {
     );
     return operates;
   }
-  //工具栏配置
-  async getToolBarPosition(): Promise<string> {
-    return (await this.cacheObj.get('toolBarPosition')) ?? 'top';
-  }
-  async changeToolBarPosition(position: 'left' | 'top') {
-    await this.cacheObj.set('toolBarPosition', position);
-    this.changCallback('toolBarChanged', position);
-  }
-
+  
   content(): IFile[] {
     return [...this.cohorts, ...this.storages];
   }

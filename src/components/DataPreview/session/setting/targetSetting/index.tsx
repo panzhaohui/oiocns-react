@@ -6,7 +6,6 @@ import WebSite from './webSite';
 import PageInfo from './page';
 import ModelSetting from '../common/modelSetting';
 import AccoutSetting from '../../info/accoutSetting';
-import Toolbar from './toolbar';
 
 interface IProps {
   target: ITarget;
@@ -23,7 +22,6 @@ const TargetSetting: React.FC<IProps> = ({ target, ...other }) => {
     ];
     if (target.typeName === '人员') {
       defaultList.splice(1, 0, { label: '账号和安全', id: 'account' });
-      defaultList.splice(2, 0, { label: '工具栏设置', id: 'toolbar' });
     }
     return defaultList;
   }, [target.typeName]);
@@ -45,8 +43,6 @@ const TargetSetting: React.FC<IProps> = ({ target, ...other }) => {
         return <ModelSetting id={item.id} target={target} />;
       case '账号和安全':
         return <AccoutSetting {...target} />;
-      case '工具栏设置':
-        return <Toolbar id={item.id} target={target} />;
       default:
         return <></>;
     }

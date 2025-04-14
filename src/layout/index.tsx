@@ -9,6 +9,7 @@ import Navbar from './navbar';
 import HeaderBar from './header';
 import Executor from '@/executor';
 import { command, kernel } from '@/ts/base';
+import { useSessionStorage } from 'react-use';
 
 type BasicLayoutProps = {
   route: IRouteConfig;
@@ -19,7 +20,7 @@ const BasicLayout: React.FC<BasicLayoutProps> = (props) => {
   const { route, history } = props;
   const [inited, setInited] = useState(false);
   const [connectStatus, setConnectStatus] = useState(false);
-  const [toolBarPosition, setToolBarPosition] = useState('top');
+  const [toolBar,setToolBar] = useSessionStorage<string>('toolBar', 'top');
   useEffect(() => {
     if (!orgCtrl.logined) {
       setTimeout(() => {
@@ -29,27 +30,18 @@ const BasicLayout: React.FC<BasicLayoutProps> = (props) => {
         }
       }, 500);
     } else {
-      orgCtrl.user.getToolBarPosition().then((res) => {
-        if (res) setToolBarPosition(res);
-      });
       setInited(true);
     }
-
+    command.subscribeByFlag('toolBarChanged', (flag: string) => {setToolBar(flag)});
     kernel.onConnectedChanged((res: boolean) => {
       setConnectStatus(res);
     });
-    const id = orgCtrl.user?.subscribe((_id: string, cmd: string, data: any) => {
-      if (cmd === 'toolBarChanged') setToolBarPosition(data);
-    });
-    return () => {
-      orgCtrl.user?.unsubscribe(id);
-    };
   }, []);
   return (
     <Layout className={styles.main_body}>
       {inited ? (
         <>
-          {toolBarPosition === 'top' ? <HeaderBar /> : <Navbar />}
+          {toolBar === 'top' ? <HeaderBar /> : <Navbar />}
           {/* 连接掉线通知 */}
           {!connectStatus && (
             <Alert

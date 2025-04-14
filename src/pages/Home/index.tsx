@@ -20,6 +20,7 @@ import useStorage from '@/hooks/useStorage';
 import ChatContentView from '@/components/DataPreview/session/ChatContentView';
 import ChatBody from '@/components/DataPreview/session/chat';
 import PreviewLayout from '@/components/DataPreview/layout';
+import { useSessionStorage } from 'react-use';
 const { Content, Sider } = Layout;
 
 const defaultActions = [
@@ -33,8 +34,11 @@ const defaultActions = [
 const Home: React.FC = () => {
   const [actions, setActions] = useState<any[]>([]);
   const [bodyType, setBodyType] = useState<any>('bench');
-  const [toolBarPosition, setToolBarPosition] = useState('top');
+  const [toolBar, setToolBar] = useSessionStorage<string>('toolBar', 'top');
   useEffect(() => {
+    command.subscribeByFlag('toolBarChanged', (flag: string) => {
+      setToolBar(flag);
+    });
     const id = command.subscribeByFlag('topChanged', async () => {
       const tops = await orgCtrl.home.getTops();
       const commonStatus = await orgCtrl.home.current.webSiteProvider.loadConfig();
@@ -60,15 +64,8 @@ const Home: React.FC = () => {
         }),
       ]);
     });
-    orgCtrl.user.getToolBarPosition().then((res) => {
-      if (res) setToolBarPosition(res);
-    });
-    const id2 = orgCtrl.user?.subscribe((_id: string, cmd: string, data: any) => {
-      if (cmd === 'toolBarChanged') setToolBarPosition(data);
-    });
     return () => {
       command.unsubscribeByFlag(id);
-      orgCtrl.user?.unsubscribe(id2);
     };
   }, []);
   const NavItem = (item: any) => {
@@ -187,15 +184,15 @@ const Home: React.FC = () => {
   return (
     <div
       className={cls.homepage}
-      style={toolBarPosition === 'top' ? { display: 'inline-flex' } : {}}>
-      <div className={toolBarPosition === 'top' ? cls.homeBarLeft : cls.homeBarTop}>
+      style={toolBar === 'top' ? { display: 'inline-flex' } : {}}>
+      <div className={toolBar === 'top' ? cls.homeBarLeft : cls.homeBarTop}>
         <Select
           bordered={false}
           value={orgCtrl.home.current.id}
           style={{
             width: '200px',
-            height: 35,
-            background: '#fff',
+            height: 40,
+            background: 'transparent',
             position: 'absolute',
           }}
           onChange={onChange}
@@ -223,7 +220,7 @@ const Home: React.FC = () => {
           className={cls.navbar}
           defaultActiveKey="bench"
           tabBarGutter={6}
-          tabPosition={toolBarPosition === 'top' ? 'left' : 'top'}
+          tabPosition={toolBar === 'top' ? 'left' : 'top'}
           spellCheck={false}
           items={actions
             .filter((v) => v.status !== 0)
@@ -234,7 +231,11 @@ const Home: React.FC = () => {
               };
             })}
           tabBarExtraContent={
-            <div style={{ display: 'flex', flexDirection: toolBarPosition === 'top' ? 'column' : 'row' }}>
+            <div
+              style={{
+                display: 'flex',
+                flexDirection: toolBar === 'top' ? 'column' : 'row',
+              }}>
               {[
                 {
                   text: '监控',

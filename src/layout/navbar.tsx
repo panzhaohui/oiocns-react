@@ -6,20 +6,18 @@ import orgCtrl from '@/ts/controller';
 import styles from './index.module.less';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
 import OrgIcons from '@/components/Common/GlobalComps/orgIcons';
-import { useHistory, useLocation } from 'react-router-dom';
+import { useHistory } from 'react-router-dom';
 import { OrderStatus, orderStatusMap } from '@/ts/base/enum';
-import { command, kernel, model } from '@/ts/base';
-import OnlineInfo from './online';
+import { command, kernel } from '@/ts/base';
+import { useSessionStorage } from 'react-use';
 const Navbar: React.FC = () => {
   const history = useHistory();
-  const location = useLocation();
   const [workCount, setWorkCount] = useState(0);
   const [orderCount, setOrderCount] = useState(0);
   const [msgCount, setMsgCount] = useState(0);
-  const [switchVisible, setSwitchVisible] = useState(false);
   const [actions, setActions] = useState<any[]>([]);
   const [bodyType, setBodyType] = useState<any>('home');
-  const [onlineVisible, setOnlineVisible] = useState(false);
+  const [toolBar, setToolBar] = useSessionStorage<string>('toolBar', 'top');
   useFlagCmdEmitter('session', () => {
     setMsgCount(
       orgCtrl.chats
@@ -162,7 +160,7 @@ const Navbar: React.FC = () => {
             orgCtrl.exit();
             window.location.reload();
           }}>
-          <OrgIcons size={26} type="homebar/Union" />
+          <OrgIcons size={26} type="navbar/exit" />
           <div
             className={styles['navbar-exit']}
             onClick={() => {
@@ -170,12 +168,9 @@ const Navbar: React.FC = () => {
               sensors_sw.logout();
               localStorage.removeItem('assetmoduleId');
             }}>
-            <span style={{ color: '#888', fontSize: 12 }}>退出</span>
+            <span style={{ color: '#F0F0F0', fontSize: 12 }}>退出</span>
           </div>
         </a>
-        <div style={{ marginBottom: -6 }}>
-          <OrgIcons size={26} type={'navbar/more'} notAvatar />
-        </div>
         {NavItem({
           text: '我的',
           icon: orgCtrl.user.metadata,
@@ -188,8 +183,14 @@ const Navbar: React.FC = () => {
             history.push('./home');
           },
         })}
+        <div
+          onClick={() => {
+            command.emitterFlag('toolBarChanged', toolBar === 'top' ? 'left' : 'top');
+            setToolBar((toolBar === 'top' ? 'left' : 'top'));
+          }}>
+          <OrgIcons size={30} type={'navbar/more'} notAvatar />
+        </div>
       </Space>
-      {onlineVisible && <OnlineInfo onClose={() => setOnlineVisible(false)} />}
     </Layout.Sider>
   );
 };
