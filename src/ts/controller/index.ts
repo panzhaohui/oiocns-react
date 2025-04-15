@@ -98,7 +98,8 @@ class IndexController extends Controller {
       prints = await this.targets
         .find((i) => i.id === belongId)
         ?.directory.directory.resource.printColl.all();
-      if (!prints) {
+      const printInfo = prints!.filter((i) => i.id == id);
+      if (!prints || printInfo.length == 0) {
         prints = await this.loadPrint();
       }
     } else {
@@ -107,16 +108,18 @@ class IndexController extends Controller {
     // 1、先根据id查找，如果id相同返回的打印模板数量只有一个，那么直接返回这个打印模板即可
     if (prints!.filter((i) => i.id == id).length == 1) {
       print = prints!.filter((i) => i.id == id)[0];
+      return print;
     } else {
       if (shareId) {
         //2、如果返回的有多个id相同的打印模板(多单位复制同一个打印模板的情况)，那么根据传入的办事的shareId查找匹配相同分享空间内的打印模板
         print = prints!.filter((i) => i.id == id).filter((i) => i.shareId == shareId)[0];
+        return print;
       } else {
         //3、如果返回有多个id相同的打印模板，并且没有传入的办事的shareId，那么返回第一个打印模板
         print = prints!.filter((i) => i.id == id)[0];
+        return print;
       }
     }
-    return print ?? false;
   }
   /** 加载当前单位下的全部打印模板文件用做更新当前办事所绑定的列表 */
   async loadAllFindIPrint(belongId: string): Promise<IPrint[]> {
