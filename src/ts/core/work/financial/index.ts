@@ -8,6 +8,7 @@ import { Configuration, IConfiguration } from './config/depreciation';
 import { IPeriod, Period } from './period';
 import { IQuery, Query } from './statistics/query';
 import { SumItem } from './statistics/summary';
+import { message } from 'antd';
 
 export interface ChangeParams {
   offset: number;
@@ -615,10 +616,63 @@ export class Financial extends common.Emitter implements IFinancial {
       take: params.limit,
       requireTotalCount: true,
     });
+    if (result.code === 500) {
+      message.loading('数据加载完毕后，请尽量使用导出功能查看所有数据', 0);
+      const fallbackResult = await this.changeColl.loadResult({
+        options: { match },
+        skip: params.offset,
+        take: params.limit,
+        requireTotalCount: false,
+      });
+      if (fallbackResult.success && fallbackResult.data.length > 0) {
+        await this.bindings(fallbackResult.data);
+      }
+      const totalCount = await this.fetchTotalCount(match);
+      message.destroy();
+      return {
+        ...fallbackResult,
+        totalCount,
+      };
+    }
     if (result.success && result.data.length > 0) {
       await this.bindings(result.data);
     }
     return result;
+  }
+  private async queryBatchWithRetry(match: any, skip: number, take: number, delayMs: number = 100): Promise<model.LoadResult<schema.XChange[]>> {
+    let result: model.LoadResult<schema.XChange[]>;
+    while (true) {
+      result = await this.changeColl.loadResult({
+        options: { match },
+        skip,
+        take,
+        requireTotalCount: false,
+      });
+      if (result.success) {
+        break;
+      }
+      // 查询失败或超时时，等待 100 毫秒后重试
+      await new Promise(resolve => setTimeout(resolve, delayMs));
+    }
+    return result;
+  }
+
+  private async fetchTotalCount(match: any): Promise<number> {
+    let totalCount = 0;
+    const batchSize = 1000;
+    let skip = 0;
+
+    while (true) {
+      const batchResult = await this.queryBatchWithRetry(match, skip, batchSize);
+      if (batchResult.data.length > 0) {
+        totalCount += batchResult.data.length;
+        skip += batchSize;
+      } else {
+        // 当前批次数据为空，则说明已经查完所有数据，退出循环
+        break;
+      }
+    }
+    return totalCount;
   }
   async bindings(changes: schema.XChange[]) {
     const snapshotIds = changes.map((i) => i.snapshotId).filter((s) => s != undefined);
