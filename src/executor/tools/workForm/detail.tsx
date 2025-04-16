@@ -45,6 +45,8 @@ interface FormProps {
   service: WorkFormService;
   node: model.WorkNodeModel;
   instanceData?: model.InstanceDataModel;
+  opts: any[] | undefined;
+  index: number;
 }
 
 const DetailTable: React.FC<FormProps> = (props) => {
@@ -161,6 +163,10 @@ const DetailTable: React.FC<FormProps> = (props) => {
       }
     });
     operateRule.autoFill && loadAutoFillData();
+    props?.opts?.includes('orderHandler') &&
+      !props.index &&
+      loadAutoOrderData(props.opts[1]);
+
     return () => {
       props.service?.command.unsubscribe(id!);
     };
@@ -177,6 +183,22 @@ const DetailTable: React.FC<FormProps> = (props) => {
       );
     }
   }, [props.instanceData]);
+
+  const loadAutoOrderData = async (id: string) => {
+    const order = await props.service.belong.resource.orderColl.find([id]);
+    if (Array.isArray(order) && order.length > 0) {
+      const values = order as unknown as XThing[];
+      formData.current.before = _.cloneDeep(values);
+      const detailToDetailRule = props.node.formRules.find(
+        (i) => i.ruleType === 'detailToDetail',
+      );
+      if (detailToDetailRule) {
+        detailToDetail(values, detailToDetailRule, 'add');
+      }
+      formData.current.after = values;
+      setData({ ...formData.current });
+    }
+  };
 
   const loadAutoFillData = async () => {
     const metaForm = new Form(form, props.service.belong.directory);
@@ -1530,6 +1552,7 @@ interface IProps {
   splitDetailFormId?: string;
   tabBarExtraContent?: TabBarExtraContent;
   instanceData?: model.InstanceDataModel;
+  opts?: any[];
 }
 
 const DetailForms: React.FC<IProps> = (props) => {
@@ -1558,6 +1581,7 @@ const DetailForms: React.FC<IProps> = (props) => {
         label: form.name,
         children: (
           <DetailTable
+            index={items.length}
             activeTabKey={activeTabKey}
             allowEdit={props.service.allowEdit}
             info={info}
@@ -1566,6 +1590,7 @@ const DetailForms: React.FC<IProps> = (props) => {
             node={props.node}
             service={props.service}
             instanceData={props.instanceData}
+            opts={props?.opts}
           />
         ),
       });

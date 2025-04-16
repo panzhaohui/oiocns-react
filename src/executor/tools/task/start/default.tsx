@@ -56,6 +56,7 @@ interface IProps {
   finished?: (success: boolean, instanceId?: string) => void;
   onStagging?: (instanceId: string) => void;
   staggingId?: string;
+  opts:any[];
   content?: string;
   children?: ReactElement;
   splitDetailFormId?: string;
@@ -76,6 +77,7 @@ const DefaultWayStart: React.FC<IProps> = ({
   children,
   splitDetailFormId,
   curTreeNode,
+  opts
 }) => {
   const gatewayData = useRef(new Map<string, string[]>());
   const [openGatewayModal, setOpenGatewayModal] = useState<boolean>();
@@ -509,6 +511,7 @@ const DefaultWayStart: React.FC<IProps> = ({
             service={service.current}
             splitDetailFormId={splitDetailFormId}
             instanceData={instanceData}
+            opts={opts}
           />
         </div>
       </div>
