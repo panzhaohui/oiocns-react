@@ -61,9 +61,7 @@ const Home: React.FC = () => {
     return (
       <a
         key={item.path}
-        onClick={() => {
-          setBodyType(item.bodyType);
-        }}
+        onClick={() => setBodyType(item.bodyType)}
         className={`${cls['navbar-item']} ${
           selected ? cls['navbar-item_selected'] : ''
         }`}>
@@ -75,6 +73,8 @@ const Home: React.FC = () => {
 
   const renderApp = (entity: any) => {
     const typeName = entity.metadata?.typeName;
+    console.log(entity);
+
     let data = <></>;
     switch (typeName) {
       case '应用':
@@ -116,7 +116,7 @@ const Home: React.FC = () => {
           {actions.map((item) => NavItem(item))}
         </Space>
       </Layout.Header>
-      <div style={{ overflowY: 'scroll' }}>
+      <div className={cls.homeContent}>
         {typeof bodyType === 'string' ? (
           <SessionBody session={orgCtrl.home.current.session} bodyType={bodyType} />
         ) : (
