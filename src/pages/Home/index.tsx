@@ -116,7 +116,7 @@ const Home: React.FC = () => {
           {actions.map((item) => NavItem(item))}
         </Space>
       </Layout.Header>
-      <div style={{ overflowY: 'scroll' }}>
+      <div className={cls.homeContent}>
         {typeof bodyType === 'string' ? (
           <SessionBody session={orgCtrl.home.current.session} bodyType={bodyType} />
         ) : (

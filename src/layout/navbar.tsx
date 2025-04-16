@@ -65,7 +65,13 @@ const Navbar: React.FC = () => {
       );
       updateActions(
         tops.map((item) => {
-          return { text: item.name, icon: item.metadata, count: 0, bodyType: item, path: 'view' };
+          return {
+            text: item.name,
+            icon: item.metadata,
+            count: 0,
+            bodyType: item,
+            path: 'view',
+          };
         }),
       );
     });
@@ -76,16 +82,28 @@ const Navbar: React.FC = () => {
 
   const updateActions = (actions: any[]) => {
     setActions([
-      { text: '沟通', icon: 'navbar/chat', path: '/chat', count: msgCount, bodyType: 'chat' },
+      {
+        text: '沟通',
+        icon: 'navbar/chat',
+        path: '/chat',
+        count: msgCount,
+        bodyType: 'chat',
+      },
       {
         text: '办事',
         icon: 'navbar/work',
         path: '/work',
         count: workCount + orderCount,
-        bodyType: 'work'
+        bodyType: 'work',
       },
       { text: '数据', icon: 'navbar/store', path: '/store', count: 0, bodyType: 'store' },
-      { text: '关系', icon: 'navbar/relation', path: '/relation', count: 0, bodyType: 'relation' },
+      {
+        text: '关系',
+        icon: 'navbar/relation',
+        path: '/relation',
+        count: 0,
+        bodyType: 'relation',
+      },
       { bodyType: 'splitLine' },
       ...actions,
     ]);
@@ -145,9 +163,11 @@ const Navbar: React.FC = () => {
           icon: orgCtrl.home.current.metadata,
           count: 0,
           path: '/home',
-          bodyType: 'home'
+          bodyType: 'home',
         })}
-        <div style={{ paddingBottom: 2, marginTop: -2 }} onClick={() => setSwitchVisible(!switchVisible)}>
+        <div
+          style={{ paddingBottom: 2, marginTop: -2 }}
+          onClick={() => setSwitchVisible(!switchVisible)}>
           <OrgIcons size={26} type={'navbar/switch'} notAvatar />
         </div>
         {actions.map((item) => NavItem(item))}
@@ -158,7 +178,7 @@ const Navbar: React.FC = () => {
           icon: 'navbar/developers',
           path: '/developers',
           count: 0,
-          bodyType: 'developers'
+          bodyType: 'developers',
         })}
         <a
           onClick={() => {

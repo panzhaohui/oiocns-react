@@ -9,7 +9,7 @@ import MatterInfo from './components/MatterInfo';
 import { IBelong, ICompany } from '@/ts/core';
 
 // 工作台
-const WorkBenchView: React.FC<{space: IBelong}> = ({space}) => {
+const WorkBenchView: React.FC<{ space: IBelong }> = ({ space }) => {
   return (
     <div className="workbench-content">
       <Banner space={space}></Banner>
