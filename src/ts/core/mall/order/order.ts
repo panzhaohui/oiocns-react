@@ -80,7 +80,8 @@ export class Order extends common.Emitter implements IOrder {
             const count = item.carCount || 1;
             const coll = this.mall.directory.resource.genColl('goods-sync');
             const asset = await coll.find([item.id]);
-            const newItem: any = Array.isArray(asset) && asset.length > 0 ? asset[0] : item;
+            const newItem: any =
+              Array.isArray(asset) && asset.length > 0 ? asset[0] : item;
             return {
               orderNumber, // 订单编号
               purchaseQuantity: count, // 购买数量
@@ -102,7 +103,7 @@ export class Order extends common.Emitter implements IOrder {
               createTime: newItem.createTime,
               updateTime: newItem.updateTime,
             };
-          })
+          }),
         );
         const orderItem = {
           id: 'snowId()',
@@ -148,13 +149,16 @@ export class Order extends common.Emitter implements IOrder {
           'totalPrice',
         ]);
         const validationResult = this.orderValidator.validateOrder(orderItem);
-        console.log("订单校验：",validationResult)
+        console.log('订单校验：', validationResult);
         if (!validationResult.length) {
           const result = await kernel.createOrder(
             orderItem.platform,
             orderItem.platform,
             [orderItem.platform],
-            orderItem,
+            {
+              ...orderItem,
+              belongId: orderItem.platform,
+            },
           );
           if (result.success) {
             // 买方不等于平台方（避免重复写入订单数据）
@@ -170,7 +174,10 @@ export class Order extends common.Emitter implements IOrder {
                 orderItem.seller,
                 orderItem.seller,
                 [orderItem.seller],
-                orderItem,
+                {
+                  ...orderItem,
+                  belongId: orderItem.seller,
+                },
               );
             }
           }
