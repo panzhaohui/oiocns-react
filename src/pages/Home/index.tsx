@@ -61,9 +61,7 @@ const Home: React.FC = () => {
     return (
       <a
         key={item.path}
-        onClick={() => {
-          setBodyType(item.bodyType);
-        }}
+        onClick={() => setBodyType(item.bodyType)}
         className={`${cls['navbar-item']} ${
           selected ? cls['navbar-item_selected'] : ''
         }`}>
@@ -75,6 +73,8 @@ const Home: React.FC = () => {
 
   const renderApp = (entity: any) => {
     const typeName = entity.metadata?.typeName;
+    console.log(entity);
+
     let data = <></>;
     switch (typeName) {
       case '应用':
