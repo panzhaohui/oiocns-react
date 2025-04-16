@@ -76,7 +76,6 @@ const FormPrint: React.FC<Iprops> = (props) => {
                   props.current.metadata.printData = { type: e, attributes: [] };
                 }
                 setPrintType(e);
-                console.log('打印模板', e, props.current);
 
                 if (e == null) {
                   setPrintModal(false);

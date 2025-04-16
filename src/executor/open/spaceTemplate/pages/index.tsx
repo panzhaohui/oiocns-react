@@ -3,7 +3,12 @@ import { LoadBanner } from '@/components/DataPreview/session/WorkBench/component
 import { schema } from '@/ts/base';
 import { IForm } from '@/ts/core';
 import { ISpaceTemplate } from '@/ts/core/thing/standard/page/spaceTemplate';
-import { SearchOutlined, ShoppingCartOutlined, FileImageOutlined, GlobalOutlined } from '@ant-design/icons';
+import {
+  SearchOutlined,
+  ShoppingCartOutlined,
+  FileImageOutlined,
+  GlobalOutlined,
+} from '@ant-design/icons';
 import {
   Badge,
   Col,
@@ -91,7 +96,7 @@ const ContentBody: React.FC<IProps> = ({ current }) => {
   const [mapVisible, setMapVisible] = useState(false);
   const toggleView = (mapV: boolean) => {
     setMapVisible(mapV);
-  }
+  };
   const loadContent = async () => {
     setLoading(true);
     setForm(await current.loadForm());
@@ -117,7 +122,12 @@ const ContentBody: React.FC<IProps> = ({ current }) => {
         <Filter current={current} form={form} />
         <Layout className={cls.productList}>
           <div className={cls.cardInfo}>
-          <Group mapVisible={mapVisible} toggleView={toggleView} current={current} form={form} />
+            <Group
+              mapVisible={mapVisible}
+              toggleView={toggleView}
+              current={current}
+              form={form}
+            />
             <Provider
               current={current}
               form={form}
@@ -128,7 +138,7 @@ const ContentBody: React.FC<IProps> = ({ current }) => {
                     <Row gutter={[16, 24]}>
                       {products.map((item) => {
                         return (
-                          <Col key={item.id} span={6} style={{ maxWidth :'unset'}}>
+                          <Col key={item.id} span={6} style={{ maxWidth: 'unset' }}>
                             <Product current={current} product={item} />
                           </Col>
                         );
@@ -178,13 +188,17 @@ const Group: React.FC<IGroup> = ({ current, form, mapVisible, toggleView }) => {
       <div className={cls.title}>{'共享空间'}</div>
       <Space size={20}>
         <Badge count={length}>
-          {
-            mapVisible ? (
-              <FileImageOutlined style={{ fontSize: 24, marginRight: 24 }} onClick={() => toggleView(false)} />
-              ) : (
-              <GlobalOutlined style={{ fontSize: 24, marginRight: 24 }} onClick={() => toggleView(true)} />
-            )
-          }
+          {mapVisible ? (
+            <FileImageOutlined
+              style={{ fontSize: 24, marginRight: 24 }}
+              onClick={() => toggleView(false)}
+            />
+          ) : (
+            <GlobalOutlined
+              style={{ fontSize: 24, marginRight: 24 }}
+              onClick={() => toggleView(true)}
+            />
+          )}
           <ShoppingCartOutlined
             style={{ fontSize: 24 }}
             onClick={() => setVisible(true)}
@@ -276,7 +290,7 @@ interface PageLoader {
   loadData: (page: number, size: number) => Promise<void>;
 }
 
-const Provider: React.FC<ProviderProps> = ({ current, form, renderBody, mapVisible  }) => {
+const Provider: React.FC<ProviderProps> = ({ current, form, renderBody, mapVisible }) => {
   const [loading, setLoading] = useState(false);
   const [products, setProducts] = useState<schema.XProduct[]>([]);
   const [page, setPage] = useState(1);
@@ -287,9 +301,9 @@ const Provider: React.FC<ProviderProps> = ({ current, form, renderBody, mapVisib
   products.map((item) => {
     let fieldId = item.fieldId;
     const mapProduct = new Map(Object.entries(item));
-    const mapArray =[...JSON.parse(mapProduct.get("T"+fieldId))];
-    const field=mapArray[0];
-    item.field=field
+    const mapArray = [...JSON.parse(mapProduct.get('T' + fieldId))];
+    const field = mapArray[0];
+    item.field = field;
   });
   const loadData = async (page: number, size: number) => {
     setLoading(true);
@@ -334,9 +348,11 @@ const Provider: React.FC<ProviderProps> = ({ current, form, renderBody, mapVisib
   }, []);
   return (
     <Spin spinning={loading}>
-      {mapVisible ?
-      <MapSpeac current={current} products={products} />
-      : renderBody(products, { page, setPage, size, setSize, total, loadData })}
+      {mapVisible ? (
+        <MapSpeac current={current} products={products} />
+      ) : (
+        renderBody(products, { page, setPage, size, setSize, total, loadData })
+      )}
     </Spin>
   );
 };
@@ -346,48 +362,47 @@ interface MapProps {
   products: schema.XProduct[];
 }
 
-const MapSpeac:React.FC<MapProps> = ({ current, products }) => {
-  let map:any = null;
+const MapSpeac: React.FC<MapProps> = ({ current, products }) => {
+  let map: any = null;
   const [center, setCenter] = useState(<></>);
-  const product = products[0]
-  const [staging, setStaging] = useState(
-    current.shoppingCar.products.some((a) => !a.isMultiple && a.id == product.id),
-  );
+  const product = products[0];
   useEffect(() => {
-    console.log(product)
-    initMap()
+    initMap();
   }, []);
 
   const initMap = () => {
     map = new AMap.Map('map', {
-      center: product.field.latitudeAndLongitude ?  [product.field.latitudeAndLongitude.split(',')[0], product.field.latitudeAndLongitude.split(',')[1]] : [120.139327,30.28718],
+      center: product.field.latitudeAndLongitude
+        ? [
+            product.field.latitudeAndLongitude.split(',')[0],
+            product.field.latitudeAndLongitude.split(',')[1],
+          ]
+        : [120.139327, 30.28718],
       zoom: 15,
     });
 
     const markers = products.map((item) => {
       if (!item.field.latitudeAndLongitude) return;
       const marker = new AMap.Marker({
-         position:  [item.field.latitudeAndLongitude.split(',')[0], item.field.latitudeAndLongitude.split(',')[1]] ,
+        position: [
+          item.field.latitudeAndLongitude.split(',')[0],
+          item.field.latitudeAndLongitude.split(',')[1],
+        ],
       });
       marker.setMap(map);
 
       marker.on('click', () =>
         setCenter(
-          <DataDetails
-            current={current}
-            data={item}
-            onCancel={() => setCenter(<></>)}
-          />,
-        )
+          <DataDetails current={current} data={item} onCancel={() => setCenter(<></>)} />,
+        ),
       );
       return marker;
     });
-  }
+  };
   return (
     <>
-      <div id='map' style={{ height: '500px' }}></div>
+      <div id="map" style={{ height: '500px' }}></div>
       {center}
     </>
   );
 };
-

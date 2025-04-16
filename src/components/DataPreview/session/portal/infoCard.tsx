@@ -7,8 +7,6 @@ type infoType = {
   imgUrl?: string;
 };
 const InfoCard = ({ info }: { info: infoType }) => {
-  console.log(info);
-
   function randomStr() {
     return Math.floor(Math.random() * 100);
   }

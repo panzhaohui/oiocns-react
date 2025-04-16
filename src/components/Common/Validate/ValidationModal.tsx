@@ -46,13 +46,15 @@ export function ValidationModal(props: Props) {
       dataIndex: 'files',
       width: 110,
       render: (_: any, record: XValidation) => {
-        return props.allowEdit 
-        ? <span>共有 {record.files?.length} 说明文件</span> 
-        : <SelectFilesItem
+        return props.allowEdit ? (
+          <span>共有 {record.files?.length} 说明文件</span>
+        ) : (
+          <SelectFilesItem
             value={JSON.stringify(record.files)}
             height={36}
             readOnly={true}
           />
+        );
       },
     },
   ];
@@ -114,7 +116,6 @@ export function ValidationModal(props: Props) {
               value={files}
               height={36}
               onValueChanged={(v: any) => {
-                console.log(v, 'file');
                 row.files = JSON.parse(v.value);
               }}
             />

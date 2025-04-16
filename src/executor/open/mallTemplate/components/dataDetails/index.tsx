@@ -11,7 +11,7 @@ interface IDataDetails {
   data: schema.XProduct;
   current: IMallTemplate;
   form?: IForm;
-  works?: IWork[]
+  works?: IWork[];
   onCancel: () => void;
   onAddCar: () => void;
   onPurchase: (selectedRows: schema.XProduct[], work: IWork) => void;
@@ -95,9 +95,6 @@ const DataDetails = ({
       evaluatePeople: 'aswegrtyui',
     },
   ];
-  const loadMoreData = useCallback(() => {
-    console.log(loadMoreData, 'loadMoreData');
-  }, []);
 
   const tabs = [
     {

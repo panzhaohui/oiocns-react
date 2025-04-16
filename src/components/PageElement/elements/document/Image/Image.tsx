@@ -11,8 +11,6 @@ import { FileItemShare } from '@/ts/base/model';
 
 export default defineElement({
   render(props, ctx) {
-    // console.log(props.image, window.location);
-    // console.log(props.imageProp);
     const isDesign = ctx.view.mode == 'design';
     const width = props.width,
       height = props.height,
