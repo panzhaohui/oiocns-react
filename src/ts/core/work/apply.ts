@@ -269,8 +269,9 @@ export class WorkApply implements IWorkApply {
         throw new Error('创建缓存Id失败!' + ret.msg);
       }
     };
-    for (const formDatas of Object.values(this.instanceData.data)) {
-      if (formDatas.length > 1) {
+    const ids = this.instanceData.node?.detailForms?.map(item => item.id) || [];
+    for (const [key, formDatas] of Object.entries(this.instanceData.data)) {
+      if (ids.find(id => id === key)) {
         totalLength += formDatas[0].after.length;
         totalLength += formDatas[0].before.length;
         if (totalLength > 500) {
