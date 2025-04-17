@@ -7,7 +7,6 @@ interface IProps {
   session: ISession;
 }
 const WebSite: React.FC<IProps> = ({ target, session }) => {
-  const { typeName } = target;
   const [edit, setEdit] = React.useState(false);
   const ExtraBtn = () => {
     return (
@@ -23,13 +22,13 @@ const WebSite: React.FC<IProps> = ({ target, session }) => {
 
   return (
     <>
-      <Card title="门户网页设置" extra={ExtraBtn()}>
+      <Card title="首页网站设置" extra={ExtraBtn()}>
         <Row>
           <Col span={24}>
             <Banner
               session={session}
               target={target}
-              title="顶部展示图"
+              title="封面"
               bannerkey="workbench"
               multi={false}
             />
