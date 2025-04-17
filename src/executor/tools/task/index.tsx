@@ -111,15 +111,11 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
   });
 
   const _loadMembers = async (task: schema.XWorkTask): Promise<schema.XTarget[] | []> => {
-    if (task.destType === '人员') {
-      return [{ id: task.identityId }] as schema.XTarget[];
-    } else {
-      const _members = await loadMembers([task.identityId]);
-      if (_members) {
-        return _members;
-      }
+    const _members = await loadMembers([task.identityId]);
+    if (_members.length > 0) {
+      return _members;
     }
-    return [];
+    return [{ id: task.identityId }] as schema.XTarget[];
   };
 
   const ApprovalHistory: React.FC<{

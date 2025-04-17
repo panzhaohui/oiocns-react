@@ -38,6 +38,17 @@ const Print = ({ current, service }: IPrintProp) => {
   const fetchData = async () => {
     try {
       if (current.instanceData?.node.resource) {
+        const parsedResource = JSON.parse(current.instanceData!.node.resource);
+        // 修改 parsedResource 对象
+        parsedResource.printData =
+          parsedResource.printData && parsedResource.printData.attributes
+            ? { ...parsedResource.printData }
+            : {
+                attributes: [{ title: parsedResource.printData.type }],
+                ...parsedResource.printData,
+              };
+        const updatedResourceString = JSON.stringify(parsedResource);
+        current.instanceData!.node.resource = updatedResourceString;
         setPrint(JSON.parse(current.instanceData?.node.resource).print);
         setPrintType(JSON.parse(current.instanceData?.node.resource).printData.type);
       }
@@ -151,10 +162,15 @@ const Print = ({ current, service }: IPrintProp) => {
               }}
               onValueChange={(e) => {
                 if (!e) return false;
+                const parsedResource = JSON.parse(current.instanceData!.node.resource);
+                // 修改 parsedResource 对象
+                parsedResource.printData =
+                  parsedResource.printData && parsedResource.printData.attributes
+                    ? { ...parsedResource.printData, type: e }
+                    : { attributes: [], type: e };
                 setPrintType(e);
                 if (e == '默认无') return false;
                 //保存
-                const parsedResource = JSON.parse(current.instanceData!.node.resource);
                 parsedResource.printData.type = e;
                 const updatedResourceString = JSON.stringify(parsedResource);
                 current.instanceData!.node.resource = updatedResourceString;
@@ -189,6 +205,8 @@ const Print = ({ current, service }: IPrintProp) => {
                     resource.printData.type,
                     current.metadata.shareId,
                   );
+                  console.log(IPrints, resource);
+
                   const nodes = await getWorkNodes(current!.instanceData!.node);
                   const tasks = await fetchTasks(current);
                   let newPrint: XPrint[] = [];

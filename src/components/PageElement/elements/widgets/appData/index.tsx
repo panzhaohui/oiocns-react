@@ -11,7 +11,7 @@ import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
 import { loadFileMenus } from '@/executor/fileOperate';
 import { cleanMenus } from '@/utils/tools';
 import { useFlagCmdEmitter } from '@/hooks/useCtrlUpdate';
-import CommonGroups from '@/pages/Home/components/Content/WorkBench/group';
+import CommonGroups from '@/components/DataPreview/session/WorkBench/group';
 import { Sortable } from 'devextreme-react';
 
 interface IProps {

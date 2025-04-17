@@ -258,7 +258,6 @@ const HotTableView: React.FC<{
           cacheData[coord] = key ? key : value;
         }
       });
-      console.log(cacheData, 'cacheData===>');
       onValueChange(props.sheet.attributeId!, data);
       setCellsData(data);
       setCacheCellsData(cacheData);

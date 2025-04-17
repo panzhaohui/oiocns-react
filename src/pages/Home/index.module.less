@@ -3,9 +3,35 @@
   flex-direction: column;
   height: 100%;
   overflow: hidden;
-  background-color: #EDEFFF;
+  background-color: @portal-background;
   position: relative;
+  .navbar-item {
+    height: 36px;
+    padding: 6px;
+    gap: 1px;
+    .navbar-item-text {
+      color: #888;
+      font-family: PingFang SC;
+      font-size: 14px;
+      margin-left: 2px;
+    }
+  }
+  .navbar-item_selected {
+    border-radius: var(--radius-md, 8px);
+    background: #fff;
+  }
+  .splitLine {
+    width: 1;
+    height: 30px;
+    border-right: 1px dashed #a2a2a2;
+  }
   :global {
+    .ogo-layout-header {
+      height: 50px;
+      line-height: 50px;
+      padding: 2px 16px;
+      background-color: var(--color-brand-Light, #edefff) !important;
+    }
     .ogo-tabs-nav {
       margin: 0;
     }
@@ -17,18 +43,24 @@
       height: calc(100% - 46px);
       overflow-y: scroll;
     }
-   .ogo-tabs-nav-list > .ogo-tabs-tab {
-      background-color: transparent ;
+    .ogo-tabs-nav-list > .ogo-tabs-tab {
+      background-color: transparent;
       border: none;
     }
     .ogo-tabs-tab-active {
-      background-color: #F7F8FA !important;
+      background-color: #f7f8fa !important;
     }
     .ogo-tabs-content-holder {
-      background-color:  @portal-background;
+      background-color: @portal-background;
     }
     .ogo-tabs-top > .ogo-tabs-nav::before {
       border-bottom: none !important;
     }
+  }
+
+  .homeContent {
+    overflow-y: auto;
+    border-radius: 12px;
+    background-color: @layout-content-background;
   }
 }

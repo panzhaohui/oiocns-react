@@ -1,15 +1,13 @@
-import React, { CSSProperties, ReactNode } from 'react';
+import React, { ReactNode } from 'react';
 import { defineElement } from '../../defineElement';
 import './index.less';
 import DocumentViewerManager from '@/executor/open/document/view/ViewerManager';
 import { ExistTypeMeta } from '@/ts/element/ElementMeta';
 import { SEntity } from '@/ts/element/standard';
-import { fontFamily } from 'html2canvas/dist/types/css/property-descriptors/font-family';
 
 export default defineElement({
   render(props, ctx) {
     let content: ReactNode = null;
-    console.log(props.checkprop);
 
     if (ctx.view.mode == 'design') {
       return (
@@ -42,14 +40,8 @@ export default defineElement({
         const manager = ctx.view as DocumentViewerManager;
         const data = manager.dataset.data;
         const checkString = data[props.checkprop.id];
-        console.log(
-          checkString,
-          manager.dataset.service.model,
-          manager.dataset.service.model.fields,
-        );
         const fieldId = props.checkprop.id;
         const lookups = manager.dataset.getSpeciesItems(fieldId);
-        console.log(lookups);
         return (
           <div className={'document-checkBoxRows'}>
             {lookups.map((item, index) => (

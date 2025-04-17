@@ -11,7 +11,7 @@ import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
 import { loadFileMenus } from '@/executor/fileOperate';
 import { cleanMenus } from '@/utils/tools';
 import FullScreenModal from '@/components/Common/fullScreen';
-import Applications from '@/pages/Home/components/Content/WorkBench/apps';
+import Applications from '@/components/DataPreview/session/WorkBench/apps';
 
 interface IProps {
   height: number;

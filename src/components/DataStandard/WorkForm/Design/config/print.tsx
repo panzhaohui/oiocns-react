@@ -26,7 +26,7 @@ const INITLABELPRINTFORM = {
   unitLevel: 3,
   unitSize: '20',
   unitbr: false,
-  unitbrSize: '60'
+  unitbrSize: '60',
 };
 
 const INITLABELPRINTCOUNT = ['资产编号', '资产名称', '存放地点', '规格型号'];
@@ -50,13 +50,13 @@ const PrintConfig: React.FC<Iprops> = ({ current }) => {
   const unitVerticalList = [
     { id: 1, name: '与二维码对齐', value: 1 },
     { id: 2, name: '与属性对齐', value: 2 },
-    { id: 3, name: '不对齐', value: 3 }
-  ]
+    { id: 3, name: '不对齐', value: 3 },
+  ];
   const unitLevelList = [
     { id: 1, name: '居左', value: 'left' },
     { id: 2, name: '居中', value: 'center' },
-    { id: 3, name: '居右', value: 'right' }
-  ]
+    { id: 3, name: '居右', value: 'right' },
+  ];
 
   useEffectOnce(() => {
     if (!formData || JSON.stringify(formData) === '{}') {
@@ -109,9 +109,13 @@ const PrintConfig: React.FC<Iprops> = ({ current }) => {
                 height: `${formData.height}mm`,
               }}>
               <div className={cls['print-preview-top']}>
-                <div style={{
-                  textAlign: formData.qrcodeCompanyName !== undefined ? unitLevelList[Number(formData.unitLevel) - 1].value : '',
-                }}>
+                <div
+                  style={{
+                    textAlign:
+                      formData.qrcodeCompanyName !== undefined
+                        ? unitLevelList[Number(formData.unitLevel) - 1].value
+                        : '',
+                  }}>
                   <QrCode
                     level="H"
                     size={Number(formData.qrcodeSize)}
@@ -123,15 +127,23 @@ const PrintConfig: React.FC<Iprops> = ({ current }) => {
                     style={{
                       fontSize: `${formData.fontSize}px`,
                       marginTop: `${Number(formData.unitSize)}px`,
-                      textAlign: formData.qrcodeCompanyName !== undefined ? (unitLevelList[Number(formData.unitLevel) - 1].value) : '',
-                      display: formData.qrcodeCompanyName !== undefined ? (unitVerticalList[Number(formData.unitVertical) - 1].value == 1 ? 'block' : 'none') : '',
+                      textAlign:
+                        formData.qrcodeCompanyName !== undefined
+                          ? unitLevelList[Number(formData.unitLevel) - 1].value
+                          : '',
+                      display:
+                        formData.qrcodeCompanyName !== undefined
+                          ? unitVerticalList[Number(formData.unitVertical) - 1].value == 1
+                            ? 'block'
+                            : 'none'
+                          : '',
                       textWrap: formData.unitbr == false ? 'nowrap' : 'wrap',
                       width: `${Number(formData.unitbrSize)}px`,
-                    }}
-                  >
+                    }}>
                     {
-                      orgCtrl.user.companys.find((i) => i.id === formData.qrcodeCompanyName)
-                        ?.name
+                      orgCtrl.user.companys.find(
+                        (i) => i.id === formData.qrcodeCompanyName,
+                      )?.name
                     }
                   </div>
                 </div>
@@ -153,14 +165,23 @@ const PrintConfig: React.FC<Iprops> = ({ current }) => {
                     style={{
                       fontSize: `${formData.fontSize}px`,
                       marginTop: `${Number(formData.unitSize)}px`,
-                      textAlign: formData.qrcodeCompanyName !== undefined ? (unitLevelList[Number(formData.unitLevel) - 1].value) : '',
-                      display: formData.qrcodeCompanyName !== undefined ? (unitVerticalList[Number(formData.unitVertical) - 1].value == 2 ? 'block' : 'none') : '',
+                      textAlign:
+                        formData.qrcodeCompanyName !== undefined
+                          ? unitLevelList[Number(formData.unitLevel) - 1].value
+                          : '',
+                      display:
+                        formData.qrcodeCompanyName !== undefined
+                          ? unitVerticalList[Number(formData.unitVertical) - 1].value == 2
+                            ? 'block'
+                            : 'none'
+                          : '',
                       textWrap: formData.unitbr == false ? 'nowrap' : 'wrap',
                       width: `${Number(formData.unitbrSize)}px`,
                     }}>
                     {
-                      orgCtrl.user.companys.find((i) => i.id === formData.qrcodeCompanyName)
-                        ?.name
+                      orgCtrl.user.companys.find(
+                        (i) => i.id === formData.qrcodeCompanyName,
+                      )?.name
                     }
                   </div>
                 </div>
@@ -170,8 +191,16 @@ const PrintConfig: React.FC<Iprops> = ({ current }) => {
                 style={{
                   fontSize: `${formData.fontSize}px`,
                   marginTop: `${Number(formData.unitSize)}px`,
-                  textAlign: formData.qrcodeCompanyName !== undefined ? (unitLevelList[Number(formData.unitLevel) - 1].value) : '',
-                  display: formData.qrcodeCompanyName !== undefined ? (unitVerticalList[Number(formData.unitVertical) - 1].value == 3 ? 'block' : 'none') : '',
+                  textAlign:
+                    formData.qrcodeCompanyName !== undefined
+                      ? unitLevelList[Number(formData.unitLevel) - 1].value
+                      : '',
+                  display:
+                    formData.qrcodeCompanyName !== undefined
+                      ? unitVerticalList[Number(formData.unitVertical) - 1].value == 3
+                        ? 'block'
+                        : 'none'
+                      : '',
                   textWrap: formData.unitbr == false ? 'nowrap' : 'wrap',
                   width: `${Number(formData.unitbrSize)}px`,
                 }}>
@@ -201,7 +230,6 @@ const PrintConfig: React.FC<Iprops> = ({ current }) => {
           scrollingEnabled
           formData={formData}
           onFieldDataChanged={(e) => {
-            console.log(e)
             setFormData({ ...formData, [e.dataField as string]: e.value });
           }}>
           <GroupItem>

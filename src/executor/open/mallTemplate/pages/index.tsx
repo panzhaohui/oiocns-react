@@ -1,6 +1,6 @@
 import OrgIcons from '@/components/Common/GlobalComps/orgIcons';
-import Banner from '@/pages/Home/components/Common/BannerImg';
-import { LoadBanner } from '@/pages/Home/components/Common/bannerDefaultConfig';
+import Banner from '@/components/DataPreview/session/WorkBench/components/Banner/Common/BannerImg';
+import { LoadBanner } from '@/components/DataPreview/session/WorkBench/components/Banner/Common/bannerDefaultConfig';
 import { kernel, schema } from '@/ts/base';
 import { clicksCount } from '@/ts/base/schema';
 import { IForm, IWork } from '@/ts/core';

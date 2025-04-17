@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { IContainer, IDEntity } from '@/ts/core';
-import { Badge, Dropdown, List, MenuProps, Tag, Tooltip } from 'antd';
+import { Badge, Dropdown, List, MenuProps, Tag } from 'antd';
 import { showChatTime } from '@/utils/tools';
 import css from './less/list.module.less';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';

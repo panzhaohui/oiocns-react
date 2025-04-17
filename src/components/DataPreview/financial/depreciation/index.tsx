@@ -509,7 +509,6 @@ const Depreciation: React.FC<IProps> = ({ financial, current, config }) => {
                   },
                 );
                 if (lockList.data) {
-                  console.log(lockList.data);
                   let lockListData = [];
                   lockListData.push(...lockList.data);
                   setListData(lockListData);

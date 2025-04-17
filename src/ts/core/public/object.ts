@@ -116,7 +116,7 @@ export class XObject<T extends schema.Xbase> {
     return res.success;
   }
 
-  subscribe(flag: string, callback: (data: any) => void, id?: string): void {
+  subscribe(flag: string, callback: (data: any) => void, target: boolean = false,): void {
     if (!flag || !callback) {
       return;
     }
@@ -127,6 +127,9 @@ export class XObject<T extends schema.Xbase> {
       return;
     }
     this._methods[flag].push(callback);
+    if (target) {
+      callback(this.getValue(flag));
+    }
   }
 
   getValue<R>(path: string): R | undefined {
