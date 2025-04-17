@@ -175,8 +175,7 @@ const CombinationComp: React.FC<Iprops> = ({
           onCancel={() => setFormModel(false)}
           onOk={(files) => {
             if (files.length > 0) {
-              const forms = (files as unknown[] as IForm[]).map((i) => i.metadata);
-              console.log('forms', forms);
+              const forms = (files as unknown[] as IForm[]).map((i) => i.metadata); 
               setCombinations({
                 ...combinations,
                 bizSource: forms,

@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { Card, Button, message, Col } from 'antd';
-import { IPerson, IFile } from '@/ts/core';
+import { Card, Col } from 'antd';
+import { IPerson } from '@/ts/core';
 import FullScreenModal from '@/components/Common/fullScreen';
 import Store from '@/pages/Store';
-import ContentCard from '@/pages/Home/components/Content/components/card';
+import ContentCard from '@/components/DataPreview/session/WorkBench/components/card';
 interface IProps {
   title: string;
   target: IPerson;

@@ -681,7 +681,15 @@ const ContractTable: React.FC<IProps & EProps> = ({
                                                 ? `${css.current} ${css.textDiv}`
                                                 : `${css.textDiv}`
                                             }
-                                            style={item4.style}
+                                            style={{
+                                              ...item4.style,
+                                              justifyContent: (item4.style as any)?.justifyContent 
+                                              ?? (
+                                                  (item4.style as any)?.textAlign === 'left' ? 'flex-start' 
+                                                  : (item4.style as any)?.textAlign === 'center' ? 'center' 
+                                                  : 'flex-end'
+                                              )
+                                            }}
                                             onClick={(e) =>
                                               clickData(
                                                 e,

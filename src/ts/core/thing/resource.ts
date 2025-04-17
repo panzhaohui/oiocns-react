@@ -31,6 +31,7 @@ import {
   XAssignTaskModel,
   XAssignTask,
   XAssignTaskTree, XAssignTaskTreeNode,
+  XOrder,
 } from '../../base/schema';
 import { BucketOpreates, ChatMessageType, Transfer } from '@/ts/base/model';
 import { kernel, model } from '@/ts/base';
@@ -87,6 +88,7 @@ export class DataResource {
       'assign-task-tree-node',
     );
     this.assignTaskPublicColl = this.genTargetColl<XAssignTask>('-assign-task');
+    this.orderColl = this.genTargetColl<XOrder>('mall-order');
     this.assignTaskTreePublicColl =
       this.genTargetColl<XAssignTaskTree>('-assign-task-tree');
   }
@@ -160,6 +162,8 @@ export class DataResource {
   assignTaskTreeNodeColl: XCollection<XAssignTaskTreeNode>;
   /** 任务公共集合 */
   assignTaskPublicColl: XCollection<XAssignTask>;
+  /** 订单集合 */
+  orderColl: XCollection<XOrder>;
   /** 任务树公共集合 */
   assignTaskTreePublicColl: XCollection<XAssignTaskTree>;
   /** 资源对应的用户信息 */

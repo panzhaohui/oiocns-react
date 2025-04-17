@@ -68,6 +68,11 @@ const Routers: IRouteConfig[] = [
         component: React.lazy(() => import('@/pages/Developers')),
       },
       {
+        path: '/view',
+        title: '视图',
+        component: React.lazy(() => import('@/pages/View')),
+      },
+      {
         path: '*',
         title: '页面不存在',
         component: NotFound,

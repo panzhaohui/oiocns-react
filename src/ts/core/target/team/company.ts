@@ -1,4 +1,4 @@
-import { kernel, model, schema } from '@/ts/base';
+import { command, kernel, model, schema } from '@/ts/base';
 import { IBelong, Belong } from '../base/belong';
 import { IGroup, Group } from '../outTeam/group';
 import { IDepartment, Department } from '../innerTeam/department';
@@ -16,6 +16,7 @@ import { IFile } from '../../thing/fileinfo';
 import { IActivity } from '../../chat/activity';
 import { IReception } from '@/ts/core/work/assign/reception';
 import { IAssignTask } from '@/ts/core/work/assign';
+import orgCtrl from '@/ts/controller';
 
 /** 单位类型接口 */
 export interface ICompany extends IBelong {
@@ -28,6 +29,7 @@ export interface ICompany extends IBelong {
   /** 集群任务 */
   groupTask: IReception[];
   assignTask: IAssignTask[];
+  orderList: schema.XOrder[];
   paddingTask: IAssignTask[];
 
   /** 退出单位 */
@@ -54,6 +56,9 @@ export interface ICompany extends IBelong {
   /** 加载单位任务 */
   loadAssignTasks(reload?: boolean): Promise<IAssignTask[]>;
 
+  /** 加载订单 */
+  loadOrder(type: string, skip?: number): Promise<any>;
+
   /** 加载集群任务 */
   loadPaddingTasks(reload?: boolean): Promise<IAssignTask[]>;
 }
@@ -69,6 +74,7 @@ export class Company extends Belong implements ICompany {
   departments: IDepartment[] = [];
   groupTask: IReception[] = [];
   assignTask: IAssignTask[] = [];
+  orderList: schema.XOrder[] = [];
   paddingTask: IAssignTask[] = [];
   private _groupLoaded: boolean = false;
   private _departmentLoaded: boolean = false;
@@ -296,6 +302,7 @@ export class Company extends Belong implements ICompany {
       await Promise.all(this.storages.map((storage) => storage.deepLoad(reload)));
       await Promise.all(this.stations.map((station) => station.deepLoad(reload)));
       await this.superAuth?.deepLoad(reload);
+      this.deepLoaded = true;
     }, 1000);
   }
 
@@ -418,6 +425,38 @@ export class Company extends Belong implements ICompany {
       this.groupTask = GroupTasks;
     }
     return this.groupTask;
+  }
+
+  async loadOrder(type: string, skip?: number): Promise<any> {
+    // 当前单位管理员
+    const currentAdmin = this?.identitys.find((item) => item.code === 'super-auth');
+    const adminUsers = await currentAdmin?.loadMembers(); //  加载全部成员
+    // console.log(`${this.name}成员：`,adminUsers)
+    const isAdmin = adminUsers?.some((item) => item.id === orgCtrl.user.id);
+    // console.log(`${orgCtrl.user.name}是否是${this.name}当前单位管理员`, isAdmin);
+    const userPage = skip
+      ? {
+          skip: skip,
+          take: 30,
+        }
+      : {};
+
+    if (isAdmin) {
+      const value: any = await this.resource.orderColl.loadResult({
+        requireTotalCount: true,  
+        ...userPage,
+        options: {
+          match: {
+            isDeleted: false,
+            orderStatus: type,
+            _or_: [{ seller: this.id }, { buyer: this.id }]
+          },
+        },
+      });
+      this.orderList = value;
+      return this.orderList;
+    }
+    return {};
   }
 
   async loadAssignTasks(reload?: boolean): Promise<IAssignTask[]> {

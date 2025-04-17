@@ -11,10 +11,16 @@ interface ActivityProps {
   height: number | string;
   activity: IActivity;
   title?: string;
+  showTitle?: boolean;
 }
 
 /** 动态 */
-const TargetActivity: React.FC<ActivityProps> = ({ height, activity, title }) => {
+const TargetActivity: React.FC<ActivityProps> = ({
+  height,
+  activity,
+  title,
+  showTitle = true,
+}) => {
   const ActivityBody: React.FC<{ activity: IActivity }> = ({ activity }) => {
     const [actionList, setActivityList] = useState(activity.activityList);
     useEffect(() => {
@@ -52,8 +58,9 @@ const TargetActivity: React.FC<ActivityProps> = ({ height, activity, title }) =>
   return (
     <Card
       bordered={false}
-      title={title || '动态'}
+      title={showTitle ? title || '动态' : undefined}
       extra={
+        showTitle &&
         activity.allPublish && (
           <Button
             onClick={() => {

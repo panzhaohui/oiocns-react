@@ -301,7 +301,6 @@ const GenerateThingTable = (props: IProps) => {
             } else {
               if (!isUndefined(data[c.code])) {
                 newData[c.id] = data[c.code];
-                newData[c.propId] = data[c.code];
                 oldData[c.code] = data[c.code];
               }
             }

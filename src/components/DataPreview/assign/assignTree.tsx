@@ -14,7 +14,7 @@ import { Resizable } from 'devextreme-react';
 import { Form, Input, message, Select } from 'antd';
 import OrgIcons from '@/components/Common/GlobalComps/orgIcons';
 import SchemaForm from '@/components/SchemaForm';
-import { model } from '@/ts/base';
+import { model, kernel } from '@/ts/base';
 import { ProFormColumnsType } from '@ant-design/pro-components';
 import { IAssignTaskTree } from '@/ts/core/work/assignTree';
 import { IAssignTask } from '@/ts/core/work/assign';
@@ -270,6 +270,7 @@ export function AssignTree(props: {
       return;
     }
 
+    let isMessageShown = false;
     try {
       const workbook = new Workbook();
       const sheet = workbook.addWorksheet('当前树形结构');
@@ -280,31 +281,47 @@ export function AssignTree(props: {
         '节点类型',
         '归属组织信用代码',
       ]);
-
       const stack = exportData.map((node) => ({ node, parentId: null, level: 0 }));
       const rows = [];
-
+      // 分批处理节点，每批处理 50 个
+      const batchSize = 50;
       while (stack.length > 0) {
-        const { node, parentId, level } = stack.pop();
-        const indent = level > 0 ? _.repeat('　', level) : '';
-        let row = [
-          node.id,
-          parentId,
-          indent + node.name,
-          node.nodeTypeName,
-          node.code || '',
-        ];
-        rows.push(row);
-        for (const child of node.children.reverse()) {
-          stack.push({ node: child, parentId: node.id, level: level + 1 });
+        const batch = stack.splice(0, batchSize);
+        const belongIds = batch.map(({ node }) => node.belongId);
+        // 批量查询目标对象
+        const targetsResponse = await kernel.queryTargetById({
+          ids: belongIds,
+        });
+        if (targetsResponse.success && targetsResponse.data) {
+          const targetsMap = new Map(
+            targetsResponse.data.result.map((target) => [target.id, target.code]),
+          );
+          for (const { node, parentId, level } of batch) {
+            const indent = level > 0 ? _.repeat('　', level) : '';
+            const code = targetsMap.get(node.belongId) || '';
+            let row = [
+              node.id,
+              parentId,
+              indent + node.name,
+              node.nodeTypeName,
+              code,
+            ];
+            rows.push(row);
+
+            for (const child of node.children.reverse()) {
+              stack.push({ node: child, parentId: node.id, level: level + 1 });
+            }
+          }
+        }
+        if (!isMessageShown) {
+          message.loading('正在处理节点数据,请稍后', 0);
+          isMessageShown = true;
         }
       }
-
       sheet.addRows(rows);
-
       // 异步生成并下载文件
       const buffer = await workbook.xlsx.writeBuffer();
-      const fileName = `${assignTask.name}当前树形结构.xlsx`;
+      const fileName = `${assignTask.name}树形结构.xlsx`;
       const file = new File([buffer], fileName, { type: 'application/octet-stream' });
       const url = URL.createObjectURL(file);
       const link = document.createElement('a');
@@ -312,6 +329,7 @@ export function AssignTree(props: {
       link.download = fileName;
       link.click();
       URL.revokeObjectURL(url);
+      message.destroy();
     } catch (error) {
       message.error(error instanceof Error ? error.message : String(error));
     }

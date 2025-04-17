@@ -268,8 +268,6 @@ const Template1: FC<IProps> = ({
       }
     }
     const fieldValue = fieldAfter[0]?.[attrsObj['id']] ?? newPrimary[attrsObj['id']];
-    console.log(fieldValue, attrsObj);
-
     useEffect(() => {
       if (type === '用户型') {
         (async () => {
@@ -604,7 +602,16 @@ const Template1: FC<IProps> = ({
                                     <div
                                       key={index4 + 100000}
                                       className="textDiv"
-                                      style={item4.style}>
+                                      style={{
+                                        ...item4.style,
+                                        justifyContent:
+                                          (item4.style as any)?.justifyContent ??
+                                          ((item4.style as any)?.textAlign === 'left'
+                                            ? 'flex-start'
+                                            : (item4.style as any)?.textAlign === 'center'
+                                            ? 'center'
+                                            : 'flex-end'),
+                                      }}>
                                       <span
                                         dangerouslySetInnerHTML={{ __html: item4.name }}
                                         style={{ whiteSpace: 'pre-wrap' }}

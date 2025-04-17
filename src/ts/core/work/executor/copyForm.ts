@@ -18,11 +18,6 @@ export class CopyForm extends Executor<CopyFormExecutor> {
       const targetData = instance.data[executor[1].id];
       const originFields = instance.fields[executor[0].id];
       const targetFields = instance.fields[executor[1].id];
-      const fields = originFields.filter((origin) => {
-        return !targetFields.find((target) => {
-          return target.propId === origin.propId;
-        });
-      });
       originData[0].after.forEach(async (data, index) => {
         if (executor[0].id === executor[1].id) {
           const res = await kernel.createThing(
@@ -43,9 +38,12 @@ export class CopyForm extends Executor<CopyFormExecutor> {
               });
             }
           } else {
-            targetFields.forEach((field) => {
+            originFields.forEach((field) => {
               if (data[field.id]) {
-                _copyData[field.id] = data[field.id];
+                _copyData[field.propId] = _copyData[field.id];
+                if(field.propId !== field.id){
+                  delete _copyData[field.id];
+                }
               }
             });
             targetData[0].after[index] = _copyData;
@@ -64,9 +62,12 @@ export class CopyForm extends Executor<CopyFormExecutor> {
               });
             }
           } else {
-            fields.forEach((field) => {
-              if (data[field.id]) {
-                delete _copyData[field.id];
+            originFields.forEach((field) => {
+              if (_copyData[field.id]) {
+                _copyData[field.propId] = _copyData[field.id];
+                if(field.propId !== field.id){
+                  delete _copyData[field.id];
+                }
               }
             });
             targetData[0].after.push(_copyData);

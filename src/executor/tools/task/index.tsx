@@ -111,15 +111,11 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
   });
 
   const _loadMembers = async (task: schema.XWorkTask): Promise<schema.XTarget[] | []> => {
-    if (task.destType === '人员') {
-      return [{ id: task.identityId }] as schema.XTarget[];
-    } else {
-      const _members = await loadMembers([task.identityId]);
-      if (_members) {
-        return _members;
-      }
+    const _members = await loadMembers([task.identityId]);
+    if (_members.length > 0) {
+      return _members;
     }
-    return [];
+    return [{ id: task.identityId }] as schema.XTarget[];
   };
 
   const ApprovalHistory: React.FC<{
@@ -170,46 +166,40 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
     /** 加载时间条 */
     const LoadTimeline = () => {
       if (!instance || !current) return <></>;
-
       const loadTaskRecordInfo = (task: AllTask, node?: model.WorkNodeModel) => {
-        if (instance) {
-          if (current && (task.approveType == '起始' || task.approveType == '审批')) {
-            const data = task.instance?.data ?? instance.data;
-            var recordData = eval(`(${data})`);
-            return (
-              <>
-                <Collapse>
-                  <Panel header={renderApproverInfo(node, task)} key={task.id}>
-                    {recordData && (
-                      <WorkForm
-                        allowEdit={false}
-                        belong={current.belong}
-                        nodeId={task.nodeId}
-                        data={recordData}
-                        allowLabelPrint={current.metadata.status < 200}
-                      />
-                    )}
-                  </Panel>
-                </Collapse>
-              </>
-            );
-          }
-          return (
-            <>
-              <Card>{renderApproverInfo(node, task)}</Card>
-              {current && (
+        const data = task.instance?.data ?? instance.data;
+        var recordData = eval(`(${data})`);
+        return (
+          <>
+            <Collapse>
+              <Panel header={renderApproverInfo(node, task)} key={task.id}>
+                {recordData && (
+                  <WorkForm
+                    allowEdit={false}
+                    belong={current.belong}
+                    nodeId={task.nodeId}
+                    data={recordData}
+                    allowLabelPrint={current.metadata.status < 200}
+                  />
+                )}
+              </Panel>
+            </Collapse>
+            {task.id == current.taskdata.id && (
+              <Card>
+                <span style={{ color: '#888', fontSize: 14, marginLeft: 20 }}>
+                  执行器:
+                </span>
                 <Executors
-                  nodeId={task.nodeId}
-                  trigger={'after'}
+                  nodeId={current.taskdata.nodeId}
+                  trigger={current.taskdata.status < 100 ? 'after' : 'before'}
                   current={current}
                   formData={formData}
                   command={commandCtrl.current}
                 />
-              )}
-            </>
-          );
-        }
-        return <></>;
+              </Card>
+            )}
+          </>
+        );
       };
       const approvalStatus = (TaskStatus: number) => {
         return (
@@ -367,20 +357,6 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
           .sort((a, b) => (a.createTime < b.createTime ? -1 : 1))
           .map((task) => {
             const node = getNodeByNodeId(task.nodeId, current.instanceData?.node);
-            const header = (
-              <>
-                {renderApproverInfo(node, task)}
-                {task.status < 100 && (
-                  <Executors
-                    nodeId={task.nodeId}
-                    trigger={'before'}
-                    current={current}
-                    formData={formData}
-                    command={commandCtrl.current}
-                  />
-                )}
-              </>
-            );
             const statusClassName = loadWorkStatus(task.status).className;
             if (task.tasks?.length) {
               return (
@@ -389,7 +365,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
                   className={cls[statusClassName]}
                   dot={<img src={loadWorkStatus(task.status).img}></img>}>
                   <Collapse defaultActiveKey={task.id}>
-                    <Panel header={header} key={task.id}>
+                    <Panel header={renderApproverInfo(node, task)} key={task.id}>
                       {loadTodoTaskInfo(task.tasks)}
                     </Panel>
                   </Collapse>

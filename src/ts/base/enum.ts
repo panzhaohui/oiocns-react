@@ -101,3 +101,20 @@ export enum AssignStatusType {
   // 已变更
   CHANGED = 'changed',
 }
+
+export enum OrderStatus {
+    PROCESSING = '处理中',
+    PENDING_PAYMENT = '待支付',
+    PAID = '已支付',
+    PENDING_SHIPMENT = '待发货',
+    SHIPPED = '已发货',
+    COMPLETED = '已完成',
+    CANCELLED = '已取消',
+    RETURNED = '已退货',
+    RETURN_REQUESTED = '申请退货',
+    REFUNDED = '已退款'
+}
+
+export const orderStatusMap: { [key: string]: string } = Object.fromEntries(
+    Object.entries(OrderStatus).map(([key, value]) => [value, key])
+);

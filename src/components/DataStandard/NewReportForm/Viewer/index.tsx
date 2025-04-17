@@ -325,7 +325,7 @@ const WorkReportViewer: React.FC<IProps> = (props) => {
                     {
                       key: 'fill',
                       label: '数据补全',
-                      disabled: assignTask?.metadata.nodeType !== NodeType.Summary,
+                      disabled: assignTask?.metadata.name !== '浙江全省汇总',
                       onClick: () => {
                         setFillDataVisible(true);
                       },

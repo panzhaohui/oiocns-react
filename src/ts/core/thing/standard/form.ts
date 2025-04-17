@@ -594,27 +594,11 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
     await this.loadGroupThingOptions(loadOptions);
     const res = await this.thingColl.loadResult(this.updataSort(loadOptions));
     res.data = await this.highlightRule(Array.isArray(res.data) ? res.data : []);
-    res.data = this.transformArray(res.data);
     res.totalCount = res.totalCount ?? 0;
     res.groupCount = res.groupCount ?? 0;
     res.summary = Array.isArray(res.summary) ? res.summary : [];
     return res;
   }
-
-  transformArray(data: schema.XThing[]): schema.XThing[] {
-    return data.map((obj) => {
-      let newObj: any = {};
-      for (let key in obj) {
-        if (/^\d{18}$/.test(key)) {
-          newObj[`T${key}`] = obj[key]; // 给 18 位数字 key 加上 "T"
-        } else {
-          newObj[key] = obj[key]; // 其他 key 保持不变
-        }
-      }
-      return newObj;
-    });
-  }
-
   async loadArchives(loadOptions: LoadOptions): Promise<LoadResult<any>> {
     loadOptions = loadOptions || {};
     loadOptions.options = loadOptions.options || {};

@@ -16,6 +16,7 @@ import { IReception } from '../core/work/assign/reception';
 import { HomeProvider } from '../core/provider/home';
 import { XPrint } from '@/ts/base/schema';
 import { IAssignTask } from '@/ts/core/work/assign';
+import { OrderStatus, orderStatusMap } from '../base/enum';
 /** 控制器基类 */
 export class Controller extends common.Emitter {
   public currentKey: string;
@@ -29,6 +30,8 @@ export class Controller extends common.Emitter {
  */
 class IndexController extends Controller {
   static _data: DataProvider;
+  private _pendingOrderCount: number = 0;
+  viewEntity: IFile = this.user;
   constructor() {
     super('');
   }
@@ -62,6 +65,10 @@ class IndexController extends Controller {
   /** 所有相关的用户 */
   get targets(): ITarget[] {
     return this.data.targets;
+  }
+  /** 获取待处理订单数量 */
+  get pendingOrderCount(): number {
+    return this._pendingOrderCount;
   }
   /** 退出 */
   exit(): void {
@@ -98,7 +105,8 @@ class IndexController extends Controller {
       prints = await this.targets
         .find((i) => i.id === belongId)
         ?.directory.directory.resource.printColl.all();
-      if (!prints) {
+      const printInfo = prints!.filter((i) => i.id == id);
+      if (!prints || printInfo.length == 0) {
         prints = await this.loadPrint();
       }
     } else {
@@ -107,16 +115,18 @@ class IndexController extends Controller {
     // 1、先根据id查找，如果id相同返回的打印模板数量只有一个，那么直接返回这个打印模板即可
     if (prints!.filter((i) => i.id == id).length == 1) {
       print = prints!.filter((i) => i.id == id)[0];
+      return print;
     } else {
       if (shareId) {
         //2、如果返回的有多个id相同的打印模板(多单位复制同一个打印模板的情况)，那么根据传入的办事的shareId查找匹配相同分享空间内的打印模板
         print = prints!.filter((i) => i.id == id).filter((i) => i.shareId == shareId)[0];
+        return print;
       } else {
         //3、如果返回有多个id相同的打印模板，并且没有传入的办事的shareId，那么返回第一个打印模板
         print = prints!.filter((i) => i.id == id)[0];
+        return print;
       }
     }
-    return print ?? false;
   }
   /** 加载当前单位下的全部打印模板文件用做更新当前办事所绑定的列表 */
   async loadAllFindIPrint(belongId: string): Promise<IPrint[]> {
@@ -215,6 +225,51 @@ class IndexController extends Controller {
     return tasks;
   }
 
+  /** 加载订单 */
+  async loadOrder(type: string, skip?: number): Promise<any> {
+    const orderPromises = this.user.companys.map((belong) =>
+      belong.loadOrder(type, skip),
+    );
+    const orderResults = await Promise.all(orderPromises);
+    if (Array.isArray(orderResults) && orderResults.length > 0) {
+      let totalCount = 0,
+        orderItems: any[] = [];
+      orderResults.map((item) => {
+        if (item?.code === 200) {
+          totalCount += item.totalCount || 0;
+
+          (item.data || []).forEach((order: any) => {
+            const name = order.itemList
+              .map((g) => `商品名称：${g.title}/数量：${g.purchaseQuantity}`)
+              .join(' ');
+
+            order['key'] = order.id;
+            order['groupTags'] = [order.sellerName, order.buyerName];
+            order['creater'] = order.createUser;
+            order['typeName'] = '订单';
+            order['filterTags'] = [order.buyerUserName];
+            order[
+              'remark'
+            ] = `订单编号：${order.orderNumber}，商品件数${order.totalCount}，总金额：${order.totalPrice}元`;
+            order['name'] = `来自【${order.mallName}】的订单，${name}`;
+            order['metadata'] = order;
+          });
+          orderItems.push(...(item.data || []));
+        }
+      });
+      // 待处理订单数量
+      if (type == orderStatusMap[OrderStatus.PROCESSING]) {
+        this.changCallback('orderNumber', totalCount);
+        this._pendingOrderCount = totalCount;
+      }
+      return {
+        orderItems,
+        totalCount,
+      };
+    }
+
+    return { orderItems: [], totalCount: 0 };
+  }
   /** 加载单位任务 */
   async loadAssignTasks(): Promise<IAssignTask[]> {
     const tasks: IAssignTask[] = [];

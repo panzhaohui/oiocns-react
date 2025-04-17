@@ -244,13 +244,13 @@ const DefaultWayStart: React.FC<IProps> = ({
           form.collName = collName;
         }
       }
-      setDataPullType(false)
+      setDataPullType(false);
       return true; // 返回成功状态
     } catch (error) {
       console.error('加载表单数据时出错:', error);
       return false; // 返回失败状态
     } finally {
-      setDataPullType(false)
+      setDataPullType(false);
       setBtnLoading(false);
     }
   };
@@ -423,6 +423,17 @@ const DefaultWayStart: React.FC<IProps> = ({
         const resource = JSON.parse(apply.instanceData.node.resource);
         if (resource) {
           setVisiblePrint(resource.allowAllNodesPrint);
+          const parsedResource = JSON.parse(apply.instanceData.node.resource);
+          // 修改 parsedResource 对象
+          parsedResource.printData =
+            parsedResource.printData && parsedResource.printData.attributes
+              ? { ...parsedResource.printData }
+              : {
+                  attributes: [{ title: parsedResource.printData.type }],
+                  ...parsedResource.printData,
+                };
+          const updatedResourceString = JSON.stringify(parsedResource);
+          apply.instanceData!.node.resource = updatedResourceString;
           setPrint(resource.print);
           setPrintType(resource.printData.type);
         }
@@ -588,12 +599,17 @@ const DefaultWayStart: React.FC<IProps> = ({
                     }}
                     onValueChange={(e) => {
                       if (!e) return false;
-                      setPrintType(e);
-                      if (e == '默认无') return false;
-                      //保存
                       const parsedResource = JSON.parse(
                         apply.instanceData!.node.resource,
                       );
+                      // 修改 parsedResource 对象
+                      parsedResource.printData =
+                        parsedResource.printData && parsedResource.printData.attributes
+                          ? { ...parsedResource.printData, type: e }
+                          : { attributes: [], type: e };
+                      setPrintType(e);
+                      if (e == '默认无') return false;
+                      //保存
                       parsedResource.printData.type = e;
                       const updatedResourceString = JSON.stringify(parsedResource);
                       apply.instanceData!.node.resource = updatedResourceString;

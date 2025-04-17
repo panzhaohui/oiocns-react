@@ -160,9 +160,9 @@ export class FormView extends BaseView implements IFormView {
     const belongIds = loadOptions.options.match?.belongId;
     const keys = ['_in_', '_all_'];
     // 是否使用聚合查询：belongId 数组长度大于 30
-    const isAggregatedQuery = belongIds
-      ? keys.some((key) => Array.isArray(belongIds[key]) && belongIds[key].length > 30)
-      : false;
+    const isAggregatedQuery =
+      belongIds &&
+      keys.some((key) => Array.isArray(belongIds[key]) && belongIds[key].length > 30);
 
     let res: any = {};
     // 普通查询

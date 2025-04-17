@@ -31,6 +31,7 @@ const PreviewLayout: React.FC<IProps> = (props) => {
     ? `v${props.entity.metadata.version}`
     : '';
   useEffect(() => {
+    if (props.entity.typeName == '订单') return;
     const id = props.entity?.subscribe((_, cmd, typeName, actions: ActionItemType[]) => {
       if (cmd === 'action' && typeName === '任务' && actions?.length > 0) {
         setActions(actions);

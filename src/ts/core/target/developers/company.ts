@@ -96,6 +96,7 @@ export const loadDevCompanys = async (_user: IPerson) => {
           sorts: [],
           directoryId: data.devId,
           isDeleted: false,
+          sort: "0",
         },
         _user,
       );
@@ -107,47 +108,47 @@ export const loadDevCompanys = async (_user: IPerson) => {
 const testData = [
   {
     id: '445967867377225728',
-    dev: 1180,
+    dev: 1270,
     devId: '550442186420920321',
   },
   {
     id: '499615987113529344',
-    dev: 152,
+    dev: 210,
     devId: '550421607072538625',
   },
   {
     id: '446719087343702016',
-    dev: 178,
+    dev: 315,
     devId: '550423955702423553',
   },
   {
     id: '464370475766779904',
-    dev: 52,
+    dev: 128,
     devId: '550449108243062785',
   },
   {
     id: '446268505713676288',
-    dev: 35,
+    dev: 88,
     devId: '550427315566419969',
   },
   {
     id: '570972458463666176',
-    dev: 28,
+    dev: 55,
     devId: '550442995346972673',
   },
   {
     id: '445720097923928064',
-    dev: 9,
+    dev: 31,
     devId: '550424927589769217',
   },
   {
     id: '607246718731431936',
-    dev: 6,
+    dev: 30,
     devId: '607246718731431936',
   },
   {
     id: '528568707522371584',
-    dev: 2,
+    dev: 4,
     devId: '528568707522371584',
   },
   {
