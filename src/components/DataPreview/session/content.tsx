@@ -11,63 +11,61 @@ import Setting from './setting';
 import WorkBench from './WorkBench';
 import useAsyncLoad from '@/hooks/useAsyncLoad';
 import { Spin } from 'antd';
-const SessionItem = ({
-  session,
-  bodyType,
-}: {
-  session: ISession;
-  bodyType: string;
-}) => {
+import PortalPage from './portal';
+const SessionItem = ({ session, bodyType }: { session: ISession; bodyType: string }) => {
   const [loaded] = useAsyncLoad(async () => {
     if (session.target.members.length < 30) {
       await session.target.loadMembers(false);
     }
-  },[session]);
+  }, [session]);
   const RenderMemberDirectory: React.FC<{ target: ITarget }> = ({ target }) => {
     const [filter, setFilter] = useState('');
     const [content, setContent] = useState<IFile[]>(target.memberDirectory.content());
     useEffect(() => {
-      target.subscribe(() => setContent(target.memberDirectory.content()))
+      target.subscribe(() => setContent(target.memberDirectory.content()));
       return () => {
         if (filter && filter.length > 0) {
           target.loadMembers(false);
         }
-      }
+      };
     }, [target, filter]);
     return (
-      <Spin spinning={!loaded}>{loaded &&
-        <DirectoryViewer
-          extraTags={false}
-          currentTag={'成员'}
-          initTags={['成员']}
-          selectFiles={[]}
-          content={content}
-          fileOpen={() => { }}
-          contextMenu={(entity) => {
-            const file = (entity as IFile) || target.memberDirectory;
-            return {
-              items: cleanMenus(loadFileMenus(file)) || [],
-              onClick: ({ key }: { key: string }) => {
-                if (key === 'joinFriend') {
-                  command.emitter('executor', key, target);
-                } else {
-                  command.emitter('executor', key, file);
-                }
-              },
-            };
-          }}
-          onScrollEnd={async () => {
-            if (target.memberFilterCount > target.members.length) {
-              await target.loadMembers(false, filter);
-              setContent([...target.memberDirectory.content()])
-            }
-          }}
-          onFilter={async (value) => {
-            setFilter(value);
-            await target.loadMembers(false, value);
-            setContent([...target.memberDirectory.content()])
-          }}
-        />}</Spin>
+      <Spin spinning={!loaded}>
+        {loaded && (
+          <DirectoryViewer
+            extraTags={false}
+            currentTag={'成员'}
+            initTags={['成员']}
+            selectFiles={[]}
+            content={content}
+            fileOpen={() => {}}
+            contextMenu={(entity) => {
+              const file = (entity as IFile) || target.memberDirectory;
+              return {
+                items: cleanMenus(loadFileMenus(file)) || [],
+                onClick: ({ key }: { key: string }) => {
+                  if (key === 'joinFriend') {
+                    command.emitter('executor', key, target);
+                  } else {
+                    command.emitter('executor', key, file);
+                  }
+                },
+              };
+            }}
+            onScrollEnd={async () => {
+              if (target.memberFilterCount > target.members.length) {
+                await target.loadMembers(false, filter);
+                setContent([...target.memberDirectory.content()]);
+              }
+            }}
+            onFilter={async (value) => {
+              setFilter(value);
+              await target.loadMembers(false, value);
+              setContent([...target.memberDirectory.content()]);
+            }}
+          />
+        )}
+      </Spin>
     );
   };
   switch (bodyType) {
@@ -85,6 +83,15 @@ const SessionItem = ({
     case 'bench': {
       return <WorkBench space={session.target as IBelong} />;
     }
+    case 'home':
+      return (
+        <PortalPage
+          key={session.target.key}
+          target={session.target}
+          space={session.target as IBelong}
+          activity={session.activity}
+        />
+      );
     default:
       return <></>;
   }

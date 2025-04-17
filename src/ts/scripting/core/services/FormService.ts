@@ -207,7 +207,7 @@ export async function setDefaultFields(
           }
           break;
         default:
-          if (field.options?.defaultValue || field.options?.defaultValue === 0) {
+          if ((field.options?.defaultValue || field.options?.defaultValue === 0) && !item[field.id]) {
             item[field.id] = field.options.defaultValue;
             onChange(field.id, field.options.defaultValue);
           }

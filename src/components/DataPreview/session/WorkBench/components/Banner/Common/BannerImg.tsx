@@ -64,7 +64,7 @@ const Banner: React.FC<IProps> = (props) => {
                 backgroundPosition: 'center',
                 backgroundRepeat: 'no-repeat',
                 width: '100%',
-                height: '220px',
+                height: '260px',
                 overflow: 'hidden',
               }}
             />
