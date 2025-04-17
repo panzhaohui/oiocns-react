@@ -1,4 +1,4 @@
-import { Badge, Layout, Space } from 'antd';
+import { Badge, Layout, Space, Tooltip } from 'antd';
 import React, { useEffect, useState } from 'react';
 import cls from './index.module.less';
 import orgCtrl from '@/ts/controller';
@@ -26,8 +26,8 @@ const Home: React.FC = () => {
         { text: '工作台', icon: 'topbar/bench', count: 0, bodyType: 'bench' },
         { text: '消息', icon: 'topbar/chat', count: 0, bodyType: 'chat' },
         { text: '动态', icon: 'topbar/activity', count: 0, bodyType: 'activity' },
-        { text: '成员', icon: 'topbar/relation', count: 0, bodyType: 'relation' },
         { text: '文件', icon: 'topbar/store', count: 0, bodyType: 'store' },
+        { text: '成员', icon: 'topbar/relation', count: 0, bodyType: 'relation' },
         { text: '设置', icon: 'topbar/setting', count: 0, bodyType: 'setting' },
         { text: '智能体', icon: 'topbar/smartAuto', count: 0, bodyType: 'smart' },
         { bodyType: 'splitLine' },
@@ -66,7 +66,15 @@ const Home: React.FC = () => {
           selected ? cls['navbar-item_selected'] : ''
         }`}>
         {content}
-        <span className={cls['navbar-item-text']}>{item.text}</span>
+        <span className={cls['navbar-item-text']}>
+          {item.text.length < 5 ? (
+            item.text
+          ) : (
+            <Tooltip placement="bottomLeft" title={item.text}>
+              {item.text}
+            </Tooltip>
+          )}
+        </span>
       </a>
     );
   };

@@ -118,7 +118,7 @@ const Navbar: React.FC = () => {
       typeof item.icon === 'string' ? (
         <OrgIcons size={28} type={item.icon} notAvatar selected={selected} />
       ) : (
-        <EntityIcon disableInfo entity={item.icon} size={30} />
+        <EntityIcon disableInfo entity={item.icon} size={28} />
       );
     if (item.count > 0) {
       content = (

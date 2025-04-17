@@ -1,14 +1,11 @@
 import React from 'react';
 import './index.less';
-//info: { title: string; desc: string; url: string; imgUrl: string }
 type infoType = {
   title: string;
   desc: string;
   imgUrl?: string;
 };
 const InfoCard = ({ info }: { info: infoType }) => {
-  console.log(info);
-
   function randomStr() {
     return Math.floor(Math.random() * 100);
   }
