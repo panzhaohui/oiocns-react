@@ -1,0 +1,32 @@
+.setting-container {
+  height: calc(100vh - 50px);
+  display: flex;
+  flex-direction: row;
+  overflow: hidden;
+
+  .setting-aside {
+    width: 300px;
+    .setting-aside-list {
+      padding: 20px 10px;
+      &-item {
+        padding: 10px 0;
+        cursor: pointer;
+        padding-left: 10px;
+        &.active {
+          color: #366ef4;
+          background-color: #edefff;
+        }
+        &:hover {
+          color: #366ef4;
+          background-color: #edefff;
+        }
+      }
+    }
+  }
+  .setting-content {
+    flex: 1;
+    padding: 0 20px;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+}

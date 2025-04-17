@@ -88,7 +88,7 @@ const PublicInfo: React.FC<IProps> = ({ target, readonly }) => {
       readonly: readonly,
       colProps: { span: 8 },
       show: 'Form',
-      render: (_: any, __: any, form: FormInstance) => {
+      render: (_: any, __: any) => {
         return (
           <QrCode
             level="H"
