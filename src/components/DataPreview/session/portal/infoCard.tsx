@@ -1,6 +1,5 @@
 import React from 'react';
 import './index.less';
-//info: { title: string; desc: string; url: string; imgUrl: string }
 type infoType = {
   title: string;
   desc: string;

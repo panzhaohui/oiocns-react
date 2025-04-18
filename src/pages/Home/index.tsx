@@ -1,4 +1,4 @@
-import { Badge, Layout, Space } from 'antd';
+import { Badge, Layout, Tabs, Tooltip } from 'antd';
 import React, { useEffect, useState } from 'react';
 import cls from './index.module.less';
 import orgCtrl from '@/ts/controller';
@@ -26,13 +26,19 @@ const Home: React.FC = () => {
         { text: '工作台', icon: 'topbar/bench', count: 0, bodyType: 'bench' },
         { text: '消息', icon: 'topbar/chat', count: 0, bodyType: 'chat' },
         { text: '动态', icon: 'topbar/activity', count: 0, bodyType: 'activity' },
-        { text: '成员', icon: 'topbar/relation', count: 0, bodyType: 'relation' },
         { text: '文件', icon: 'topbar/store', count: 0, bodyType: 'store' },
-        { text: '设置', icon: 'topbar/setting', count: 0, bodyType: 'setting' },
+        { text: '成员', icon: 'topbar/relation', count: 0, bodyType: 'relation' },
+        // { text: '设置', icon: 'topbar/setting', count: 0, bodyType: 'setting' },
         { text: '智能体', icon: 'topbar/smartAuto', count: 0, bodyType: 'smart' },
         { bodyType: 'splitLine' },
         ...tops.map((item) => {
-          return { text: item.name, icon: item.metadata, count: 0, bodyType: item };
+          return {
+            text: item.name,
+            icon: item.metadata,
+            count: 0,
+            bodyType: item,
+            key: item.id,
+          };
         }),
       ]);
     });
@@ -66,7 +72,15 @@ const Home: React.FC = () => {
           selected ? cls['navbar-item_selected'] : ''
         }`}>
         {content}
-        <span className={cls['navbar-item-text']}>{item.text}</span>
+        <span className={cls['navbar-item-text']}>
+          {item.text.length < 5 ? (
+            item.text
+          ) : (
+            <Tooltip placement="bottomLeft" title={item.text}>
+              {item.text}
+            </Tooltip>
+          )}
+        </span>
       </a>
     );
   };
@@ -111,10 +125,28 @@ const Home: React.FC = () => {
   };
   return (
     <div className={cls.homepage}>
-      <Layout.Header>
-        <Space direction="horizontal" size={6}>
+      <Layout.Header className={cls.homeHeader}>
+        {/* <Space direction="horizontal" size={6}>
           {actions.map((item) => NavItem(item))}
-        </Space>
+        </Space> */}
+        <Tabs
+          defaultActiveKey="bench"
+          size="small"
+          tabBarGutter={6}
+          tabBarExtraContent={NavItem({
+            text: '设置',
+            icon: 'topbar/setting',
+            count: 0,
+            bodyType: 'setting',
+          })}
+          spellCheck={false}
+          items={actions.map((item) => {
+            return {
+              label: NavItem(item),
+              key: item.key || item.bodyType,
+            };
+          })}
+        />
       </Layout.Header>
       <div className={cls.homeContent}>
         {typeof bodyType === 'string' ? (
