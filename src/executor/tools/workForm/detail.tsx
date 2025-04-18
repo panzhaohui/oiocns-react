@@ -45,7 +45,6 @@ interface FormProps {
   service: WorkFormService;
   node: model.WorkNodeModel;
   instanceData?: model.InstanceDataModel;
-  opts: any[] | undefined;
   index: number;
 }
 
@@ -163,10 +162,16 @@ const DetailTable: React.FC<FormProps> = (props) => {
       }
     });
     operateRule.autoFill && loadAutoFillData();
-    props?.opts?.includes('orderHandler') &&
-      !props.index &&
-      loadAutoOrderData(props.opts[1]);
 
+    const extraParams = props.service?.extraParams;
+    if (
+      extraParams &&
+      typeof extraParams.id === 'string' &&
+      extraParams.type === 'orderHandler' &&
+      !props.index
+    ) {
+      loadAutoOrderData(extraParams.id);
+    }
     return () => {
       props.service?.command.unsubscribe(id!);
     };
@@ -1552,7 +1557,6 @@ interface IProps {
   splitDetailFormId?: string;
   tabBarExtraContent?: TabBarExtraContent;
   instanceData?: model.InstanceDataModel;
-  opts?: any[];
 }
 
 const DetailForms: React.FC<IProps> = (props) => {
@@ -1590,7 +1594,6 @@ const DetailForms: React.FC<IProps> = (props) => {
             node={props.node}
             service={props.service}
             instanceData={props.instanceData}
-            opts={props?.opts}
           />
         ),
       });

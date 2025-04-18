@@ -64,7 +64,8 @@ const OrderViewer: React.FC<IProps> = ({ current }) => {
         const workInstance = new Work(metadata[taskKey], {
           directory: target?.directory,
         } as IApplication);
-        command.emitter('executor', 'open', workInstance, current.id, 'orderHandler');
+        setExtraParams(workInstance);
+        command.emitter('executor', 'open', workInstance);
         return;
       }
     }
@@ -76,7 +77,8 @@ const OrderViewer: React.FC<IProps> = ({ current }) => {
         const workInstance = new Work(work[taskKey], {
           directory: target?.directory,
         } as IApplication);
-        command.emitter('executor', 'open', workInstance, current.id, 'orderHandler');
+        setExtraParams(workInstance);
+        command.emitter('executor', 'open', workInstance);
         return;
       } else {
         setVisible(true);
@@ -86,6 +88,13 @@ const OrderViewer: React.FC<IProps> = ({ current }) => {
     }
 
     setVisible(true);
+  };
+
+  const setExtraParams = (instance: Work) => {
+    instance.setExtraParams({
+      id: current.id,
+      type: 'orderHandler',
+    });
   };
 
   return (
@@ -167,12 +176,14 @@ const OrderViewer: React.FC<IProps> = ({ current }) => {
         <OpenFileDialog
           title="选择办事"
           accepts={['办事']}
-          rootKey={target?.directory?.spaceKey || ""}
+          rootKey={target?.directory?.spaceKey || ''}
           allowInherited
           multiple={false}
           onOk={async (files) => {
             setVisible(false);
-            command.emitter('executor', 'open', files[0], current.id, 'orderHandler');
+            const workInstance = files[0] as unknown as Work;
+            setExtraParams(workInstance);
+            command.emitter('executor', 'open', workInstance);
           }}
           onCancel={() => setVisible(false)}
         />

@@ -21,13 +21,12 @@ import LoadingView from '@/components/Common/Loading';
 // 卡片渲染
 interface IProps {
   current: IWork | IWorkTask;
-  opts?: any[];
   finished?: (success: boolean) => void;
   data?: model.InstanceDataModel;
 }
 
 /** 办事-业务流程--发起 */
-const TaskStart: React.FC<IProps> = ({ current, data, opts, finished }) => {
+const TaskStart: React.FC<IProps> = ({ current, data, finished }) => {
   if (!finished) {
     finished = (_success: boolean) => {};
   }
@@ -67,7 +66,6 @@ const TaskStart: React.FC<IProps> = ({ current, data, opts, finished }) => {
             <DefaultWayStart
               apply={apply}
               work={current}
-              opts={opts}
               finished={finished}
             />
           );

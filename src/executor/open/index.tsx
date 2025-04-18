@@ -53,7 +53,6 @@ interface IOpenProps {
     | model.FileItemShare
     | schema.XEntity
     | undefined;
-  opts?: any[];
   finished: () => void;
 }
 const ExecutorOpen: React.FC<IOpenProps> = (props: IOpenProps) => {
@@ -197,7 +196,6 @@ const ExecutorOpen: React.FC<IOpenProps> = (props: IOpenProps) => {
           <WorkStart
             key={props.entity.key}
             current={props.entity as any}
-            opts={props?.opts}
             finished={() => {
               props.finished();
             }}

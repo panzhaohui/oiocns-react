@@ -1059,6 +1059,12 @@ export type XWorkGateway = {
   identity: XIdentity | undefined;
 } & Xbase;
 
+export type XWorkExtraParams<T extends Record<string, unknown> = {}> = {
+  [K in keyof T]: T[K];
+} & {
+  [key: string]: unknown;
+};
+
 //办事实例
 export type XWorkInstance = {
   // 标题

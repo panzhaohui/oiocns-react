@@ -9,13 +9,12 @@ import useAsyncLoad from '@/hooks/useAsyncLoad';
 // 卡片渲染
 interface IProps {
   current: IWork | IWorkTask;
-  opts?: any[];
   finished?: (success: boolean) => void;
   data?: model.InstanceDataModel;
 }
 
 /** 办事-业务流程--发起 */
-const WorkStartDo: React.FC<IProps> = ({ current, finished, data, opts }) => {
+const WorkStartDo: React.FC<IProps> = ({ current, finished, data }) => {
   const [loaded, success] = useAsyncLoad(async () => {
     if ('isAuth' in current && (!current.isAuth || !current.metadata.allowInitiate)) {
       if (finished) {
@@ -63,7 +62,7 @@ const WorkStartDo: React.FC<IProps> = ({ current, finished, data, opts }) => {
       onCancel={() => {
         finished && finished(false);
       }}>
-      <TaskStart current={current} finished={finished} data={data} opts={opts} />
+      <TaskStart current={current} finished={finished} data={data} />
     </FullScreenModal>
   );
 };

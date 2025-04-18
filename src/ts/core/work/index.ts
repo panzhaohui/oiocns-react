@@ -34,6 +34,8 @@ export interface IWork extends IVersion<schema.XWorkDefine, IWork> {
   gatewayInfo: schema.XWorkGateway[];
   /** 流程节点 */
   node: model.WorkNodeModel | undefined;
+  /** 额外参数 */
+  extraParams: schema.XWorkExtraParams | undefined;
   /** 更新办事定义 */
   update(req: model.WorkDefineModel): Promise<model.ResultType<schema.XWorkDefine>>;
   /** 加载所有版本 */
@@ -93,6 +95,7 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
   application: IApplication;
   node: model.WorkNodeModel | undefined;
   gatewayInfo: schema.XWorkGateway[] = [];
+  extraParams: schema.XWorkExtraParams = {};
   get locationKey(): string {
     return this.application.key;
   }
@@ -131,6 +134,9 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
     return this._metadata.applyAuth
       ? this.target.hasAuthoritys([this._metadata.applyAuth])
       : true;
+  }
+  setExtraParams(params: schema.XWorkExtraParams) {
+    this.extraParams = params;
   }
   allowCopy(destination: IDirectory): boolean {
     return this.typeName != '集群模板' && ['应用', '模块'].includes(destination.typeName);

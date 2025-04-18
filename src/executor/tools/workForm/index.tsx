@@ -15,7 +15,6 @@ interface IWorkFormProps {
   data: model.InstanceDataModel;
   service?: WorkFormService;
   isCreate?: boolean;
-  opts:any[];
   allowLabelPrint?: boolean;
   splitDetailFormId?: string;
   tabBarExtraContent?: TabBarExtraContent;
@@ -62,7 +61,6 @@ const WorkForm: React.FC<IWorkFormProps> = (props) => {
             allowLabelPrint={props.allowLabelPrint}
             splitDetailFormId={props.splitDetailFormId}
             instanceData={props.instanceData}
-            opts={props?.opts}
           />
         )}
       </Space>

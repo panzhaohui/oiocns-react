@@ -39,7 +39,7 @@ const Executor: React.FC = () => {
                 />,
               );
             } else {
-              setContent(<OpenExecutor cmd={cmd} entity={args[0]} opts={args} finished={resetCtx} />);
+              setContent(<OpenExecutor cmd={cmd} entity={args[0]} finished={resetCtx} />);
             }
             return;
           case 'design':
