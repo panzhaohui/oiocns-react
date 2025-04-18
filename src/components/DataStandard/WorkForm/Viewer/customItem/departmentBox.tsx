@@ -24,7 +24,9 @@ const DepartmentBox: React.FC<DepartmentBoxProps> = (props) => {
       });
     }
     if (!props.readOnly) {
-      const company = orgCtrl.user.companys.find((i) => i.id === props.target.id);
+      var targetId =
+        props.teamId && props.teamId.length > 10 ? props.teamId : props.target.id;
+      const company = orgCtrl.user.companys.find((i) => i.id === targetId);
       if (company) {
         setTargets(loadDepartments(company.departments, undefined));
       }

@@ -184,6 +184,7 @@ export class WorkProvider implements IWorkProvider {
     if (result.success && result.data && result.data.length > 0) {
       result.data.forEach((item) => {
         if (tasks.every((i) => i.id != item.id)) {
+          item.content = item.content ?? item.remark;
           tasks.push(new WorkTask(item, this.user, true));
         }
       });

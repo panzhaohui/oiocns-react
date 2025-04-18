@@ -847,7 +847,8 @@ const DefaultWayStart: React.FC<IProps> = ({
                     } else if (
                       fieldModel.nodeType === '自由节点' &&
                       fieldModel.widget === '内部机构选择框' &&
-                      backWork.instance?.gateways
+                      backWork.instance?.gateways &&
+                      backWork.instance?.gateways != '[]'
                     ) {
                       let parse = JSON.parse(backWork.instance.gateways);
                       if (parse[0].targetIds) {
