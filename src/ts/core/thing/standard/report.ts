@@ -194,7 +194,7 @@ export class Report extends StandardFileInfo<schema.XReport> implements IReport 
       return true;
     return this.target.hasAuthoritys(this._metadata.applyAuths);
   }
-  override update(data: schema.XReport): Promise<boolean> {
+  override async update(data: schema.XReport): Promise<boolean> {
     if (data.attributes) {
       data.attributes = data.attributes?.map((i) => {
         if (i.property?.valueType === '选择型') {
@@ -203,8 +203,15 @@ export class Report extends StandardFileInfo<schema.XReport> implements IReport 
         return i;
       });
     }
-
-    return super.update(data);
+    const result = await this.coll.update(this.id, {
+      _set_: data,
+    });
+    if (result) {
+      await this.recorder.update({ coll: this.coll, next: result });
+      await this.notify('replace', result);
+      return true;
+    }
+    return false;
   }
   async load(): Promise<schema.XReport> {
     try {
