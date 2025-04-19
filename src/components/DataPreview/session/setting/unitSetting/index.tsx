@@ -1,11 +1,12 @@
-import React, { useCallback } from 'react';
-import { Space, Card, Button, Modal, message } from 'antd';
-import { ISession, ITarget } from '@/ts/core';
-import PublicInfo from './publicInfo';
-import { ProFormLayoutType } from '@ant-design/pro-components';
-import HomeSetting from '../common/homeSetting';
 import orgCtrl from '@/ts/controller';
+import { ISession, ITarget } from '@/ts/core';
 import { orgAuth } from '@/ts/core/public/consts';
+import { ProFormLayoutType } from '@ant-design/pro-components';
+import { Button, Card, Modal, Space, message } from 'antd';
+import React, { useCallback } from 'react';
+import HomeSetting from '../common/homeSetting';
+import PublicInfo from './publicInfo';
+import OrderHandler from './orderHandler';
 
 interface IProps {
   target: ITarget;
@@ -44,11 +45,14 @@ const UnitSetting: React.FC<IProps> = ({ target, session, ...other }: IProps) =>
         {/* 门户设置*/}
         <HomeSetting session={session} target={target.space} {...other} />
         {target.hasAuthoritys([orgAuth.SuperAuthId]) && (
-          <Card title="注销信息">
-            <Button danger onClick={openConfirm}>
-              删除{target.typeName}
-            </Button>
-          </Card>
+          <>
+            <OrderHandler target={target} />
+            <Card title="注销信息">
+              <Button danger onClick={openConfirm}>
+                删除{target.typeName}
+              </Button>
+            </Card>
+          </>
         )}
       </Space>
     </div>

@@ -16,10 +16,7 @@ interface IProps {
 /** 办事-业务流程--发起 */
 const WorkStartDo: React.FC<IProps> = ({ current, finished, data }) => {
   const [loaded, success] = useAsyncLoad(async () => {
-    if (
-      'isAuth' in current &&
-      (!current.isAuth || !current.metadata.allowInitiate)
-    ) {
+    if ('isAuth' in current && (!current.isAuth || !current.metadata.allowInitiate)) {
       if (finished) {
         finished.apply(this, [false]);
       }

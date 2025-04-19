@@ -149,12 +149,16 @@ export class Order extends common.Emitter implements IOrder {
           'totalPrice',
         ]);
         const validationResult = this.orderValidator.validateOrder(orderItem);
+        console.log('订单校验：', validationResult);
         if (!validationResult.length) {
           const result = await kernel.createOrder(
             orderItem.platform,
             orderItem.platform,
             [orderItem.platform],
-            orderItem,
+            {
+              ...orderItem,
+              belongId: orderItem.platform,
+            },
           );
           if (result.success) {
             // 买方不等于平台方（避免重复写入订单数据）
@@ -170,7 +174,10 @@ export class Order extends common.Emitter implements IOrder {
                 orderItem.seller,
                 orderItem.seller,
                 [orderItem.seller],
-                orderItem,
+                {
+                  ...orderItem,
+                  belongId: orderItem.seller,
+                },
               );
             }
           }

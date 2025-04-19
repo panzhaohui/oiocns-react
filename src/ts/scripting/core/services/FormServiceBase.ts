@@ -1,4 +1,4 @@
-import { Command, model } from '@/ts/base';
+import { Command, model, schema } from '@/ts/base';
 import { FieldModel, FiledLookup } from '@/ts/base/model';
 import { XAssignTask, XForm, XReception, XThing } from '@/ts/base/schema';
 import { FunctionProvider } from '../FunctionProvider';
@@ -57,6 +57,7 @@ export default abstract class FormServiceBase
   private _isInit = false;
 
   readonly command = new Command();
+  extraParams: schema.XWorkExtraParams<{}> | undefined;
 
   get ruleHandlers(): IService[] {
     return [this.executable, this.validate, this.render];
@@ -92,6 +93,9 @@ export default abstract class FormServiceBase
     this.reportCtx = new ExcelFormulaContext(this);
   }
 
+  setExtraParams(params: schema.XWorkExtraParams) {
+    this.extraParams = params;
+  }
   private complete(node: model.WorkNodeModel) {
     node.forms = node.forms ?? [];
     node.formRules = node.formRules ?? [];

@@ -104,6 +104,7 @@ const DefaultWayStart: React.FC<IProps> = ({
       apply.assignTask,
     ),
   );
+  service.current.setExtraParams((work as any)?.extraParams);
   const [members, setMembers] = useState<Members>();
   const membersRef: MutableRefObject<Map<string, schema.XTarget[]>> = useRef(new Map());
   const memberData: MutableRefObject<Map<string, string[]>> = useRef(new Map());
