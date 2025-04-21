@@ -184,7 +184,7 @@ const Navbar: React.FC = () => {
           path: '/developers',
           count: 0,
           bodyType: 'developers',
-        })}
+        })} */}
         <a
           onClick={() => {
             orgCtrl.exit();
@@ -200,10 +200,10 @@ const Navbar: React.FC = () => {
             }}>
             <span style={{ color: '#888', fontSize: 12 }}>退出</span>
           </div>
-        </a> */}
-        <div style={{ marginBottom: -6 }}>
+        </a>
+        {/* <div style={{ marginBottom: -6 }}>
           <OrgIcons size={26} type={'navbar/more'} notAvatar />
-        </div>
+        </div> */}
         {NavItem({
           text: '我的',
           icon: orgCtrl.user.metadata,
