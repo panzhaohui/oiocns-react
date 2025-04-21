@@ -22,14 +22,14 @@ const Home: React.FC = () => {
     const id = command.subscribeByFlag('topChanged', async () => {
       const tops = await orgCtrl.home.getTops();
       setActions([
-        { text: '首页', icon: 'topbar/home', count: 0, bodyType: 'home' },
-        { text: '工作台', icon: 'topbar/bench', count: 0, bodyType: 'bench' },
-        { text: '消息', icon: 'topbar/chat', count: 0, bodyType: 'chat' },
-        { text: '动态', icon: 'topbar/activity', count: 0, bodyType: 'activity' },
-        { text: '文件', icon: 'topbar/store', count: 0, bodyType: 'store' },
-        { text: '成员', icon: 'topbar/relation', count: 0, bodyType: 'relation' },
-        // { text: '设置', icon: 'topbar/setting', count: 0, bodyType: 'setting' },
-        { text: '智能体', icon: 'topbar/smartAuto', count: 0, bodyType: 'smart' },
+        { text: '首页', icon: 'homebar/home', count: 0, bodyType: 'home' },
+        { text: '工作台', icon: 'homebar/bench', count: 0, bodyType: 'bench' },
+        { text: '消息', icon: 'homebar/chat', count: 0, bodyType: 'chat' },
+        { text: '动态', icon: 'homebar/activity', count: 0, bodyType: 'activity' },
+        { text: '文件', icon: 'homebar/store', count: 0, bodyType: 'store' },
+        { text: '成员', icon: 'homebar/relation', count: 0, bodyType: 'relation' },
+        // { text: '设置', icon: 'homebar/setting', count: 0, bodyType: 'setting' },
+        { text: '智能体', icon: 'homebar/smartAuto', count: 0, bodyType: 'smart' },
         { bodyType: 'splitLine' },
         ...tops.map((item) => {
           return {
@@ -135,7 +135,7 @@ const Home: React.FC = () => {
           tabBarGutter={6}
           tabBarExtraContent={NavItem({
             text: '设置',
-            icon: 'topbar/setting',
+            icon: 'homebar/setting',
             count: 0,
             bodyType: 'setting',
           })}
