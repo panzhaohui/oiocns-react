@@ -69,30 +69,41 @@ export function AssignTree(props: {
 
   useEffect(() => {
     const { assignTask } = props;
-    const { distContent, taskStatus, metadata } = assignTask;
+    const { assignContent, taskStatus, metadata, distContent } = assignTask;
 
     const isTaskValid =
-      distContent &&
+      assignContent &&
       taskStatus !== AssignStatusType.EMPTY &&
-      taskStatus !== AssignStatusType.RECEIVED &&
       taskStatus !== AssignStatusType.FINISHED;
-
     if (isTaskValid) {
       const assignType =
         metadata.assignType === AssignType.STEP && metadata.nodeType === NodeType.Summary
           ? AssignType.STEP
           : AssignType.ALL;
-
-      setAssignFields({
-        typeName: '任务',
-        assignType,
-        periodType: metadata.periodType,
-        period: metadata.period,
-        assignContent: deepClone(distContent),
-        distContent: deepClone(distContent),
-        taskStatus: AssignStatusType.EMPTY,
-        assignName: metadata.assignName,
-      });
+      console.log('assignType', assignType);
+      if (assignType === 'all') {
+        setAssignFields({
+          typeName: '任务',
+          assignType,
+          periodType: metadata.periodType,
+          period: metadata.period,
+          assignContent: deepClone(assignContent),
+          distContent: deepClone(assignContent),
+          taskStatus: AssignStatusType.EMPTY,
+          assignName: metadata.assignName,
+        });
+      } else {
+        setAssignFields({
+          typeName: '任务',
+          assignType,
+          periodType: metadata.periodType,
+          period: metadata.period,
+          assignContent: deepClone(distContent),
+          distContent: deepClone(distContent),
+          taskStatus: AssignStatusType.EMPTY,
+          assignName: metadata.assignName,
+        });
+      }
     }
   }, [props.assignTask]);
 
@@ -299,13 +310,7 @@ export function AssignTree(props: {
           for (const { node, parentId, level } of batch) {
             const indent = level > 0 ? _.repeat('　', level) : '';
             const code = targetsMap.get(node.belongId) || '';
-            let row = [
-              node.id,
-              parentId,
-              indent + node.name,
-              node.nodeTypeName,
-              code,
-            ];
+            let row = [node.id, parentId, indent + node.name, node.nodeTypeName, code];
             rows.push(row);
 
             for (const child of node.children.reverse()) {
