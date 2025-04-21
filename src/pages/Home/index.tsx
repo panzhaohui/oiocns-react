@@ -53,7 +53,7 @@ const Home: React.FC = () => {
     const selected = item.bodyType === bodyType;
     let content =
       typeof item.icon === 'string' ? (
-        <OrgIcons size={20} type={item.icon} notAvatar selected={selected} />
+        <OrgIcons size={20} type={item.icon} notAvatar />
       ) : (
         <EntityIcon disableInfo entity={item.icon} size={22} />
       );
