@@ -22,6 +22,7 @@ import DocumentTemplateForm from './DocumentTemplateForm';
 import ReportForm from './reportForm';
 import AssignTaskModelForm from '@/executor/operate/entityForm/assignTaskModelForm';
 import ReportTaskForm from './reportTaskForm';
+import ModelForm from './modelForm';
 interface IProps {
   cmd: string;
   entity: IEntity<schema.XEntity>;
@@ -155,6 +156,17 @@ const EntityForm: React.FC<IProps> = ({ cmd, entity, finished }) => {
       return (
         <AssignTaskModelForm
           formType={cmd}
+          current={entity as any}
+          finished={reloadFinish}
+        />
+      );
+    case 'newModel':
+    case 'updateModel':
+    case 'copyModel':
+      return (
+        <ModelForm
+          formType={cmd}
+          typeName={'大语言模型'}
           current={entity as any}
           finished={reloadFinish}
         />

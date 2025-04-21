@@ -35,6 +35,7 @@ const entityMap: any = {
   报表树: 'ReportTree',
   任务: 'DistributionTask',
   任务模板: 'AssignTaskModel',
+  大语言模型: 'Model',
 };
 
 interface IProps {

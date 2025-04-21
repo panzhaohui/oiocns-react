@@ -1777,3 +1777,19 @@ export interface XValidation extends XThing, ValidateErrorInfo {
   /** 附件 */
   files?: FileItemShare[];
 }
+
+/**
+ * 智能体
+ */
+export interface XAgent extends XTarget {
+  /** 所在群组 */
+  targetId: string;
+}
+
+// 大模型结构
+export interface XModel extends XEntity {
+  // 请求地址
+  protocol: 'Silicon' | 'Orginone';
+  // 请求签名
+  apiKey: string;
+}
