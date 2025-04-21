@@ -51,10 +51,16 @@ const SessionBody = ({
         setBodyType('chat');
       }
     }
-    newActions.push({
-      key: 'setting',
-      label: '设置',
-    });
+    newActions.push(
+      {
+        key: 'setting',
+        label: '设置',
+      },
+      {
+        key: 'smart',
+        label: '智能体',
+      },
+    );
     setBodyType((pre) => (pre === '' ? 'activity' : pre));
     setActions(newActions);
   }, [session]);

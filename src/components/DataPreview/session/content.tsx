@@ -12,6 +12,7 @@ import WorkBench from './WorkBench';
 import useAsyncLoad from '@/hooks/useAsyncLoad';
 import { Spin } from 'antd';
 import PortalPage from './portal';
+import AiAgent from './agent';
 const SessionItem = ({ session, bodyType }: { session: ISession; bodyType: string }) => {
   const [loaded] = useAsyncLoad(async () => {
     if (session.target.members.length < 30) {
@@ -92,6 +93,8 @@ const SessionItem = ({ session, bodyType }: { session: ISession; bodyType: strin
           activity={session.activity}
         />
       );
+    case 'smart':
+      return <AiAgent key={session.target.key} manager={session.target.agentManager} />
     default:
       return <></>;
   }
