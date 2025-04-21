@@ -3,12 +3,14 @@
   display: flex;
   flex-direction: row;
   overflow: hidden;
+  padding: 10px;
 
   .setting-aside {
     width: clamp(200px, 20%, 300px);
+    margin-right: 10px;
     
     .setting-aside-list {
-      padding: 20px 10px;
+      padding: 10px 0;
       background-color: #fff;
       border-radius: 8px;
       &-item {
@@ -28,7 +30,6 @@
   }
   .setting-content {
     flex: 1;
-    padding: 0 20px;
     overflow-x: hidden;
     overflow-y: auto;
   }
