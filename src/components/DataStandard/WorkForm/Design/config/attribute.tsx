@@ -501,7 +501,7 @@ const AttributeConfig: React.FC<IAttributeProps> = ({
             label={{ text: '视图分类筛选目标字段' }}
             editorOptions={{
               dataSource: fields,
-              valueExpr: 'id',
+              valueExpr: 'dataField',
               displayExpr: 'caption',
               layout: 'horizontal',
             }}

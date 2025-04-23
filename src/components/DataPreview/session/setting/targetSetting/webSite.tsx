@@ -19,7 +19,7 @@ const WebSite: React.FC<IProps> = ({ target, session }) => {
       </Button>
     );
   };
-
+  // 序号 栏目名称 展示模板 页面模板 备注
   return (
     <>
       <Card title="首页网站设置" extra={ExtraBtn()}>

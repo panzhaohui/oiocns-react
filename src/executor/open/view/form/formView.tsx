@@ -156,7 +156,7 @@ const DictFormView: React.FC<IProps> = (props) => {
             if (!item) return;
             if (item.value && ['分类项', '分类型'].includes(item.typeName)) {
               const find: any = viewFilterField.find(
-                (v) => v.speciesId === item.speciesId,
+                (v: any) => v.options?.viewFilterKey === item.rootCode,
               );
               if (find) {
                 loadOptions.options.match[find.options!.viewFilterKey] = item.info;
