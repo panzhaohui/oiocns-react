@@ -1,52 +1,82 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import './index.less';
 import { IActivity, IBelong, ITarget } from '@/ts/core';
 import Banner from '../WorkBench/components/Banner';
-import { Empty, Space } from 'antd';
-import Dynamic from './dynamic';
-import Infomation from './infomation';
+import { Space } from 'antd';
+
+import { ViewerHost } from '@/executor/open/page/view/ViewerHost';
+import ViewerManager from '@/executor/open/page/view/ViewerManager';
+import { AuthApps } from '@/ts/core/public/consts';
+import { schema } from '@/ts/base';
 
 interface PortalPageProps {
   target: ITarget;
   activity: IActivity;
   space: IBelong;
 }
-enum TabType {
-  Dynamic = '动态',
-  Mall = '商城',
-  Information = '资讯',
-}
-const tabs = [TabType.Dynamic, TabType.Mall, TabType.Information];
 
-const PortalPage: React.FC<PortalPageProps> = ({ target, space, activity }) => {
-  const [selected, setSelected] = useState<TabType>(TabType.Dynamic);
+const PortalPage: React.FC<PortalPageProps> = ({ target, space }) => {
+  const [selected, setSelected] = useState<any>();
+  const publicTemplateColl = target.resource.genColl('-public-home-template');
+  const [templates, setTemplates] = React.useState<schema.XCommon[]>([]);
 
-  const tabContent = useMemo(() => {
-    switch (selected) {
-      case TabType.Mall:
-        return <Empty description={'商城暂无数据'} />;
-      case TabType.Information:
-        return <Infomation />;
-      case TabType.Dynamic:
-      default:
-        return <Dynamic activity={activity} />;
+  useEffect(() => {
+    publicTemplateColl
+      .loadSpace({
+        options: {
+          match: {
+            isDeleted: false,
+          },
+        },
+      })
+      .then((res) => {
+        if (res.length > 0) {
+          loadTemps(res as unknown as schema.XCommon[]);
+        }
+      });
+  }, [target]);
+
+  const loadTemps = async (commons: schema.XCommon[]) => {
+    let files: any[] = [];
+    for (const item of commons) {
+      const file: any = await target.directory.searchComment(item);
+      if (file) {
+        const isShow = AuthApps.includes(file.typeName) ? file.isAuth : true;
+        if (isShow) {
+          if (!file.groupTags.includes('已删除')) {
+            files.push({ ...item, template: file });
+          }
+        }
+      }
     }
-  }, [selected]);
+    setTemplates([...files]);
+    setSelected(files[0]);
+  };
 
   return (
     <div className="workbench-content portal-page">
       <Banner space={space}></Banner>
       <Space direction="horizontal" size={10}>
-        {tabs.map((item, idx) => (
+        {templates.map((item, idx) => (
           <a
             key={idx}
             onClick={() => setSelected(item)}
-            className={`navbar-item ${selected === item ? 'navbar-item_selected' : ''}`}>
-            <span className="navbar-item-text">{item}</span>
+            className={`navbar-item ${
+              selected.id === item.id ? 'navbar-item_selected' : ''
+            }`}>
+            <span className="navbar-item-text">{item.name}</span>
           </a>
         ))}
       </Space>
-      <div className="portal-page-body">{tabContent}</div>
+      <div className="portal-page-body">
+        {selected?.id && (
+          <ViewerHost
+            ctx={{
+              view: new ViewerManager(selected.template),
+            }}
+          />
+        )}
+      </div>
     </div>
   );
 };

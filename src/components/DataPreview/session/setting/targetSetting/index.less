@@ -6,9 +6,9 @@
   padding: 10px;
 
   .setting-aside {
-    width: clamp(200px, 20%, 300px);
+    width: clamp(160px, 20%, 260px);
     margin-right: 10px;
-    
+
     .setting-aside-list {
       padding: 10px 0;
       background-color: #fff;
@@ -32,5 +32,53 @@
     flex: 1;
     overflow-x: hidden;
     overflow-y: auto;
+  }
+  .setting-card.ogo-card-small {
+    .ogo-card-head {
+      border-bottom: none;
+    }
+    // .ogo-card-head-title:first-of-type {
+    //   position: relative;
+    //   font-size: 16px;
+    //   padding-left: 10px !important;
+    //   &::before {
+    //     content: '';
+    //     position: absolute;
+    //     top: 50%;
+    //     left: 2px;
+    //     transform: translateY(-50%);
+    //     width: 3px;
+    //     height: 1em;
+    //     background-color: #366ef4;
+    //   }
+    // }
+  }
+}
+
+//页面设置
+.page-card {
+  display: flex;
+  flex-direction: column;
+  .card-title {
+    padding: 10px 0;
+    font-size: 14px;
+    font-weight: 500;
+  }
+  .card-content {
+    display: flex;
+    gap: 10px 20px;
+    align-items: center;
+    .page-item {
+      display: flex;
+      align-items: center;
+      gap: 0 2px;
+      &-text {
+        transform: translateY(2px);
+      }
+      &-switch {
+        margin-left: 10px;
+        transform: translateY(2px);
+      }
+    }
   }
 }
