@@ -7,6 +7,7 @@ import React, { useCallback } from 'react';
 import HomeSetting from '../common/homeSetting';
 import PublicInfo from './publicInfo';
 import OrderHandler from './orderHandler';
+import ModelSetting from '../common/modelSetting';
 
 interface IProps {
   target: ITarget;
@@ -42,6 +43,8 @@ const UnitSetting: React.FC<IProps> = ({ target, session, ...other }: IProps) =>
       <Space direction="vertical" size="middle" style={{ display: 'flex' }}>
         {/* 公开信息 */}
         <PublicInfo target={target} {...other} readonly={true} />
+        {/** 模型设置 */}
+        <ModelSetting target={target} />
         {/* 门户设置*/}
         <HomeSetting session={session} target={target.space} {...other} />
         {target.hasAuthoritys([orgAuth.SuperAuthId]) && (

@@ -17,7 +17,7 @@ import {
 import orgCtrl from '@/ts/controller';
 import QrCode from 'qrcode.react';
 import { command, kernel, model, schema } from '@/ts/base';
-import { Button, List, Modal, Progress, Space, Upload } from 'antd';
+import { Button, Input, List, Modal, Progress, Space, Upload } from 'antd';
 import message from '@/utils/message';
 import { uploadBusiness, uploadStandard } from './tools/uploadTemplate';
 import TypeIcon from '@/components/Common/GlobalComps/typeIcon';
@@ -33,6 +33,7 @@ import MemberBox from '@/components/DataStandard/WorkForm/Viewer/customItem/memb
 import { IVersion } from '@/ts/core/thing/standard/version';
 import { $confirm } from '@/utils/react/antd';
 import { IReception } from '@/ts/core/work/assign/reception';
+import { IAgentManager } from '@/ts/core/chat/agent';
 /** 执行非页面命令 */
 export const executeCmd = (cmd: string, entity: any) => {
   switch (cmd) {
@@ -124,6 +125,8 @@ export const executeCmd = (cmd: string, entity: any) => {
       return correctWorkTask(entity);
     case 'cancelReceptionTask':
       return cancelReceptionTask(entity);
+    case 'addAgent':
+      return addAgent(entity);
   }
   return false;
 };
@@ -901,5 +904,31 @@ const cancelReceptionTask = (entity: IReception) => {
         message.error(error instanceof Error ? error.message : String(error));
       }
     },
+  });
+};
+
+const addAgent = (manager: IAgentManager) => {
+  const ref = { value: '' };
+  Modal.confirm({
+    icon: <></>,
+    okText: '确定',
+    title: '新建话题',
+    maskClosable: true,
+    onOk: () => {
+      return new Promise((resolve, reject) => {
+        if (!ref.value) {
+          message.warn('话题不能为空！');
+          reject();
+          return;
+        }
+        manager.createAgent({ name: ref.value } as schema.XAgent).then((item) => {
+          message.info('话题创建成功！');
+          resolve(item);
+        });
+      });
+    },
+    content: (
+      <Input placeholder="输入话题" onChange={(e) => (ref.value = e.target.value)} />
+    ),
   });
 };

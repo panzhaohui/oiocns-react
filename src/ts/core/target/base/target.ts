@@ -15,6 +15,8 @@ import { MemberDirectory } from './member';
 import { ISpecies, Species } from '../../thing/standard/species';
 import { IRecorder, Recorder } from '../../thing/recorder';
 import { XObject } from '../../public/object';
+import { AgentManager, IAgentManager } from '../../chat/agent';
+import { IModelManager, ModelManager } from '../../chat/agent/aiModel';
 
 /** 用户抽象接口类 */
 export interface ITarget extends ITeam, IFileInfo<schema.XTarget> {
@@ -42,6 +44,10 @@ export interface ITarget extends ITeam, IFileInfo<schema.XTarget> {
   deepLoaded: boolean;
   /** 成员目录 */
   memberDirectory: IDirectory;
+  /** 智能体 */
+  agentManager: IAgentManager;
+  /** 模型管理 */
+  modelManager: IModelManager;
   /** 退出用户群 */
   exit(): Promise<boolean>;
   /** 加载用户设立的身份(角色)对象 */
@@ -90,6 +96,8 @@ export abstract class Target extends Team implements ITarget {
     this.memberDirectory = new MemberDirectory(this);
     this.session = new Session(this.id, this, _metadata);
     this.recorder = new Recorder(this);
+    this.agentManager = new AgentManager(this);
+    this.modelManager = new ModelManager(this);
     this.path = [..._relations];
     setTimeout(
       async () => {
@@ -103,6 +111,8 @@ export abstract class Target extends Team implements ITarget {
   sourceId?: string | undefined;
   path: string[];
   recorder: IRecorder<schema.XTarget>;
+  agentManager: IAgentManager;
+  modelManager: IModelManager;
   user: IPerson;
   space: IBelong;
   session: ISession;

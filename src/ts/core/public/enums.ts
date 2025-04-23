@@ -49,6 +49,7 @@ export enum MessageType {
   Task = '任务',
   NameCard = '名片',
   Dynamic = '群动态',
+  Tokens = '词组',
 }
 
 /** 任务状态 */
