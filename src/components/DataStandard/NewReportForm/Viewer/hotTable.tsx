@@ -44,7 +44,7 @@ import {
 } from './../Utils';
 import { ReportReception } from '@/ts/core/work/assign/reception/report';
 import { ReportStatus } from '@/ts/base/model';
-import { message, Modal, Table, Tag } from 'antd';
+import { message, Modal, Table, Tag, Button} from 'antd';
 import { formatNumber } from '@/utils';
 import { deepClone } from '@/ts/base/common';
 import { useFixedCallback } from '@/hooks/useFixedCallback';
@@ -52,6 +52,7 @@ import { FormChangeEvent } from '@/ts/scripting/core/types/rule';
 import { NodeType } from '@/ts/base/enum';
 import { AssignTaskContext } from '@/components/DataPreview/assign';
 import { IAssignTask } from '@/ts/core/work/assign';
+import * as XLSX from 'xlsx';
 
 registerLanguageDictionary(zhCN);
 registerAllModules();
@@ -94,7 +95,6 @@ const HotTableView: React.FC<{
   const [cellsData, setCellsData] = useState<cellsDataType>({});
   const [cacheCellsData, setCacheCellsData] = useState<cellsDataType>({});
   const [fieldId, setFieldId] = useState<string>(props.sheet.attributeId!);
-
   const [ready, setReady] = useState(false);
   const [currentCell, setCurrentCell] = useState<XCells | null>(null);
 
@@ -306,6 +306,14 @@ const HotTableView: React.FC<{
       updateCellsData();
     });
   }, [props.variablesData]);
+  const exportToExcel = () => {
+    const hot = hotRef.current.hotInstance;
+    const data = hot.getData(); // 获取当前表格数据
+    const ws = XLSX.utils.aoa_to_sheet(data); // 转换为工作表
+    const wb = XLSX.utils.book_new(); // 创建新的工作簿
+    XLSX.utils.book_append_sheet(wb, ws, 'Sheet1'); // 将工作表加入工作簿
+    XLSX.writeFile(wb, '当前月报表单.xlsx'); // 导出文件
+  };
 
   const updateHot = useCallback(async (setting: XSheetConfig, sheetCell: XSheetCells) => {
     const hot = hotRef.current.hotInstance;
@@ -999,6 +1007,9 @@ const HotTableView: React.FC<{
 
   return (
     <div className="report-form-viewer">
+      <Button type="primary" onClick={exportToExcel}>
+        导出当前表格
+      </Button>
       {/*<Toolbar height={60} visible={buttons.length > 0}>*/}
       {/*  {buttons}*/}
       {/*</Toolbar>*/}
