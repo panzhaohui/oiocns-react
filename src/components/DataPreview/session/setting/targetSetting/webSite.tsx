@@ -149,7 +149,7 @@ const WebSite: React.FC<IProps> = ({ target, session }) => {
                       multiple={false}
                       title="选择页面"
                       accepts={['页面模板']}
-                      rootKey={target.space.key}
+                      rootKey={target.directory.spaceKey}
                       onOk={async (files) => {
                         if (files[0]) {
                           form.setFieldsValue({
@@ -191,32 +191,26 @@ const WebSite: React.FC<IProps> = ({ target, session }) => {
           }}
           layoutType="ModalForm"
           onFinish={async (values) => {
-            // finished && finished(values, open);
+            let newTemplateInfo = {
+              sort: 999,
+              groupName: '',
+              targetId: target.id,
+              typeName: '页面模板',
+              ...editItem,
+            };
+            if (selectedFile) {
+              newTemplateInfo = {
+                ...editItem,
+                id: selectedFile?.id,
+                applicationId: selectedFile.metadata.directoryId,
+                directoryId: selectedFile.metadata.directoryId,
+                spaceId: selectedFile.spaceId,
+              };
+            }
             publicTemplateColl.replace({
-              id: selectedFile?.id,
-              sort: 999,
-              applicationId: selectedFile?.metadata?.directoryId,
-              directoryId: selectedFile?.metadata?.directoryId,
-              groupName: '',
-              spaceId: selectedFile?.spaceId,
-              targetId: target.id,
-              typeName: '页面模板',
-              ...editItem,
+              ...newTemplateInfo,
               ...values,
             });
-            console.log('values', values, {
-              id: selectedFile?.id,
-              sort: 999,
-              applicationId: selectedFile?.metadata?.directoryId,
-              directoryId: selectedFile?.metadata?.directoryId,
-              groupName: '',
-              spaceId: selectedFile?.spaceId,
-              targetId: target.id,
-              typeName: '页面模板',
-              ...editItem,
-              ...values,
-            });
-
             setModelOpen(false);
           }}
           onOpenChange={(val: boolean) => {
