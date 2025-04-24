@@ -106,6 +106,20 @@ export type XCommon = {
   groupName?: string;
 };
 
+// 常用定义
+export type XWebsite = {
+  //栏目名称
+  name: string;
+  //关联页面
+  linkPage: string;
+  //渲染方式
+  renderType: string;
+  //备注
+  remark?: string;
+  //排序
+  sort?: number;
+} & XCommon;
+
 //应用定义
 export type XApplication = {
   // 父ID

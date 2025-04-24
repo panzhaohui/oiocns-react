@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Upload, Button, Image, message, Modal, Switch } from 'antd';
+import { Upload, Button, Image, message, Modal } from 'antd';
 // import type { UploadFile } from 'antd/es/upload/interface';
 import { ISession, ICompany, IPerson, ITarget } from '@/ts/core';
 import { ISysFileInfo } from '@/ts/core';

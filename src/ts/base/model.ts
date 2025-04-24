@@ -844,7 +844,10 @@ export type FieldModel = {
 export type HomeConfig = {
   tops: string[];
 };
-
+export type WensiteConfig = {
+  bannerKey: string;
+  tabs: any[];
+};
 export type itemsProps = {
   //保存的单行表格数据
   data: {

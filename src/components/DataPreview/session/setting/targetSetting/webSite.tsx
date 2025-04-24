@@ -7,16 +7,10 @@ import SchemaForm from '@/components/SchemaForm';
 import { ProFormColumnsType, ProFormInstance } from '@ant-design/pro-components';
 import { IPageTemplate } from '@/ts/core/thing/standard/page';
 import OpenFileDialog from '@/components/OpenFileDialog';
+import { schema } from '@/ts/base';
 interface IProps {
   target: ITarget;
   session: ISession;
-}
-interface DataType {
-  key: string;
-  name: string;
-  age: number;
-  address: string;
-  tags: string[];
 }
 const WebSite: React.FC<IProps> = ({ target, session }) => {
   const [isPublic, setIsPublic] = React.useState(false);
@@ -24,7 +18,7 @@ const WebSite: React.FC<IProps> = ({ target, session }) => {
   const [modelOpen, setModelOpen] = useState<boolean>(false);
   const publicTemplateColl = target.resource.genColl('-public-home-template');
   const [templates, setTemplates] = React.useState<any[]>([]);
-  const [editItem, setEditItem] = React.useState<any>({});
+  const [editItem, setEditItem] = React.useState<schema.XWebsite>({} as any);
 
   useEffect(() => {
     initData();
@@ -59,7 +53,7 @@ const WebSite: React.FC<IProps> = ({ target, session }) => {
     );
   };
   // 序号 栏目名称 展示模板 页面模板 备注
-  const columns: ColumnsType<DataType> = [
+  const columns: ColumnsType<schema.XWebsite> = [
     {
       title: '序号',
       dataIndex: 'order',
@@ -71,7 +65,6 @@ const WebSite: React.FC<IProps> = ({ target, session }) => {
       title: '栏目名称',
       dataIndex: 'name',
       key: 'name',
-      sorter: (a, b) => a.age - b.age,
     },
     {
       title: '关联页面',
@@ -200,17 +193,16 @@ const WebSite: React.FC<IProps> = ({ target, session }) => {
           }}
           layoutType="ModalForm"
           onFinish={async (values) => {
-            let newTemplateInfo = {
+            let newTemplateInfo: schema.XWebsite = {
               sort: 999,
               groupName: '',
-              targetId: target.id,
-              typeName: '页面模板',
               ...editItem,
             };
             if (selectedFile) {
               newTemplateInfo = {
                 ...editItem,
-                id: selectedFile?.id,
+                typeName: selectedFile.typeName,
+                id: selectedFile.id,
                 applicationId: selectedFile.metadata.directoryId,
                 directoryId: selectedFile.metadata.directoryId,
                 spaceId: selectedFile.spaceId,
@@ -246,7 +238,7 @@ const WebSite: React.FC<IProps> = ({ target, session }) => {
               session={session}
               target={target}
               title="封面设置"
-              bannerkey="workbench"
+              bannerkey="webSite"
               multi={false}
               height={140}
             />

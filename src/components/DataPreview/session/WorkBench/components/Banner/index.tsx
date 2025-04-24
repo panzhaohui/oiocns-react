@@ -6,6 +6,7 @@ import { IBelong } from '@/ts/core';
 
 interface IProps {
   space: IBelong;
+  bannerkey?: string;
 }
 const Banner: React.FC<IProps> = (props) => {
   const defaultImgs = LoadBanner('workBench');
@@ -13,7 +14,11 @@ const Banner: React.FC<IProps> = (props) => {
   return (
     <>
       <div className={cls['bannerImg-space']}>
-        <BannerImg bannerkey="workbench" target={props.space} bannerImg={defaultImgs} />
+        <BannerImg
+          bannerkey={props.bannerkey ?? 'workbench'}
+          target={props.space}
+          bannerImg={defaultImgs}
+        />
       </div>
     </>
   );

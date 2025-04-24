@@ -41,7 +41,7 @@ export class HomeProvider {
   async switchSpace(space: IBelong) {
     this.selectSpace = space;
     this.cacheObj.set('homeLastSpaceId', space.id);
-    this.homeConfig = (await this.current.cacheObj.get('homeConfig')) || { tops: [] };  
+    this.homeConfig = (await this.current.cacheObj.get('homeConfig')) || { tops: [] };
     this.loadCommons().then(() => {
       command.emitterFlag('topChanged');
     });
