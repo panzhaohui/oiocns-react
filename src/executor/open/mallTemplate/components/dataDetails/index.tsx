@@ -244,7 +244,7 @@ const DataDetails = ({
           <div>品牌：{data.brand}</div>
           <div>规格型号：{data.specModel}</div>
           <div className={cls.controls}>
-            {works ? (
+            {(works && works.length>0) ? (
               <div className={cls.purchaseNow}>
                 <span onClick={onPurchase.bind(this, [data], works[0])}>
                   {works[0].name}
