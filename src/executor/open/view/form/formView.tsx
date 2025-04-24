@@ -170,8 +170,6 @@ const DictFormView: React.FC<IProps> = (props) => {
               } else {
                 if (item.targetId) {
                   belongIds.add(item.targetId); // 使用 Set 进行去重
-                } else {
-                  message.warning(`${item.name} 节点未绑定关联单位`);
                 }
               }
             } else if (item.code) {
