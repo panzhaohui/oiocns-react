@@ -30,9 +30,11 @@ const Navbar: React.FC = () => {
   useEffect(() => {
     const workId = orgCtrl.work.notity.subscribe(async () => {
       var todos = await orgCtrl.work.loadTodos();
-      const orderResult = await orgCtrl.loadOrder(orderStatusMap[OrderStatus.PROCESSING]);
       setWorkCount(todos.length);
-      setOrderCount(orderResult?.totalCount || 0);
+      const orderResult = await orgCtrl.loadOrder(orderStatusMap[OrderStatus.PROCESSING]);
+      if (orderResult) {
+        setOrderCount(orderResult.totalCount);
+      }
     });
     return () => {
       orgCtrl.work.notity.unsubscribe(workId);
@@ -78,7 +80,7 @@ const Navbar: React.FC = () => {
     return () => {
       command.unsubscribeByFlag(id);
     };
-  }, []);
+  }, [msgCount, workCount, orderCount]);
 
   const updateActions = (actions: any[]) => {
     setActions([
