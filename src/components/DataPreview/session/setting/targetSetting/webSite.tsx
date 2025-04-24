@@ -64,6 +64,7 @@ const WebSite: React.FC<IProps> = ({ target, session }) => {
       title: '序号',
       dataIndex: 'order',
       key: 'order',
+      width: 60,
       render: (_text, _record, index) => index + 1,
     },
     {
@@ -267,7 +268,7 @@ const WebSite: React.FC<IProps> = ({ target, session }) => {
             </div>
           </div>
 
-          <Table columns={columns} dataSource={templates} />
+          <Table columns={columns} size="small" dataSource={templates} />
         </div>
         {<ModalForm finished={() => {}} />}
       </Card>
