@@ -560,6 +560,7 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
         options: {
           match: {
             id: this.metadata.treeId,
+            isDeleted: false,
           },
         },
       });
@@ -591,6 +592,7 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
         options: {
           match: {
             id: this.metadata.treeId,
+            isDeleted: false,
           },
         },
       });
