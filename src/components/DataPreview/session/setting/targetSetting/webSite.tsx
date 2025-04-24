@@ -27,6 +27,10 @@ const WebSite: React.FC<IProps> = ({ target, session }) => {
   const [editItem, setEditItem] = React.useState<any>({});
 
   useEffect(() => {
+    initData();
+  }, [target]);
+
+  const initData = () => {
     publicTemplateColl
       .loadSpace({
         options: {
@@ -37,8 +41,10 @@ const WebSite: React.FC<IProps> = ({ target, session }) => {
       })
       .then((res) => {
         setTemplates([...res]);
+
+        console.log(34334, res);
       });
-  }, [target]);
+  };
 
   const ExtraBtn = () => {
     return (
@@ -78,7 +84,9 @@ const WebSite: React.FC<IProps> = ({ target, session }) => {
     },
     {
       title: '备注',
+      dataIndex: 'remark',
       key: 'remark',
+      ellipsis: true,
       width: '30%',
     },
     {
@@ -207,10 +215,14 @@ const WebSite: React.FC<IProps> = ({ target, session }) => {
                 spaceId: selectedFile.spaceId,
               };
             }
-            publicTemplateColl.replace({
-              ...newTemplateInfo,
-              ...values,
-            });
+            publicTemplateColl
+              .replace({
+                ...newTemplateInfo,
+                ...values,
+              })
+              .finally(() => {
+                initData();
+              });
             setModelOpen(false);
           }}
           onOpenChange={(val: boolean) => {
