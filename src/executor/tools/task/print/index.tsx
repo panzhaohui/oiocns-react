@@ -209,49 +209,7 @@ const Print = ({ current, service }: IPrintProp) => {
                   const node = current.instanceData?.node;
                   const data = current.instanceData?.data;
                   if (node && node.detailForms && node.detailForms.length > 0 && data) {
-                    // 创建一个 Promise 数组来存储需要等待的异步操作
-                    const promises = node.detailForms.map(async (element: any) => {
-                      // 只有当 after 和 before 都为空时才执行异步加载
-                      if (
-                        data[element.id][0].after.length === 0 &&
-                        data[element.id][0].before.length === 0
-                      ) {
-                        const loadOptions = {
-                          requireTotalCount: true,
-                          searchOperation: 'contains',
-                          searchValue: null,
-                          userData: [],
-                          sort: [
-                            {
-                              selector: 'id',
-                              desc: false,
-                            },
-                          ],
-                          group: null,
-                          options: {
-                            match: {
-                              tempId: data[element.id][0].afterTempId,
-                              isDeleted: false,
-                            },
-                          },
-                          belongId: current.taskdata.belongId,
-                        };
-                        let result = await kernel.collectionLoad<XThing[]>(
-                          current.taskdata.belongId,
-                          current.taskdata.belongId,
-                          [current.taskdata.belongId],
-                          '-work-temp-data',
-                          loadOptions,
-                        );
-                        data[element.id][0].after = result.data;
-                      }
-                    });
-
-                    // 只等待那些真正需要执行的异步操作
-                    const filteredPromises = promises.filter((p) => p !== undefined);
-                    if (filteredPromises.length > 0) {
-                      await Promise.all(filteredPromises);
-                    }
+                    await current.loadFormTempData();
                   }
 
                   const nodes = await getWorkNodes(current!.instanceData!.node);
