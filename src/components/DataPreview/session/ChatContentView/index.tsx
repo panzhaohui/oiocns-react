@@ -3,7 +3,7 @@ import DirectoryViewer from '@/components/Directory/views';
 import FullScreenModal from '@/components/Common/fullScreen';
 import SelectChat from './select';
 import { Button, Dropdown, Spin, Image } from 'antd';
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useState, useRef, useCallback } from 'react';
 import orgCtrl from '@/ts/controller';
 import { command } from '@/ts/base';
 import { useFlagCmdEmitter } from '@/hooks/useCtrlUpdate';
@@ -76,23 +76,23 @@ const ChatContentView: React.FC<ChatContentViewProps> = (props) => {
         return groupTags.includes(tag);
     }
   };
-  const filterChats = (tag: string) => {
-    let chats = orgCtrl.chats
-      .filter((a) => tag === '最近' || specialDispose(tag, a.groupTags))
-      .filter((i) => i.chatdata.lastMessage || i.chatdata.recently)
-      .sort((a, b) => {
-        if (b.chatdata.lastMsgTime == a.chatdata.lastMsgTime) {
-          return b.isBelongPerson ? 1 : -1;
-        } else {
-          return b.chatdata.lastMsgTime > a.chatdata.lastMsgTime ? 5 : -5;
-        }
-      });
-
-    if (props.space) {
-      chats = chats.filter((chat: ISession) => chat.belongId === props.space?.id);
-    }
-    return chats;
-  };
+  const filterChats = useCallback(
+    (tag: string) => {
+      var allChats = props.space ? props.space.chats : orgCtrl.chats;
+      let chats = allChats
+        .filter((a) => tag === '最近' || specialDispose(tag, a.groupTags))
+        .filter((i) => i.chatdata.lastMessage || i.chatdata.recently)
+        .sort((a, b) => {
+          if (b.chatdata.lastMsgTime == a.chatdata.lastMsgTime) {
+            return b.isBelongPerson ? 1 : -1;
+          } else {
+            return b.chatdata.lastMsgTime > a.chatdata.lastMsgTime ? 5 : -5;
+          }
+        });
+      return chats;
+    },
+    [props.space],
+  );
 
   const contextMenu = (session: ISession | undefined) => {
     return {
