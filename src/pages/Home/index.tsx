@@ -20,6 +20,8 @@ import useStorage from '@/hooks/useStorage';
 import ChatContentView from '@/components/DataPreview/session/ChatContentView';
 import ChatBody from '@/components/DataPreview/session/chat';
 import PreviewLayout from '@/components/DataPreview/layout';
+import OnlineInfo from '@/layout/online';
+import { useHistory } from 'react-router-dom';
 const { Content, Sider } = Layout;
 
 const defaultActions = [
@@ -33,8 +35,13 @@ const defaultActions = [
   { text: '智能体', icon: 'homebar/smartAuto', count: 0, bodyType: 'smart' },
 ];
 const Home: React.FC = () => {
+  const history = useHistory();
+  function LogOut() {
+    history.push('/auth'); // 跳转
+  }
   const [actions, setActions] = useState<any[]>([]);
   const [bodyType, setBodyType] = useState<any>('bench');
+  const [onlineVisible, setOnlineVisible] = useState(false);
   useEffect(() => {
     const id = command.subscribeByFlag('topChanged', async () => {
       const tops = await orgCtrl.home.getTops();
@@ -86,7 +93,19 @@ const Home: React.FC = () => {
     return (
       <a
         key={item.key ?? item.bodyType}
-        onClick={() => setBodyType(item.bodyType)}
+        onClick={() => {
+          if (item.bodyType == 'monitor') {
+            setOnlineVisible(true);
+          }
+          if (item.bodyType == 'logout') {
+            console.log('退出登录');
+            LogOut();
+            sessionStorage.clear();
+          }
+          if (item.bodyType != 'monitor' && item.bodyType != 'logout') {
+            setBodyType(item.bodyType);
+          }
+        }}
         className={`${cls['navbar-item']} ${
           selected ? cls['navbar-item_selected'] : ''
         }`}>
@@ -178,12 +197,34 @@ const Home: React.FC = () => {
           defaultActiveKey="bench"
           size="small"
           tabBarGutter={6}
-          tabBarExtraContent={NavItem({
-            text: '设置',
-            icon: 'homebar/setting',
-            count: 0,
-            bodyType: 'setting',
-          })}
+          tabBarExtraContent={
+            <div style={{ display: 'flex' }}>
+              {[
+                {
+                  text: '监控',
+                  icon: 'homebar/line-chart-up-03',
+                  count: 0,
+                  bodyType: 'monitor',
+                },
+                {
+                  text: '设置',
+                  icon: 'homebar/setting',
+                  count: 0,
+                  bodyType: 'setting',
+                  path: 'settings',
+                },
+                {
+                  text: '退出登录',
+                  icon: 'homebar/Union',
+                  count: 0,
+                  bodyType: 'logout',
+                  path: 'logout',
+                },
+              ].map((item) => (
+                <NavItem {...item} />
+              ))}
+            </div>
+          }
           spellCheck={false}
           items={actions
             .filter((v) => v.status !== 0)
@@ -196,7 +237,9 @@ const Home: React.FC = () => {
         />
       </Layout.Header>
       <div className={cls.homeContent}>
-        {bodyType === 'chat' ? (
+        {onlineVisible ? (
+          <OnlineInfo onClose={() => setOnlineVisible(false)} />
+        ) : bodyType === 'chat' ? (
           <RenderHomeChat />
         ) : typeof bodyType === 'string' ? (
           <SessionBody session={orgCtrl.home.current.session} bodyType={bodyType} />
