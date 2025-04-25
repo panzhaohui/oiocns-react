@@ -1,4 +1,4 @@
-import { IWorkTask, IPrint, TaskStatus } from '@/ts/core';
+import { IWorkTask, TaskStatus } from '@/ts/core';
 import WorkFormService from '@/ts/scripting/core/services/WorkFormService';
 import React, { memo, useEffect, useState } from 'react';
 import { DocumentContent } from '../document';
@@ -10,12 +10,11 @@ import PrintTemplate from '@/components/Common/FlowDesign/Config/Components/Prin
 import OpenFileDialog from '@/components/OpenFileDialog';
 import PrintConfigModal from '@/components/Common/FlowDesign/Config/Components/PrintNode/PrintModal';
 import orgCtrl from '@/ts/controller';
-import { XPrint, XThing } from '@/ts/base/schema';
+import { XPrint } from '@/ts/base/schema';
 import {
   fetchTasks,
   getWorkNodes,
 } from '@/components/Common/FlowDesign/Config/Components/PrintNode/printTemplate/utils';
-import { kernel } from '@/ts/base';
 
 interface IPrintProp {
   current: IWorkTask;
