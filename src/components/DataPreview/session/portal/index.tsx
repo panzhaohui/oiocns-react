@@ -5,12 +5,10 @@ import Banner from '../WorkBench/components/Banner';
 import { Space } from 'antd';
 import { ViewerHost } from '@/executor/open/page/view/ViewerHost';
 import ViewerManager from '@/executor/open/page/view/ViewerManager';
-import { AuthApps } from '@/ts/core/public/consts';
 import { schema } from '@/ts/base';
 import { DashboardTemplateHomeView } from '@/executor/open/dashboardTemplate';
 import LedgerForm from '@/executor/open/view/ledger/LedgerForm';
 import { TotalView } from '@/ts/core/thing/standard/view/totalView';
-import FormView from '@/executor/open/form';
 
 interface PortalPageProps {
   target: ITarget;
@@ -20,43 +18,15 @@ interface PortalPageProps {
 //首页网站
 const PortalPage: React.FC<PortalPageProps> = ({ target, space }) => {
   const [selected, setSelected] = useState<any>();
-  const publicTemplateColl = target.resource.genColl('-public-home-template');
   const [templates, setTemplates] = React.useState<schema.XCommon[]>([]);
 
   useEffect(() => {
-    publicTemplateColl
-      .loadSpace({
-        options: {
-          match: {
-            isDeleted: false,
-          },
-        },
-      })
-      .then((res) => {
-        if (res.length > 0) {
-          loadTemps(res as unknown as schema.XCommon[]);
-        }
-      });
+    loadTemps();
   }, [target]);
 
-  const loadTemps = async (commons: schema.XCommon[]) => {
-    let files: any[] = [];
-
-    for (const item of commons) {
-      const target2 = target.targets.find(
-        (i) => i.id === item.targetId && i.spaceId === item.spaceId,
-      );
-      if (!target2) continue;
-      const file: any = await target2.directory.searchComment(item);
-      if (file) {
-        const isShow = AuthApps.includes(file.typeName) ? file.isAuth : true;
-        if (isShow) {
-          if (!file.groupTags.includes('已删除')) {
-            files.push({ ...item, template: file });
-          }
-        }
-      }
-    }
+  const loadTemps = async () => {
+    const tabs = await target.webSiteProvider.loadTabs();
+    const files = await target.webSiteProvider.searchFiles(tabs);
 
     console.log('files', files);
 
@@ -70,7 +40,7 @@ const PortalPage: React.FC<PortalPageProps> = ({ target, space }) => {
         return (
           <ViewerHost
             ctx={{
-              view: new ViewerManager(selected.template),
+              view: new ViewerManager(entity),
             }}
           />
         );
@@ -87,13 +57,7 @@ const PortalPage: React.FC<PortalPageProps> = ({ target, space }) => {
             />
           );
         } else {
-          return (
-            <FormView
-              form={entity.metadata}
-              directory={entity.directory}
-              isMemberView={false}
-            />
-          );
+          return <>暂不支持</>;
         }
       default:
         return <>无</>;
@@ -116,7 +80,7 @@ const PortalPage: React.FC<PortalPageProps> = ({ target, space }) => {
         ))}
       </Space>
       <div className="portal-page-body">
-        {selected?.id && renderEntity(selected.template as unknown as schema.XCommon)}
+        {selected?.id && renderEntity(selected.file as unknown as schema.XCommon)}
       </div>
     </div>
   );

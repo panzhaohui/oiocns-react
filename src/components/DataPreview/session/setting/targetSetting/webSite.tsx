@@ -16,7 +16,6 @@ const WebSite: React.FC<IProps> = ({ target, session }) => {
   const [isPublic, setIsPublic] = React.useState(false);
   const formRef = useRef<ProFormInstance>();
   const [modelOpen, setModelOpen] = useState<boolean>(false);
-  const publicTemplateColl = target.resource.genColl('-public-home-template');
   const [templates, setTemplates] = React.useState<any[]>([]);
   const [editItem, setEditItem] = React.useState<schema.XWebsite>({} as any);
 
@@ -25,19 +24,11 @@ const WebSite: React.FC<IProps> = ({ target, session }) => {
   }, [target]);
 
   const initData = () => {
-    publicTemplateColl
-      .loadSpace({
-        options: {
-          match: {
-            isDeleted: false,
-          },
-        },
-      })
-      .then((res) => {
-        setTemplates([...res]);
+    target.webSiteProvider.loadTabs().then((res) => {
+      console.log(34343, res);
 
-        console.log(34334, res);
-      });
+      setTemplates([...res]);
+    });
   };
 
   const ExtraBtn = () => {
@@ -97,9 +88,11 @@ const WebSite: React.FC<IProps> = ({ target, session }) => {
           </a>
           <a
             onClick={() => {
-              publicTemplateColl.remove(record.id).then(() => {
-                setTemplates(templates.filter((item) => item.id !== record.id));
-              });
+              target.webSiteProvider
+                .removeTabs(record)
+                .then(() =>
+                  setTemplates(templates.filter((item) => item.id !== record.id)),
+                );
             }}>
             删除
           </a>
@@ -107,7 +100,7 @@ const WebSite: React.FC<IProps> = ({ target, session }) => {
       ),
     },
   ];
-  const ModalForm: React.FC<any> = ({ finished }) => {
+  const ModalForm: React.FC<any> = () => {
     const [selectModal, setSelectModal] = useState(<></>);
     const [selectedFile, setSelectedFile] = useState<IPageTemplate>();
 
@@ -205,24 +198,17 @@ const WebSite: React.FC<IProps> = ({ target, session }) => {
                 id: selectedFile.id,
                 applicationId: selectedFile.metadata.directoryId,
                 directoryId: selectedFile.metadata.directoryId,
+                targetId: selectedFile.directory.target.id,
                 spaceId: selectedFile.spaceId,
               };
             }
-            publicTemplateColl
-              .replace({
+            target.webSiteProvider
+              .updateTabs({
                 ...newTemplateInfo,
                 ...values,
               })
-              .finally(() => {
-                initData();
-              });
+              .finally(() => initData());
             setModelOpen(false);
-          }}
-          onOpenChange={(val: boolean) => {
-            if (!val) {
-              finished && finished({});
-            }
-            setModelOpen(val);
           }}
         />
         {selectModal}
@@ -262,7 +248,7 @@ const WebSite: React.FC<IProps> = ({ target, session }) => {
 
           <Table columns={columns} size="small" dataSource={templates} />
         </div>
-        {<ModalForm finished={() => {}} />}
+        {<ModalForm />}
       </Card>
     </>
   );

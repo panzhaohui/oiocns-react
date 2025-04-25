@@ -85,6 +85,9 @@ export class HomeProvider {
   async loadCommons(belong?: IBelong): Promise<IFile[]> {
     const files: IFile[] = [];
     belong = belong ?? this.current;
+
+    console.log('loadCommons', belong.commons.filter(v=>v.typeName=="页面模板"));
+    
     for (const item of belong.commons) {
       const target = this.targets(belong).find(
         (i) => i.id === item.targetId && i.spaceId === item.spaceId,
