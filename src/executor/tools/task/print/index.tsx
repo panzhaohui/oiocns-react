@@ -206,12 +206,7 @@ const Print = ({ current, service }: IPrintProp) => {
                     resource.printData.type,
                     current.metadata.shareId,
                   );
-                  const node = current.instanceData?.node;
-                  const data = current.instanceData?.data;
-                  if (node && node.detailForms && node.detailForms.length > 0 && data) {
-                    await current.loadFormTempData();
-                  }
-
+                  await current.loadFormTempData();
                   const nodes = await getWorkNodes(current!.instanceData!.node);
                   const tasks = await fetchTasks(current);
                   let newPrint: XPrint[] = [];

@@ -761,12 +761,17 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
   async loadFormTempData(): Promise<void> {
     const node = this.instanceData?.node;
     const data = this.instanceData?.data;
-    
+
     if (node && node.detailForms && node.detailForms.length > 0 && data) {
       const promises = node.detailForms.map(async (element: any) => {
-        if (data[element.id][0].after.length === 0 && data[element.id][0].before.length === 0) {
+        if (
+          data[element.id][0].after.length === 0 &&
+          data[element.id][0].before.length === 0
+        ) {
           if (data[element.id][0].afterTempId) {
-            data[element.id][0].after = await this.loadTempData(data[element.id][0].afterTempId);
+            data[element.id][0].after = await this.loadTempData(
+              data[element.id][0].afterTempId,
+            );
           }
         }
       });
