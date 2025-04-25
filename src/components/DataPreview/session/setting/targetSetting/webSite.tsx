@@ -142,7 +142,7 @@ const WebSite: React.FC<IProps> = ({ target, session, id }) => {
                     <OpenFileDialog
                       multiple={false}
                       title="选择页面"
-                      accepts={['页面模板', '视图']}
+                      accepts={['页面模板', '商城模板', '视图']}
                       rootKey={target.directory.spaceKey}
                       onOk={async (files) => {
                         if (files[0]) {
