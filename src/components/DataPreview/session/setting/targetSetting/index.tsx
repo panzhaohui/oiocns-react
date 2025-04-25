@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { ISession, ITarget } from '@/ts/core';
 import './index.less';
 import PublicInfo from '../unitSetting/publicInfo';
@@ -11,24 +11,46 @@ interface IProps {
   session: ISession;
 }
 const TargetSetting: React.FC<IProps> = ({ target, ...other }) => {
-  const list = ['公开信息', '主题设置', '页面设置', '首页网站', '工作台设置', '模型设置'];
-  const [selected, setSelected] = React.useState<string>('公开信息');
+  const list = [
+    { label: '公开信息', id: 'publicInfo' },
+    { label: '主题设置', id: 'themeSetting' },
+    { label: '页面设置', id: 'pageSetting' },
+    { label: '首页网站', id: 'webSite' },
+    { label: '工作台设置', id: 'workbench' },
+    { label: '模型设置', id: 'modalSetting' },
+  ];
+  const [selected, setSelected] = React.useState<{ id: string; label: string }>({
+    label: '公开信息',
+    id: 'publicInfo',
+  });
 
-  const renderContent = (name: string) => {
-    switch (name) {
+  const renderContent = (item: { id: string; label: string }) => {
+    switch (item.label) {
       case '公开信息':
-        return <PublicInfo target={target} {...other} readonly={true} />;
+        return <PublicInfo id={item.id} target={target} {...other} readonly={true} />;
       case '首页网站':
-        return <WebSite target={target} {...other} />;
+        return <WebSite id={item.id} target={target} {...other} />;
       case '页面设置':
-        return <PageInfo target={target} {...other} />;
+        return <PageInfo id={item.id} target={target} {...other} />;
       case '模型设置':
-        return <ModelSetting target={target} />;
+        return <ModelSetting id={item.id} target={target} />;
       default:
         return <></>;
       // return <Empty style={{ marginTop: 100 }} description={name + '暂未启用'} />;
     }
   };
+  function scrollToElement(elementId: string): void {
+    const element = document.getElementById(elementId);
+    if (element) {
+      element.scrollIntoView({ behavior: 'smooth' });
+    } else {
+      console.warn(`Element with ID "${elementId}" not found.`);
+    }
+  }
+  useEffect(() => {
+    //ModalSetting
+    scrollToElement(selected.id);
+  }, [selected]);
   //左右布局
   return (
     <div className="setting-container">
@@ -36,10 +58,12 @@ const TargetSetting: React.FC<IProps> = ({ target, ...other }) => {
         <ul className="setting-aside-list">
           {list.map((item) => (
             <li
-              key={item}
-              className={`setting-aside-list-item ${selected === item ? 'active' : ''}`}
+              key={item.id}
+              className={`setting-aside-list-item ${
+                selected.id === item.id ? 'active' : ''
+              }`}
               onClick={() => setSelected(item)}>
-              {item}
+              {item.label}
             </li>
           ))}
         </ul>

@@ -8,6 +8,7 @@ import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
 interface IProps {
   target: ITarget;
   session: ISession;
+  id: string;
 }
 const defaultActions = [
   { text: '首页', icon: 'homebar/home', bodyType: 'home', status: 1 },
@@ -18,7 +19,7 @@ const defaultActions = [
   { text: '成员', icon: 'homebar/relation', bodyType: 'relation', status: 1 },
   { text: '智能体', icon: 'homebar/smartAuto', bodyType: 'smart', status: 1 },
 ];
-const WebPage: React.FC<IProps> = ({ target, session }) => {
+const WebPage: React.FC<IProps> = ({ target, id, session }) => {
   const [commons, setCommons] = React.useState<any[]>([]);
   const [actionStatus, setActionStatus] = React.useState<any[]>([]);
   useEffect(() => {
@@ -70,6 +71,7 @@ const WebPage: React.FC<IProps> = ({ target, session }) => {
     <>
       <Card
         title="页面设置"
+        id={id}
         className="setting-card"
         size="small"
         extra={<span>可在下方编辑是否展示</span>}>
