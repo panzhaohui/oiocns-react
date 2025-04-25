@@ -189,6 +189,7 @@ const ChatContentView: React.FC<ChatContentViewProps> = (props) => {
           width={1000}
           bodyHeight={'75vh'}>
           <SelectChat
+            space={props.space}
             onSelected={(chat: ISession) => {
               setCurrentTag('最近');
               setSelectOpen(false);
