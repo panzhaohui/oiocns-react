@@ -152,7 +152,7 @@ const Home: React.FC = () => {
             onResize={(e) => setMainWidth(e.width)}>
             <Sider className={'content'} width={'100%'}>
               <ChatContentView
-                space={orgCtrl.home.current}
+                target={orgCtrl.home.current}
                 open={(session: ISession) => {
                   setSession(session);
                 }}

@@ -1,4 +1,4 @@
-import { IBelong, ISession } from '@/ts/core';
+import { IBelong, ISession, ITarget } from '@/ts/core';
 import DirectoryViewer from '@/components/Directory/views';
 import FullScreenModal from '@/components/Common/fullScreen';
 import SelectChat from './select';
@@ -13,7 +13,7 @@ import { personJoins } from '@/ts/core/public';
 import { TargetType } from '@/ts/core/public';
 
 interface ChatContentViewProps {
-  space?: IBelong;
+  target?: ITarget;
   open?: (session: ISession) => void;
 }
 
@@ -78,7 +78,7 @@ const ChatContentView: React.FC<ChatContentViewProps> = (props) => {
   };
   const filterChats = useCallback(
     (tag: string) => {
-      var allChats = props.space ? props.space.chats : orgCtrl.chats;
+      var allChats = props.target ? props.target.chats : orgCtrl.chats;
       let chats = allChats
         .filter((a) => tag === '最近' || specialDispose(tag, a.groupTags))
         .filter((i) => i.chatdata.lastMessage || i.chatdata.recently)
@@ -91,7 +91,7 @@ const ChatContentView: React.FC<ChatContentViewProps> = (props) => {
         });
       return chats;
     },
-    [props.space],
+    [props.target],
   );
 
   const contextMenu = (session: ISession | undefined) => {
@@ -155,7 +155,7 @@ const ChatContentView: React.FC<ChatContentViewProps> = (props) => {
   return (
     <Spin spinning={!loaded} tip={'加载中...'}>
       <div style={{ marginLeft: 10, padding: 2, fontSize: 18 }}>
-        <span style={{ paddingLeft: 10 }}>{props.space?.name ?? '沟通'}</span>
+        <span style={{ paddingLeft: 10 }}>{props.target?.name ?? '沟通'}</span>
       </div>
       <DirectoryViewer
         isMenu
@@ -189,7 +189,7 @@ const ChatContentView: React.FC<ChatContentViewProps> = (props) => {
           width={1000}
           bodyHeight={'75vh'}>
           <SelectChat
-            space={props.space}
+            target={props.target}
             onSelected={(chat: ISession) => {
               setCurrentTag('最近');
               setSelectOpen(false);

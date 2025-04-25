@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import orgCtrl from '@/ts/controller';
-import { IBelong, ISession } from '@/ts/core';
+import { ISession, ITarget } from '@/ts/core';
 import DirectoryViewer from '@/components/Directory/views';
 import { command } from '@/ts/base';
 import { cleanMenus } from '@/utils/tools';
@@ -8,10 +8,10 @@ import { loadFileMenus } from '@/executor/fileOperate';
 import { TargetType } from '@/ts/core/public';
 
 /** 沟通-通讯录-选择 */
-const ChatSelect: React.FC<{ space?: IBelong; onSelected: (chat: ISession) => void }> = ({
-  space,
-  onSelected,
-}) => {
+const ChatSelect: React.FC<{
+  target?: ITarget;
+  onSelected: (chat: ISession) => void;
+}> = ({ target, onSelected }) => {
   const [chats, setChats] = useState<ISession[]>([]);
   const [currentTag, setCurrentTag] = useState('全部');
 
@@ -38,8 +38,8 @@ const ChatSelect: React.FC<{ space?: IBelong; onSelected: (chat: ISession) => vo
 
   const filterChats = useCallback(
     (tag: string) => {
-      const temps = space
-        ? space.chats.filter((i) => i.isMyChat)
+      const temps = target
+        ? target.chats.filter((i) => i.isMyChat)
         : orgCtrl.chats.filter((i) => i.isMyChat);
       return temps
         .filter((a) => tag === '全部' || specialDispose(tag, a.groupTags))
@@ -56,7 +56,7 @@ const ChatSelect: React.FC<{ space?: IBelong; onSelected: (chat: ISession) => vo
           return num;
         });
     },
-    [space],
+    [target],
   );
 
   const contextMenu = (session: ISession | undefined) => {
