@@ -45,7 +45,7 @@ const Home: React.FC = () => {
   useEffect(() => {
     const id = command.subscribeByFlag('topChanged', async () => {
       const tops = await orgCtrl.home.getTops();
-      const commonStatus = await orgCtrl.home.current.webSiteProvider.loadConfig();
+      const commonStatus = await orgCtrl.user.webSiteProvider.loadConfig();
 
       const _actionsMerged = defaultActions.map((v) => {
         const find = commonStatus.find((item: any) => item.bodyType === v.bodyType);
@@ -160,7 +160,7 @@ const Home: React.FC = () => {
   };
 
   const RenderHomeChat: React.FC = () => {
-    const [session, setSession] = useState<ISession>(orgCtrl.home.current.session);
+    const [session, setSession] = useState<ISession>(orgCtrl.user.session);
     const [mainWidth, setMainWidth] = useStorage<string | number>('mainWidth', '40%');
     return (
       <Layout className={'main_layout'}>
@@ -171,7 +171,7 @@ const Home: React.FC = () => {
             onResize={(e) => setMainWidth(e.width)}>
             <Sider className={'content'} width={'100%'}>
               <ChatContentView
-                target={orgCtrl.home.current}
+                target={orgCtrl.user}
                 open={(session: ISession) => {
                   setSession(session);
                 }}
@@ -242,7 +242,7 @@ const Home: React.FC = () => {
         ) : bodyType === 'chat' ? (
           <RenderHomeChat />
         ) : typeof bodyType === 'string' ? (
-          <SessionBody session={orgCtrl.home.current.session} bodyType={bodyType} />
+          <SessionBody session={orgCtrl.user.session} bodyType={bodyType} />
         ) : (
           renderApp(bodyType)
         )}

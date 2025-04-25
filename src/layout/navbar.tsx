@@ -7,7 +7,6 @@ import styles from './index.module.less';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
 import OrgIcons from '@/components/Common/GlobalComps/orgIcons';
 import { useHistory, useLocation } from 'react-router-dom';
-import OnlineInfo from './online';
 import SpaceSwitch from './switch';
 import { OrderStatus, orderStatusMap } from '@/ts/base/enum';
 import { command, kernel, model } from '@/ts/base';
@@ -17,7 +16,6 @@ const Navbar: React.FC = () => {
   const [workCount, setWorkCount] = useState(0);
   const [orderCount, setOrderCount] = useState(0);
   const [msgCount, setMsgCount] = useState(0);
-  const [onlineVisible, setOnlineVisible] = useState(false);
   const [switchVisible, setSwitchVisible] = useState(false);
   const [actions, setActions] = useState<any[]>([]);
   const [bodyType, setBodyType] = useState<any>('home');
@@ -161,19 +159,17 @@ const Navbar: React.FC = () => {
   return (
     <Layout.Sider className={styles.header} width={65}>
       <Space direction="vertical" wrap align="center" size={6} className={styles.navbar}>
-        {location.pathname != '/homeUser' &&
-          orgCtrl.home.current.typeName != '人员' &&
-          NavItem({
-            text: '门户',
-            icon: orgCtrl.home.current.metadata,
-            count: 0,
-            path: '/home',
-            bodyType: 'home',
-            onClick: () => {
-              setBodyType('home');
-              history.push('./home');
-            },
-          })}
+        {NavItem({
+          text: '门户',
+          icon: orgCtrl.home.current.metadata,
+          count: 0,
+          path: '/home',
+          bodyType: 'home',
+          onClick: () => {
+            setBodyType('home');
+            history.push('./home');
+          },
+        })}
         <div
           style={{ paddingBottom: 2, marginTop: -2 }}
           onClick={() => {
@@ -221,11 +217,11 @@ const Navbar: React.FC = () => {
           text: '我的',
           icon: orgCtrl.user.metadata,
           count: 0,
+          path: '/homeUser',
+          bodyType: 'user',
           onClick: async () => {
-            await orgCtrl.home.switchSpace(orgCtrl.user);
             setBodyType('user');
             history.push('./homeUser');
-            console.log(location.pathname);
           },
         })}
       </Space>

@@ -21,7 +21,6 @@ import ChatContentView from '@/components/DataPreview/session/ChatContentView';
 import ChatBody from '@/components/DataPreview/session/chat';
 import PreviewLayout from '@/components/DataPreview/layout';
 import OnlineInfo from '@/layout/online';
-import { useHistory } from 'react-router-dom';
 const { Content, Sider } = Layout;
 
 const defaultActions = [
@@ -35,10 +34,6 @@ const defaultActions = [
   { text: '智能体', icon: 'homebar/smartAuto', count: 0, bodyType: 'smart' },
 ];
 const Home: React.FC = () => {
-  const history = useHistory();
-  function LogOut() {
-    history.push('/auth'); // 跳转
-  }
   const [actions, setActions] = useState<any[]>([]);
   const [bodyType, setBodyType] = useState<any>('bench');
   const [onlineVisible, setOnlineVisible] = useState(false);
@@ -94,17 +89,7 @@ const Home: React.FC = () => {
       <a
         key={item.key ?? item.bodyType}
         onClick={() => {
-          if (item.bodyType == 'monitor') {
-            setOnlineVisible(true);
-          }
-          if (item.bodyType == 'logout') {
-            console.log('退出登录');
-            LogOut();
-            sessionStorage.clear();
-          }
-          if (item.bodyType != 'monitor' && item.bodyType != 'logout') {
-            setBodyType(item.bodyType);
-          }
+          setBodyType(item.bodyType);
         }}
         className={`${cls['navbar-item']} ${
           selected ? cls['navbar-item_selected'] : ''
@@ -199,30 +184,13 @@ const Home: React.FC = () => {
           tabBarGutter={6}
           tabBarExtraContent={
             <div style={{ display: 'flex' }}>
-              {[
-                {
-                  text: '监控',
-                  icon: 'homebar/line-chart-up-03',
-                  count: 0,
-                  bodyType: 'monitor',
-                },
-                {
-                  text: '设置',
-                  icon: 'homebar/setting',
-                  count: 0,
-                  bodyType: 'setting',
-                  path: 'settings',
-                },
-                {
-                  text: '退出登录',
-                  icon: 'homebar/Union',
-                  count: 0,
-                  bodyType: 'logout',
-                  path: 'logout',
-                },
-              ].map((item) => (
-                <NavItem {...item} />
-              ))}
+              <NavItem
+                count={0}
+                text="设置"
+                icon="homebar/setting"
+                bodyType="setting"
+                path="settings"
+              />
             </div>
           }
           spellCheck={false}
