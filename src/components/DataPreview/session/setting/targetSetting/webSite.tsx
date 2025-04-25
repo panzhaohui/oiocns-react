@@ -11,8 +11,9 @@ import { schema } from '@/ts/base';
 interface IProps {
   target: ITarget;
   session: ISession;
+  id: string;
 }
-const WebSite: React.FC<IProps> = ({ target, session }) => {
+const WebSite: React.FC<IProps> = ({ target, session, id }) => {
   const [isPublic, setIsPublic] = React.useState(false);
   const formRef = useRef<ProFormInstance>();
   const [modelOpen, setModelOpen] = useState<boolean>(false);
@@ -215,7 +216,7 @@ const WebSite: React.FC<IProps> = ({ target, session }) => {
   };
   return (
     <>
-      <Card title="首页" className="setting-card" size="small" extra={ExtraBtn()}>
+      <Card title="首页" id={id} className="setting-card" size="small" extra={ExtraBtn()}>
         <Row>
           <Col span={24}>
             <Banner

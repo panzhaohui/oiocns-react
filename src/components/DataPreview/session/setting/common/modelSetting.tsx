@@ -6,6 +6,7 @@ import React, { useEffect, useState } from 'react';
 
 interface IProps {
   target: ITarget;
+  id: string;
 }
 
 const ModelSetting = (props: IProps) => {
@@ -22,6 +23,7 @@ const ModelSetting = (props: IProps) => {
   return (
     <Card
       title="模型设置"
+      id={props.id}
       extra={
         <>
           {props.target.hasDataAuth() && (

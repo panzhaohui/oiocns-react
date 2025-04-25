@@ -13,6 +13,7 @@ import type { ProFormInstance } from '@ant-design/pro-components';
 
 interface IProps {
   target: ITarget;
+  id?: string;
   readonly?: boolean;
 }
 interface IPulicInfoForm {
@@ -22,8 +23,8 @@ interface IPulicInfoForm {
   open?: boolean;
 }
 
-const PublicInfo: React.FC<IProps> = ({ target, readonly }) => {
-  const { id, remark, icon, name, code, storeId, createUser, typeName } =
+const PublicInfo: React.FC<IProps> = ({ id, target, readonly }) => {
+  const { remark, icon, name, code, storeId, createUser, typeName } =
     target?.metadata || {};
   const [layoutType, setLayoutType] = useState('Form');
   const hasRelationAuth = target.hasRelationAuth();
@@ -94,9 +95,9 @@ const PublicInfo: React.FC<IProps> = ({ target, readonly }) => {
             level="H"
             size={100}
             renderAs="canvas"
-            title={`${location.origin}/${id}`}
+            title={`${location.origin}/${target.metadata.id}`}
             fgColor={Theme.FocusColor}
-            value={`${location.origin}/${id}`}
+            value={`${location.origin}/${target.metadata.id}`}
           />
         );
       },
@@ -181,7 +182,7 @@ const PublicInfo: React.FC<IProps> = ({ target, readonly }) => {
     setFinColumns(finColumns);
   }, [layoutType]);
   return (
-    <Card title="公开信息" extra={extra}>
+    <Card title="公开信息" id={id} extra={extra}>
       {layoutType === 'ModalForm' ? (
         <PulicInfoForm
           columns={finColumns}
