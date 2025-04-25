@@ -61,6 +61,7 @@ export interface ICompany extends IBelong {
 
   /** 加载集群任务 */
   loadPaddingTasks(reload?: boolean): Promise<IAssignTask[]>;
+  loadPaddingYearTasks(reload?: boolean): Promise<IAssignTask[]>;
 }
 
 /** 单位类型实现 */
@@ -443,7 +444,7 @@ export class Company extends Belong implements ICompany {
 
     if (isAdmin) {
       const value: any = await this.resource.orderColl.loadResult({
-        requireTotalCount: true,  
+        requireTotalCount: true,
         ...userPage,
         options: {
           match: {
@@ -498,6 +499,33 @@ export class Company extends Belong implements ICompany {
               receiveUserId: this.userId,
               'assignContent.sessionId': group.id,
               typeName: '任务',
+              periodType: '月',
+            },
+          },
+        });
+        assignTasks.push(...this.assignConvert(value, group));
+      });
+      await Promise.all(taskPromises);
+      this.paddingTask = assignTasks;
+    }
+    return this.paddingTask;
+  }
+
+  async loadPaddingYearTasks(reload?: boolean): Promise<IAssignTask[]> {
+    if (reload || !this._paddingTaskLoaded) {
+      this._paddingTaskLoaded = true;
+      const assignTasks: IAssignTask[] = [];
+      const taskPromises = this.groups.map(async (group) => {
+        const value = await group.resource.assignTaskPublicColl.loadSpace({
+          options: {
+            match: {
+              isDeleted: false,
+              belongId: this.id,
+              taskStatus: { _exists_: true },
+              receiveUserId: this.userId,
+              'assignContent.sessionId': group.id,
+              typeName: '任务',
+              periodType: '年',
             },
           },
         });

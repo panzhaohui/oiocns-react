@@ -4,6 +4,7 @@ import { command } from '@/ts/base';
 import Directory from '@/components/Directory';
 import DirectoryViewer from '@/components/Directory/views';
 import TargetActivity from '@/components/TargetActivity';
+import TaskViewer from '@/components/NewWork';
 import { loadFileMenus } from '@/executor/fileOperate';
 import ChatBody from './chat';
 import { cleanMenus } from '@/utils/tools';
@@ -68,6 +69,7 @@ const SessionItem = ({ session, bodyType }: { session: ISession; bodyType: strin
       </Spin>
     );
   };
+  console.log('session.target', session.target);
   switch (bodyType) {
     case 'chat':
       return <ChatBody key={session.target.key} chat={session} filter={''} />;
@@ -90,6 +92,15 @@ const SessionItem = ({ session, bodyType }: { session: ISession; bodyType: strin
           target={session.target}
           space={session.target as IBelong}
           activity={session.activity}
+        />
+      );
+    case 'work':
+      return (
+        <TaskViewer
+          targetMetadataId={session.target.metadata.id}
+          openTask={(task) => {
+            command.emitter('executor', 'openTask', task);
+          }}
         />
       );
     default:

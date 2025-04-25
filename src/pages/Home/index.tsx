@@ -25,6 +25,7 @@ const Home: React.FC = () => {
         { text: '首页', icon: 'topbar/home', count: 0, bodyType: 'home' },
         { text: '工作台', icon: 'topbar/bench', count: 0, bodyType: 'bench' },
         { text: '消息', icon: 'topbar/chat', count: 0, bodyType: 'chat' },
+        { text: '待办', icon: 'topbar/work', count: 0, bodyType: 'work' },
         { text: '动态', icon: 'topbar/activity', count: 0, bodyType: 'activity' },
         { text: '成员', icon: 'topbar/relation', count: 0, bodyType: 'relation' },
         { text: '文件', icon: 'topbar/store', count: 0, bodyType: 'store' },
