@@ -27,9 +27,6 @@ const PortalPage: React.FC<PortalPageProps> = ({ target, space }) => {
   const loadTemps = async () => {
     const tabs = await target.webSiteProvider.loadTabs();
     const files = await target.webSiteProvider.searchFiles(tabs);
-
-    console.log('files', files);
-
     setTemplates([...files]);
     setSelected(files[0]);
   };

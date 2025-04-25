@@ -844,9 +844,8 @@ export type FieldModel = {
 export type HomeConfig = {
   tops: string[];
 };
-export type WensiteConfig = {
-  bannerKey: string;
-  tabs: any[];
+export type PortalConfig = {
+  commons: { text: string; bodyType: string; status: 0 | 1 }[];
 };
 export type itemsProps = {
   //保存的单行表格数据

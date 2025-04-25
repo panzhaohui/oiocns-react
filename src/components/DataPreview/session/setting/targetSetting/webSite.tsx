@@ -25,8 +25,6 @@ const WebSite: React.FC<IProps> = ({ target, session }) => {
 
   const initData = () => {
     target.webSiteProvider.loadTabs().then((res) => {
-      console.log(34343, res);
-
       setTemplates([...res]);
     });
   };

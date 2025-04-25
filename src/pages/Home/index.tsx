@@ -14,22 +14,33 @@ import { TotalView } from '@/ts/core/thing/standard/view/totalView';
 import LedgerForm from '@/executor/open/view/ledger/LedgerForm';
 import { IView } from '@/ts/core';
 import { command } from '@/ts/base';
-
+const defaultActions = [
+  { text: '首页', icon: 'homebar/home', count: 0, bodyType: 'home' },
+  { text: '工作台', icon: 'homebar/bench', count: 0, bodyType: 'bench' },
+  { text: '消息', icon: 'homebar/chat', count: 0, bodyType: 'chat' },
+  { text: '动态', icon: 'homebar/activity', count: 0, bodyType: 'activity' },
+  { text: '文件', icon: 'homebar/store', count: 0, bodyType: 'store' },
+  { text: '成员', icon: 'homebar/relation', count: 0, bodyType: 'relation' },
+  // { text: '设置', icon: 'homebar/setting', count: 0, bodyType: 'setting' },
+  { text: '智能体', icon: 'homebar/smartAuto', count: 0, bodyType: 'smart' },
+];
 const Home: React.FC = () => {
   const [actions, setActions] = useState<any[]>([]);
   const [bodyType, setBodyType] = useState<any>('bench');
   useEffect(() => {
     const id = command.subscribeByFlag('topChanged', async () => {
       const tops = await orgCtrl.home.getTops();
+      const commonStatus = await orgCtrl.home.current.webSiteProvider.loadConfig();
+
+      const _actionsMerged = defaultActions.map((v) => {
+        const find = commonStatus.find((item: any) => item.bodyType === v.bodyType);
+        if (find) {
+          return { ...v, status: find.status };
+        }
+      });
+
       setActions([
-        { text: '首页', icon: 'homebar/home', count: 0, bodyType: 'home' },
-        { text: '工作台', icon: 'homebar/bench', count: 0, bodyType: 'bench' },
-        { text: '消息', icon: 'homebar/chat', count: 0, bodyType: 'chat' },
-        { text: '动态', icon: 'homebar/activity', count: 0, bodyType: 'activity' },
-        { text: '文件', icon: 'homebar/store', count: 0, bodyType: 'store' },
-        { text: '成员', icon: 'homebar/relation', count: 0, bodyType: 'relation' },
-        // { text: '设置', icon: 'homebar/setting', count: 0, bodyType: 'setting' },
-        { text: '智能体', icon: 'homebar/smartAuto', count: 0, bodyType: 'smart' },
+        ..._actionsMerged,
         { bodyType: 'splitLine' },
         ...tops.map((item) => {
           return {
@@ -84,11 +95,8 @@ const Home: React.FC = () => {
       </a>
     );
   };
-
   const renderApp = (entity: any) => {
     const typeName = entity.metadata?.typeName;
-    console.log(entity);
-
     let data = <></>;
     switch (typeName) {
       case '应用':
@@ -140,12 +148,14 @@ const Home: React.FC = () => {
             bodyType: 'setting',
           })}
           spellCheck={false}
-          items={actions.map((item) => {
-            return {
-              label: NavItem(item),
-              key: item.key || item.bodyType,
-            };
-          })}
+          items={actions
+            .filter((v) => v.status !== 0)
+            .map((item) => {
+              return {
+                label: NavItem(item),
+                key: item.key || item.bodyType,
+              };
+            })}
         />
       </Layout.Header>
       <div className={cls.homeContent}>
