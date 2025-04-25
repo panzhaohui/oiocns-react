@@ -1,7 +1,7 @@
 import { command, model, schema } from '@/ts/base';
 import { IFile, IPerson, ITarget, XCollection, XObject } from '..';
 import { Xbase } from '@/ts/base/schema';
-const WEBSITE_COLLNAME = '-public-home-template'; //-public-website
+const WEBSITE_COLLNAME = '-public-website'; //-public-website
 /** 网站方法提供者 */
 export class WebSiteProvider {
   private cacheObj: XObject<Xbase>;

@@ -85,7 +85,7 @@ const Home: React.FC = () => {
     }
     return (
       <a
-        key={item.path}
+        key={item.key ?? item.bodyType}
         onClick={() => setBodyType(item.bodyType)}
         className={`${cls['navbar-item']} ${
           selected ? cls['navbar-item_selected'] : ''
