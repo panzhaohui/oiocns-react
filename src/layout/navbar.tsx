@@ -6,13 +6,14 @@ import orgCtrl from '@/ts/controller';
 import styles from './index.module.less';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
 import OrgIcons from '@/components/Common/GlobalComps/orgIcons';
-import { useHistory } from 'react-router-dom';
+import { useHistory, useLocation } from 'react-router-dom';
 import OnlineInfo from './online';
 import SpaceSwitch from './switch';
 import { OrderStatus, orderStatusMap } from '@/ts/base/enum';
 import { command, kernel, model } from '@/ts/base';
 const Navbar: React.FC = () => {
   const history = useHistory();
+  const location = useLocation();
   const [workCount, setWorkCount] = useState(0);
   const [orderCount, setOrderCount] = useState(0);
   const [msgCount, setMsgCount] = useState(0);
@@ -160,16 +161,26 @@ const Navbar: React.FC = () => {
   return (
     <Layout.Sider className={styles.header} width={65}>
       <Space direction="vertical" wrap align="center" size={6} className={styles.navbar}>
-        {NavItem({
-          text: '门户',
-          icon: orgCtrl.home.current.metadata,
-          count: 0,
-          path: '/home',
-          bodyType: 'home',
-        })}
+        {location.pathname != '/homeUser' &&
+          orgCtrl.home.current.typeName != '人员' &&
+          NavItem({
+            text: '门户',
+            icon: orgCtrl.home.current.metadata,
+            count: 0,
+            path: '/home',
+            bodyType: 'home',
+            onClick: () => {
+              setBodyType('home');
+              history.push('./home');
+            },
+          })}
         <div
           style={{ paddingBottom: 2, marginTop: -2 }}
-          onClick={() => setSwitchVisible(!switchVisible)}>
+          onClick={() => {
+            setSwitchVisible(!switchVisible);
+            setBodyType('home');
+            history.push('home');
+          }}>
           <OrgIcons size={26} type={'navbar/switch'} notAvatar />
         </div>
         {actions.map((item) => NavItem(item))}
@@ -187,7 +198,7 @@ const Navbar: React.FC = () => {
           count: 0,
           bodyType: 'developers',
         })} */}
-        <a
+        {/* <a
           onClick={() => {
             orgCtrl.exit();
             window.location.reload();
@@ -202,19 +213,24 @@ const Navbar: React.FC = () => {
             }}>
             <span style={{ color: '#888', fontSize: 12 }}>退出</span>
           </div>
-        </a>
-        {/* <div style={{ marginBottom: -6 }}>
+        </a> */}
+        <div style={{ marginBottom: -6 }}>
           <OrgIcons size={26} type={'navbar/more'} notAvatar />
-        </div> */}
+        </div>
         {NavItem({
           text: '我的',
           icon: orgCtrl.user.metadata,
           count: 0,
-          onClick: () => setOnlineVisible(!onlineVisible),
+          onClick: async () => {
+            await orgCtrl.home.switchSpace(orgCtrl.user);
+            setBodyType('user');
+            history.push('./homeUser');
+            console.log(location.pathname);
+          },
         })}
       </Space>
       {switchVisible && <SpaceSwitch onClose={() => setSwitchVisible(false)} />}
-      {onlineVisible && <OnlineInfo onClose={() => setOnlineVisible(false)} />}
+      {/* {onlineVisible && <OnlineInfo onClose={() => setOnlineVisible(false)} />} */}
     </Layout.Sider>
   );
 };
