@@ -537,7 +537,7 @@ const ReportTreeModal: React.FC<IProps> = ({ current, finished, readonly }) => {
           Modal.confirm({
             content: '确实要删除所选节点及其下级吗？',
             onOk: async () => {
-              await current.hardDeleteNode(item, true);
+              await current.deleteNode(item);
               loadNodes();
             },
           });

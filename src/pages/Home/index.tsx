@@ -12,8 +12,16 @@ import { DashboardTemplateHomeView } from '@/executor/open/dashboardTemplate';
 import { IMallTemplate } from '@/ts/core/thing/standard/page/mallTemplate';
 import { TotalView } from '@/ts/core/thing/standard/view/totalView';
 import LedgerForm from '@/executor/open/view/ledger/LedgerForm';
-import { IView } from '@/ts/core';
+import { ISession, IView } from '@/ts/core';
 import { command } from '@/ts/base';
+
+import { Resizable } from 'devextreme-react';
+import useStorage from '@/hooks/useStorage';
+import ChatContentView from '@/components/DataPreview/session/ChatContentView';
+import ChatBody from '@/components/DataPreview/session/chat';
+import PreviewLayout from '@/components/DataPreview/layout';
+const { Content, Sider } = Layout;
+
 const defaultActions = [
   { text: '首页', icon: 'homebar/home', count: 0, bodyType: 'home' },
   { text: '工作台', icon: 'homebar/bench', count: 0, bodyType: 'bench' },
@@ -131,6 +139,35 @@ const Home: React.FC = () => {
     }
     return data;
   };
+
+  const RenderHomeChat: React.FC = () => {
+    const [session, setSession] = useState<ISession>(orgCtrl.home.current.session);
+    const [mainWidth, setMainWidth] = useStorage<string | number>('mainWidth', '40%');
+    return (
+      <Layout className={'main_layout'}>
+        <Layout className={'body'}>
+          <Resizable
+            handles={'right'}
+            width={mainWidth}
+            onResize={(e) => setMainWidth(e.width)}>
+            <Sider className={'content'} width={'100%'}>
+              <ChatContentView
+                space={orgCtrl.home.current}
+                open={(session: ISession) => {
+                  setSession(session);
+                }}
+              />
+            </Sider>
+          </Resizable>
+          <Content className={'content'}>
+            <PreviewLayout entity={session}>
+              <ChatBody key={session.target.key} chat={session} filter={''} />
+            </PreviewLayout>
+          </Content>
+        </Layout>
+      </Layout>
+    );
+  };
   return (
     <div className={cls.homepage}>
       <Layout.Header className={cls.homeHeader}>
@@ -159,7 +196,9 @@ const Home: React.FC = () => {
         />
       </Layout.Header>
       <div className={cls.homeContent}>
-        {typeof bodyType === 'string' ? (
+        {bodyType === 'chat' ? (
+          <RenderHomeChat />
+        ) : typeof bodyType === 'string' ? (
           <SessionBody session={orgCtrl.home.current.session} bodyType={bodyType} />
         ) : (
           renderApp(bodyType)
