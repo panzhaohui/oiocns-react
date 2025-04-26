@@ -13,6 +13,7 @@ const defaultActions = [
   { text: '首页', icon: 'homebar/home', bodyType: 'home', status: 1 },
   { text: '工作台', icon: 'homebar/bench', bodyType: 'bench', status: 1 },
   { text: '消息', icon: 'homebar/chat', bodyType: 'chat', status: 1 },
+  { text: '待办', icon: 'homebar/chat', bodyType: 'work', status: 1 },
   { text: '动态', icon: 'homebar/activity', bodyType: 'activity', status: 1 },
   { text: '文件', icon: 'homebar/store', bodyType: 'store', status: 1 },
   { text: '成员', icon: 'homebar/relation', bodyType: 'relation', status: 1 },
