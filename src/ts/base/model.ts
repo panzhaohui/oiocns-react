@@ -844,7 +844,9 @@ export type FieldModel = {
 export type HomeConfig = {
   tops: string[];
 };
-
+export type PortalConfig = {
+  commons: { text: string; bodyType: string; status: 0 | 1 }[];
+};
 export type itemsProps = {
   //保存的单行表格数据
   data: {
@@ -2506,3 +2508,52 @@ export type FormulaCellInfo = {
   calc_funcStr: string;
   formulaDependency: FormulaDependency[];
 };
+
+// 硅基流动返回结构
+export interface SiliconFlowResponse {
+  id: string;
+  object: string;
+  created: number;
+  model: string;
+  usage: {
+    completion_tokens: number;
+    prompt_token: number;
+    total_token: number;
+  };
+  choices: {
+    index: number;
+    delta: { content: string; reasoning_content: string };
+    finish_reason: string;
+  }[];
+}
+
+export interface BaseModel {
+  id: string;
+  object: string;
+  created: number;
+  owned_by: string;
+}
+
+// 硅基流动模型结构
+export interface SiliconModel extends BaseModel {}
+
+// 奥集能模型结构
+export interface OrginoneModel extends BaseModel {
+  root: string;
+  parent: string | null;
+  max_model_len: number;
+  permission: {
+    id: string;
+    object: string;
+    created: number;
+    allow_create_engine: boolean;
+    allow_sampling: boolean;
+    allow_logprobs: boolean;
+    allow_search_indices: boolean;
+    allow_view: boolean;
+    allow_fine_tuning: boolean;
+    organization: string;
+    group: string | null;
+    is_blocking: boolean;
+  }[];
+}

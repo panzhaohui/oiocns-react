@@ -62,7 +62,13 @@ const TaskStart: React.FC<IProps> = ({ current, data, finished }) => {
             <Combination current={current as IWork} finished={finished!} apply={apply} />
           );
         default:
-          return <DefaultWayStart apply={apply} work={current} finished={finished} />;
+          return (
+            <DefaultWayStart
+              apply={apply}
+              work={current}
+              finished={finished}
+            />
+          );
       }
     } else {
       return (

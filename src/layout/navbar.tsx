@@ -30,9 +30,11 @@ const Navbar: React.FC = () => {
   useEffect(() => {
     const workId = orgCtrl.work.notity.subscribe(async () => {
       var todos = await orgCtrl.work.loadTodos();
-      const orderResult = await orgCtrl.loadOrder(orderStatusMap[OrderStatus.PROCESSING]);
       setWorkCount(todos.length);
-      setOrderCount(orderResult?.totalCount || 0);
+      const orderResult = await orgCtrl.loadOrder(orderStatusMap[OrderStatus.PROCESSING]);
+      if (orderResult) {
+        setOrderCount(orderResult.totalCount);
+      }
     });
     return () => {
       orgCtrl.work.notity.unsubscribe(workId);
@@ -78,7 +80,7 @@ const Navbar: React.FC = () => {
     return () => {
       command.unsubscribeByFlag(id);
     };
-  }, []);
+  }, [msgCount, workCount, orderCount]);
 
   const updateActions = (actions: any[]) => {
     setActions([
@@ -118,7 +120,7 @@ const Navbar: React.FC = () => {
       typeof item.icon === 'string' ? (
         <OrgIcons size={28} type={item.icon} notAvatar selected={selected} />
       ) : (
-        <EntityIcon disableInfo entity={item.icon} size={30} />
+        <EntityIcon disableInfo entity={item.icon} size={28} />
       );
     if (item.count > 0) {
       content = (
@@ -172,14 +174,19 @@ const Navbar: React.FC = () => {
         </div>
         {actions.map((item) => NavItem(item))}
       </Space>
-      <Space direction="vertical" wrap align="center" size={6}>
-        {NavItem({
+      <Space
+        direction="vertical"
+        wrap
+        align="center"
+        size={6}
+        className={styles.navbarEnd}>
+        {/* {NavItem({
           text: '贡献',
           icon: 'navbar/developers',
           path: '/developers',
           count: 0,
           bodyType: 'developers',
-        })}
+        })} */}
         <a
           onClick={() => {
             orgCtrl.exit();
@@ -196,9 +203,9 @@ const Navbar: React.FC = () => {
             <span style={{ color: '#888', fontSize: 12 }}>退出</span>
           </div>
         </a>
-        <div style={{ marginBottom: -6 }}>
+        {/* <div style={{ marginBottom: -6 }}>
           <OrgIcons size={26} type={'navbar/more'} notAvatar />
-        </div>
+        </div> */}
         {NavItem({
           text: '我的',
           icon: orgCtrl.user.metadata,

@@ -156,7 +156,7 @@ const DictFormView: React.FC<IProps> = (props) => {
             if (!item) return;
             if (item.value && ['分类项', '分类型'].includes(item.typeName)) {
               const find: any = viewFilterField.find(
-                (v) => v.speciesId === item.speciesId,
+                (v: any) => v.options?.viewFilterKey === item.rootCode,
               );
               if (find) {
                 loadOptions.options.match[find.options!.viewFilterKey] = item.info;
@@ -170,8 +170,6 @@ const DictFormView: React.FC<IProps> = (props) => {
               } else {
                 if (item.targetId) {
                   belongIds.add(item.targetId); // 使用 Set 进行去重
-                } else {
-                  message.warning(`${item.name} 节点未绑定关联单位`);
                 }
               }
             } else if (item.code) {

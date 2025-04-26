@@ -217,7 +217,7 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
       return true;
     return this.target.hasAuthoritys(this._metadata.applyAuths);
   }
-  override update(data: schema.XForm): Promise<boolean> {
+  override async update(data: schema.XForm): Promise<boolean> {
     if (data.attributes) {
       data.attributes = data.attributes?.map((i) => {
         if (i.property?.valueType === '选择型') {
@@ -226,21 +226,24 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
         return i;
       });
     }
-
-    return super.update(data);
+    const result = await this.coll.update(this.id, {
+      _set_: data,
+    });
+    if (result) {
+      await this.recorder.update({ coll: this.coll, next: result });
+      await this.notify('replace', result);
+      return true;
+    }
+    return false;
   }
   async load(): Promise<schema.XForm> {
-    try {
-      const data = (await this.directory.resource.formColl.find([this.id])) || [];
-      const firstItem = data[0] || {};
-      const mergedObject = _.merge({}, this.metadata, firstItem);
-      if (Object.keys(firstItem).length > 0) {
-        this._metadata = mergedObject;
+    if (this.metadata.attributes == undefined) {
+      const data = await this.directory.resource.formColl.find([this.id]);
+      if (data.length == 1) {
+        this.setMetadata(data[0]);
       }
-      return mergedObject;
-    } catch (error) {
-      return this.metadata;
     }
+    return this.metadata;
   }
   async save(): Promise<boolean> {
     resetFormRule(this.metadata);

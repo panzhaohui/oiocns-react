@@ -115,6 +115,7 @@ export class FormView extends BaseView implements IFormView {
     this.changCallback('view', 'treeLoading', false);
     return result;
   }
+  /** 递归加载分类项 */
   loopLookups(node: any, lookups: model.FiledLookup[], pid?: string) {
     const children = lookups.filter((i) => i.parentId == (pid ? pid : void 0));
     if (children.length > 0) {
@@ -126,6 +127,7 @@ export class FormView extends BaseView implements IFormView {
         parentId: pid,
         value: item.value,
         children: [],
+        info: item.info,
         typeName: '分类项',
       }));
       node.children.forEach((i: any) => this.loopLookups(i, lookups, i.id));

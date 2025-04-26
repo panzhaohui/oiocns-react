@@ -1,4 +1,5 @@
 .portal-page {
+
   .navbar-item {
     padding: 6px 10px;
     gap: 1px;
@@ -23,6 +24,12 @@
   .portal-page-body {
     width: 100%;
     min-height: calc(100vh - 370px);
+    >div {
+      min-height: 100%;
+    }
+    .workbench-content{
+      height: max-content !important;
+    }
   }
   .full-page {
     display: flex;

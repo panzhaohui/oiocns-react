@@ -5,6 +5,7 @@ import { Card, Button, Modal, Space, Tag } from 'antd';
 import { AiFillWarning } from 'react-icons/ai';
 import DynamicCode from '@/components/Common/DynamicCode';
 import HomeSetting from './common/homeSetting';
+import ModelSetting from './common/modelSetting';
 const PersonSetting: React.FC<{ target: ITarget; session: ISession }> = ({
   target,
   session,
@@ -15,6 +16,7 @@ const PersonSetting: React.FC<{ target: ITarget; session: ISession }> = ({
     <Space direction="vertical" size="middle" style={{ display: 'flex' }}>
       <AccoutSetting {...target} />
       <HomeSetting session={session} target={target} />
+      <ModelSetting target={target} />
       <Card title="注销信息">
         <Button danger onClick={() => setOpenConfirm(true)}>
           注销账户

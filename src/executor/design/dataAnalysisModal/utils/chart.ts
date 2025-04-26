@@ -1,5 +1,11 @@
-import { Chart } from '@antv/g2';
+import { Chart, register } from '@antv/g2';
 import { isArrayWithMinLength } from './index';
+
+function customPalette() {
+  return ["#1783FF","#00C9C9","#F0884D","#D580FF","#7863FF","#60C42D","#BD8F24","#FF80CA","#2491B3","#17C76F"];
+}
+
+register('palette.custom', customPalette);
 
 const get2dTooltipConfig = (unit: string) => {
   try {
@@ -106,7 +112,8 @@ export const renderPieOrDonutChart = (
     .tooltip((data: any) => ({
       name: data.item,
       value: `${(data.percent * 100).toFixed(2)}%`,
-    }));
+    }))
+    .scale('color', { palette: config?.chartTheme?config?.chartTheme.split(','):'custom' });
 };
 // 玫瑰图
 export const renderRoseChart = (
@@ -141,7 +148,8 @@ export const renderRoseChart = (
       },
     })
     .animate('enter', { type: 'waveIn' })
-    .tooltip(get2dTooltipConfig(aggregateUnitStr));
+    .tooltip(get2dTooltipConfig(aggregateUnitStr))
+    .scale('color', { palette: config?.chartTheme?config?.chartTheme.split(','):'custom' });
 };
 // 漏斗图
 export const renderFunnelChart = (
@@ -179,7 +187,8 @@ export const renderFunnelChart = (
       },
     })
     .tooltip(get2dTooltipConfig(aggregateUnitStr))
-    .axis(false);
+    .axis(false)
+    .scale('color', { palette: config?.chartTheme?config?.chartTheme.split(','):'custom' });
 };
 // 折线图
 export const renderLineChart = (
@@ -203,7 +212,8 @@ export const renderLineChart = (
     .axis('y', get3dYAxisConfig(zName, config))
     .encode('shape', 'smooth')
     .legend(get3dLegendConfig(chartData, config))
-    .tooltip(get3dTooltipConfig(xName, yName, zName, scatterUnitStr, aggregateUnitStr));
+    .tooltip(get3dTooltipConfig(xName, yName, zName, scatterUnitStr, aggregateUnitStr))
+    .scale('color', { palette: config?.chartTheme?config?.chartTheme.split(','):'custom' });
   chartRef.point().encode('shape', 'point').tooltip(false);
 };
 // 柱状图
@@ -230,7 +240,8 @@ export const renderBarChart = (
     .axis('y', get3dYAxisConfig(zName, config))
     .legend(get3dLegendConfig(chartData, config))
     .tooltip(get3dTooltipConfig(xName, yName, zName, scatterUnitStr, aggregateUnitStr))
-    .interaction('elementHighlight', { background: true });
+    .interaction('elementHighlight', { background: true })
+    .scale('color', { palette: config?.chartTheme?config?.chartTheme.split(','):'custom' });
 };
 // 散点图
 export const renderScatterPlot = (
@@ -251,7 +262,8 @@ export const renderScatterPlot = (
     .axis('x', get3dXAxisConfig(scatterUnitStr, config))
     .axis('y', get3dYAxisConfig(zName, config))
     .legend(get3dLegendConfig(chartData, config))
-    .tooltip(get3dTooltipConfig(xName, yName, zName, scatterUnitStr, aggregateUnitStr));
+    .tooltip(get3dTooltipConfig(xName, yName, zName, scatterUnitStr, aggregateUnitStr))
+    .scale('color', { palette: config?.chartTheme?config?.chartTheme.split(','):'custom' });
 };
 // 面积图
 export const renderAreaChart = (
@@ -272,12 +284,14 @@ export const renderAreaChart = (
     .slider('x', isArrayWithMinLength(chartData) && flag === 'inner' ? {} : null)
     .axis('x', get3dXAxisConfig(scatterUnitStr, config))
     .axis('y', get3dYAxisConfig(zName, config))
-    .tooltip(get3dTooltipConfig(xName, yName, zName, scatterUnitStr, aggregateUnitStr));
+    .tooltip(get3dTooltipConfig(xName, yName, zName, scatterUnitStr, aggregateUnitStr))
+    .scale('color', { palette: config?.chartTheme?config?.chartTheme.split(','):'custom' });
   chartRef
     .line()
     .style('strokeWidth', 2)
     .legend(get3dLegendConfig(chartData, config))
-    .tooltip(false);
+    .tooltip(false)
+    .scale('color', { palette: config?.chartTheme?config?.chartTheme.split(','):'custom' });
 };
 
 // 迷你饼图

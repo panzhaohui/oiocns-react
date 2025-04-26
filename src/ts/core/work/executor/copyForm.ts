@@ -40,7 +40,7 @@ export class CopyForm extends Executor<CopyFormExecutor> {
           } else {
             originFields.forEach((field) => {
               if (data[field.id]) {
-                _copyData[field.propId] = _copyData[field.id];
+                _copyData[`T${field.propId}`] = _copyData[field.id];
                 if(field.propId !== field.id){
                   delete _copyData[field.id];
                 }
@@ -64,7 +64,7 @@ export class CopyForm extends Executor<CopyFormExecutor> {
           } else {
             originFields.forEach((field) => {
               if (_copyData[field.id]) {
-                _copyData[field.propId] = _copyData[field.id];
+                _copyData[`T${field.propId}`] = _copyData[field.id];
                 if(field.propId !== field.id){
                   delete _copyData[field.id];
                 }

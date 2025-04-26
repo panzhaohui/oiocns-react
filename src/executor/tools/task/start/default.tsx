@@ -104,6 +104,7 @@ const DefaultWayStart: React.FC<IProps> = ({
       apply.assignTask,
     ),
   );
+  service.current.setExtraParams((work as any)?.extraParams);
   const [members, setMembers] = useState<Members>();
   const membersRef: MutableRefObject<Map<string, schema.XTarget[]>> = useRef(new Map());
   const memberData: MutableRefObject<Map<string, string[]>> = useRef(new Map());
@@ -847,7 +848,8 @@ const DefaultWayStart: React.FC<IProps> = ({
                     } else if (
                       fieldModel.nodeType === '自由节点' &&
                       fieldModel.widget === '内部机构选择框' &&
-                      backWork.instance?.gateways
+                      backWork.instance?.gateways &&
+                      backWork.instance?.gateways != '[]'
                     ) {
                       let parse = JSON.parse(backWork.instance.gateways);
                       if (parse[0].targetIds) {

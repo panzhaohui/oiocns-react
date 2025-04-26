@@ -106,6 +106,20 @@ export type XCommon = {
   groupName?: string;
 };
 
+// 常用定义
+export type XWebsite = {
+  //栏目名称
+  name: string;
+  //关联页面
+  linkPage: string;
+  //渲染方式
+  renderType: string;
+  //备注
+  remark?: string;
+  //排序
+  sort?: number;
+} & XCommon;
+
 //应用定义
 export type XApplication = {
   // 父ID
@@ -1059,6 +1073,12 @@ export type XWorkGateway = {
   identity: XIdentity | undefined;
 } & Xbase;
 
+export type XWorkExtraParams<T extends Record<string, unknown> = {}> = {
+  [K in keyof T]: T[K];
+} & {
+  [key: string]: unknown;
+};
+
 //办事实例
 export type XWorkInstance = {
   // 标题
@@ -1770,4 +1790,20 @@ export interface XValidation extends XThing, ValidateErrorInfo {
   reason: string;
   /** 附件 */
   files?: FileItemShare[];
+}
+
+/**
+ * 智能体
+ */
+export interface XAgent extends XTarget {
+  /** 所在群组 */
+  targetId: string;
+}
+
+// 大模型结构
+export interface XModel extends XEntity {
+  // 请求地址
+  protocol: 'Silicon' | 'Orginone';
+  // 请求签名
+  apiKey: string;
 }

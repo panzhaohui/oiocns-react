@@ -240,7 +240,7 @@ class IndexController extends Controller {
 
           (item.data || []).forEach((order: any) => {
             const name = order.itemList
-              .map((g) => `商品名称：${g.title}/数量：${g.purchaseQuantity}`)
+              .map((g: any) => `商品名称：${g.title}/数量：${g.purchaseQuantity}`)
               .join(' ');
 
             order['key'] = order.id;

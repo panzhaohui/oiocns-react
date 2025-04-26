@@ -208,7 +208,7 @@ const FormItem: React.FC<IFormItemProps> = (props) => {
           return <TreeSelectItem {...mixOptions} speciesItems={props.field.lookups} />;
         }
       case '操作人':
-        return <CurrentTargetItem {...mixOptions} target={props.belong.user.metadata} />;
+        return <CurrentTargetItem {...mixOptions} target={props.belong?.user?.metadata} />;
       case '操作组织':
         return (
           <CurrentTargetItem

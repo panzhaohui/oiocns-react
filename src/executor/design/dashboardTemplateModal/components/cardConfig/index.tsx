@@ -1,7 +1,7 @@
 import SchemaForm from '@/components/SchemaForm';
 import UploadItem from '@/executor/tools/uploadItem';
 import { schema } from '@/ts/base';
-import { Input, Select } from 'antd';
+import { Input, Select, Collapse, Button } from 'antd';
 import { IDirectory } from '@/ts/core';
 import { ProFormColumnsType } from '@ant-design/pro-components';
 import { ProFormInstance } from '@ant-design/pro-form';
@@ -23,6 +23,7 @@ interface Iprops {
 const DashboardCardConfig: React.FC<Iprops> = ({ current, currentCard, finished }) => {
   const newCardConfig = _.cloneDeep(currentCard?.cardConfig);
   const [styleType, setStyleType] = useState(newCardConfig?.style || 'default');
+  let chartTheme = newCardConfig?.chartTheme
   const formRef = useRef<ProFormInstance>();
 
   let initialValue = newCardConfig || {
@@ -41,7 +42,8 @@ const DashboardCardConfig: React.FC<Iprops> = ({ current, currentCard, finished 
     heightValue: undefined,
     heightUnit: '%',
     cardBgColor: '#ffffff',
-    chartTextColor:undefined
+    chartTextColor:undefined,
+    chartTheme: ''
   };
 
   const columns: ProFormColumnsType<schema.XForm>[] = [
@@ -289,6 +291,77 @@ const DashboardCardConfig: React.FC<Iprops> = ({ current, currentCard, finished 
         />
       ),
     },
+    {
+      title: '配色方案',
+      dataIndex: 'chartTheme',
+      renderFormItem: (_, __, form) => {
+        const [localColors, setLocalColors] = useState<string[]>(() => {
+          const rawValue = form.getFieldValue('chartTheme') || '#ffffff';
+          return rawValue.split(',').map((c: string) => c.trim());
+        });
+
+        const updateColors = (newColors: string[]) => {
+          setLocalColors(newColors);
+          chartTheme=newColors.join(',')
+        };
+
+        const handleColorChange = (index: number, value: string) => {
+          const newColors = [...localColors];
+          newColors[index] = value;
+          updateColors(newColors);
+        };
+
+        const handleAddColor = () => {
+          updateColors([...localColors, '#ffffff']);
+        };
+
+        const handleRemoveColor = (index: number) => {
+          const newColors = localColors.filter((_, i) => i !== index);
+          updateColors(newColors);
+        };
+
+        const renderColorItem = (color: string, index: number) => (
+          <div key={index} style={{ display: 'flex', marginBottom: 8, alignItems: 'center' }}>
+            <span style={{ marginLeft: 8 }}>{index}</span>
+            <Input
+              type="color"
+              value={color}
+              onChange={(e) => handleColorChange(index, e.target.value)}
+              style={{ width: '80px', marginLeft: 8 }}
+            />
+            <Input
+              value={color}
+              onChange={(e) => handleColorChange(index, e.target.value)}
+              style={{ width: '80px', marginLeft: 8 }}
+            />
+            {localColors.length > 1 && (
+              <Button onClick={() => handleRemoveColor(index)} style={{ marginLeft: 8 }}>
+                删除
+              </Button>
+            )}
+          </div>
+        );
+
+        return (
+          <div>
+            {localColors.length <= 5 ? (
+              localColors.map(renderColorItem)
+            ) : (
+              <Collapse>
+                <Collapse.Panel header={`共 ${localColors.length} 个颜色`} key="1">
+                  <div style={{ maxHeight: 200, overflowY: 'auto', paddingRight: 8 }}>
+                    {localColors.map(renderColorItem)}
+                  </div>
+                </Collapse.Panel>
+              </Collapse>
+            )}
+            <Button onClick={handleAddColor} style={{ marginTop: 8, display: 'inline-block' }}>
+              添加颜色
+            </Button>
+          </div>
+        );
+      }
+    }
   ];
   return (
     <>
@@ -315,6 +388,7 @@ const DashboardCardConfig: React.FC<Iprops> = ({ current, currentCard, finished 
         }}
         onFinish={async (values) => {
           const newValues = Object.assign(initialValue, values);
+          newValues['chartTheme'] = chartTheme
           finished && finished(newValues);
         }}></SchemaForm>
     </>

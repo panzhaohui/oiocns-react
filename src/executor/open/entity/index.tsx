@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { Image } from 'antd';
+import { Image, Typography } from 'antd';
 import { ProFormColumnsType } from '@ant-design/pro-components';
 import SchemaForm from '@/components/SchemaForm';
 import { TargetModel } from '@/ts/base/model';
@@ -70,13 +70,20 @@ const EntityPreview: React.FC<Iprops> = ({ entity, finished }) => {
                 excavate: true,
               }}
             />
-            <Image
-              onClick={() => handleDownloadQrcode(entity.name)}
-              width={18}
-              preview={false}
-              src={`/svg/operate/download.svg?v=1.0.1`}
-              style={{ cursor: 'pointer', marginLeft: '12px' }}
-            />
+            <div>
+              <Image
+                onClick={() => handleDownloadQrcode(entity.name)}
+                width={18}
+                title="下载二维码"
+                preview={false}
+                src={`/svg/operate/download.svg?v=1.0.1`}
+                style={{ cursor: 'pointer', marginLeft: '12px' }}
+              />
+              <Typography.Paragraph
+                style={{ margin: '10px 0 0 10px' }}
+                copyable={{ text: entity.id }}
+              />
+            </div>
           </div>
         );
       },
