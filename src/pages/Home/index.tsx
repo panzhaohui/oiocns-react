@@ -20,6 +20,7 @@ import useStorage from '@/hooks/useStorage';
 import ChatContentView from '@/components/DataPreview/session/ChatContentView';
 import ChatBody from '@/components/DataPreview/session/chat';
 import PreviewLayout from '@/components/DataPreview/layout';
+import OnlineInfo from '@/layout/online';
 const { Content, Sider } = Layout;
 
 const defaultActions = [
@@ -36,6 +37,7 @@ const defaultActions = [
 const Home: React.FC = () => {
   const [actions, setActions] = useState<any[]>([]);
   const [bodyType, setBodyType] = useState<any>('bench');
+  const [onlineVisible, setOnlineVisible] = useState(false);
   useEffect(() => {
     const id = command.subscribeByFlag('topChanged', async () => {
       const tops = await orgCtrl.home.getTops();
@@ -87,7 +89,9 @@ const Home: React.FC = () => {
     return (
       <a
         key={item.key ?? item.bodyType}
-        onClick={() => setBodyType(item.bodyType)}
+        onClick={() => {
+          setBodyType(item.bodyType);
+        }}
         className={`${cls['navbar-item']} ${
           selected ? cls['navbar-item_selected'] : ''
         }`}>
@@ -179,12 +183,17 @@ const Home: React.FC = () => {
           defaultActiveKey="bench"
           size="small"
           tabBarGutter={6}
-          tabBarExtraContent={NavItem({
-            text: '设置',
-            icon: 'homebar/setting',
-            count: 0,
-            bodyType: 'setting',
-          })}
+          tabBarExtraContent={
+            <div style={{ display: 'flex' }}>
+              <NavItem
+                count={0}
+                text="设置"
+                icon="homebar/setting"
+                bodyType="setting"
+                path="settings"
+              />
+            </div>
+          }
           spellCheck={false}
           items={actions
             .filter((v) => v.status !== 0)
@@ -197,7 +206,9 @@ const Home: React.FC = () => {
         />
       </Layout.Header>
       <div className={cls.homeContent}>
-        {bodyType === 'chat' ? (
+        {onlineVisible ? (
+          <OnlineInfo onClose={() => setOnlineVisible(false)} />
+        ) : bodyType === 'chat' ? (
           <RenderHomeChat />
         ) : typeof bodyType === 'string' ? (
           <SessionBody session={orgCtrl.home.current.session} bodyType={bodyType} />
