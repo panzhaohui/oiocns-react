@@ -45,9 +45,7 @@ const Home: React.FC = () => {
 
       const _actionsMerged = defaultActions.map((v) => {
         const find = commonStatus.find((item: any) => item.bodyType === v.bodyType);
-        if (find) {
-          return { ...v, status: find.status };
-        }
+        return { ...v, status: find?.status ?? 0 };
       });
 
       setActions([
