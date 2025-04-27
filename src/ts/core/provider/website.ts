@@ -39,6 +39,9 @@ export class WebSiteProvider {
   }
 
   async changeCommonTabStatus(item: any, checked: boolean) {
+    if (!this.portalConfig.commons.some((i) => i.bodyType === item.bodyType)) {
+      this.portalConfig.commons.push(item);
+    }
     const commons: any[] = this.portalConfig.commons.map((i) => {
       if (i.bodyType === item.bodyType) {
         return { ...i, status: checked ? 1 : 0 };
