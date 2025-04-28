@@ -105,7 +105,7 @@ class IndexController extends Controller {
       prints = await this.targets
         .find((i) => i.id === belongId)
         ?.directory.directory.resource.printColl.all();
-      const printInfo = prints!.filter((i) => i.id == id);
+      const printInfo = prints?.filter((i) => i.id == id) ?? [];
       if (!prints || printInfo.length == 0) {
         prints = await this.loadPrint();
       }
