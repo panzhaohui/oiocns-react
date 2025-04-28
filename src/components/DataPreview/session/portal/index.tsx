@@ -1,52 +1,88 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import './index.less';
-import { IActivity, IBelong, ITarget } from '@/ts/core';
+import { IActivity, IBelong, ITarget, IView } from '@/ts/core';
 import Banner from '../WorkBench/components/Banner';
-import { Empty, Space } from 'antd';
-import Dynamic from './dynamic';
-import Infomation from './infomation';
+import { Space } from 'antd';
+import { ViewerHost } from '@/executor/open/page/view/ViewerHost';
+import ViewerManager from '@/executor/open/page/view/ViewerManager';
+import { schema } from '@/ts/base';
+import { DashboardTemplateHomeView } from '@/executor/open/dashboardTemplate';
+import LedgerForm from '@/executor/open/view/ledger/LedgerForm';
+import { TotalView } from '@/ts/core/thing/standard/view/totalView';
+import { MallTemplate } from '@/executor/open/mallTemplate/pages';
+import { IMallTemplate } from '@/ts/core/thing/standard/page/mallTemplate';
 
 interface PortalPageProps {
   target: ITarget;
   activity: IActivity;
   space: IBelong;
 }
-enum TabType {
-  Dynamic = '动态',
-  Mall = '商城',
-  Information = '资讯',
-}
-const tabs = [TabType.Dynamic, TabType.Mall, TabType.Information];
+//首页网站
+const PortalPage: React.FC<PortalPageProps> = ({ target, space }) => {
+  const [selected, setSelected] = useState<any>();
+  const [templates, setTemplates] = React.useState<schema.XCommon[]>([]);
 
-const PortalPage: React.FC<PortalPageProps> = ({ target, space, activity }) => {
-  const [selected, setSelected] = useState<TabType>(TabType.Dynamic);
+  useEffect(() => {
+    loadTemps();
+  }, [target]);
 
-  const tabContent = useMemo(() => {
-    switch (selected) {
-      case TabType.Mall:
-        return <Empty description={'商城暂无数据'} />;
-      case TabType.Information:
-        return <Infomation />;
-      case TabType.Dynamic:
+  const loadTemps = async () => {
+    const tabs = await target.webSiteProvider.loadTabs();
+    const files = await target.webSiteProvider.searchFiles(tabs);
+    setTemplates([...files]);
+    setSelected(files[0]);
+  };
+
+  const renderEntity = (entity: any) => {
+    switch (entity.typeName) {
+      case '页面模板':
+        return (
+          <ViewerHost
+            ctx={{
+              view: new ViewerManager(entity),
+            }}
+          />
+        );
+      case '视图':
+        if (entity.groupTags.includes('图表视图')) {
+          return <DashboardTemplateHomeView current={entity as any} />;
+        } else if (entity instanceof TotalView) {
+          return (
+            <LedgerForm
+              isFull={false}
+              current={entity as IView}
+              form={entity.metadata as any}
+              directory={entity.directory}
+            />
+          );
+        } else {
+          return <>暂不支持</>;
+        }
+      case '商城模板':
+        return <MallTemplate current={entity as IMallTemplate} />;
       default:
-        return <Dynamic activity={activity} />;
+        return <>无</>;
     }
-  }, [selected]);
+  };
 
   return (
     <div className="workbench-content portal-page">
-      <Banner space={space}></Banner>
+      <Banner space={space} bannerkey="webSite" />
       <Space direction="horizontal" size={10}>
-        {tabs.map((item, idx) => (
+        {templates.map((item, idx) => (
           <a
             key={idx}
             onClick={() => setSelected(item)}
-            className={`navbar-item ${selected === item ? 'navbar-item_selected' : ''}`}>
-            <span className="navbar-item-text">{item}</span>
+            className={`navbar-item ${
+              selected.id === item.id ? 'navbar-item_selected' : ''
+            }`}>
+            <span className="navbar-item-text">{item.name}</span>
           </a>
         ))}
       </Space>
-      <div className="portal-page-body">{tabContent}</div>
+      <div className="portal-page-body">
+        {selected?.id && renderEntity(selected.file as unknown as schema.XCommon)}
+      </div>
     </div>
   );
 };

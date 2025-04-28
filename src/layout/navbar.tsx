@@ -6,17 +6,16 @@ import orgCtrl from '@/ts/controller';
 import styles from './index.module.less';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
 import OrgIcons from '@/components/Common/GlobalComps/orgIcons';
-import { useHistory } from 'react-router-dom';
-import OnlineInfo from './online';
+import { useHistory, useLocation } from 'react-router-dom';
 import SpaceSwitch from './switch';
 import { OrderStatus, orderStatusMap } from '@/ts/base/enum';
 import { command, kernel, model } from '@/ts/base';
 const Navbar: React.FC = () => {
   const history = useHistory();
+  const location = useLocation();
   const [workCount, setWorkCount] = useState(0);
   const [orderCount, setOrderCount] = useState(0);
   const [msgCount, setMsgCount] = useState(0);
-  const [onlineVisible, setOnlineVisible] = useState(false);
   const [switchVisible, setSwitchVisible] = useState(false);
   const [actions, setActions] = useState<any[]>([]);
   const [bodyType, setBodyType] = useState<any>('home');
@@ -30,9 +29,11 @@ const Navbar: React.FC = () => {
   useEffect(() => {
     const workId = orgCtrl.work.notity.subscribe(async () => {
       var todos = await orgCtrl.work.loadTodos();
-      const orderResult = await orgCtrl.loadOrder(orderStatusMap[OrderStatus.PROCESSING]);
       setWorkCount(todos.length);
-      setOrderCount(orderResult?.totalCount || 0);
+      const orderResult = await orgCtrl.loadOrder(orderStatusMap[OrderStatus.PROCESSING]);
+      if (orderResult) {
+        setOrderCount(orderResult.totalCount);
+      }
     });
     return () => {
       orgCtrl.work.notity.unsubscribe(workId);
@@ -78,7 +79,7 @@ const Navbar: React.FC = () => {
     return () => {
       command.unsubscribeByFlag(id);
     };
-  }, []);
+  }, [msgCount, workCount, orderCount]);
 
   const updateActions = (actions: any[]) => {
     setActions([
@@ -164,10 +165,18 @@ const Navbar: React.FC = () => {
           count: 0,
           path: '/home',
           bodyType: 'home',
+          onClick: () => {
+            setBodyType('home');
+            history.push('./home');
+          },
         })}
         <div
           style={{ paddingBottom: 2, marginTop: -2 }}
-          onClick={() => setSwitchVisible(!switchVisible)}>
+          onClick={() => {
+            setSwitchVisible(!switchVisible);
+            setBodyType('home');
+            history.push('home');
+          }}>
           <OrgIcons size={26} type={'navbar/switch'} notAvatar />
         </div>
         {actions.map((item) => NavItem(item))}
@@ -184,8 +193,8 @@ const Navbar: React.FC = () => {
           path: '/developers',
           count: 0,
           bodyType: 'developers',
-        })}
-        <a
+        })} */}
+        {/* <a
           onClick={() => {
             orgCtrl.exit();
             window.location.reload();
@@ -208,11 +217,16 @@ const Navbar: React.FC = () => {
           text: '我的',
           icon: orgCtrl.user.metadata,
           count: 0,
-          onClick: () => setOnlineVisible(!onlineVisible),
+          path: '/homeUser',
+          bodyType: 'user',
+          onClick: async () => {
+            setBodyType('user');
+            history.push('./homeUser');
+          },
         })}
       </Space>
       {switchVisible && <SpaceSwitch onClose={() => setSwitchVisible(false)} />}
-      {onlineVisible && <OnlineInfo onClose={() => setOnlineVisible(false)} />}
+      {/* {onlineVisible && <OnlineInfo onClose={() => setOnlineVisible(false)} />} */}
     </Layout.Sider>
   );
 };

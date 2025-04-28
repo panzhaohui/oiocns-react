@@ -12,24 +12,45 @@ import { DashboardTemplateHomeView } from '@/executor/open/dashboardTemplate';
 import { IMallTemplate } from '@/ts/core/thing/standard/page/mallTemplate';
 import { TotalView } from '@/ts/core/thing/standard/view/totalView';
 import LedgerForm from '@/executor/open/view/ledger/LedgerForm';
-import { IView } from '@/ts/core';
+import { ISession, IView } from '@/ts/core';
 import { command } from '@/ts/base';
 
+import { Resizable } from 'devextreme-react';
+import useStorage from '@/hooks/useStorage';
+import ChatContentView from '@/components/DataPreview/session/ChatContentView';
+import ChatBody from '@/components/DataPreview/session/chat';
+import PreviewLayout from '@/components/DataPreview/layout';
+import OnlineInfo from '@/layout/online';
+const { Content, Sider } = Layout;
+
+const defaultActions = [
+  { text: '首页', icon: 'homebar/home', count: 0, bodyType: 'home' },
+  { text: '工作台', icon: 'homebar/bench', count: 0, bodyType: 'bench' },
+  { text: '消息', icon: 'homebar/chat', count: 0, bodyType: 'chat' },
+  { text: '动态', icon: 'homebar/activity', count: 0, bodyType: 'activity' },
+  { text: '文件', icon: 'homebar/store', count: 0, bodyType: 'store' },
+  { text: '成员', icon: 'homebar/relation', count: 0, bodyType: 'relation' },
+  // { text: '设置', icon: 'homebar/setting', count: 0, bodyType: 'setting' },
+  { text: '智能体', icon: 'homebar/smartAuto', count: 0, bodyType: 'smart' },
+];
 const Home: React.FC = () => {
   const [actions, setActions] = useState<any[]>([]);
   const [bodyType, setBodyType] = useState<any>('bench');
+  const [onlineVisible, setOnlineVisible] = useState(false);
   useEffect(() => {
     const id = command.subscribeByFlag('topChanged', async () => {
       const tops = await orgCtrl.home.getTops();
+      const commonStatus = await orgCtrl.home.current.webSiteProvider.loadConfig();
+
+      const _actionsMerged = defaultActions.map((v) => {
+        const find = commonStatus.find((item: any) => item.bodyType === v.bodyType);
+        if (find) {
+          return { ...v, status: find.status };
+        }
+      });
+
       setActions([
-        { text: '首页', icon: 'homebar/home', count: 0, bodyType: 'home' },
-        { text: '工作台', icon: 'homebar/bench', count: 0, bodyType: 'bench' },
-        { text: '消息', icon: 'homebar/chat', count: 0, bodyType: 'chat' },
-        { text: '动态', icon: 'homebar/activity', count: 0, bodyType: 'activity' },
-        { text: '文件', icon: 'homebar/store', count: 0, bodyType: 'store' },
-        { text: '成员', icon: 'homebar/relation', count: 0, bodyType: 'relation' },
-        // { text: '设置', icon: 'homebar/setting', count: 0, bodyType: 'setting' },
-        { text: '智能体', icon: 'homebar/smartAuto', count: 0, bodyType: 'smart' },
+        ..._actionsMerged,
         { bodyType: 'splitLine' },
         ...tops.map((item) => {
           return {
@@ -66,8 +87,10 @@ const Home: React.FC = () => {
     }
     return (
       <a
-        key={item.path}
-        onClick={() => setBodyType(item.bodyType)}
+        key={item.key ?? item.bodyType}
+        onClick={() => {
+          setBodyType(item.bodyType);
+        }}
         className={`${cls['navbar-item']} ${
           selected ? cls['navbar-item_selected'] : ''
         }`}>
@@ -84,11 +107,8 @@ const Home: React.FC = () => {
       </a>
     );
   };
-
   const renderApp = (entity: any) => {
     const typeName = entity.metadata?.typeName;
-    console.log(entity);
-
     let data = <></>;
     switch (typeName) {
       case '应用':
@@ -123,6 +143,35 @@ const Home: React.FC = () => {
     }
     return data;
   };
+
+  const RenderHomeChat: React.FC = () => {
+    const [session, setSession] = useState<ISession>(orgCtrl.home.current.session);
+    const [mainWidth, setMainWidth] = useStorage<string | number>('mainWidth', '40%');
+    return (
+      <Layout className={'main_layout'}>
+        <Layout className={'body'}>
+          <Resizable
+            handles={'right'}
+            width={mainWidth}
+            onResize={(e) => setMainWidth(e.width)}>
+            <Sider className={'content'} width={'100%'}>
+              <ChatContentView
+                target={orgCtrl.home.current}
+                open={(session: ISession) => {
+                  setSession(session);
+                }}
+              />
+            </Sider>
+          </Resizable>
+          <Content className={'content'}>
+            <PreviewLayout entity={session}>
+              <ChatBody key={session.target.key} chat={session} filter={''} />
+            </PreviewLayout>
+          </Content>
+        </Layout>
+      </Layout>
+    );
+  };
   return (
     <div className={cls.homepage}>
       <Layout.Header className={cls.homeHeader}>
@@ -133,23 +182,34 @@ const Home: React.FC = () => {
           defaultActiveKey="bench"
           size="small"
           tabBarGutter={6}
-          tabBarExtraContent={NavItem({
-            text: '设置',
-            icon: 'homebar/setting',
-            count: 0,
-            bodyType: 'setting',
-          })}
+          tabBarExtraContent={
+            <div style={{ display: 'flex' }}>
+              <NavItem
+                count={0}
+                text="设置"
+                icon="homebar/setting"
+                bodyType="setting"
+                path="settings"
+              />
+            </div>
+          }
           spellCheck={false}
-          items={actions.map((item) => {
-            return {
-              label: NavItem(item),
-              key: item.key || item.bodyType,
-            };
-          })}
+          items={actions
+            .filter((v) => v.status !== 0)
+            .map((item) => {
+              return {
+                label: NavItem(item),
+                key: item.key || item.bodyType,
+              };
+            })}
         />
       </Layout.Header>
       <div className={cls.homeContent}>
-        {typeof bodyType === 'string' ? (
+        {onlineVisible ? (
+          <OnlineInfo onClose={() => setOnlineVisible(false)} />
+        ) : bodyType === 'chat' ? (
+          <RenderHomeChat />
+        ) : typeof bodyType === 'string' ? (
           <SessionBody session={orgCtrl.home.current.session} bodyType={bodyType} />
         ) : (
           renderApp(bodyType)

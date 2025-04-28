@@ -609,16 +609,43 @@ export class Financial extends common.Emitter implements IFinancial {
         _in_: this.recursionNodes(params.node),
       };
     }
-    const result = await this.changeColl.loadResult({
-      options: { match },
-      skip: params.offset,
-      take: params.limit,
-      requireTotalCount: true,
-    });
-    if (result.success && result.data.length > 0) {
-      await this.bindings(result.data);
+    let count = 0;
+    const totalCount = await this.changeColl.loadAggregate([
+      {
+        match: match,
+      },
+      {
+        group: {
+          key: [],
+          count: { _sum_: 1 },
+        },
+      },
+      { limit: 1 },
+    ]);
+    try {
+      count = totalCount?.[0]?.['count']??0;
+    } catch (error) {
+      console.log(error);
     }
-    return result;
+    const result = await this.changeColl.loadAggregate([
+      {
+        match: match,
+      },
+      { skip: params.offset },
+      { limit: params.limit },
+    ]);
+    if (result.length > 0) {
+      await this.bindings(result);
+    }
+    return {
+      data: result,
+      totalCount: count,
+      groupCount: [] as any,
+      summary: [],
+      msg: '成功',
+      success: true,
+      code: 200,
+    };
   }
   async bindings(changes: schema.XChange[]) {
     const snapshotIds = changes.map((i) => i.snapshotId).filter((s) => s != undefined);

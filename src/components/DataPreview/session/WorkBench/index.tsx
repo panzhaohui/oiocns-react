@@ -4,9 +4,8 @@ import DataInfo from './components/DataInfo';
 import Banner from './components/Banner';
 import cls from './index.module.less';
 import ContentCard from './components/card';
-import orgCtrl from '@/ts/controller';
 import MatterInfo from './components/MatterInfo';
-import { IBelong, ICompany } from '@/ts/core';
+import { IBelong, ICompany, TargetType } from '@/ts/core';
 
 // 工作台
 const WorkBenchView: React.FC<{ space: IBelong }> = ({ space }) => {
@@ -14,7 +13,7 @@ const WorkBenchView: React.FC<{ space: IBelong }> = ({ space }) => {
     <div className="workbench-content">
       <Banner space={space}></Banner>
       <RenderOperate />
-      {!orgCtrl.home.isUser && <MatterInfo company={space as ICompany} />}
+      {space.typeName != TargetType.Person && <MatterInfo company={space as ICompany} />}
       <ContentCard space={space} />
       {space.hasDataAuth() && <DataInfo space={space} />}
       <div className="cardGroup">

@@ -153,6 +153,7 @@ export abstract class ReportTreeBase<T extends XReportTree, N extends XReportTre
       let page = 0;
       const match: any = {
         treeId: this.id,
+        isDeleted: false,
       };
       if (currentRootId) {
         match.nodePath = { _regex_: currentRootId };

@@ -150,20 +150,28 @@ export async function* collecting(
 
   for (let handler of excel.handlers) {
     let sheet = handler.sheet;
-
     if (sheet.name == worksheet.name) {
       let converted: any[] = [];
+      var blackRowCount = 0;
       const header = worksheet.getRow(1);
       for (let i = 2; i <= worksheet.rowCount; i++) {
         const row = worksheet.getRow(i);
-        const rowData: any = {};
-        header.eachCell((cell, colNumber) => {
-          if (cell.value) {
-            rowData[cell.value.toString()] = row.getCell(colNumber).text;
+        if (row.hasValues) {
+          blackRowCount = 0;
+          const rowData: any = {};
+          header.eachCell((cell, colNumber) => {
+            if (cell.value) {
+              rowData[cell.value.toString()] = row.getCell(colNumber).text;
+            }
+          });
+          if (Object.values(rowData).some((item) => item)) {
+            converted.push(rowData);
           }
-        });
-        if (Object.values(rowData).some((item) => item)) {
-          converted.push(rowData);
+        } else {
+          blackRowCount += 1;
+        }
+        if (blackRowCount > 10) {
+          break;
         }
       }
       let ansData: any[] = [];
