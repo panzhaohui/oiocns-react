@@ -57,7 +57,7 @@ export const Product: React.FC<IProps> = ({
       );
     });
     return () => current.shoppingCar.unsubscribe(id);
-  }, []);
+  }, [current]);
   const loadBody = () => {
     switch (product.mode) {
       case '共享':
