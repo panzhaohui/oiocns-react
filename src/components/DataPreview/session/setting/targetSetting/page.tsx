@@ -19,9 +19,10 @@ const defaultActions = [
   { text: '成员', icon: 'homebar/relation', bodyType: 'relation', status: 1 },
   { text: '智能体', icon: 'homebar/smartAuto', bodyType: 'smart', status: 1 },
 ];
-const WebPage: React.FC<IProps> = ({ target, id, session }) => {
+const WebPage: React.FC<IProps> = ({ target, id }) => {
   const [commons, setCommons] = React.useState<any[]>([]);
   const [actionStatus, setActionStatus] = React.useState<any[]>([]);
+  const hasRelationAuth = target.hasRelationAuth();
   useEffect(() => {
     orgCtrl.home.loadCommons(target as any).then((res) => {
       setCommons([...res]);
@@ -48,6 +49,7 @@ const WebPage: React.FC<IProps> = ({ target, id, session }) => {
         <span className="page-item-text">{item.text}</span>
         <Switch
           className="page-item-switch"
+          disabled={!hasRelationAuth}
           key={item.status}
           size="small"
           defaultChecked={item.status == 1}
@@ -68,27 +70,23 @@ const WebPage: React.FC<IProps> = ({ target, id, session }) => {
     target.webSiteProvider.changeCommonTabStatus(item, checked);
   };
   return (
-    <>
-      <Card
-        title="页面设置"
-        id={id}
-        className="setting-card"
-        size="small"
-        extra={<span>可在下方编辑是否展示</span>}>
-        <ul className="page-card">
-          <li className="card-title">默认页面</li>
-          <li className="card-content">
-            {actionsPages.map((item) => renderPageItem(item))}
-          </li>
-        </ul>
-        <ul className="page-card">
-          <li className="card-title">常用页面</li>
-          <li className="card-content">
-            {commons.map((item) => renderSystemItem(item))}
-          </li>
-        </ul>
-      </Card>
-    </>
+    <Card
+      title="页面设置"
+      id={id}
+      className="setting-card"
+      size="small"
+      extra={<span>可在下方编辑是否展示</span>}>
+      <ul className="page-card">
+        <li className="card-title">默认页面</li>
+        <li className="card-content">
+          {actionsPages.map((item) => renderPageItem(item))}
+        </li>
+      </ul>
+      <ul className="page-card">
+        <li className="card-title">常用页面</li>
+        <li className="card-content">{commons.map((item) => renderSystemItem(item))}</li>
+      </ul>
+    </Card>
   );
 };
 

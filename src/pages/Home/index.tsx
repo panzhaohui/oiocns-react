@@ -1,6 +1,5 @@
 import { Badge, Layout, Tabs, Tooltip } from 'antd';
-import React, { useEffect, useState } from 'react';
-import cls from './index.module.less';
+import React, { useEffect, useMemo, useState } from 'react';
 import orgCtrl from '@/ts/controller';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
 import OrgIcons from '@/components/Common/GlobalComps/orgIcons';
@@ -21,7 +20,8 @@ import ChatContentView from '@/components/DataPreview/session/ChatContentView';
 import ChatBody from '@/components/DataPreview/session/chat';
 import PreviewLayout from '@/components/DataPreview/layout';
 import OnlineInfo from '@/layout/online';
-const { Content, Sider } = Layout;
+import './index.less';
+const { Content, Sider, Header } = Layout;
 
 const defaultActions = [
   { text: '首页', icon: 'homebar/home', count: 0, bodyType: 'home' },
@@ -37,6 +37,7 @@ const Home: React.FC = () => {
   const [actions, setActions] = useState<any[]>([]);
   const [bodyType, setBodyType] = useState<any>('bench');
   const [onlineVisible, setOnlineVisible] = useState(false);
+  const [toolBarPosition, setToolBarPosition] = useState('top');
   useEffect(() => {
     const id = command.subscribeByFlag('topChanged', async () => {
       const tops = await orgCtrl.home.getTops();
@@ -63,13 +64,20 @@ const Home: React.FC = () => {
         }),
       ]);
     });
+    orgCtrl.user.getToolBarPosition().then((res) => {
+      if (res) setToolBarPosition(res);
+    });
+    const id2 = orgCtrl.user?.subscribe((_id: string, cmd: string, data: any) => {
+      if (cmd === 'toolBarChanged') setToolBarPosition(data);
+    });
     return () => {
       command.unsubscribeByFlag(id);
+      orgCtrl.user?.unsubscribe(id2);
     };
   }, []);
   const NavItem = (item: any) => {
     if (item.bodyType === 'splitLine') {
-      return <div className={cls.splitLine}></div>;
+      return <div className={`splitLine  ${toolBarPosition}`}></div>;
     }
     const selected = item.bodyType === bodyType;
     let content =
@@ -91,11 +99,9 @@ const Home: React.FC = () => {
         onClick={() => {
           setBodyType(item.bodyType);
         }}
-        className={`${cls['navbar-item']} ${
-          selected ? cls['navbar-item_selected'] : ''
-        }`}>
+        className={`navbar-item ${selected ? 'navbar-item_selected' : ''}`}>
         {content}
-        <span className={cls['navbar-item-text']}>
+        <span className={'navbar-item-text'}>
           {item.text.length < 5 ? (
             item.text
           ) : (
@@ -172,18 +178,18 @@ const Home: React.FC = () => {
       </Layout>
     );
   };
+  const LayoutDiv = useMemo(() => {
+    return toolBarPosition === 'top' ? Sider : Header;
+  }, [toolBarPosition]);
   return (
-    <div className={cls.homepage}>
-      <Layout.Header className={cls.homeHeader}>
-        {/* <Space direction="horizontal" size={6}>
-          {actions.map((item) => NavItem(item))}
-        </Space> */}
+    <div className={`homepage ${toolBarPosition}`}>
+      <LayoutDiv>
         <Tabs
           defaultActiveKey="bench"
           size="small"
-          tabBarGutter={6}
+          tabPosition={toolBarPosition === 'top' ? 'left' : 'top'}
           tabBarExtraContent={
-            <div style={{ display: 'flex' }}>
+            <div style={{ display: 'flex', paddingBottom: 10 }}>
               <NavItem
                 count={0}
                 text="设置"
@@ -196,15 +202,13 @@ const Home: React.FC = () => {
           spellCheck={false}
           items={actions
             .filter((v) => v.status !== 0)
-            .map((item) => {
-              return {
-                label: NavItem(item),
-                key: item.key || item.bodyType,
-              };
-            })}
+            .map((item) => ({
+              label: NavItem(item),
+              key: item.key || item.bodyType,
+            }))}
         />
-      </Layout.Header>
-      <div className={cls.homeContent}>
+      </LayoutDiv>
+      <Layout.Content>
         {onlineVisible ? (
           <OnlineInfo onClose={() => setOnlineVisible(false)} />
         ) : bodyType === 'chat' ? (
@@ -214,7 +218,7 @@ const Home: React.FC = () => {
         ) : (
           renderApp(bodyType)
         )}
-      </div>
+      </Layout.Content>
     </div>
   );
 };

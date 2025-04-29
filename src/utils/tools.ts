@@ -595,7 +595,7 @@ const getPlatFormName = (): string => {
       platName = '资产共享云';
       break;
     case 'assetcloud':
-      platName = '资产共享云';
+      platName = '预算管理一体化系统';
       break;
     case 'dataexp':
       platName = '数据资产治理实验平台';

@@ -18,6 +18,7 @@ export class WebSiteProvider {
   get bannerKey() {
     return 'website';
   }
+
   async loadConfig(reload: boolean = false) {
     if (!reload && this.portalConfig.commons.length > 0) {
       return this.portalConfig.commons;
@@ -48,6 +49,7 @@ export class WebSiteProvider {
     await this.cacheObj.set('portalConfig', this.portalConfig);
     command.emitterFlag('topChanged', 'commonChanged');
   }
+
   //是否公开
   async loadPageStatus() {
     // const result: boolean | undefined = await this.cacheObj.get<boolean>('showWebsite');
@@ -64,7 +66,10 @@ export class WebSiteProvider {
     return this.tabs;
   }
 
-  async updateTabs(data: schema.XWebsite[]) {
+  async updateTabs(data: schema.XWebsite) {
+    if (!data.id) {
+      data.id = 'snowId()';
+    }
     const res = await this.publicTemplateColl.replace(data as any);
     if (res && res.id) {
       await this.loadTabs(true);
@@ -85,7 +90,10 @@ export class WebSiteProvider {
         (i) => i.id === common.targetId && i.spaceId === common.spaceId,
       );
       if (!target) continue;
-      const file: IFile | undefined = await target.directory.searchComment(common);
+      const file: IFile | undefined = await target.directory.searchComment({
+        ...common,
+        id: common.entityId,
+      });
       if (file && !file.groupTags.includes('已删除')) {
         files.push({ ...common, file });
       }

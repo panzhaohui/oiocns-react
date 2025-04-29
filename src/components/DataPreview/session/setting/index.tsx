@@ -1,9 +1,6 @@
 import React from 'react';
-import orgCtrl from '@/ts/controller';
 import { ISession, ITarget } from '@/ts/core';
 import { ProFormLayoutType } from '@ant-design/pro-components';
-import PersonSetting from './personSetting';
-// import UnitSetting from './unitSetting';
 import TargetSetting from './targetSetting';
 interface IProps {
   target: ITarget;
@@ -12,14 +9,10 @@ interface IProps {
 }
 
 const SettingInfo: React.FC<IProps> = ({ target, session, ...other }: IProps) => {
-  const isSelf = session.id === orgCtrl.user.id;
-  if (~['单位', '群组', '组织群', '部门'].indexOf(session.typeName)) {
+  if (~['单位', '群组', '组织群', '部门', '人员'].indexOf(session.typeName)) {
     return <TargetSetting target={target} session={session} {...other} />;
   }
-  if (isSelf) {
-    return <PersonSetting target={session.target} session={session} />;
-  }
-  return <div></div>;
+  return <div>暂不支持</div>;
 };
 
 export default SettingInfo;

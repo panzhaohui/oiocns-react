@@ -42,13 +42,23 @@ export const getResouces = (): IResources => {
     };
   }
   //资产共享云
-  if (hostname.startsWith('asset') || hostname.startsWith('assetcloud')) {
+  if (hostname.startsWith('asset')) {
     return {
       platName: '资产共享云',
       location: 'asset',
       passport: [1, 2, 3, 4, 5],
       unitName: '浙江省财政厅',
       favicon: '/favicon/asset.ico',
+      unitPage: 'https://czt.zj.gov.cn',
+    };
+  }
+  if (hostname.startsWith('assetcloud')) {
+    return {
+      platName: '预算管理一体化',
+      location: 'assetcloud',
+      passport: [1],
+      unitName: '浙江省财政厅',
+      favicon: '/favicon/assetcloud.png',
       unitPage: 'https://czt.zj.gov.cn',
     };
   }

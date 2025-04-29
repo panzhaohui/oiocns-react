@@ -223,11 +223,13 @@ const WorkContent: React.FC = () => {
         setContent([...newTasks]);
         setLoaded(true);
         if (tag == '待办') {
-          command.emitter('preview', 'guidance', {
-            empty: newTasks.length == 0,
-            loading: false,
-            type: tag,
-          });
+          setTimeout(() => {
+            command.emitter('preview', 'guidance', {
+              empty: newTasks.length == 0,
+              loading: false,
+              type: tag,
+            });
+          }, 10);
         }
       })
       .catch((reason) => {

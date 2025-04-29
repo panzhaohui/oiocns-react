@@ -3,7 +3,7 @@ import { IBelong, IFile, ISession, ITarget } from '@/ts/core';
 import { command } from '@/ts/base';
 import Directory from '@/components/Directory';
 import DirectoryViewer from '@/components/Directory/views';
-import TargetActivity from '@/components/TargetActivity';
+import TargetsActivity from '@/components/TargetActivity/TargetsActivity';
 import { loadFileMenus } from '@/executor/fileOperate';
 import ChatBody from './chat';
 import { cleanMenus } from '@/utils/tools';
@@ -73,7 +73,7 @@ const SessionItem = ({ session, bodyType }: { session: ISession; bodyType: strin
     case 'chat':
       return <ChatBody key={session.target.key} chat={session} filter={''} />;
     case 'activity':
-      return <TargetActivity height={'100%'} activity={session.activity} />;
+      return <TargetsActivity target={session.target} />;
     case 'store':
       return <Directory key={session.target.key} root={session.target.directory} />;
     case 'relation':
@@ -94,7 +94,7 @@ const SessionItem = ({ session, bodyType }: { session: ISession; bodyType: strin
         />
       );
     case 'smart':
-      return <AiAgent key={session.target.key} manager={session.target.agentManager} />
+      return <AiAgent key={session.target.key} manager={session.target.agentManager} />;
     default:
       return <></>;
   }
