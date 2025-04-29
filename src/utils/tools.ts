@@ -619,93 +619,64 @@ const getPlatFormName = (): string => {
   return platName;
 };
 
-/**  商城模板获取默认图 */
+const keywordImageMap: Record<string, string> = {
+  '便携式计算机': 'img/mallTemplate/notebook.png',
+  '笔记本': 'img/mallTemplate/notebook.png',
+  '电脑': 'img/mallTemplate/desktop.png',
+  '计算机': 'img/mallTemplate/desktop.png',
+  '椅': 'img/mallTemplate/chair.png',
+  '桌': 'img/mallTemplate/desk.png',
+  '空调': 'img/mallTemplate/airConditioner.png',
+  '打印': 'img/mallTemplate/equipment.png',
+};
+
+const lookupTextImageMap: Record<string, string> = {
+  '房屋和构筑物': 'img/mallTemplate/horse.png',
+  '家具和用具': 'img/mallTemplate/furniture.png',
+  '流动资产': 'img/mallTemplate/assets.png',
+  '设备': 'img/mallTemplate/equipment.png',
+  '打印': 'img/mallTemplate/equipment.png',
+  '特种动植物': 'img/mallTemplate/flora.png',
+  '图书和档案': 'img/mallTemplate/books.png',
+  '文物和陈列品': 'img/mallTemplate/cultural.png',
+  '无形资产': 'img/mallTemplate/intangibleAssets.png',
+  '物资': 'img/mallTemplate/materials.png',
+  '长期股权投资': 'img/mallTemplate/investment.png',
+  '笔记本': 'img/mallTemplate/notebook.png',
+  '耳机': 'img/mallTemplate/earphone.png',
+  '键盘': 'img/mallTemplate/keyboard.png',
+  '空调': 'img/mallTemplate/airConditioner.png',
+  '立体空调': 'img/mallTemplate/stereoAirConditioner.png',
+  '平板': 'img/mallTemplate/slab.png',
+  '手表': 'img/mallTemplate/watches.png',
+  '手机': 'img/mallTemplate/phone.png',
+  '鼠标': 'img/mallTemplate/mouse.png',
+  '台式机': 'img/mallTemplate/desktop.png',
+  '台式计算机': 'img/mallTemplate/desktop.png',
+  '相机': 'img/mallTemplate/camera.png',
+  '椅子': 'img/mallTemplate/chair.png',
+  '桌子': 'img/mallTemplate/desk.png',
+};
+
 const getDefaultImg = (product: schema.XProduct, species: model.FieldModel[]) => {
-  let img = '';
-  species.forEach((specie) => {
-    if (product[specie.code]) {
-      const lookup = specie.lookups?.find(
-        (lookup) => lookup.value === product[specie.code],
-      );
-      if (lookup) {
-        switch (lookup.text) {
-          case '房屋和构筑物':
-            img = 'img/mallTemplate/horse.png';
-            break;
-          case '家具和用具':
-            img = 'img/mallTemplate/furniture.png';
-            break;
-          case '流动资产':
-            img = 'img/mallTemplate/assets.png';
-            break;
-          case '设备':
-          case '打印':
-            img = 'img/mallTemplate/equipment.png';
-            break;
-          case '特种动植物':
-            img = 'img/mallTemplate/flora.png';
-            break;
-          case '图书和档案':
-            img = 'img/mallTemplate/books.png';
-            break;
-          case '文物和陈列品':
-            img = 'img/mallTemplate/cultural.png';
-            break;
-          case '无形资产':
-            img = 'img/mallTemplate/intangibleAssets.png';
-            break;
-          case '物资':
-            img = 'img/mallTemplate/materials.png';
-            break;
-          case '长期股权投资':
-            img = 'img/mallTemplate/investment.png';
-            break;
-          case '笔记本':
-            img = 'img/mallTemplate/notebook.png';
-            break;
-          case '耳机':
-            img = 'img/mallTemplate/earphone.png';
-            break;
-          case '键盘':
-            img = 'img/mallTemplate/keyboard.png';
-            break;
-          case '空调':
-            img = 'img/mallTemplate/airConditioner.png';
-            break;
-          case '立体空调':
-            img = 'img/mallTemplate/stereoAirConditioner.png';
-            break;
-          case '平板':
-            img = 'img/mallTemplate/slab.png';
-            break;
-          case '手表':
-            img = 'img/mallTemplate/watches.png';
-            break;
-          case '手机':
-            img = 'img/mallTemplate/phone.png';
-            break;
-          case '鼠标':
-            img = 'img/mallTemplate/mouse.png';
-            break;
-          case '台式机':
-            img = 'img/mallTemplate/desktop.png';
-            break;
-          case '相机':
-            img = 'img/mallTemplate/camera.png';
-            break;
-          case '椅子':
-            img = 'img/mallTemplate/chair.png';
-            break;
-          case '桌子':
-            img = 'img/mallTemplate/desk.png';
-            break;
-        }
-      }
+
+  //  匹配关键词
+  for (const keyword in keywordImageMap) {
+    if (product.title.includes(keyword)) {
+      return keywordImageMap[keyword];
     }
-  });
-  if (img) {
-    return img;
   }
+
+  // 匹配字段中的 lookup 文本
+  for (const specie of species) {
+    const value = product[specie.code];
+    if (!value || !specie.lookups) continue;
+    const matchedLookup = specie.lookups.find(lookup => lookup.value === value);
+    if (matchedLookup && lookupTextImageMap[matchedLookup.text]) {
+      return lookupTextImageMap[matchedLookup.text];
+    }
+  }
+  // 默认图
   return '/img/mallTemplate/default.png';
 };
 
