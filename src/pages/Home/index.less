@@ -1,9 +1,9 @@
 .homepage {
   display: flex;
-  flex-direction: column;
   height: 100%;
+  width: 100%;
   overflow: hidden;
-  background-color: @portal-background;
+  background-color: #f7f8fa;
   position: relative;
   .homeHeader {
     :global {
@@ -17,7 +17,7 @@
           padding: 0 !important;
           margin: 0 !important;
         }
-        .ogo-tabs-ink-bar{
+        .ogo-tabs-ink-bar {
           display: none;
         }
       }
@@ -57,6 +57,11 @@
     width: 1;
     height: 30px;
     border-right: 1px dashed #a2a2a2;
+    &.top {
+      height: 2px;
+      min-width: 100px;
+      border-bottom: 1px dashed #a2a2a2;
+    }
   }
   :global {
     .ogo-layout-header {
@@ -96,5 +101,42 @@
     overflow-y: auto;
     border-radius: 12px;
     background-color: @layout-content-background;
+  }
+
+  &.top {
+    .ogo-tabs {
+      height: 100% !important;
+      .ogo-tabs-tab-active {
+        .navbar-item-text {
+          color: @primary-color !important;
+        }
+      }
+    }
+    .ogo-tabs-nav {
+      width: 100% !important;
+      background-color: var(--color-brand-Light, #edefff) !important;
+      .ogo-tabs-tab{
+        padding: 2px 12px;
+      }
+    }
+    .ogo-tabs-ink-bar.ogo-tabs-ink-bar-animated {
+      display: none !important;
+    }
+  }
+
+  &.left{
+    flex-direction: column;
+    .ogo-layout-header{
+      padding:0 6px;
+      margin: 0;
+      height: 52px;
+      background-color: var(--color-brand-Light, #edefff) !important; 
+    }
+    .ogo-tabs-ink-bar.ogo-tabs-ink-bar-animated {
+      display: none !important;
+    }
+    .ogo-tabs-tab + .ogo-tabs-tab{
+      margin-left: 10px;
+    }
   }
 }

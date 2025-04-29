@@ -59,6 +59,7 @@ const TargetActivity: React.FC<ActivityProps> = ({
     <Card
       bordered={false}
       title={showTitle ? title || '动态' : undefined}
+      style={{ flex: '1' }}
       extra={
         showTitle &&
         activity.allPublish && (

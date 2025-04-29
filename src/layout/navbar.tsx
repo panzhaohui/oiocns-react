@@ -10,6 +10,7 @@ import { useHistory, useLocation } from 'react-router-dom';
 import SpaceSwitch from './switch';
 import { OrderStatus, orderStatusMap } from '@/ts/base/enum';
 import { command, kernel, model } from '@/ts/base';
+import OnlineInfo from './online';
 const Navbar: React.FC = () => {
   const history = useHistory();
   const location = useLocation();
@@ -19,6 +20,7 @@ const Navbar: React.FC = () => {
   const [switchVisible, setSwitchVisible] = useState(false);
   const [actions, setActions] = useState<any[]>([]);
   const [bodyType, setBodyType] = useState<any>('home');
+  const [onlineVisible, setOnlineVisible] = useState(false);
   useFlagCmdEmitter('session', () => {
     setMsgCount(
       orgCtrl.chats
@@ -157,7 +159,7 @@ const Navbar: React.FC = () => {
     );
   };
   return (
-    <Layout.Sider className={styles.header} width={65}>
+    <Layout.Sider className={styles.navBar} width={65}>
       <Space direction="vertical" wrap align="center" size={6} className={styles.navbar}>
         {NavItem({
           text: '门户',
@@ -187,19 +189,12 @@ const Navbar: React.FC = () => {
         align="center"
         size={6}
         className={styles.navbarEnd}>
-        {/* {NavItem({
-          text: '贡献',
-          icon: 'navbar/developers',
-          path: '/developers',
-          count: 0,
-          bodyType: 'developers',
-        })} */}
-        {/* <a
+        <a
           onClick={() => {
             orgCtrl.exit();
             window.location.reload();
           }}>
-          <OrgIcons size={26} type="navbar/exit" />
+          <OrgIcons size={26} type="homebar/Union" />
           <div
             className={styles['navbar-exit']}
             onClick={() => {
@@ -209,7 +204,7 @@ const Navbar: React.FC = () => {
             }}>
             <span style={{ color: '#888', fontSize: 12 }}>退出</span>
           </div>
-        </a> */}
+        </a>
         <div style={{ marginBottom: -6 }}>
           <OrgIcons size={26} type={'navbar/more'} notAvatar />
         </div>
@@ -226,7 +221,7 @@ const Navbar: React.FC = () => {
         })}
       </Space>
       {switchVisible && <SpaceSwitch onClose={() => setSwitchVisible(false)} />}
-      {/* {onlineVisible && <OnlineInfo onClose={() => setOnlineVisible(false)} />} */}
+      {onlineVisible && <OnlineInfo onClose={() => setOnlineVisible(false)} />}
     </Layout.Sider>
   );
 };

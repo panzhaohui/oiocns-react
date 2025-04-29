@@ -112,12 +112,15 @@ export type XWebsite = {
   name: string;
   //关联页面
   linkPage: string;
+  //关联实体id
+  entityId: string;
   //渲染方式
   renderType: string;
   //备注
   remark?: string;
   //排序
   sort?: number;
+  id?: string;
 } & XCommon;
 
 //应用定义

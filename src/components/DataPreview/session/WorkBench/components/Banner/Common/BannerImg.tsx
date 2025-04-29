@@ -60,8 +60,7 @@ const Banner: React.FC<IProps> = (props) => {
             <div
               style={{
                 backgroundImage: `url(${item.url || item.shareLink})`,
-                backgroundSize: 'cover',
-                backgroundPosition: 'center',
+                backgroundSize: '100% 100%',
                 backgroundRepeat: 'no-repeat',
                 width: '100%',
                 height: '260px',
@@ -92,11 +91,8 @@ const Banner: React.FC<IProps> = (props) => {
                     operateBanner(allFileData);
                   }
                 }
-              }}>
-              {props.target.hasRelationAuth() && (
-                <div className={cls['bannerImg-edit']}>编辑封面</div>
-              )}
-            </Upload>
+              }}
+            />
           </div>
         ))}
       </Carousel>

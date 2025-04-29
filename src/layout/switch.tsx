@@ -8,9 +8,6 @@ import React, { useState } from 'react';
 const SpaceSwitch: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const [search, setSearch] = useState('');
   const UserOnlineItem: React.FC<{ space: IBelong }> = ({ space }) => {
-    if (space.metadata.typeName == '人员') {
-      return <></>;
-    }
     return (
       <List.Item
         style={{
