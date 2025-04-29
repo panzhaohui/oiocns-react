@@ -85,7 +85,7 @@ export abstract class Target extends Team implements ITarget {
       this.user = this as unknown as IPerson;
     }
     this.cache = { fullId: `${_metadata.belongId}_${_metadata.id}` };
-    this.cacheObj = new XObject(_metadata, 'target-cache', [], [this.key]);
+    this.cacheObj = new XObject(_metadata, 'target-cache', _relations, [this.key]);
     this.resource = new DataResource(_metadata, _relations, [this.key]);
     this.directory = new Directory(
       {
