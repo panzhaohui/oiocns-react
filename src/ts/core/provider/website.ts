@@ -28,6 +28,7 @@ export class WebSiteProvider {
         { text: '首页', bodyType: 'home', status: 1 },
         { text: '工作台', bodyType: 'bench', status: 1 },
         { text: '消息', bodyType: 'chat', status: 1 },
+        { text: '待办', bodyType: 'work', status: 1 },
         { text: '动态', bodyType: 'activity', status: 1 },
         { text: '文件', bodyType: 'store', status: 1 },
         { text: '成员', bodyType: 'relation', status: 1 },
@@ -39,6 +40,9 @@ export class WebSiteProvider {
   }
 
   async changeCommonTabStatus(item: any, checked: boolean) {
+    if (!this.portalConfig.commons.some((i) => i.bodyType === item.bodyType)) {
+      this.portalConfig.commons.push(item);
+    }
     const commons: any[] = this.portalConfig.commons.map((i) => {
       if (i.bodyType === item.bodyType) {
         return { ...i, status: checked ? 1 : 0 };

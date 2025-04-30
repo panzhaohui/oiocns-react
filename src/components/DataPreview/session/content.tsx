@@ -4,6 +4,7 @@ import { command } from '@/ts/base';
 import Directory from '@/components/Directory';
 import DirectoryViewer from '@/components/Directory/views';
 import TargetsActivity from '@/components/TargetActivity/TargetsActivity';
+import TaskViewer from '@/components/NewWork';
 import { loadFileMenus } from '@/executor/fileOperate';
 import ChatBody from './chat';
 import { cleanMenus } from '@/utils/tools';
@@ -95,6 +96,15 @@ const SessionItem = ({ session, bodyType }: { session: ISession; bodyType: strin
       );
     case 'smart':
       return <AiAgent key={session.target.key} manager={session.target.agentManager} />;
+    case 'work':
+      return (
+        <TaskViewer
+          targetMetadataId={session.target.metadata.id}
+          openTask={(task) => {
+            command.emitter('executor', 'openTask', task);
+          }}
+        />
+      );
     default:
       return <></>;
   }
