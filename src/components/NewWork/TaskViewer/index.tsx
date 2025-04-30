@@ -2,12 +2,13 @@ import React, { useEffect, useState } from 'react';
 import { ICompany, IFile } from '@/ts/core';
 import { useEffectOnce } from 'react-use';
 import orgCtrl from '@/ts/controller';
-import { Collapse, Empty, message, Spin, Button, Space } from 'antd';
+import { Collapse, Empty, message, Spin, Button, Space, DatePicker, Badge } from 'antd';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
 import ListMode from '@/components/Directory/views/listMode';
 import './index.less';
 import { IAssignTask } from '@/ts/core/work/assign';
 import { operatesToMenus } from '@/executor/fileOperate';
+import { Moment } from 'moment';
 
 const Panel = Collapse.Panel;
 
@@ -23,24 +24,31 @@ export default function TaskViewer(props: IProps) {
   const [tasks, setTasks] = useState<IAssignTask[]>([]);
   const [selectedTask, setSelectedTask] = useState<IAssignTask>();
   const [loading, setLoading] = useState(false);
-  const [taskType, setTaskType] = useState<'month' | 'year' | 'all'>('month');
-  const [allTasks, setAllTasks] = useState<IAssignTask[]>([]);
+  const [taskType, setTaskType] = useState<'month' | 'year' | 'all'>('all');
+  const [receivedTaskCountAll, setReceivedTaskCountAll] = useState<number>(0);
+  const [receivedTaskCountMonth, setReceivedTaskCountMonth] = useState<number>(0);
+  const [receivedTaskCountYear, setReceivedTaskCountYear] = useState<number>(0);
+  const [taskStatusFilter, setTaskStatusFilter] = useState<string>('');
+  const [selectedDate, setSelectedDate] = useState<Moment | null>(null);
 
   useEffectOnce(() => {
     loadCompanys();
   });
 
+  useEffect(() => {
+    refreshTasks(true);
+  }, [taskStatusFilter, taskType, selectedDate]);
+
   async function loadCompanys() {
     const companys = orgCtrl.user.companys;
-    // 新增加的过滤逻辑
     const filteredCompanys = companys.filter(
       (company) => company.metadata.id === props.targetMetadataId,
     );
 
     if (filteredCompanys.length > 0) {
       setSpaces(filteredCompanys);
-      setActiveKey(filteredCompanys[0].id); // 自动选中第一条（如果需要）
-      refreshTasks(true); // 自动加载任务
+      setActiveKey(filteredCompanys[0].id);
+      refreshTasks(true);
     } else {
       setSpaces([]);
       message.warning('未找到匹配的单位数据！');
@@ -60,9 +68,9 @@ export default function TaskViewer(props: IProps) {
   async function loadAllTasks() {
     const company = spaces.find((s) => s.id === activeKey);
     if (company) {
-      const loadedTasks = await company.loadAssignTasks(true); // 获取全部任务
-      setAllTasks(loadedTasks);
+      const loadedTasks = await company.loadAssignTasks(true); // 加载所有任务
       setTasks(loadedTasks);
+      setReceivedTaskCountAll(loadedTasks.filter(task => task.taskStatus === 'received').length);
     }
   }
 
@@ -70,9 +78,32 @@ export default function TaskViewer(props: IProps) {
     setLoading(true);
     setTasks([]);
     setSelectedTask(undefined);
+
     const company = spaces.find((s) => s.id === activeKey);
     if (company) {
-      const loadedTasks = await loadTasks(company, overrideType || taskType, reload);
+      let loadedTasks: IAssignTask[] = [];
+
+      if (taskType === 'all') {
+        loadedTasks = await company.loadAssignTasks(reload); // 加载全部任务
+        setReceivedTaskCountAll(loadedTasks.filter(task => task.taskStatus === 'received').length);
+      } else if (taskType === 'month') {
+        loadedTasks = await loadTasks(company, 'month', reload);
+        setReceivedTaskCountMonth(loadedTasks.filter(task => task.taskStatus === 'received').length);
+      } else if (taskType === 'year') {
+        loadedTasks = await loadTasks(company, 'year', reload);
+        setReceivedTaskCountYear(loadedTasks.filter(task => task.taskStatus === 'received').length);
+      }
+
+      // 根据任务状态进行筛选
+      if (taskStatusFilter) {
+        loadedTasks = loadedTasks.filter(task => task.taskStatus === taskStatusFilter);
+      }
+
+      if (selectedDate) {
+        const formattedDate = selectedDate.format(taskType === 'month' ? 'YYYY-MM' : 'YYYY');
+        loadedTasks = loadedTasks.filter(task => task.period === formattedDate);
+      }
+
       setTasks(loadedTasks);
     }
     setLoading(false);
@@ -116,6 +147,14 @@ export default function TaskViewer(props: IProps) {
     await loadAllTasks();
   };
 
+  const handleTaskStatusFilter = (status: string) => {
+    setTaskStatusFilter(status);
+  };
+
+  const handleDateChange = (date: Moment | null) => {
+    setSelectedDate(date);
+  };
+
   return (
     <div className="task-viewer" style={{ height: props.height || '100%' }}>
       <div className="task-tags" style={{ display: 'flex', alignItems: 'center' }}>
@@ -124,22 +163,77 @@ export default function TaskViewer(props: IProps) {
             type={taskType === 'all' ? 'primary' : 'default'}
             onClick={handleAllTasks}>
             全部任务
+            <Badge count={receivedTaskCountAll} style={{ marginLeft: 10 }} />
           </Button>
           <Button
             type={taskType === 'month' ? 'primary' : 'default'}
             onClick={() => handleChangeTaskType('month')}>
             资产月报
+            <Badge count={receivedTaskCountMonth} style={{ marginLeft: 10 }} />
           </Button>
           <Button
             type={taskType === 'year' ? 'primary' : 'default'}
             onClick={() => handleChangeTaskType('year')}>
             资产年报
+            <Badge count={receivedTaskCountYear} style={{ marginLeft: 10 }} />
           </Button>
         </Space>
         <div style={{ flex: 1 }} />
         <Button loading={loading} onClick={() => refreshTasks(true)}>
           重载任务
         </Button>
+      </div>
+
+      <div className="task-status-filter" style={{ marginTop: 10 }}>
+        <Space>
+          <Button
+            size="small"
+            type={taskStatusFilter === '' ? 'primary' : 'default'}
+            onClick={() => handleTaskStatusFilter('')}>
+            全部
+          </Button>
+          <Button
+            size="small"
+            type={taskStatusFilter === 'received' ? 'primary' : 'default'}
+            onClick={() => handleTaskStatusFilter('received')}>
+            已接收
+          </Button>
+          <Button
+            size="small"
+            type={taskStatusFilter === 'finished' ? 'primary' : 'default'}
+            onClick={() => handleTaskStatusFilter('finished')}>
+            已完结
+          </Button>
+          <Button
+            size="small"
+            type={taskStatusFilter === 'submitted' ? 'primary' : 'default'}
+            onClick={() => handleTaskStatusFilter('submitted')}>
+            已上报
+          </Button>
+          <Button
+            size="small"
+            type={taskStatusFilter === 'rejected' ? 'primary' : 'default'}
+            onClick={() => handleTaskStatusFilter('rejected')}>
+            已退回
+          </Button>
+
+          {taskType === 'month' && (
+            <DatePicker.MonthPicker
+              size="small"
+              format="YYYY-MM"
+              onChange={handleDateChange}
+              style={{ width: 120 }}
+            />
+          )}
+          {taskType === 'year' && (
+            <DatePicker.YearPicker
+              size="small"
+              format="YYYY"
+              onChange={handleDateChange}
+              style={{ width: 120 }}
+            />
+          )}
+        </Space>
       </div>
 
       <div className="directory-viewer group-collapse">
