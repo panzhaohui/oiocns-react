@@ -158,7 +158,7 @@ export const MallTemplate: React.FC<IProps> = ({ current }) => {
 
   useEffect(() => {
     loadContent();
-  }, []);
+  }, [current]);
 
   if (!current.params?.form) {
     return (
@@ -222,7 +222,7 @@ const HotBody: React.FC<IHotGroup> = ({ current, form, works, onPurchase, onAddC
   useEffect(() => {
     const id = current.subscribe(async () => setHot(await current.loadHot()));
     return () => current.unsubscribe(id);
-  }, []);
+  }, [current, form]);
   if (!hot) {
     return <></>;
   }
@@ -297,6 +297,11 @@ const ContentBody: React.FC<IContentBody> = ({
   const toggleView = (mapV: schema.IOpenMode) => {
     setOpenMode(mapV);
   };
+
+  useEffect(() => {
+    setOpenMode(current.metadata.openMode || 'horiz');
+  }, [current]);
+
   if (!current.params?.form) {
     return (
       <Empty>
@@ -391,10 +396,10 @@ const ContentBody: React.FC<IContentBody> = ({
                       showTotal={(total) => `共 ${total} 条`}
                       showSizeChanger
                       pageSizeOptions={['12', '24', '48', '96']}
-                      onChange={(current, size) => {
-                        loader.setPage(current);
-                        loader.setSize(size);
-                        loader.loadData(current, size);
+                      onChange={(pageNum, pageSize) => {
+                        loader.setPage(pageNum);
+                        loader.setSize(pageSize);
+                        loader.loadData(pageNum, pageSize, current, form);
                       }}
                     />
                   ) : (
@@ -433,7 +438,7 @@ const Group: React.FC<IGroup> = ({
       setLength(current.shoppingCar.products.length);
     });
     return () => current.shoppingCar.unsubscribe(id);
-  }, []);
+  }, [current]);
 
   return (
     <div className={cls.header}>
@@ -577,9 +582,13 @@ interface PageLoader {
   size: number;
   setSize: (size: number) => void;
   total: number;
-  loadData: (page: number, size: number) => Promise<void>;
+  loadData: (
+    page: number,
+    size: number,
+    current: IMallTemplate,
+    form: IForm,
+  ) => Promise<void>;
 }
-
 const HotProvider: React.FC<ProviderProps> = ({ current, form, renderBody }) => {
   const [loading, setLoading] = useState(false);
   const [products, setProducts] = useState<schema.XProduct[]>([]);
@@ -611,7 +620,7 @@ const HotProvider: React.FC<ProviderProps> = ({ current, form, renderBody }) => 
 
   useEffect(() => {
     loadData(page, size);
-  }, []);
+  }, [current, form]);
 
   return (
     <Spin spinning={loading}>
@@ -645,7 +654,12 @@ const Provider: React.FC<ProviderProps> = ({ current, form, renderBody }) => {
       item.latitudeAndLongitude = item.field.latitudeAndLongitude;
     }
   });
-  const loadData = async (page: number, size: number) => {
+  const loadData = async (
+    page: number,
+    size: number,
+    current: IMallTemplate,
+    form: IForm,
+  ) => {
     setLoading(true);
     const result = await form.loadThing({
       requireTotalCount: true,
@@ -684,12 +698,13 @@ const Provider: React.FC<ProviderProps> = ({ current, form, renderBody }) => {
     setLoading(false);
   };
   useEffect(() => {
-    loadData(page, size);
-  }, []);
+    loadData(page, size, current, form);
+  }, [current, form]);
+
   useEffect(() => {
     kernel.subscribe(`mall-change`, ['mall-change'], (data: any) => {
       if (data?.operate === 'mall-change') {
-        loadData(page, size);
+        loadData(page, size, current, form);
       }
     });
     const id = current.command.subscribe((type, cmd, args) => {
@@ -703,12 +718,12 @@ const Provider: React.FC<ProviderProps> = ({ current, form, renderBody }) => {
               filter.current = args;
               break;
           }
-          loadData(page, size);
+          loadData(page, size, current, form);
           break;
       }
     });
     return () => current.command.unsubscribe(id);
-  }, []);
+  }, [current]);
   return (
     <Spin spinning={loading}>
       {renderBody(products, { page, setPage, size, setSize, total, loadData })}
@@ -739,11 +754,11 @@ const MapMall: React.FC<MapProps> = ({ current, products, onAddCar, onPurchase }
     });
     initMap();
     return () => current.shoppingCar.unsubscribe(id);
-  }, []);
+  }, [current]);
 
   const initMap = () => {
     map = new AMap.Map('map', {
-      center: product.latitudeAndLongitude
+      center: product?.latitudeAndLongitude
         ? [
             product.latitudeAndLongitude.split(',')[0],
             product.latitudeAndLongitude.split(',')[1],

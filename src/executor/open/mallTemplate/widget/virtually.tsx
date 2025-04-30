@@ -40,7 +40,7 @@ export const Virtually: React.FC<IProps> = ({
       );
     });
     return () => current.shoppingCar.unsubscribe(id);
-  }, []);
+  }, [current]);
   return (
     <>
       <div key={product.id} className={cls.listItem} style={{ padding: 0 }}>
