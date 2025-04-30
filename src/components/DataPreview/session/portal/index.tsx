@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import './index.less';
-import { IActivity, IBelong, ITarget, IView } from '@/ts/core';
+import { IActivity, IBelong, IEntity, ITarget, IView } from '@/ts/core';
 import Banner from '../WorkBench/components/Banner';
 import { Space } from 'antd';
 import { ViewerHost } from '@/executor/open/page/view/ViewerHost';
@@ -11,6 +11,7 @@ import LedgerForm from '@/executor/open/view/ledger/LedgerForm';
 import { TotalView } from '@/ts/core/thing/standard/view/totalView';
 import { MallTemplate } from '@/executor/open/mallTemplate/pages';
 import { IMallTemplate } from '@/ts/core/thing/standard/page/mallTemplate';
+import { IElementHost } from '@/ts/element/standard';
 
 interface PortalPageProps {
   target: ITarget;
@@ -33,13 +34,13 @@ const PortalPage: React.FC<PortalPageProps> = ({ target, space }) => {
     setSelected(files[0]);
   };
 
-  const renderEntity = (entity: any) => {
+  const renderEntity = (entity: IEntity<any>) => {
     switch (entity.typeName) {
       case '页面模板':
         return (
           <ViewerHost
             ctx={{
-              view: new ViewerManager(entity),
+              view: new ViewerManager(entity as IElementHost<any>),
             }}
           />
         );
@@ -61,7 +62,7 @@ const PortalPage: React.FC<PortalPageProps> = ({ target, space }) => {
       case '商城模板':
         return <MallTemplate current={entity as IMallTemplate} />;
       default:
-        return <>无</>;
+        return <>暂不支持</>;
     }
   };
 
@@ -81,7 +82,7 @@ const PortalPage: React.FC<PortalPageProps> = ({ target, space }) => {
         ))}
       </Space>
       <div className="portal-page-body">
-        {selected?.id && renderEntity(selected.file as unknown as schema.XCommon)}
+        {selected?.id && renderEntity(selected.file)}
       </div>
     </div>
   );

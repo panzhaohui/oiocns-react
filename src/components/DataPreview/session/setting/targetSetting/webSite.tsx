@@ -19,7 +19,7 @@ const WebSite: React.FC<IProps> = ({ target, session, id }) => {
   const [modelOpen, setModelOpen] = useState<boolean>(false);
   const [templates, setTemplates] = React.useState<any[]>([]);
   const [editItem, setEditItem] = React.useState<schema.XWebsite>({} as any);
-
+  const hasRelationAuth = target.hasRelationAuth();
   useEffect(() => {
     initData();
   }, [target]);
@@ -31,6 +31,9 @@ const WebSite: React.FC<IProps> = ({ target, session, id }) => {
   };
 
   const ExtraBtn = () => {
+    if (!hasRelationAuth) {
+      return <></>;
+    }
     return (
       <Space>
         <span>是否公开</span>
@@ -76,27 +79,30 @@ const WebSite: React.FC<IProps> = ({ target, session, id }) => {
     {
       title: '操作',
       key: 'action',
-      render: (_, record: any) => (
-        <Space size="middle">
-          <a
-            onClick={() => {
-              setEditItem(record);
-              setModelOpen(true);
-            }}>
-            编辑
-          </a>
-          <a
-            onClick={() => {
-              target.webSiteProvider
-                .removeTabs(record)
-                .then(() =>
-                  setTemplates(templates.filter((item) => item.id !== record.id)),
-                );
-            }}>
-            删除
-          </a>
-        </Space>
-      ),
+      render: (_, record: any) =>
+        !hasRelationAuth ? (
+          <></>
+        ) : (
+          <Space size="middle">
+            <a
+              onClick={() => {
+                setEditItem(record);
+                setModelOpen(true);
+              }}>
+              编辑
+            </a>
+            <a
+              onClick={() => {
+                target.webSiteProvider
+                  .removeTabs(record)
+                  .then(() =>
+                    setTemplates(templates.filter((item) => item.id !== record.id)),
+                  );
+              }}>
+              删除
+            </a>
+          </Space>
+        ),
     },
   ];
   const ModalForm: React.FC<any> = () => {
@@ -175,7 +181,7 @@ const WebSite: React.FC<IProps> = ({ target, session, id }) => {
         <SchemaForm<any>
           open={modelOpen}
           grid={true}
-          title={'公开信息'}
+          title={'栏目设置'}
           formRef={formRef}
           width={640}
           initialValues={editItem}
@@ -194,7 +200,7 @@ const WebSite: React.FC<IProps> = ({ target, session, id }) => {
               newTemplateInfo = {
                 ...editItem,
                 typeName: selectedFile.typeName,
-                id: selectedFile.id,
+                entityId: selectedFile.id,
                 applicationId: selectedFile.metadata.directoryId,
                 directoryId: selectedFile.metadata.directoryId,
                 targetId: selectedFile.directory.target.id,
@@ -208,6 +214,9 @@ const WebSite: React.FC<IProps> = ({ target, session, id }) => {
               })
               .finally(() => initData());
             setModelOpen(false);
+          }}
+          onOpenChange={(open: boolean) => {
+            if (!open) setModelOpen(false);
           }}
         />
         {selectModal}
@@ -233,7 +242,7 @@ const WebSite: React.FC<IProps> = ({ target, session, id }) => {
           <div className="flex justify-between" style={{ padding: '10px 0' }}>
             <div className="">栏目设置</div>
             <div>
-              <div>
+              {hasRelationAuth && (
                 <Button
                   type="primary"
                   size="small"
@@ -241,7 +250,7 @@ const WebSite: React.FC<IProps> = ({ target, session, id }) => {
                   onClick={() => setModelOpen(true)}>
                   添加
                 </Button>
-              </div>
+              )}
             </div>
           </div>
 

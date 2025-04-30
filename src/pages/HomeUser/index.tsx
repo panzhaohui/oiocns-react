@@ -222,7 +222,7 @@ const Home: React.FC = () => {
                   path: 'logout',
                 },
               ].map((item) => (
-                <NavItem {...item} />
+                <NavItem {...item} key={item.bodyType} />
               ))}
             </div>
           }

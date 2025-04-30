@@ -48,7 +48,7 @@ const HomeSetting: React.FC<IProps> = ({ target, session }) => {
         <PersonList title={'常用'} target={target as IPerson} />
       ) : null}
       {~hasCompanyTypeName.indexOf(typeName) ? (
-        <CompanyList current={target as ICompany}/>
+        <CompanyList current={target as ICompany} />
       ) : null}
     </>
   );
