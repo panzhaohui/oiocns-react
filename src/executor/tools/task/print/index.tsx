@@ -1,4 +1,4 @@
-import { IWorkTask, IPrint, TaskStatus } from '@/ts/core';
+import { IWorkTask, TaskStatus } from '@/ts/core';
 import WorkFormService from '@/ts/scripting/core/services/WorkFormService';
 import React, { memo, useEffect, useState } from 'react';
 import { DocumentContent } from '../document';
@@ -205,8 +205,7 @@ const Print = ({ current, service }: IPrintProp) => {
                     resource.printData.type,
                     current.metadata.shareId,
                   );
-                  console.log(IPrints, resource);
-
+                  await current.loadFormTempData();
                   const nodes = await getWorkNodes(current!.instanceData!.node);
                   const tasks = await fetchTasks(current);
                   let newPrint: XPrint[] = [];

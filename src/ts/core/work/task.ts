@@ -93,6 +93,8 @@ export interface IWorkTask extends IFile {
   getSortedRecords(tasks: model.AllTask[]): model.WorkRecordView[];
   /** 通过身份id查询成员 */
   loadMembers(identityId: string): Promise<schema.XTarget[]>;
+  /** 加载表单临时数据 */
+  loadFormTempData(): Promise<void>;
 }
 
 export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
@@ -755,5 +757,28 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
       return res.data.result;
     }
     return [];
+  }
+  async loadFormTempData(): Promise<void> {
+    const node = this.instanceData?.node;
+    const data = this.instanceData?.data;
+
+    if (node && node.detailForms && node.detailForms.length > 0 && data) {
+      const promises = node.detailForms.map(async (element: any) => {
+        if (
+          data[element.id][0].after.length === 0 &&
+          data[element.id][0].before.length === 0
+        ) {
+          if (data[element.id][0].afterTempId) {
+            data[element.id][0].after = await this.loadTempData(
+              data[element.id][0].afterTempId,
+            );
+          }
+        }
+      });
+      const filteredPromises = promises.filter((p) => p !== undefined);
+      if (filteredPromises.length > 0) {
+        await Promise.all(filteredPromises);
+      }
+    }
   }
 }
