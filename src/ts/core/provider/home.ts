@@ -63,9 +63,16 @@ export class HomeProvider {
       this.homeConfig = cache;
     }
     command.emitterFlag('topChanged', 1);
-    this.loadCommons().then(() => {
-      command.emitterFlag('topChanged', 2);
-    });
+    if (!this.isUser) {
+      this.current.deepLoad(true).then(async () => {
+        await this.loadCommons();
+        command.emitterFlag('topChanged', 2);
+      });
+    } else {
+      this.loadCommons().then(() => {
+        command.emitterFlag('topChanged', 2);
+      });
+    }
   }
   async switchTops(id: string) {
     const isSave = this.homeConfig.tops?.find((i) => i === id);

@@ -187,6 +187,13 @@ const Home: React.FC = () => {
       await orgCtrl.home.switchSpace(space);
     }
   };
+  if (!orgCtrl.data.inited) {
+    return (
+      <Spin spinning={true} size="large">
+        <div style={{ width: '100%', height: '100%' }}></div>
+      </Spin>
+    );
+  }
 
   return (
     <Spin spinning={loading} size="large" className={cls.loading}>

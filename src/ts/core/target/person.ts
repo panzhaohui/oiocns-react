@@ -51,6 +51,7 @@ export class Person extends Belong implements IPerson {
   departments: schema.XTarget[] = [];
   givedIdentitys: schema.XIdProof[] = [];
   copyFiles: Map<string, IFile>;
+  private _companyLoaded: boolean = false;
   private _cohortLoaded: boolean = false;
   private _givedIdentityLoaded: boolean = false;
 
@@ -95,23 +96,34 @@ export class Person extends Belong implements IPerson {
       idProofs.every((i) => i.identityId !== a.identityId),
     );
   }
+  async loadCompanys(reload?: boolean | undefined): Promise<ICompany[]> {
+    if (!this._companyLoaded || reload) {
+      const res = await kernel.queryJoinedTargetById({
+        id: this.id,
+        typeNames: [TargetType.Company],
+        page: PageAll,
+      });
+      if (res.success) {
+        this._companyLoaded = true;
+        this.companys = [];
+        (res.data.result || []).forEach((i) => {
+          this.companys.push(new Company(i, this));
+        });
+      }
+    }
+    return this.companys;
+  }
   async loadTeams(reload?: boolean | undefined): Promise<ICohort[]> {
     if (!this._cohortLoaded || reload) {
       const res = await kernel.queryJoinedTargetById({
         id: this.id,
-        typeNames: [
-          TargetType.Cohort,
-          TargetType.Storage,
-          TargetType.Company,
-          ...departmentTypes,
-        ],
+        typeNames: [TargetType.Cohort, TargetType.Storage, ...departmentTypes],
         page: PageAll,
       });
       if (res.success) {
         this._cohortLoaded = true;
         this.cohorts = [];
         this.storages = [];
-        this.companys = [];
         this.departments = [];
         (res.data.result || []).forEach((i) => {
           switch (i.typeName) {
@@ -120,9 +132,6 @@ export class Person extends Belong implements IPerson {
               break;
             case TargetType.Storage:
               this.storages.push(new Storage(i, [], this));
-              break;
-            case TargetType.Company:
-              this.companys.push(new Company(i, this));
               break;
             default:
               if (departmentTypes.includes(i.typeName as TargetType)) {
@@ -284,14 +293,14 @@ export class Person extends Belong implements IPerson {
 
   async deepLoad(reload: boolean = false): Promise<void> {
     await this.cacheObj.all();
-    await this._loadCommons();
-    await this.loadTeams(reload);
-    const lastSpaceId = await this.cacheObj.get<string>('homeLastSpaceId');
-    if (lastSpaceId && lastSpaceId != this.id) {
-      await this.companys.find((i) => i.id === lastSpaceId)?.deepLoad(reload);
-    }
+    await Promise.all([
+      this._loadCommons(),
+      this.loadCompanys(reload),
+      this.directory.loadDirectoryResource(reload),
+    ]);
     setTimeout(async () => {
       await Promise.all([
+        this.loadTeams(reload),
         this.loadMembers(reload),
         this.loadSuperAuth(reload),
         this.loadIdentitys(reload),
@@ -300,11 +309,10 @@ export class Person extends Belong implements IPerson {
       await Promise.all(this.companys.map((company) => company.deepLoad(reload)));
       await Promise.all(this.cohorts.map((cohort) => cohort.deepLoad(reload)));
       await Promise.all(this.storages.map((storage) => storage.deepLoad(reload)));
-      await this.directory.loadDirectoryResource(reload);
       await this.manager.loadSubscriptions();
       await this.superAuth?.deepLoad(reload);
       this.deepLoaded = true;
-    }, 1000);
+    }, 2000);
   }
 
   override operates(): model.OperateModel[] {
@@ -317,7 +325,7 @@ export class Person extends Belong implements IPerson {
     );
     return operates;
   }
-  
+
   content(): IFile[] {
     return [...this.cohorts, ...this.storages];
   }
