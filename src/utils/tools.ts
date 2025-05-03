@@ -544,9 +544,9 @@ const userFormatFilter = async (filter: any, form: IForm | IView) => {
     [...new Set(searchValues)].map(async (val) => {
       const res = (await form.directory.target.space.getPartMembers(
         0,
-        undefined,
+        2000,
         [TargetType.Person, TargetType.Department],
-        val,
+        val as string,
       )) as model.PageResult<schema.XTarget>;
       return res.result?.length
         ? res.result.map((i) => {
@@ -569,7 +569,7 @@ const userFormatFilter = async (filter: any, form: IForm | IView) => {
               extraFilters.push('or', filter);
             } else {
               item[2] = i.id;
-              item.filterValue = i.id;
+              item[2].filterValue = i.id;
             }
           }
         });
@@ -580,8 +580,17 @@ const userFormatFilter = async (filter: any, form: IForm | IView) => {
   return filters;
 };
 
+const getQueryByKey = (key: string) => {
+  const urlParams = new URLSearchParams(window.location.search);
+  return urlParams.get(key);
+}
+
 /**  根据域名获取平台名 */
 const getPlatFormName = (): string => {
+  if(window.location.hostname === '59.202.38.125') {
+    return '预算管理一体化系统';
+  }
+
   const names = window.location.hostname.split('.');
   let platName: string;
   switch (names[0]) {
@@ -685,6 +694,7 @@ export {
   dateFormat,
   debounce,
   downloadByUrl,
+  getQueryByKey,
   extractPreviewData,
   fieldConvert,
   findAimObj,

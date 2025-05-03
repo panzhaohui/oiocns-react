@@ -61,6 +61,7 @@ export interface ITeam extends IEntity<schema.XTarget> {
     sub?: schema.XTarget,
     subTargetId?: string,
   ): Promise<boolean>;
+  getPartMembers(offset: number, limit: number, memberTypes: TargetType[], memberFilter: string): Promise<model.PageResult<schema.XTarget>> ;
 }
 
 /** 团队基类实现 */
