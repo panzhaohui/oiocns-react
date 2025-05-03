@@ -136,7 +136,14 @@ const Navbar: React.FC = () => {
     );
   };
   return (
-    <Layout.Sider className={styles.navBar} width={70} style={connectStatus ? {} : { borderLeft: '#f00', borderWidth: 2, borderLeftStyle: 'dotted' }}>
+    <Layout.Sider
+      className={styles.navBar}
+      width={70}
+      style={
+        connectStatus
+          ? {}
+          : { borderLeft: '#f00', borderWidth: 2, borderLeftStyle: 'dotted' }
+      }>
       <Space direction="vertical" wrap align="center" size={6} className={styles.navbar}>
         <div style={{ padding: 3 }}>
           <img src={resources.favicon} width={32} height={32} />
@@ -148,8 +155,11 @@ const Navbar: React.FC = () => {
           path: '/home',
           bodyType: 'home',
           onClick: () => {
+            history.push('/home');
             setBodyType('home');
-            history.push('./home');
+            orgCtrl.home.switchSpace();
+            orgCtrl.currentKey = '';
+            orgCtrl.changCallback();
           },
         })}
         {actions.map((item) => NavItem(item))}
@@ -180,12 +190,14 @@ const Navbar: React.FC = () => {
           text: '我的',
           icon: orgCtrl.user.metadata,
           count: 0,
-          path: '/home',
+          path: '/user',
           bodyType: 'user',
-          onClick: async () => {
+          onClick: () => {
             setBodyType('user');
-            orgCtrl.home.switchSpace(orgCtrl.user);
-            history.push('./home');
+            history.push('/user');
+            orgCtrl.home.switchSpace(orgCtrl.user, true);
+            orgCtrl.currentKey = '';
+            orgCtrl.changCallback();
           },
         })}
         <div

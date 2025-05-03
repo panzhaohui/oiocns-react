@@ -8,6 +8,7 @@ import { AuthApps } from '../public/consts';
 /** 主页方法提供者 */
 export class HomeProvider {
   private userId: string;
+  private _userSetting: boolean = false;
   private data: DataProvider;
   private cacheObj: XObject<Xbase>;
   private selectSpace: IBelong;
@@ -21,14 +22,15 @@ export class HomeProvider {
     this.homeConfig = { tops: [] };
     this.cacheCommons = new Map();
   }
+  
   get isUser(): boolean {
-    return this.current.id === this.userId;
+    return this._userSetting || this.current.id === this.userId;
   }
   get spaces(): IBelong[] {
     return [this.data.user!.user, ...this.data.user!.companys];
   }
   get current(): IBelong {
-    return this.selectSpace;
+    return this._userSetting ? this.data.user! : this.selectSpace;
   }
   commentsFlag(belong?: IBelong): string {
     belong = belong ?? this.current;
@@ -38,9 +40,12 @@ export class HomeProvider {
     belong = belong ?? this.current;
     return belong.id === this.userId ? this.data.targets : belong.targets;
   }
-  async switchSpace(space: IBelong) {
-    this.selectSpace = space;
-    this.cacheObj.set('homeLastSpaceId', space.id);
+  async switchSpace(space: IBelong = this.selectSpace, userSetting: boolean = false): Promise<void> {  
+    this._userSetting = userSetting;
+    if (!userSetting && space != this.selectSpace) {
+      this.selectSpace = space;
+      this.cacheObj.set('homeLastSpaceId', space.id);
+    }
     this.homeConfig = (await this.current.cacheObj.get('homeConfig')) || { tops: [] };
     command.emitterFlag('topChanged', 1);
     this.loadCommons().then(() => {

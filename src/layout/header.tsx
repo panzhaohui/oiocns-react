@@ -9,12 +9,14 @@ import OrgIcons from '@/components/Common/GlobalComps/orgIcons';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
 import { getResouces } from '@/config/location';
 import { kernel } from '@/ts/base';
+import { OrderStatus, orderStatusMap } from '@/ts/base/enum';
 
 const HeaderBar: React.FC = () => {
   const history = useHistory();
   const resources = getResouces();
   const [workCount, setWorkCount] = useState(0);
   const [msgCount, setMsgCount] = useState(0);
+  const [orderCount, setOrderCount] = useState(0);
   const [connectStatus, setConnectStatus] = useState(false);
   const [toolBar] = useState(orgCtrl.toolbarLayout);
   useFlagCmdEmitter('session', () => {
@@ -30,6 +32,10 @@ const HeaderBar: React.FC = () => {
     });
     const workId = orgCtrl.work.notity.subscribe(async () => {
       setWorkCount(orgCtrl.work.todos.length);
+      const orderResult = await orgCtrl.loadOrder(orderStatusMap[OrderStatus.PROCESSING]);
+      if (orderResult) {
+        setOrderCount(orderResult.totalCount);
+      }
     });
     return () => {
       orgCtrl.work.notity.unsubscribe(workId);
@@ -43,6 +49,7 @@ const HeaderBar: React.FC = () => {
       icon: <OrgIcons type={'navbar/home'} />,
       onClick: () => {
         history.push('/home');
+        orgCtrl.home.switchSpace();
         orgCtrl.currentKey = '';
         orgCtrl.changCallback();
       },
@@ -62,7 +69,7 @@ const HeaderBar: React.FC = () => {
       text: '办事',
       path: '/work',
       icon: <OrgIcons type={'navbar/work'} />,
-      count: workCount,
+      count: workCount + orderCount,
       onClick: () => {
         history.push('/work');
         orgCtrl.currentKey = '';
@@ -100,11 +107,11 @@ const HeaderBar: React.FC = () => {
     {
       text: orgCtrl.user.name,
       count: 0,
-      path: '/home',
+      path: '/user',
       icon: <EntityIcon entity={orgCtrl.user.metadata} disableInfo />,
       onClick: () => {
-        history.push('/home');
-        orgCtrl.home.switchSpace(orgCtrl.user);
+        history.push('/user');
+        orgCtrl.home.switchSpace(orgCtrl.user, true);
         orgCtrl.currentKey = '';
         orgCtrl.changCallback();
       },
@@ -156,7 +163,13 @@ const HeaderBar: React.FC = () => {
   };
 
   return (
-    <Layout.Header className={styles.Header} style={connectStatus ? {} : { borderTop: '#f00', borderWidth: 2, borderTopStyle: 'dotted' }}>
+    <Layout.Header
+      className={styles.Header}
+      style={
+        connectStatus
+          ? {}
+          : { borderTop: '#f00', borderWidth: 2, borderTopStyle: 'dotted' }
+      }>
       <div className={styles.topHeader}>
         <div
           className={styles.budget}
