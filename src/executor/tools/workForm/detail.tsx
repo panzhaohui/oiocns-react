@@ -1009,7 +1009,6 @@ const DetailTable: React.FC<FormProps> = (props) => {
           loadOptions.options.match = {
             ...loadOptions.options.match,
             tempId: tempId,
-            isDeleted: false,
           };
           let result = await kernel.collectionLoad<XThing[]>(
             props.service.target.id,
