@@ -444,7 +444,7 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
     if (task.instance && task.instance.taskId && task.instance.taskId.length > 0) {
       itemTypes.push({
         key: '1',
-        label: '主流程发起人',
+        label: '发起单位:发起人',
       });
     }
     itemTypes.push({
