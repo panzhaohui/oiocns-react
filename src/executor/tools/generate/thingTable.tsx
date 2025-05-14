@@ -176,6 +176,13 @@ const GenerateThingTable = (props: IProps) => {
                         item[column.dataField] = date;
                       }
                     }
+                    // 处理数值型数据，保留小数点后两位
+                    if (column.dataType === 'number' && column.dataField && item[column.dataField] !== null && item[column.dataField] !== undefined) {
+                      const numValue = parseFloat(item[column.dataField]);
+                      if (!isNaN(numValue)) {
+                        item[column.dataField] = numValue.toFixed(2);
+                      }
+                    }
                     const user =
                       userTypeList.find((its) => its.code === column.dataField) ??
                       undefined;
