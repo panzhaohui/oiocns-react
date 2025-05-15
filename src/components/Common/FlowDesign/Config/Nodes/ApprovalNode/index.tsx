@@ -387,6 +387,8 @@ const ApprovalNode: React.FC<IProps> = (props) => {
                   visible: param.visible,
                   changes: [],
                   hookUrl: '',
+                  dataType: true,
+                  autoType: true,
                   belongId: props.belong.id,
                   acquires: [],
                   copyForm: [],
