@@ -218,6 +218,13 @@ const FloatRowsConfig: React.FC<IRowInfoProps> = ({
             editorType="dxCheckBox"
             label={{ text: '是否只读' }}
           />
+          {rowInfo?.rule.value?.type === '函数型' && (
+            <SimpleItem
+              dataField={`rowsInfo[${index}].rule.isVariableData`}
+              editorType="dxCheckBox"
+              label={{ text: '是否变量集取数' }}
+            />
+          )}
           <SimpleItem
             label={{ text: '校验规则', visible: true }}
             render={() => renderValidationRules(rowInfo)}
