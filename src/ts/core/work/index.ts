@@ -40,8 +40,6 @@ export interface IWork extends IVersion<schema.XWorkDefine, IWork> {
   update(req: model.WorkDefineModel): Promise<model.ResultType<schema.XWorkDefine>>;
   /** 加载所有版本 */
   loadAllVersion(): Promise<IWork[]>;
-  /** 加载明细 */
-  load(): Promise<void>;
   /** 加载事项定义节点 */
   loadNode(reload?: boolean): Promise<model.WorkNodeModel | undefined>;
   /** 加载成员节点信息 */
@@ -407,7 +405,6 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
     return this._versions.map((m) => new Work(m, this.application, '版本'));
   }
   async switchToVersion(): Promise<boolean> {
-    await this.load();
     const res = await kernel.switchWorkDefine({
       id: this.metadata.id,
       shareId: this.metadata.shareId,
@@ -429,17 +426,6 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
     return true;
   }
 
-  async load() {
-    const versions = await this.application.resource.workDefineColl.loadSpace({
-      options: {
-        match: {
-          id: this.id,
-          shareId: this.metadata.shareId,
-        },
-      },
-    });
-    this.setMetadata(Object.assign(versions[0], this._metadata));
-  }
   async loadNode(reload: boolean = false): Promise<model.WorkNodeModel | undefined> {
     if (this.node === undefined || reload) {
       const res = await kernel.queryWorkNodes({

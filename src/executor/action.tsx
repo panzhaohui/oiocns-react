@@ -812,7 +812,6 @@ const versionCtrl = async (entity: IVersion, cmd: string) => {
   });
   switch (cmd) {
     case 'switchVersion':
-      await entity.load();
       entity.switchToVersion();
       break;
     case 'deleteVersion':
