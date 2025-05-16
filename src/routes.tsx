@@ -17,6 +17,12 @@ const Routers: IRouteConfig[] = [
     title: '授权页',
   },
   {
+    path: '/FOALogin.in',
+    component: React.lazy(() => import('@/pages/Auth/foaLogin')),
+    title: '预算管理一体化跳转',
+  },
+
+  {
     path: '/download',
     component: React.lazy(() => import('@/pages/Auth/download')),
     title: '下载移动端',

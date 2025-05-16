@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import FullScreenModal from '@/components/Common/fullScreen';
-import { IIdentity, ITarget, TargetType } from '@/ts/core';
+import { IIdentity, ITarget, orgAuth, TargetType } from '@/ts/core';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
 import MainLayout from '@/components/MainLayout/minLayout';
 import useMenuUpdate from '@/hooks/useMenuUpdate';
@@ -80,7 +80,25 @@ const SettingIdentity: React.FC<IProps> = ({ target, finished }) => {
           if (key == '删除') {
             setSelectMenu(rootMenu);
           } else {
-            setOperateKey(key);
+            if (
+              identity &&
+              key == '分配成员' &&
+              [orgAuth.SuperAuthId, orgAuth.RelationAuthId, orgAuth.DataAuthId].includes(
+                identity.metadata.authId,
+              )
+            ) {
+              Modal.confirm({
+                title: '是否继续操作？',
+                content: '该角色为管理员角色，请确保账号安全，否则会造成数据泄露。',
+                okText: '继续',
+                cancelText: '取消',
+                onOk: async () => {
+                  setOperateKey(key);
+                },
+              });
+            } else {
+              setOperateKey(key);
+            }
           }
         }}
         siderMenuData={rootMenu}>
@@ -102,7 +120,28 @@ const SettingIdentity: React.FC<IProps> = ({ target, finished }) => {
                         if (item.key == '删除') {
                           setSelectMenu(selectMenu.parentMenu || rootMenu);
                         } else {
-                          setOperateKey(item.key);
+                          if (
+                            identity &&
+                            item.key == '分配成员' &&
+                            [
+                              orgAuth.SuperAuthId,
+                              orgAuth.RelationAuthId,
+                              orgAuth.DataAuthId,
+                            ].includes(identity.metadata.authId)
+                          ) {
+                            Modal.confirm({
+                              title: '是否继续操作？',
+                              content:
+                                '该角色为组织管理员角色，请确保账号安全，否则会造成数据泄露。',
+                              okText: '继续',
+                              cancelText: '取消',
+                              onOk: async () => {
+                                setOperateKey(item.key);
+                              },
+                            });
+                          } else {
+                            setOperateKey(item.key);
+                          }
                         }
                       }}>
                       {item.icon}

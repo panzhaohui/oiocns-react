@@ -8,7 +8,7 @@ interface IResources {
 }
 export const getResouces = (): IResources => {
   const hostname = window.location.hostname;
-  if (hostname.startsWith('assetcloud') || window.location.port === '8081') {
+  if (hostname.startsWith('assetcloud') || window.location.hostname === '59.202.38.125') {
     return {
       platName: '预算管理一体化',
       location: 'assetcloud',

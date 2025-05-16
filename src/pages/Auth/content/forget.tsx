@@ -16,7 +16,7 @@ const PassportForget: React.FC<{ to: (flag: string) => void }> = ({ to }) => {
         message.warn('请输入正确的账号');
         return false;
       }
-      if (val.privateKey?.length ?? 0 < 10) {
+      if (val.privateKey == undefined || val.privateKey.length < 10) {
         message.warn('请输入正确的私钥');
         return false;
       }
