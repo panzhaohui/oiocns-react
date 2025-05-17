@@ -10,7 +10,7 @@ export const getResouces = (): IResources => {
   const hostname = window.location.hostname;
   if (hostname.startsWith('assetcloud') || window.location.hostname === '59.202.38.125') {
     return {
-      platName: '预算管理一体化',
+      platName: '预算管理一体化系统',
       location: 'assetcloud',
       passport: [1],
       unitName: '浙江省财政厅',
