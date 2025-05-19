@@ -312,7 +312,7 @@ const HotTableView: React.FC<{
     const ws = XLSX.utils.aoa_to_sheet(data); // 转换为工作表
     const wb = XLSX.utils.book_new(); // 创建新的工作簿
     XLSX.utils.book_append_sheet(wb, ws, 'Sheet1'); // 将工作表加入工作簿
-    XLSX.writeFile(wb, '当前月报表单.xlsx'); // 导出文件
+    XLSX.writeFile(wb, '当前表单.xlsx'); // 导出文件
   };
 
   const updateHot = useCallback(async (setting: XSheetConfig, sheetCell: XSheetCells) => {
