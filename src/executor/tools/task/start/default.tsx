@@ -504,6 +504,71 @@ const DefaultWayStart: React.FC<IProps> = ({
     membersRef.current.clear();
     setMembers(Object.fromEntries(membersRef.current));
   };
+
+  const handleSubmit = async () => {
+    let errors: model.ValidateErrorInfo[] = [];
+    await service.current.executeSubmitRule(errors);
+    await service.current.validateAll(errors);
+    if (errors.some((e) => e.errorLevel === 'error')) {
+      message.error('校验失败');
+    } else {
+      let reasonFlag = service.current.validate.validationInfo.some((e) => !e.reason);
+      if (reasonFlag) return message.error('存在说明未填写');
+      if (!(await filterFormRules())) return;
+
+      const gateways = DealGatewayFields(apply);
+      if (gateways.length > 0) {
+        setGatewayFields(gateways);
+        const fieldModel = gateways[0];
+        let backWork = work as IWorkTask;
+        if (
+          fieldModel.nodeType === '自由节点' &&
+          fieldModel.widget === '内部机构选择框' &&
+          assignTask
+        ) {
+          try {
+            const taskTree = await (assignTask as IAssignTask).loadAssignTree();
+            await taskTree
+              ?.loadNodeById([assignTask.metadata.parentId as string])
+              .then((treeNode) => {
+                if (treeNode.length === 1) {
+                  gatewayData.current.set(fieldModel.id, [treeNode[0].targetId]);
+                }
+              });
+          } catch (error) {
+            console.error('加载树数据失败', error);
+          }
+          setIsModalOpen(true);
+        } else if (
+          fieldModel.nodeType === '自由节点' &&
+          fieldModel.widget === '内部机构选择框' &&
+          backWork.instance?.gateways &&
+          backWork.instance?.gateways != '[]'
+        ) {
+          let parse = JSON.parse(backWork.instance.gateways);
+          if (parse[0].targetIds) {
+            gatewayData.current.set(fieldModel.id, parse[0].targetIds);
+          }
+          setIsModalOpen(true);
+        } else {
+          setOpenGatewayModal(true);
+        }
+      } else {
+        setIsModalOpen(true);
+      }
+    }
+  };
+
+  useEffect(() => {
+    const handleCustomEvent = () => {
+      handleSubmit();
+    };
+    window.addEventListener('submit-form', handleCustomEvent);
+
+    return () => {
+      window.removeEventListener('submit-form', handleCustomEvent);
+    };
+  }, []);
   return (
     <div className="workstart-default">
       <div className="workstart-content">
@@ -802,68 +867,7 @@ const DefaultWayStart: React.FC<IProps> = ({
             )}
             {<DocumentContent current={work as WorkTask} service={service.current} />}
             {loadRecallApply()}
-            <Button
-              icon={<SendOutlined />}
-              type="primary"
-              onClick={async () => {
-                let errors: model.ValidateErrorInfo[] = [];
-                await service.current.executeSubmitRule(errors);
-                await service.current.validateAll(errors);
-                if (errors.some((e) => e.errorLevel == 'error')) {
-                  message.error('校验失败');
-                } else {
-                  let reasonFlag = service.current.validate.validationInfo.some(
-                    (e) => !e.reason,
-                  );
-                  if (reasonFlag) return message.error('存在说明未填写');
-                  if (!(await filterFormRules())) return;
-                  var gateways = DealGatewayFields(apply);
-                  if (gateways.length > 0) {
-                    setGatewayFields(gateways);
-                    // 如果当前提交的节点是自由节点且为权限控制,设为报表树的上级节点
-                    const fieldModel = gateways[0];
-                    let backWork = work as IWorkTask;
-                    if (
-                      fieldModel.nodeType === '自由节点' &&
-                      fieldModel.widget === '内部机构选择框' &&
-                      assignTask
-                    ) {
-                      try {
-                        const taskTree = await (
-                          assignTask as IAssignTask
-                        ).loadAssignTree();
-                        await taskTree
-                          ?.loadNodeById([assignTask.metadata.parentId as string])
-                          .then((treeNode) => {
-                            if (treeNode.length === 1) {
-                              gatewayData.current.set(fieldModel.id, [
-                                treeNode[0].targetId,
-                              ]);
-                            }
-                          });
-                      } catch (error) {
-                        console.error('加载树数据失败', error);
-                      }
-                      setIsModalOpen(true);
-                    } else if (
-                      fieldModel.nodeType === '自由节点' &&
-                      fieldModel.widget === '内部机构选择框' &&
-                      backWork.instance?.gateways &&
-                      backWork.instance?.gateways != '[]'
-                    ) {
-                      let parse = JSON.parse(backWork.instance.gateways);
-                      if (parse[0].targetIds) {
-                        gatewayData.current.set(fieldModel.id, parse[0].targetIds);
-                      }
-                      setIsModalOpen(true);
-                    } else {
-                      setOpenGatewayModal(true);
-                    }
-                  } else {
-                    setIsModalOpen(true);
-                  }
-                }
-              }}>
+            <Button icon={<SendOutlined />} type="primary" onClick={handleSubmit}>
               提交
             </Button>
             {'taskdata' in work && (
