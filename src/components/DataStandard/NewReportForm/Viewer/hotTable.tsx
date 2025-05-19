@@ -568,6 +568,9 @@ const HotTableView: React.FC<{
                     } else {
                       tableData[idx][info.name] = undefined;
                     }
+                    if (idx === 9 && value.length > idx) {
+                      i = value.length;
+                    }
                   }
                 }
               }
