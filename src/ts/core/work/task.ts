@@ -95,6 +95,8 @@ export interface IWorkTask extends IFile {
   loadMembers(identityId: string): Promise<schema.XTarget[]>;
   /** 加载表单临时数据 */
   loadFormTempData(): Promise<void>;
+  /** 清除临时数据 */
+  clearFormTempData(): Promise<void>;
 }
 
 export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
@@ -779,6 +781,19 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
       if (filteredPromises.length > 0) {
         await Promise.all(filteredPromises);
       }
+    }
+  }
+  // 清理临时数据的函数
+  async clearFormTempData(): Promise<void> {
+    const node = this.instanceData?.node;
+    const data = this.instanceData?.data;
+
+    if (node && node.detailForms && node.detailForms.length > 0 && data) {
+      node.detailForms.forEach((element: any) => {
+        if (data[element.id]?.[0]?.afterTempId) {
+          data[element.id][0].after = [];
+        }
+      });
     }
   }
 }
