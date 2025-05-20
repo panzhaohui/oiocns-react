@@ -44,7 +44,7 @@ import {
 } from './../Utils';
 import { ReportReception } from '@/ts/core/work/assign/reception/report';
 import { ReportStatus } from '@/ts/base/model';
-import { message, Modal, Table, Tag, Button} from 'antd';
+import { message, Modal, Table, Tag, Button } from 'antd';
 import { formatNumber } from '@/utils';
 import { deepClone } from '@/ts/base/common';
 import { useFixedCallback } from '@/hooks/useFixedCallback';
@@ -312,7 +312,7 @@ const HotTableView: React.FC<{
     const ws = XLSX.utils.aoa_to_sheet(data); // 转换为工作表
     const wb = XLSX.utils.book_new(); // 创建新的工作簿
     XLSX.utils.book_append_sheet(wb, ws, 'Sheet1'); // 将工作表加入工作簿
-    XLSX.writeFile(wb, '当前月报表单.xlsx'); // 导出文件
+    XLSX.writeFile(wb, '当前表单.xlsx'); // 导出文件
   };
 
   const updateHot = useCallback(async (setting: XSheetConfig, sheetCell: XSheetCells) => {
@@ -540,8 +540,39 @@ const HotTableView: React.FC<{
               } else if (info.rule.value?.type === '属性型') {
                 dataJson[info.name] = undefined; // 值
                 dataJson[info.name + '_code'] = undefined; // 值得code
-              } else {
-                dataJson[info.name] = undefined;
+              } else if (
+                info.rule.value?.type === '函数型' &&
+                info.rule.isVariableData === true &&
+                !props.readonly
+              ) {
+                const rule = info.rule.value?.valueString || '';
+                let value = rule.split('.').reduce((acc: any, key: string) => {
+                  if (Array.isArray(acc)) {
+                    return acc.map((item) => item[key]);
+                  }
+                  return acc?.[key];
+                }, props.variablesData);
+
+                // 将从变量集取到的值赋给单元格
+                if (Array.isArray(value) && i == 9) {
+                  for (let idx = 0; idx <= i; idx++) {
+                    if (!tableData[idx]) {
+                      tableData[idx] = {};
+                      floatSetting.rowsInfo.forEach((innerInfo: XRowsInfo) => {
+                        tableData[idx][innerInfo.name] = undefined;
+                      });
+                    }
+
+                    if (idx < value.length) {
+                      tableData[idx][info.name] = value[idx];
+                    } else {
+                      tableData[idx][info.name] = undefined;
+                    }
+                    if (idx === 9 && value.length > idx) {
+                      i = value.length;
+                    }
+                  }
+                }
               }
             });
             tableData.push(dataJson);
