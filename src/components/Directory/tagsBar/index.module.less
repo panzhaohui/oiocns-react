@@ -13,13 +13,13 @@
   .tags_bar_content {
     overflow: scroll;
     padding-left: 6px;
-    width:  100%;
+    width: 100%;
     .tags_item {
       cursor: pointer;
       white-space: nowrap;
       font-size: 12px;
       padding: 1px 8px;
-      text-align:center;
+      text-align: center;
       line-height: 24px;
       border-radius: 6px;
       background-color: #efefef;
@@ -32,14 +32,14 @@
         transform: scale(0.9);
       }
       &:hover {
-        background-color:@active-background;
+        background-color: @active-background;
       }
       &_active {
         cursor: not-allowed;
         white-space: nowrap;
         border-radius: 6px;
         padding: 1px 8px;
-        text-align:center;
+        text-align: center;
         line-height: 24px;
         font-size: 12px;
         .item_count {
@@ -60,5 +60,12 @@
   }
   .tags_bar_content:hover::-webkit-scrollbar-thumb {
     background-color: rgb(231, 229, 229);
+  }
+
+  .tags_dropdown {
+    display: flex;
+    font-weight: 500;
+    font-size: 14px;
+    font: PingFang SC;
   }
 }

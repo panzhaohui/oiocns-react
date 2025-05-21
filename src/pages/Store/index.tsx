@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { IFile, ITarget } from '@/ts/core';
 import { command } from '@/ts/base';
 import orgCtrl from '@/ts/controller';
@@ -83,6 +83,9 @@ const FileBrowser: React.FC = () => {
       </div>
     );
   };
+  const filterContent = useMemo(() => {
+    return orgCtrl.user.filterEntity(content, currentTag);
+  }, [content, currentTag]);
   return (
     <AppLayout previewFlag={'store'}>
       <Spin spinning={!loaded} tip={'加载中...'}>
@@ -93,9 +96,10 @@ const FileBrowser: React.FC = () => {
           selectFiles={[]}
           extraTags={true}
           focusFile={focusFile}
-          content={content}
+          content={filterContent}
           currentTag={currentTag}
           tagChanged={(t) => setCurrentTag(t)}
+          dropTags={['全部', '我创建的', '我管理的', '我加入的']}
           fileOpen={(entity, dblclick) => clickHanlder(entity as ITarget, dblclick)}
           contextMenu={() => {
             return {

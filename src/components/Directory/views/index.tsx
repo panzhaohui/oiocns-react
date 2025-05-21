@@ -27,6 +27,7 @@ interface IProps {
   isNav?: boolean;
   isDynamic?: boolean;
   customTags?: { tag: string; count: number }[];
+  dropTags?: string[];
   badgeCount?: (tag: string) => number;
   tagChanged?: (tag: string) => void;
   fileOpen: (file: IDEntity | undefined, dblclick: boolean) => void;
@@ -78,6 +79,13 @@ const DirectoryView: React.FC<IProps> = (props) => {
         );
       };
       if (props.extraTags) {
+        if (
+          props.currentTag !== '全部' &&
+          props.dropTags &&
+          props.dropTags.includes(props.currentTag)
+        ) {
+          return props.content;
+        }
         if (filter && props.currentTag == '已选中') {
           return props.selectFiles.filter(filterExp);
         }
@@ -146,6 +154,7 @@ const DirectoryView: React.FC<IProps> = (props) => {
         extraTags={props.extraTags}
         isDynamic={props.isDynamic}
         customTags={props.customTags}
+        dropTags={props.dropTags}
         excludeTags={props.excludeTags || []}
         initTags={props.initTags}
         selectFiles={props.selectFiles}
