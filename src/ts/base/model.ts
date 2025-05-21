@@ -1953,7 +1953,7 @@ export interface LoadOptions<T extends {} = Dictionary<any>> {
   collName?: string;
   filter?: string[];
   group?: any;
-  options?: QueryOptions<T> | any;
+  options?: QueryOptions<T>;
   userData?: string[];
   skip?: number;
   take?: number;
@@ -2528,19 +2528,13 @@ export interface PlatformDomainBinding {
 export interface PlatformDomainSetting {
   domain: string;
   theme: ThemeSetting;
-  staticFiles: StaticFile[];
+  staticFiles: FileItemShare[];
 }
 
 export interface ThemeSetting {
   name: string;
   icons?: Dictionary<string>; // 值是图标对应的StaticFile的key
   styleVars?: Dictionary<string>; // 值是样式变量的值
-}
-
-export interface StaticFile {
-  key: string;
-  type: 'image' | 'icon' | 'style';
-  file: FileItemShare;
 }
 
 // 硅基流动返回结构

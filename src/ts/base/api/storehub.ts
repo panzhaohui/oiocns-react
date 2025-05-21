@@ -195,7 +195,7 @@ export default class StoreHub implements IDisposable {
         )
           .then(success)
           .catch(error);
-      } else if (this.isConnected) {
+      } else if (this.isConnected && methodName.toLowerCase() != 'dataread') {
         this._connection
           .invoke(methodName, ...args)
           .then(success)

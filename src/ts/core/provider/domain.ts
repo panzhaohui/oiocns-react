@@ -12,7 +12,6 @@ export class DomainProvider {
   settingColl: XCollection<XDomain>;
   domainColl?: XCollection<PlatformDomainBinding & Xbase>;
 
-  private oldDomain?: string;
   constructor(target: ITarget) { 
     this.target = target;
     this.settingColl = target.directory.resource.genColl<XDomain>(domainSettingCollName);
@@ -40,52 +39,19 @@ export class DomainProvider {
 
         domain: '',
         theme: {
-          name: '默认',
+          name: 'default',
           icons: {},
           styleVars: {},
         },
         staticFiles: [],
         isEnabled: true,
       } as Partial<XDomain> as any;
-    } else {
-      this.oldDomain = setting.domain;
     }
     return setting!;
   }
 
 
-  private async getExistDomainBinding(oldDomain?: string): Promise<(PlatformDomainBinding & Xbase) | undefined> {
-    // TODO: 获取已存在的绑定
-    return null!;
-  }
-  private async saveDomainBinding(binding: PlatformDomainBinding & Xbase): Promise<any> {
-    // TODO: 保存域名绑定
-    return null!;
-  }
-
   async saveDomainSetting(setting: XDomain) {
-    let exist: (PlatformDomainBinding & Xbase) | undefined = undefined!;
-    if (this.oldDomain) {
-      exist = await this.getExistDomainBinding(this.oldDomain);
-    }
-
-    if (exist) {
-      if (exist.targetId != this.target.id) {
-        throw new Error(`已在其他群 ${exist.targetId} 中绑定了域名 ${setting.domain}`);
-      }
-      exist.belongId = this.target.belongId;
-      exist.domain = setting.domain;
-    } else {
-      exist = {
-        domain: setting.domain,
-        targetId: this.target.id,
-        belongId: this.target.belongId,
-      } as any;
-    }
-
-    await this.saveDomainBinding(exist!);
-
     await this.settingColl.replace(setting);
-    this.oldDomain = setting.domain;
   }
 }

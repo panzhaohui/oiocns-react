@@ -3,7 +3,7 @@ import { Controller } from '.';
 import { kernel } from '../base';
 import { LoadOptions, PlatformDomainBinding, QueryOptions } from '../base/model';
 import { domainSettingCollName } from '../core/public/consts';
-
+import binding from "@/../config/domain";
 
 
 // 在登录之前调用
@@ -16,29 +16,15 @@ export class DomainController extends Controller {
     this.domain = domain;
   }
 
-  domainBinding: PlatformDomainBinding | undefined;
+  domainBinding: PlatformDomainBinding | undefined = binding;
   domainSetting: XDomain | undefined;
 
-  private async getDomainBinding(domain: string): Promise<PlatformDomainBinding | undefined> {
-    // TODO: 根据域名获得绑定关系
-    // return null!;
-    return {
-
-    }
-  }
-
   async init(): Promise<XDomain | undefined> {
-    try {
-      this.domainBinding = await this.getDomainBinding(this.domain);
-    } catch (error) {
-      
-    }
 
     if (!this.domainBinding) {
       return;
     }
 
-    debugger
     const ret2 = await kernel.collectionPublicLoad<XDomain[]>(
       this.domainBinding.targetId,
       this.domainBinding.belongId,
