@@ -3,7 +3,8 @@ import ToolBar from './components/tool';
 import cls from './index.module.less';
 import { IReport, orgAuth } from '@/ts/core';
 import { Emitter } from '@/ts/base/common';
-import { Tabs, Modal, Form, Input, message, Button, Select } from 'antd';
+import { Tabs, Modal, Form, Input, message, Button, Upload, Select } from 'antd'; // 引入Upload
+import { UploadOutlined } from '@ant-design/icons'; // 引入图标
 import { XAttribute, XCells, XFloatRowsInfo, XSheet, XVariables } from '@/ts/base/schema';
 import SelectIcon from '@/components/Common/IconSelect';
 import { NodeType, ReportTreeNodeTypes } from '@/ts/base/enum';
@@ -29,13 +30,17 @@ const ReportDesign: React.FC<IProps> = ({
   const [sheetList, setSheetList] = useState<XSheet[]>([]);
   const [cellStyle, setCellStyle] = useState<any>();
   const [key, setKey] = useState<string>('');
-  const [activeKey, setActiveKey] = useState(sheetList[0]?.code);
+  const [activeKey, setActiveKey] = useState<string>(sheetList[0]?.code);
   const [open, setOpen] = useState(false);
   const [status, setStatus] = useState('add');
   const [tabsKey, setTabsKey] = useState<string>('');
   const [form] = Form.useForm();
 
+  // 新增：用于存储从文件上传后解析得到的 sheets 数据
+  const [uploadedSheets, setUploadedSheets] = useState<any>();
+
   useEffect(() => {
+    console.log('current', current);
     /** 获取报表数据，没有数据默认给个sheet页 */
     let sheetListData: XSheet[] = current.metadata?.sheets
       ? Object.values(current.metadata?.sheets)
@@ -138,7 +143,7 @@ const ReportDesign: React.FC<IProps> = ({
     async (sheetList: XSheet[]) => {
       let attrs: XAttribute[] = current.metadata.attributes;
       for (const sheet of sheetList) {
-        if (sheet.code != 'variableSheet') {
+        if (sheet.code !== 'variableSheet') {
           if (!sheet.attributeId) {
             const item: any = await current.createReportAttribute({
               code: sheet.code,
@@ -237,13 +242,17 @@ const ReportDesign: React.FC<IProps> = ({
         }
       });
 
+      // 2. 如果有上传的内容，则优先使用上传后的内容
+      //    否则使用本地生成的 sheetsJson
+      const finalSheetsJson = uploadedSheets ? uploadedSheets : sheetsJson;
+
       current.metadata.variables = variables;
-      current.metadata.sheets = sheetsJson;
+      current.metadata.sheets = finalSheetsJson;
       current.metadata.reportId = 'snowId()';
       await current.save();
       message.success('保存成功');
     },
-    [current],
+    [current, uploadedSheets],
   );
 
   const editSheet = useCallback(() => {
@@ -258,6 +267,27 @@ const ReportDesign: React.FC<IProps> = ({
     }
   }, [sheetList, activeKey, form]);
 
+  // 读取上传文件
+  const uploadProps = {
+    name: 'file',
+    accept: '.txt',
+    beforeUpload: async (file: File) => {
+      try {
+        const text = await file.text();
+        const jsonData = JSON.parse(text);
+        // jsonData 的结构要与你的 sheetList 结构匹配，否则后面渲染会出错
+        setUploadedSheets(jsonData);
+        setSheetList(Object.values(jsonData));
+
+        message.success('文件上传并解析成功！');
+      } catch (error) {
+        message.error('文件解析失败，请确认文件为正确的 JSON 格式。');
+      }
+      // 返回 false 阻止 antd 默认上传
+      return false;
+    },
+  };
+
   const loadContent = useMemo(() => {
     if (sheetList.length < 1) return <></>;
     const loadItems = () => {
@@ -265,7 +295,7 @@ const ReportDesign: React.FC<IProps> = ({
         key: sheet.code,
         label: sheet.name,
         forceRender: true,
-        closable: sheet.code != 'variableSheet',
+        closable: sheet.code !== 'variableSheet',
         children: (
           <Suspense fallback={<div>Loading...</div>}>
             <HotTableView
@@ -318,6 +348,7 @@ const ReportDesign: React.FC<IProps> = ({
     activeKey,
     onEdit,
     tabsKey,
+    editSheet,
   ]);
 
   return (
@@ -332,8 +363,13 @@ const ReportDesign: React.FC<IProps> = ({
             setClassType(classType);
           }}
         />
+        <Upload {...uploadProps}>
+          <Button icon={<UploadOutlined />}>上传json类型文件</Button>
+        </Upload>
       </div>
+
       {loadContent}
+
       <Modal
         title={status === 'add' ? '新建表格' : '编辑表格'}
         open={open}
