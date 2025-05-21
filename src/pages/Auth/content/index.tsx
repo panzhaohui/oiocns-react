@@ -1,11 +1,16 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import Login from './login';
 import Register from './register';
 import Forget from './forget';
 import AuthLayout from '../layout';
+import domainCtrl from '@/ts/controller/domain';
 
 const authContent: React.FC = () => {
   const [current, setCurrent] = React.useState('login');
+
+  useEffect(() => {
+    domainCtrl.init();
+  }, []);
   const RenderContent = () => {
     switch (current) {
       case 'register':

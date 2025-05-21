@@ -1334,7 +1334,7 @@ export default class KernelApi {
    * @returns 异步结果
    */
   public async publicRead(req: model.DataProxyType): Promise<model.ResultType<any>> {
-    const res = await this._storeHub.invoke('publicRead', req);
+    const res = await this._storeHub.invoke('PublicRead', req);
     if (res.success !== true) {
       this.requestLogs.unshift({
         req: req,

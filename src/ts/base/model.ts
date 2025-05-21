@@ -2515,6 +2515,34 @@ export type FormulaCellInfo = {
   formulaDependency: FormulaDependency[];
 };
 
+
+export interface PlatformDomainBinding {
+  /** 域名（带端口） */
+  domain: string;
+  /** 群的id */
+  targetId: string;
+  /** 归属id */
+  belongId: string;
+}
+
+export interface PlatformDomainSetting {
+  domain: string;
+  theme: ThemeSetting;
+  staticFiles: StaticFile[];
+}
+
+export interface ThemeSetting {
+  name: string;
+  icons?: Dictionary<string>; // 值是图标对应的StaticFile的key
+  styleVars?: Dictionary<string>; // 值是样式变量的值
+}
+
+export interface StaticFile {
+  key: string;
+  type: 'image' | 'icon' | 'style';
+  file: FileItemShare;
+}
+
 // 硅基流动返回结构
 export interface SiliconFlowResponse {
   id: string;
