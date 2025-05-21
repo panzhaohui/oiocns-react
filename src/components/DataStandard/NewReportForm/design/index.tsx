@@ -202,6 +202,11 @@ const ReportDesign: React.FC<IProps> = ({
                   ) {
                     attrs = [...attrs, info.rule.value.valueString];
                   }
+                } else if (info.valueType === '分类型' && info.categoryConfig) {
+                  const categoryAttr = info.categoryConfig;
+                  if (!attrs.some((a) => a.propId === categoryAttr.propId)) {
+                    attrs = [...attrs, categoryAttr];
+                  }
                 }
               }
             }

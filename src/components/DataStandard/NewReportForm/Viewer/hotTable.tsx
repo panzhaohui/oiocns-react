@@ -97,7 +97,6 @@ const HotTableView: React.FC<{
   const [fieldId, setFieldId] = useState<string>(props.sheet.attributeId!);
   const [ready, setReady] = useState(false);
   const [currentCell, setCurrentCell] = useState<XCells | null>(null);
-
   const attrMap = useMemo(() => {
     return props.form.attributes.reduce<Dictionary<XAttribute>>((a, v) => {
       a[v.id] = v;
@@ -548,8 +547,23 @@ const HotTableView: React.FC<{
                 const rule = info.rule.value?.valueString || '';
                 let value = rule.split('.').reduce((acc: any, key: string) => {
                   if (Array.isArray(acc)) {
-                    return acc.map((item) => item[key]);
+
+                    if (info.valueType !== '分类型') {
+                      return acc.map((item) => item[key]);
+                    } else {
+                      const field = props.fields.find((f) => f.code === key);
+                      if (field && Array.isArray(field.lookups)) {
+                        return acc.map((item) => {
+                          const currentValue = item[key];
+                          const lookupItem = field.lookups.find((lookup) => lookup.value === currentValue);
+                          return lookupItem ? lookupItem.text : '';
+                        });
+                      } else {
+                        return acc.map(() => '');
+                      }
+                    }
                   }
+
                   return acc?.[key];
                 }, props.variablesData);
 
