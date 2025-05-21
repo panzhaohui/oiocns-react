@@ -528,10 +528,10 @@ const HotTableView: React.FC<{
         currentPage = 1;
         pageNum = Math.ceil(subData.length / limit) || 1;
       } else {
-        if (subData.length >= 10) {
+        if (subData.length >= 100) {
           tableData = getCurrentPageData();
         } else {
-          for (var i = 0; i < 10; i++) {
+          for (var i = 0; i < 100; i++) {
             let dataJson: any = {};
             floatSetting.rowsInfo.forEach((info: XRowsInfo) => {
               if (info.isLineNumber) {
