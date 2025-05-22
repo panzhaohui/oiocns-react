@@ -256,6 +256,8 @@ const RootNode: React.FC<IProps> = (props) => {
                   funcName: param.funcName as any,
                   changes: [],
                   hookUrl: '',
+                  dataType: true,
+                  autoType: true,
                   belongId: props.belong.id,
                   acquires: [],
                   copyForm: [],

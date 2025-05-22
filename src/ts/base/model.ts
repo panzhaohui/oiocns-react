@@ -1520,6 +1520,10 @@ export interface WebhookExecutor extends ExecutorBase<'Webhook'> {
   execType: string;
   // 请求地址
   hookUrl: string;
+  // 数据类型
+  dataType: boolean;
+  // 自动执行
+  autoType: boolean;
 }
 
 export interface FieldsChangeExecutor extends ExecutorBase<'字段变更'> {
