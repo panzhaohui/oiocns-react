@@ -564,12 +564,12 @@ const userFormatFilter = async (filter: any, form: IForm | IView) => {
             if (idx > 0) {
               const filter: any = cloneDeep(item);
               filter[2] = i.id;
-              filter.filterValue = i.id;
+              filter.filterValue ? filter.filterValue = i.id : '';
               filters.splice(index, 0, filter);
               extraFilters.push('or', filter);
             } else {
               item[2] = i.id;
-              item[2].filterValue = i.id;
+              item[2].filterValue ? item[2].filterValue = i.id : '';
             }
           }
         });
