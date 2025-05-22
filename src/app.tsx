@@ -1,5 +1,5 @@
 import { ConfigProvider, Spin, notification } from 'antd';
-import React, { Suspense, useState } from 'react';
+import React, { Suspense, useEffect, useState } from 'react';
 import { renderRoutes } from 'react-router-config';
 import { HashRouter } from 'react-router-dom';
 import message from '@/utils/message';
@@ -12,6 +12,7 @@ import zhCN from 'antd/es/locale/zh_CN';
 import moment from 'moment';
 import 'moment/dist/locale/zh-cn';
 import orgCtrl from '@/ts/controller';
+import domainCtrl from '@/ts/controller/domain';
 import config from 'devextreme/core/config';
 import { loadMessages, locale } from 'devextreme/localization';
 import zhMessage from 'devextreme/localization/messages/zh.json';
@@ -35,6 +36,20 @@ notification.config({
 });
 
 const App = () => {
+  async function initDomain() {
+    try {
+      await domainCtrl.init();
+      await domainCtrl.loadTheme();
+
+    } catch (error) {
+      console.error(error);
+    }
+  }
+
+  useEffect(() => {
+    initDomain();
+  }, []);
+
   const [locale] = useState(zhCN);
   const [audio, , controls] = useAudio({
     src: '/media/bone.mp3',

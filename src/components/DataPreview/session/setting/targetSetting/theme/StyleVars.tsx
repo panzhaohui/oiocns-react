@@ -4,54 +4,13 @@ import React, { ReactNode, useEffect, useMemo, useState } from 'react';
 import cls from './index.module.less';
 import SelectFilesItem from '@/components/DataStandard/WorkForm/Viewer/customItem/fileItem';
 import { FileItemShare } from '@/ts/base/model';
+import { styleVarDefs } from "@/ts/core/thing/domain";
 interface Props<T> {
   value: T | undefined;
   files: FileItemShare[];
   onChange: (value: T) => void;
   onFilesChange: (file: FileItemShare[]) => void;
 }
-
-const styleVarList = [
-  {
-    name: '--ogo-primary-color',
-    label: '主题色',
-    group: 'style',
-    type: 'color',
-    default: '#154ad8',
-  },
-  
-  {
-    name: 'loginBackground',
-    label: '登录背景图',
-    group: 'file',
-    type: 'image',
-  },
-  {
-    name: 'systemTitle',
-    label: '系统名称',
-    group: 'config',
-    type: 'text',
-  },
-  {
-    name: 'systemIcon',
-    label: '系统图标',
-    group: 'icon',
-    type: 'image',
-  },
-  {
-    name: 'homeBanner',
-    label: '首页横幅图',
-    group: 'file',
-    type: 'image',
-  },
-  {
-    name: '--ogo-navbar-background-color',
-    label: '导航栏背景颜色',
-    group: 'style',
-    type: 'color',
-  },
-
-];
 
 const FileInput: React.FC<Props<string>> = (props) => {
 
@@ -94,7 +53,7 @@ export default function StyleVars(props: Props<Dictionary<string>>) {
   return (
     <Form.Item label="主题参数">
       <div className={cls['style-vars']}>
-        {styleVarList.map((field) => {
+        {styleVarDefs.map((field) => {
           let child: ReactNode;
           if (field.type === 'color') {
             child = (
@@ -103,7 +62,7 @@ export default function StyleVars(props: Props<Dictionary<string>>) {
                 onValueChange={(v) => onChange(field.name, v)}
               />
             );
-          } else if (field.type === 'file' || field.type === 'image') {
+          } else if (field.group === 'file' || field.type === 'image') {
             child = (
               <FileInput
                 value={vars[field.name]}

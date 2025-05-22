@@ -4,11 +4,14 @@ import { kernel } from '../base';
 import { LoadOptions, PlatformDomainBinding, QueryOptions } from '../base/model';
 import { domainSettingCollName } from '../core/public/consts';
 import binding from "@/../config/domain";
+import { IDisposable } from '../base/common';
+import _ from 'lodash';
+import Theme from '../core/thing/domain/theme';
 
 
 // 在登录之前调用
 
-export class DomainController extends Controller {
+export class DomainController extends Controller implements IDisposable {
   readonly domain: string;
 
   constructor(domain: string) {
@@ -18,6 +21,11 @@ export class DomainController extends Controller {
 
   domainBinding: PlatformDomainBinding | undefined = binding;
   domainSetting: XDomain | undefined;
+  private _theme: Theme = new Theme(undefined);
+
+  get theme() {
+    return this._theme;
+  }
 
   async init(): Promise<XDomain | undefined> {
 
@@ -42,7 +50,20 @@ export class DomainController extends Controller {
     }
     this.domainSetting = setting;
 
+    this._theme = new Theme(this.domainSetting);
+    this._theme.init();
+
     return this.domainSetting;
+  }
+
+
+  async loadTheme() { 
+    this._theme!.loadCssVars();
+  }
+
+
+  dispose() {
+    this._theme?.dispose();
   }
 }
 
