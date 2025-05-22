@@ -21,6 +21,16 @@ export default class Theme implements IDisposable {
   get systemTitle() {
     return this.groupedStyleVars.config.systemTitle;
   }
+  get loginBackground() {
+    return this.groupedStyleVars.file.loginBackground;
+  }
+  
+  get organizerName() {
+    return this.groupedStyleVars.config.organizerName;
+  }
+  get organizerLink() {
+    return this.groupedStyleVars.config.organizerLink;
+  }
   
 
   private style?: HTMLStyleElement;

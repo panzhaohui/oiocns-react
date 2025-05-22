@@ -35,20 +35,34 @@ notification.config({
   prefixCls: 'ogo-notification',
 });
 
+const usePromise = (promiseFn: () => Promise<any>) => {
+  const [data, setData] = useState(null);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    promiseFn()
+      .then(setData)
+      .catch(setError);
+  }, []);
+
+  if (error) {
+    throw error; // 这会触发 Suspense 的 fallback
+  }
+
+  return data;
+};
+
 const App = () => {
-  async function initDomain() {
+  const key = usePromise(async () => {
     try {
       await domainCtrl.init();
       await domainCtrl.loadTheme();
-
+      return 'true';
     } catch (error) {
       console.error(error);
+      throw error; // 抛出错误以触发 Suspense 的 fallback
     }
-  }
-
-  useEffect(() => {
-    initDomain();
-  }, []);
+  });
 
   const [locale] = useState(zhCN);
   const [audio, , controls] = useAudio({
@@ -85,6 +99,7 @@ const App = () => {
       <ConfigProvider prefixCls="ogo" locale={locale}>
         <Suspense fallback={<Spin size="large" className="layout__loading" />}>
           {renderRoutes(routes)}
+          <span data-theme-load={key} style={{ display: 'none'}}></span>
         </Suspense>
       </ConfigProvider>
       {audio}

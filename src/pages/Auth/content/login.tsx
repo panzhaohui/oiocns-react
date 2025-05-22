@@ -144,7 +144,7 @@ const PassportLogin: React.FC<{ to: (flag: string) => void }> = ({ to }) => {
             </div>
           </Form.Item>
           <Form.Item>
-            <Button block loading={loading} type="primary" size="large" htmlType="submit">
+            <Button block loading={loading} type="primary" size="large" htmlType="submit" className="ogo-login-button">
               登录
             </Button>
           </Form.Item>

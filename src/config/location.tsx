@@ -5,6 +5,7 @@ interface IResources {
   passport: number[];
   unitName: string;
   unitPage: string;
+  loginBackground?: string;
 }
 export const getResouces = (): IResources => {
   const hostname = window.location.hostname;
