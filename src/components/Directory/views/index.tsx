@@ -29,7 +29,7 @@ interface IProps {
   customTags?: { tag: string; count: number }[];
   dropTags?: string[];
   badgeCount?: (tag: string) => number;
-  tagChanged?: (tag: string) => void;
+  tagChanged?: (type: 'default' | 'dropTag', tag: string) => void;
   fileOpen: (file: IDEntity | undefined, dblclick: boolean) => void;
   contextMenu: (file?: IDEntity) => MenuProps;
   onScrollEnd?: () => void;
@@ -79,13 +79,6 @@ const DirectoryView: React.FC<IProps> = (props) => {
         );
       };
       if (props.extraTags) {
-        if (
-          props.currentTag !== '全部' &&
-          props.dropTags &&
-          props.dropTags.includes(props.currentTag)
-        ) {
-          return props.content;
-        }
         if (filter && props.currentTag == '已选中') {
           return props.selectFiles.filter(filterExp);
         }
@@ -161,7 +154,8 @@ const DirectoryView: React.FC<IProps> = (props) => {
         entitys={getContent(false)}
         badgeCount={props.badgeCount}
         onBack={() => props.fileOpen(props.preDirectory, true)}
-        onChanged={(t) => props.tagChanged && props.tagChanged(t)}></TagsBar>
+        onChanged={(type, tag) => props.tagChanged && props.tagChanged(type, tag)}
+      />
       <SegmentContent
         height={props.height}
         onScrollEnd={props.onScrollEnd}

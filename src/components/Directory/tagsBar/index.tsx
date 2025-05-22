@@ -18,7 +18,7 @@ interface IProps {
   selectFiles: IEntity<schema.XEntity>[];
   badgeCount?: (tag: string) => number;
   entitys: IEntity<schema.XEntity>[];
-  onChanged: (tag: string) => void;
+  onChanged: (type: 'default' | 'dropTag', tag: string) => void;
   onBack: () => void;
 }
 /** 标签条 */
@@ -62,7 +62,10 @@ const TagsBar: React.FC<IProps> = (props) => {
       const badge = props.badgeCount(tag);
       if (badge > 0) {
         return (
-          <div key={tag} className={className} onClick={() => props.onChanged(tag)}>
+          <div
+            key={tag}
+            className={className}
+            onClick={() => props.onChanged('default', tag)}>
             <Badge key={tag + '_bdg'} count={badge} size="small" offset={[16, 0]}>
               {tag}
               {count > 0 && <span className={cls.item_count}>{count}</span>}
@@ -72,7 +75,10 @@ const TagsBar: React.FC<IProps> = (props) => {
       }
     }
     return (
-      <div key={tag} className={className} onClick={() => props.onChanged(tag)}>
+      <div
+        key={tag}
+        className={className}
+        onClick={() => props.onChanged('default', tag)}>
         {tag}
         {count > 0 && <span className={cls.item_count}>{count}</span>}
       </div>
@@ -87,7 +93,7 @@ const TagsBar: React.FC<IProps> = (props) => {
           items: props.dropTags.map((item) => ({ key: item, label: item })),
           selectable: true,
           defaultSelectedKeys: ['全部'],
-          onSelect: (e) => props.onChanged(e.key),
+          onSelect: (e) => props.onChanged('dropTag', e.key),
         }}
         trigger={['click']}>
         <div className={cls.tags_dropdown}>
