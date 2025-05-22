@@ -336,6 +336,17 @@ export default class KernelApi {
     });
   }
   /**
+   * 查询用户otp二维码
+   * @returns {model.ResultType<string>} 请求结果
+   */
+  public async QueryOtpPrivateKey(): Promise<model.ResultType<string>> {
+    return await this.request({
+      module: 'target',
+      action: 'QueryOtpPrivateKey',
+      params: {},
+    });
+  }
+  /**
    * 模糊查找用户
    * @param {model.SearchModel} params 请求参数
    * @returns {model.ResultType<model.PageResult<schema.XTarget>>} 请求结果

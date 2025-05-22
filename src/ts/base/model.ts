@@ -213,6 +213,8 @@ export type DynamicCodeModel = {
   account: string;
   // 平台入口
   platName: string;
+  // 是否发送新短信
+  isNew: boolean;
 };
 
 export type LoginModel = {
