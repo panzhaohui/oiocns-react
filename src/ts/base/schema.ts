@@ -508,6 +508,19 @@ export type XRowsInfo = {
   isLineNumber?: boolean;
   // 起始行次
   startLineNumber?: number;
+  categoryConfig?: {
+    propId: string;
+    property: XProperty;
+    id: string;
+    rule: string;
+    queryRule: string;
+    options: {
+      visible: boolean;
+      isRequired: boolean;
+    };
+    formId: string;
+    authId: string;
+  };
 };
 
 // 视图特性配置参数
