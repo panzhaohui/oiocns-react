@@ -528,70 +528,91 @@ const HotTableView: React.FC<{
         currentPage = 1;
         pageNum = Math.ceil(subData.length / limit) || 1;
       } else {
-        if (subData.length >= 100) {
+        if (subData.length >= 10) {
           tableData = getCurrentPageData();
         } else {
-          for (var i = 0; i < 100; i++) {
-            let dataJson: any = {};
+          const fieldMap = props.fields.reduce<Record<string, model.FieldModel>>(
+            (acc, field) => {
+              acc[field.code] = field;
+              return acc;
+            },
+            {},
+          );
+
+          const computedValues: Record<string, any[]> = {};
+
+          floatSetting.rowsInfo.forEach((info: XRowsInfo) => {
+            if (
+              info.rule.value?.type === '函数型' &&
+              info.rule.isVariableData &&
+              !props.readonly
+            ) {
+              const ruleKeys = (info.rule.value.valueString || '').split('.');
+              let acc: any = props.variablesData;
+
+              for (const key of ruleKeys) {
+                if (Array.isArray(acc)) {
+                  const field = fieldMap[key];
+                  acc = acc.map((item: any) => {
+                    if (info.valueType !== '分类型') {
+                      return item[key];
+                    } else if (field?.lookups) {
+                      const lookupItem = field.lookups.find((l) => l.value === item[key]);
+                      return lookupItem ? lookupItem.text : '';
+                    }
+                    return '';
+                  });
+                } else {
+                  acc = acc?.[key];
+                }
+                if (acc === undefined) break;
+              }
+
+              computedValues[info.name] = Array.isArray(acc) ? acc : [];
+            }
+          });
+
+          let rowCount = Math.max(
+            10,
+            ...Object.values(computedValues).map((values) => values.length),
+          );
+
+          subData.length = 0; // 先清空subData
+          for (let i = 0; i < rowCount; i++) {
+            const dataJson: any = {};
+
             floatSetting.rowsInfo.forEach((info: XRowsInfo) => {
               if (info.isLineNumber) {
                 dataJson[info.name] = i + Number(info?.startLineNumber || 1);
               } else if (info.rule.value?.type === '属性型') {
-                dataJson[info.name] = undefined; // 值
-                dataJson[info.name + '_code'] = undefined; // 值得code
+                dataJson[info.name] = undefined;
+                dataJson[info.name + '_code'] = undefined;
               } else if (
                 info.rule.value?.type === '函数型' &&
-                info.rule.isVariableData === true &&
+                info.rule.isVariableData &&
                 !props.readonly
               ) {
-                const rule = info.rule.value?.valueString || '';
-                let value = rule.split('.').reduce((acc: any, key: string) => {
-                  if (Array.isArray(acc)) {
-
-                    if (info.valueType !== '分类型') {
-                      return acc.map((item) => item[key]);
-                    } else {
-                      const field = props.fields.find((f) => f.code === key);
-                      if (field && Array.isArray(field.lookups)) {
-                        return acc.map((item) => {
-                          const currentValue = item[key];
-                          const lookupItem = field.lookups.find((lookup) => lookup.value === currentValue);
-                          return lookupItem ? lookupItem.text : '';
-                        });
-                      } else {
-                        return acc.map(() => '');
-                      }
-                    }
-                  }
-
-                  return acc?.[key];
-                }, props.variablesData);
-
-                // 将从变量集取到的值赋给单元格
-                if (Array.isArray(value) && i == 9) {
-                  for (let idx = 0; idx <= i; idx++) {
-                    if (!tableData[idx]) {
-                      tableData[idx] = {};
-                      floatSetting.rowsInfo.forEach((innerInfo: XRowsInfo) => {
-                        tableData[idx][innerInfo.name] = undefined;
-                      });
-                    }
-
-                    if (idx < value.length) {
-                      tableData[idx][info.name] = value[idx];
-                    } else {
-                      tableData[idx][info.name] = undefined;
-                    }
-                    if (idx === 9 && value.length > idx) {
-                      i = value.length;
-                    }
-                  }
-                }
+                const valuesArray = computedValues[info.name] || [];
+                dataJson[info.name] = valuesArray[i] !== undefined ? valuesArray[i] : '';
               }
             });
-            tableData.push(dataJson);
+
             subData.push(dataJson);
           }
+
+          const tableData = subData.slice(0, rowCount);
+
+          const updatedFloatRowsData = {
+            ...floatRowsData,
+            [floatSetting.attributeId!]: {
+              ...floatSet,
+              data: subData,
+            },
+          };
+          setFloatRowsData(updatedFloatRowsData);
+          const data = convertArrayToObject(subData);
+          props.form.cacheValue[floatSetting.floatRowCode] = subData || [];
+          onValueChange(floatSetting.attributeId!, data);
         }
       }
       const columns: any[] = [];
@@ -732,6 +753,7 @@ const HotTableView: React.FC<{
             }
           });
           subData.push(dataJson);
+          console.log('subData', subData);
         }
         message.success('插入成功');
         pageNum = Math.ceil(subData.length / limit);
