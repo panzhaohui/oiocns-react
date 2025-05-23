@@ -2,13 +2,14 @@ import { FileItemModel } from '@/ts/base/model';
 import { IDirectory } from '../directory';
 import { ISysFileInfo } from '../systemfile';
 import { ICompany } from '../..';
+import { FileFilter, filters, GroupNames } from './FileFilter';
 
-export interface ISpecialFolder<T extends readonly string[] = string[]> {
+export interface ISpecialFolder {
   spaceDirectory: IDirectory;
-  fileTypes: T;
-  files: ISysFileInfo[];
+  allFiles: ISysFileInfo[];
   /** 启动后台加载文件信息 */
   startLoadFiles(options: ILoadFileOptions): void;
+  applyFilter(groupName: GroupNames | '', searchText?: string): ISysFileInfo[];
 }
 
 export interface ILoadFileOptions {
@@ -20,24 +21,27 @@ export interface ILoadFileOptions {
 
 export type WithPath<T> = T & { filePath?: string };
 
-export abstract class SpecialFolderBase<T extends readonly string[]>
-  implements ISpecialFolder<T>
+export default  class SpecialFolder implements ISpecialFolder
 {
-  constructor(directory: IDirectory, fileTypes: T) {
+  constructor(directory: IDirectory) {
     this.spaceDirectory = directory;
-    this.fileTypes = fileTypes;
   }
 
   spaceDirectory: IDirectory;
-  fileTypes: T;
-  files: ISysFileInfo[] = [];
+  allFiles: ISysFileInfo[] = [];
   allDirectories: IDirectory[] = [];
 
   fileLoaded = false;
 
-  abstract fileFilter(files: ISysFileInfo[]): ISysFileInfo[];
+  filterMap = filters.reduce<Dictionary<FileFilter<any>>>(
+    (acc, filter) => {
+      acc[filter.groupName] = filter;
+      return acc;
+    },
+    {},
+  );
 
-  async startLoadFiles(options: ILoadFileOptions) {
+  async startLoadFiles(options: ILoadFileOptions, reload = false) {
     const signal = options.cancelToken ?? new AbortSignal();
     const checkAbort = () => {
       if (signal.aborted) {
@@ -47,19 +51,19 @@ export abstract class SpecialFolderBase<T extends readonly string[]>
     };
 
     const loadSpaceDirectory = async (directory: IDirectory) => {
-      await directory.resource.preLoad();
+      await directory.resource.preLoad(reload);
 
-      for await (const directories of this.loadAllDirectory(directory, '')) {
+      for await (const directories of this.loadAllDirectory(directory, '', reload)) {
         this.allDirectories.push(...directories);
         checkAbort();
         for (const dir of directories) {
           options.onNextDirectory?.(dir);
-          let files = await dir.loadFiles() as WithPath<ISysFileInfo>[];
-          files = this.fileFilter(files);
+          let files = await dir.loadFiles(reload) as WithPath<ISysFileInfo>[];
+          // files = this.fileFilter(files);
           for (const f of files) {
             f.filePath = dir.filePath + (dir.filePath == '/' ? '' : '/') + f.metadata.name;
           }
-          this.files.push(...files);
+          this.allFiles.push(...files);
           options.onFoundFiles(files, false);
           checkAbort();
         }
@@ -72,14 +76,14 @@ export abstract class SpecialFolderBase<T extends readonly string[]>
 
       await loadSpaceDirectory(this.spaceDirectory);
 
-      if (this.spaceDirectory.target.typeName == '单位') {
-        const company = this.spaceDirectory.target as ICompany;
-        await company.loadGroups();
-        for (const group of company.groups) {
-          checkAbort();
-          await loadSpaceDirectory(group.directory);
-        }        
-      }
+      // if (this.spaceDirectory.target.typeName == '单位') {
+      //   const company = this.spaceDirectory.target as ICompany;
+      //   await company.loadGroups();
+      //   for (const group of company.groups) {
+      //     checkAbort();
+      //     await loadSpaceDirectory(group.directory);
+      //   }        
+      // }
 
       options.onFoundFiles([], true);
     } catch (error: any) {
@@ -105,5 +109,17 @@ export abstract class SpecialFolderBase<T extends readonly string[]>
     // for (const item of apps) {
     //   yield* this.loadAllDirectory(item as any, reload);
     // }
+  }
+
+
+  applyFilter(groupName: GroupNames | '', searchText = '') {
+    let ret = this.allFiles;
+    if (groupName) {
+      ret = this.filterMap[groupName]?.filter(ret) ?? [];
+    }
+    if (searchText) {
+      ret = ret.filter((file) => file.name.includes(searchText));
+    }
+    return ret;
   }
 }

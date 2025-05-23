@@ -1016,6 +1016,33 @@ export default class KernelApi {
       params: { collName, match },
     });
   }
+
+  /**
+   * 查询数据集数据
+   * @param  过滤参数
+   * @returns {model.ResultType<T>} 移除异步结果
+   */
+  public async collectionPublicLoad<T>(
+    targetId: string,
+    belongId: string,
+    relations: string[],
+    collName: string, // 必须以public-read-开头
+    options: any,
+  ): Promise<model.LoadResult<T>> {
+    options.belongId = belongId;
+    const res = await this.publicRead({
+      module: 'Collection',
+      action: 'Load',
+      belongId,
+      targetId,
+      params: {
+        ...options,
+        collName: collName,
+      },
+      relations,
+    });
+    return { ...res, ...res.data };
+  }
   /**
    * 查询数据集数据
    * @param  过滤参数
@@ -1291,6 +1318,23 @@ export default class KernelApi {
    */
   public async dataProxy(req: model.DataProxyType): Promise<model.ResultType<any>> {
     const res = await this._storeHub.invoke('DataProxy', req);
+    if (res.success !== true) {
+      this.requestLogs.unshift({
+        req: req,
+        res: res,
+        date: new Date(),
+      });
+    }
+    return res;
+  }
+  /**
+   * 无需登录请求数据核方法
+   * @param {ReqestType} reqs 请求体
+   * @param {string} reqDes 请求描述
+   * @returns 异步结果
+   */
+  public async publicRead(req: model.DataProxyType): Promise<model.ResultType<any>> {
+    const res = await this._storeHub.invoke('publicRead', req);
     if (res.success !== true) {
       this.requestLogs.unshift({
         req: req,
