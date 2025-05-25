@@ -167,3 +167,6 @@ export const AuthApps = [
   '视图',
   '报表',
 ];
+
+
+export const domainSettingCollName = 'public-read-domain-setting';

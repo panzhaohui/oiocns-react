@@ -18,6 +18,7 @@ import { XObject } from '../../public/object';
 import { AgentManager, IAgentManager } from '../../chat/agent';
 import { IModelManager, ModelManager } from '../../chat/agent/aiModel';
 import { WebSiteProvider } from '../../provider/website';
+import { DomainProvider } from '../../provider/domain';
 
 /** 用户抽象接口类 */
 export interface ITarget extends ITeam, IFileInfo<schema.XTarget> {
@@ -51,6 +52,8 @@ export interface ITarget extends ITeam, IFileInfo<schema.XTarget> {
   modelManager: IModelManager;
   /** 加载网站数据 */
   webSiteProvider: WebSiteProvider;
+  /** 网站域名与主题配置 */
+  domain: DomainProvider;
   /** 退出用户群 */
   exit(): Promise<boolean>;
   /** 加载用户设立的身份(角色)对象 */
@@ -102,6 +105,7 @@ export abstract class Target extends Team implements ITarget {
     this.agentManager = new AgentManager(this);
     this.modelManager = new ModelManager(this);
     this.webSiteProvider = new WebSiteProvider(this, this.user);
+    this.domain = new DomainProvider(this);
     this.path = [..._relations];
     setTimeout(
       async () => {
@@ -118,6 +122,7 @@ export abstract class Target extends Team implements ITarget {
   agentManager: IAgentManager;
   modelManager: IModelManager;
   webSiteProvider: WebSiteProvider;
+  domain: DomainProvider;
   user: IPerson;
   space: IBelong;
   session: ISession;

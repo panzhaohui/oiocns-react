@@ -14,13 +14,15 @@ import { TotalView } from '@/ts/core/thing/standard/view/totalView';
 import LedgerForm from '@/executor/open/view/ledger/LedgerForm';
 import { ISession, IView } from '@/ts/core';
 import { command } from '@/ts/base';
-
-import { Resizable } from 'devextreme-react';
+import { useHistory } from 'react-router-dom';
 import useStorage from '@/hooks/useStorage';
-import ChatContentView from '@/components/DataPreview/session/ChatContentView';
-import ChatBody from '@/components/DataPreview/session/chat';
 import PreviewLayout from '@/components/DataPreview/layout';
-const { Content, Sider } = Layout;
+import OnlineInfo from '@/layout/online';
+import ChatContentView from '@/components/DataPreview/session/ChatContentView';
+import { Resizable } from 'devextreme-react';
+import ChatBody from '@/components/DataPreview/session/chat';
+const { Content, Sider, Header } = Layout;
+import { useSessionStorage } from 'react-use';
 
 const defaultActions = [
   { text: '首页', icon: 'homebar/home', count: 0, bodyType: 'home' },
@@ -283,7 +285,7 @@ const Home: React.FC = () => {
         </div>
         <div className={cls.homeContent}>
           {bodyType === 'chat' ? (
-            <RenderHomeChat />
+            <RenderHomeChat /> 
           ) : typeof bodyType === 'string' ? (
             <SessionBody session={orgCtrl.home.current.session} bodyType={bodyType} />
           ) : (

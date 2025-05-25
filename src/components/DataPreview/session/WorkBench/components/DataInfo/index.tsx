@@ -5,6 +5,8 @@ import { formatSize } from '@/ts/base/common';
 import { TargetType, IBelong } from '@/ts/core';
 import cls from '../../index.module.less';
 import LineChart from './LineChart';
+import { Button } from 'antd';
+import { useSessionContext } from '../../../content';
 interface IProps {
   space: IBelong
 }
@@ -17,11 +19,13 @@ const DataInfo: React.FC<IProps> = (props) => {
     setNoStore(value === undefined);
   });
   }, [props.space]);
+  const { updateContent } = useSessionContext();
   return (
-    <div className="cardGroup" style={{ marginBottom: '30px' }}>
+    <div className="cardGroup" style={{ marginBottom: '20px' }}>
       <div className="cardItem">
-        <div className="cardItem-header">
-          <span className="title">数据</span>
+        <div className="cardItem-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <span className="title" style={{marginBottom: '5px'}}>数据</span>
+          <Button onClick={() => {updateContent('store')}}>更多</Button>
         </div>
         {diskInfo && (
           <div
@@ -68,6 +72,25 @@ const DataInfo: React.FC<IProps> = (props) => {
                 <span>文件(个)</span> <span>{diskInfo.filesCount}</span>
                 <span>大小:{formatSize(diskInfo.filesSize)}</span>
               </p>
+            </div>
+            <div className={cls['monitoring-data']} style={{ margin: '10px 0', padding: '10px', borderBottom: '1px solid #f0f0f0' }} 
+              onClick={() => {updateContent('online')}}>
+              <div style={{ fontSize: '16px', fontWeight: 'bold', marginBottom: '10px' }}>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <div style={{ textAlign: 'center' }}>
+                  <div style={{ fontSize: '16px', fontWeight: 'bold', marginLeft: '30px' }}>在线用户</div>
+                  <div style={{ fontSize: '24px', marginTop: '5px', marginLeft: '30px' }}>2</div>
+                </div>
+                <div style={{ textAlign: 'center' }}>
+                  <div style={{ fontSize: '16px', fontWeight: 'bold' }}>在线数据核</div>
+                  <div style={{ fontSize: '24px', marginTop: '5px' }}>1</div>
+                </div>
+                <div style={{ textAlign: 'center' }}>
+                  <div style={{ fontSize: '16px', fontWeight: 'bold', marginRight: '30px' }}>错误日志</div>
+                  <div style={{ fontSize: '24px', marginTop: '5px', marginRight: '30px' }}>8</div>
+                </div>
+              </div>
             </div>
           </div>
         )}

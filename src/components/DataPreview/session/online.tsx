@@ -11,13 +11,21 @@ import FullScreenModal from '@/components/Common/fullScreen';
 import { Layout } from 'antd';
 import { Resizable } from 'devextreme-react';
 import { IBelong } from '@/utils/excel';
+import { useSessionContext } from './content';
+import { useLocation } from 'react-router-dom';
 
 const OnlineInfo: React.FC<{ space: IBelong }> = ({ space }) => {
   const [key, setKey] = useState('1');
   const [loaded, setloaded] = useState(false);
   const [users, setUsers] = useState<model.OnlineInfo[]>([]);
   const [storages, setStorages] = useState<model.OnlineInfo[]>([]);
+  const { updateContent } = useSessionContext();
+  const location = useLocation(); // 获取当前路由信息
+  const [visible, setVisible] = useState<boolean>(false); // 控制是否显示
   useEffect(() => {
+    if(location.pathname === '/home') {
+      setVisible(true);
+    }
     kernel.onlines().then((value) => {
       setKey(key);
       setloaded(true);
@@ -107,27 +115,31 @@ const OnlineInfo: React.FC<{ space: IBelong }> = ({ space }) => {
   };
 
   return (
-    <Tabs
-      key={key}
-      centered
-      items={[
-        {
-          key: 'online_user',
-          label: `在线用户(${users.length})`,
-          children: loadOnlineInfo(users),
-        },
-        {
-          key: 'online_data',
-          label: `在线数据核(${storages.length})`,
-          children: loadOnlineInfo(storages),
-        },
-        {
-          key: 'error_logs',
-          label: `错误日志(${kernel.requestLogs.length})`,
-          children: loadErrorLogs(),
-        },
-      ]}
-    />
+    <div >
+      {visible && <Button onClick={() => {updateContent('bench')}}>返回工作台</Button>}
+      <Tabs
+        key={key}
+        centered
+        items={[
+          {
+            key: 'online_user',
+            label: `在线用户(${users.length})`,
+            children: loadOnlineInfo(users),
+          },
+          {
+            key: 'online_data',
+            label: `在线数据核(${storages.length})`,
+            children: loadOnlineInfo(storages),
+          },
+          {
+            key: 'error_logs',
+            label: `错误日志(${kernel.requestLogs.length})`,
+            children: loadErrorLogs(),
+          },
+        ]}
+      />
+    </div>
+
   );
 };
 

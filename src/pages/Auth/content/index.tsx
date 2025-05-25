@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import Login from './login';
 import Register from './register';
 import Forget from './forget';
@@ -6,6 +6,7 @@ import AuthLayout from '../layout';
 
 const authContent: React.FC = () => {
   const [current, setCurrent] = React.useState('login');
+
   const RenderContent = () => {
     switch (current) {
       case 'register':

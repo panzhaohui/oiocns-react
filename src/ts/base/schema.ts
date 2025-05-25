@@ -1823,3 +1823,9 @@ export interface XModel extends XEntity {
   // 请求签名
   apiKey: string;
 }
+
+
+export interface XDomain extends XEntity, model.PlatformDomainSetting {
+  /** 是否是当前启用的网站设置 */
+  isEnabled?: boolean;
+}

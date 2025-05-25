@@ -4,6 +4,8 @@ import './index.less';
 import PublicInfo from '../unitSetting/publicInfo';
 import WebSite from './webSite';
 import PageInfo from './page';
+import PlatformSetting from './platform';
+import { Empty } from 'antd';
 import ModelSetting from '../common/modelSetting';
 import AccoutSetting from '../../info/accoutSetting';
 
@@ -15,6 +17,7 @@ const TargetSetting: React.FC<IProps> = ({ target, ...other }) => {
   const list = useMemo(() => {
     let defaultList = [
       { label: '公开信息', id: 'publicInfo' },
+      { label: '平台设置', id: 'platformSetting' },
       { label: '页面设置', id: 'pageSetting' },
       { label: '首页网站', id: 'webSite' },
       { label: '工作台设置', id: 'workbench' },
@@ -35,6 +38,8 @@ const TargetSetting: React.FC<IProps> = ({ target, ...other }) => {
     switch (item.label) {
       case '公开信息':
         return <PublicInfo id={item.id} target={target} {...other} readonly={true} />;
+      case '平台设置':
+        return <PlatformSetting id={item.id} target={target} {...other} />;
       case '首页网站':
         return <WebSite id={item.id} target={target} {...other} />;
       case '页面设置':
