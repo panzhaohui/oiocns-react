@@ -188,7 +188,7 @@ export default function TaskViewer(props: IProps) {
       <div className="task-status-filter" style={{display: 'flex', justifyContent: 'flex-end' }}>
         <Space>
           <Select
-            style={{ width: 130 }}
+            style={{ width: 90 }}
             value={taskStatusFilter}
             onChange={(value) => handleTaskStatusFilter(value)}
             options={taskStatusOptions}
