@@ -22,6 +22,7 @@ interface IProps {
   rightBars?: ReactNode;
   height?: number | string;
   currentTag: string;
+  currentDropTag?: string;
   directory?: IContainer;
   isMenu?: boolean;
   isNav?: boolean;
@@ -147,6 +148,7 @@ const DirectoryView: React.FC<IProps> = (props) => {
         extraTags={props.extraTags}
         isDynamic={props.isDynamic}
         customTags={props.customTags}
+        currentDropTag={props.currentDropTag}
         dropTags={props.dropTags}
         excludeTags={props.excludeTags || []}
         initTags={props.initTags}

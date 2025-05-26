@@ -11,6 +11,7 @@ interface IProps {
   initTags: string[];
   excludeTags: string[];
   isDynamic?: boolean;
+  currentDropTag?: string;
   dropTags?: string[];
   customTags?: { tag: string; count: number }[];
   extraTags: boolean;
@@ -97,7 +98,7 @@ const TagsBar: React.FC<IProps> = (props) => {
         }}
         trigger={['click']}>
         <div className={cls.tags_dropdown}>
-          <div style={{ width: 'max-content' }}>全部</div>
+          <div style={{ width: 'max-content' }}>{props.currentDropTag || '全部'}</div>
           <DownOutlined style={{ fontSize: 14, marginLeft: '4px' }} />
         </div>
       </Dropdown>

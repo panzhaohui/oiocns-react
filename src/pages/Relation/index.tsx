@@ -16,7 +16,7 @@ import { useFlagCmdEmitter } from '@/hooks/useCtrlUpdate';
 const RelationBrowser: React.FC = () => {
   const [current, setCurrent] = useState<ITarget | 'disk'>('disk');
   const [currentTag, setCurrentTag] = useState('全部');
-  const [dropTag, setDropTag] = useState('全部');
+  const [currentDropTag, setCurrentDropTag] = useState('全部');
   const [focusFile, setFocusFile] = useState<IFile>();
   const [content, setContent] = useState<IFile[]>([]);
   const [submitHanlder, clearHanlder] = useTimeoutHanlder();
@@ -46,7 +46,7 @@ const RelationBrowser: React.FC = () => {
 
   useEffect(() => {
     setCurrentTag('全部');
-    setDropTag('全部');
+    setCurrentDropTag('全部');
     if (current === 'disk') {
       setContent([orgCtrl.user, ...orgCtrl.user.companys]);
     } else {
@@ -126,13 +126,13 @@ const RelationBrowser: React.FC = () => {
     if (type == 'default' || (!tag && type)) {
       setCurrentTag(tag);
     } else {
-      setDropTag(tag);
+      setCurrentDropTag(tag);
     }
   };
 
   const filterContent = useMemo(() => {
-    return orgCtrl.user.filterEntity(content, dropTag);
-  }, [content, dropTag]);
+    return orgCtrl.user.filterEntity(content, currentDropTag);
+  }, [content, currentDropTag]);
 
   return (
     <AppLayout previewFlag={'relation'}>
@@ -147,6 +147,7 @@ const RelationBrowser: React.FC = () => {
           content={filterContent}
           currentTag={currentTag}
           tagChanged={(type, tag) => onTagChanged(type, tag)}
+          currentDropTag={currentDropTag}
           dropTags={['全部', '我创建的', '我管理的', '我加入的']}
           fileOpen={(entity, dblclick) => clickHanlder(entity as ITarget, dblclick)}
           contextMenu={(entity) => contextMenu(entity as IWorkTask)}

@@ -3,7 +3,7 @@ import DirectoryViewer from '@/components/Directory/views';
 import FullScreenModal from '@/components/Common/fullScreen';
 import SelectChat from './select';
 import { Button, Dropdown, Spin, Image } from 'antd';
-import React, { useEffect, useState, useRef, useCallback } from 'react';
+import React, { useEffect, useState, useRef, useCallback, useMemo } from 'react';
 import orgCtrl from '@/ts/controller';
 import { command } from '@/ts/base';
 import { useFlagCmdEmitter } from '@/hooks/useCtrlUpdate';
@@ -23,6 +23,7 @@ const ChatContentView: React.FC<ChatContentViewProps> = (props) => {
   const [chats, setChats] = useState<ISession[]>([]);
   const [focusFile, setFocusFile] = useState<ISession>();
   const [currentTag, setCurrentTag] = useState('最近');
+  const [currentDropTag, setCurrentDropTag] = useState('全部');
   const [initLoad, setInitLoad] = useState(false);
   const [loaded] = useFlagCmdEmitter('session', () => {
     setChats(filterChats(ref.current));
@@ -151,7 +152,33 @@ const ChatContentView: React.FC<ChatContentViewProps> = (props) => {
       </Dropdown>
     );
   };
+  const onTagChanged = (type: 'default' | 'dropTag' | string, tag: string) => {
+    if (type == 'default' || (!tag && type)) {
+      setCurrentTag(tag);
+    } else {
+      setCurrentDropTag(tag);
+    }
+  };
 
+  const filterContent = useMemo(() => {
+    let result = chats;
+
+    switch (currentDropTag) {
+      case '@我':
+      case '常用':
+      case '未读':
+        result = chats.filter(
+          (file) =>
+            file.filterTags.find((i) => i.includes(currentDropTag)) ||
+            file.groupTags.find((i) => i.includes(currentDropTag)),
+        );
+        break;
+      case '全部':
+      default:
+        break;
+    }
+    return result;
+  }, [chats, currentDropTag]);
   return (
     <Spin spinning={!loaded} tip={'加载中...'}>
       <div style={{ marginLeft: 10, padding: 2, fontSize: 18 }}>
@@ -161,17 +188,19 @@ const ChatContentView: React.FC<ChatContentViewProps> = (props) => {
         isMenu
         extraTags={false}
         height={'calc(100% - 110px)'}
-        initTags={['最近', '常用', '@我', '好友', '群组', '同事', '单位']}
+        initTags={['最近', '好友', '群组', '同事', '单位']}
         selectFiles={[]}
+        dropTags={['全部', '常用', '@我', '未读']}
+        currentDropTag={currentDropTag}
         focusFile={focusFile}
-        content={chats}
+        content={filterContent}
         badgeCount={(tag) =>
           filterChats(tag)
             .map((i) => i.badgeCount ?? 0)
             .reduce((total, count) => total + count, 0)
         }
         currentTag={currentTag}
-        tagChanged={(t) => setCurrentTag(t)}
+        tagChanged={(type, tag) => onTagChanged(type, tag)}
         fileOpen={(entity) => {
           sessionOpen(entity as ISession);
         }}
