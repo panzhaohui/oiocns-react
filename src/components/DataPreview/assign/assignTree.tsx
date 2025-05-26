@@ -80,7 +80,6 @@ export function AssignTree(props: {
         metadata.assignType === AssignType.STEP && metadata.nodeType === NodeType.Summary
           ? AssignType.STEP
           : AssignType.ALL;
-      console.log('assignType', assignType);
       if (assignType === 'all') {
         setAssignFields({
           typeName: '任务',

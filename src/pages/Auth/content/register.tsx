@@ -173,6 +173,7 @@ const PassportRegister: React.FC<{ to: (flag: string) => void }> = ({ to }) => {
         block
         type="primary"
         size="large"
+        className="ogo-login-button"
         onClick={registerAction}>
         注册
       </Button>

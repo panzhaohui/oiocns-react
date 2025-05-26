@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import orgCtrl from '@/ts/controller';
-import { Card, List } from 'antd';
+import { Card, List, Modal, Space, Tooltip } from 'antd';
 import { EditOutlined, RightOutlined } from '@ant-design/icons';
 import AccoutModal from '@/components/DataPreview/session/info/accoutModal';
 import message from '@/utils/message';
 import './accoutSetting.less';
+import QrCode from 'qrcode.react';
 
 const AccoutSetting: React.FC<{}> = (_props) => {
   const arr: any = [
@@ -58,6 +59,37 @@ const AccoutSetting: React.FC<{}> = (_props) => {
               message.warn('功能开发中...');
             }}>
             <EditOutlined /> 修改密码
+          </a>
+        </div>
+        <div className="password">
+          <div className="passwordLabel">Otp密钥</div>
+          <a
+            className="passwordBtn"
+            onClick={async () => {
+              var code = await orgCtrl.user.QueryOtpPrivateQrCode();
+              Modal.info({
+                title: '请使用App扫描该二维码',
+                content: (
+                  <Space direction="vertical" size={32}>
+                    <div style={{ textAlign: 'center' }}>
+                      <QrCode
+                        level="H"
+                        size={250}
+                        fgColor={'#204040'}
+                        value={code}
+                        imageSettings={{
+                          width: 60,
+                          height: 60,
+                          excavate: true,
+                          src: '',
+                        }}
+                      />
+                    </div>
+                  </Space>
+                ),
+              });
+            }}>
+            绑定 <RightOutlined />
           </a>
         </div>
         <div className="bindTitle">绑定第三方</div>

@@ -9,7 +9,7 @@ import { IWork } from '@/ts/core';
 import { ShareIdSet } from '@/ts/core/public/entity';
 import { ProFormInstance } from '@ant-design/pro-form';
 import ProTable from '@ant-design/pro-table';
-import { Button, Card, Checkbox, Empty, Input, message, Modal, Space, Table } from 'antd';
+import { Button, Card, Checkbox, Empty, Input, message, Modal, Space, Table, Switch } from 'antd';
 import { SelectBox } from 'devextreme-react';
 import React, { ReactNode, useEffect, useRef, useState } from 'react';
 import { AiOutlineCloseCircle } from 'react-icons/ai';
@@ -1013,6 +1013,8 @@ export const ExecutorForm: React.FC<FieldChangeFormProps> = (props) => {
 
 export const Webhook: React.FC<CommonProps<WebhookExecutor>> = (props) => {
   const [hookUrl, setHookUrl] = useState(props.executor.hookUrl);
+  const [dataType, setDataType] = useState(props.executor.dataType);
+  const [autoType, setAutoType] = useState(props.executor.autoType);
   const [execType, setExecType] = useState(props.executor.execType ?? '0');
   return (
     <Common executor={props.executor} deleteFuc={props.deleteFuc}>
@@ -1047,6 +1049,30 @@ export const Webhook: React.FC<CommonProps<WebhookExecutor>> = (props) => {
             setHookUrl(e.target.value);
           }}
         />
+        <div>
+          数据大小：
+          <Switch
+            checkedChildren="全量数据"
+            unCheckedChildren="部分数据"
+            checked={dataType}
+            onChange={(e) => {
+              props.executor.dataType = e;
+              setDataType(e)
+            }}
+          />
+        </div>
+        <div>
+          是否自动执行：
+          <Switch
+            checkedChildren="否"
+            unCheckedChildren="是"
+            checked={autoType}
+            onChange={(e) => {
+              props.executor.autoType = e;
+              setAutoType(e)
+            }}
+          />
+        </div>
       </Space>
     </Common>
   );

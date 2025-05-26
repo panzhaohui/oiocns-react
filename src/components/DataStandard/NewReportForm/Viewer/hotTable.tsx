@@ -44,7 +44,7 @@ import {
 } from './../Utils';
 import { ReportReception } from '@/ts/core/work/assign/reception/report';
 import { ReportStatus } from '@/ts/base/model';
-import { message, Modal, Table, Tag, Button} from 'antd';
+import { message, Modal, Table, Tag, Button } from 'antd';
 import { formatNumber } from '@/utils';
 import { deepClone } from '@/ts/base/common';
 import { useFixedCallback } from '@/hooks/useFixedCallback';
@@ -97,7 +97,6 @@ const HotTableView: React.FC<{
   const [fieldId, setFieldId] = useState<string>(props.sheet.attributeId!);
   const [ready, setReady] = useState(false);
   const [currentCell, setCurrentCell] = useState<XCells | null>(null);
-
   const attrMap = useMemo(() => {
     return props.form.attributes.reduce<Dictionary<XAttribute>>((a, v) => {
       a[v.id] = v;
@@ -312,7 +311,7 @@ const HotTableView: React.FC<{
     const ws = XLSX.utils.aoa_to_sheet(data); // 转换为工作表
     const wb = XLSX.utils.book_new(); // 创建新的工作簿
     XLSX.utils.book_append_sheet(wb, ws, 'Sheet1'); // 将工作表加入工作簿
-    XLSX.writeFile(wb, '当前月报表单.xlsx'); // 导出文件
+    XLSX.writeFile(wb, '当前表单.xlsx'); // 导出文件
   };
 
   const updateHot = useCallback(async (setting: XSheetConfig, sheetCell: XSheetCells) => {
@@ -532,21 +531,88 @@ const HotTableView: React.FC<{
         if (subData.length >= 10) {
           tableData = getCurrentPageData();
         } else {
-          for (var i = 0; i < 10; i++) {
-            let dataJson: any = {};
+          const fieldMap = props.fields.reduce<Record<string, model.FieldModel>>(
+            (acc, field) => {
+              acc[field.code] = field;
+              return acc;
+            },
+            {},
+          );
+
+          const computedValues: Record<string, any[]> = {};
+
+          floatSetting.rowsInfo.forEach((info: XRowsInfo) => {
+            if (
+              info.rule.value?.type === '函数型' &&
+              info.rule.isVariableData &&
+              !props.readonly
+            ) {
+              const ruleKeys = (info.rule.value.valueString || '').split('.');
+              let acc: any = props.variablesData;
+
+              for (const key of ruleKeys) {
+                if (Array.isArray(acc)) {
+                  const field = fieldMap[key];
+                  acc = acc.map((item: any) => {
+                    if (info.valueType !== '分类型') {
+                      return item[key];
+                    } else if (field?.lookups) {
+                      const lookupItem = field.lookups.find((l) => l.value === item[key]);
+                      return lookupItem ? lookupItem.text : '';
+                    }
+                    return '';
+                  });
+                } else {
+                  acc = acc?.[key];
+                }
+                if (acc === undefined) break;
+              }
+
+              computedValues[info.name] = Array.isArray(acc) ? acc : [];
+            }
+          });
+
+          let rowCount = Math.max(
+            10,
+            ...Object.values(computedValues).map((values) => values.length),
+          );
+
+          subData.length = 0; // 先清空subData
+          for (let i = 0; i < rowCount; i++) {
+            const dataJson: any = {};
+
             floatSetting.rowsInfo.forEach((info: XRowsInfo) => {
               if (info.isLineNumber) {
                 dataJson[info.name] = i + Number(info?.startLineNumber || 1);
               } else if (info.rule.value?.type === '属性型') {
-                dataJson[info.name] = undefined; // 值
-                dataJson[info.name + '_code'] = undefined; // 值得code
-              } else {
                 dataJson[info.name] = undefined;
+                dataJson[info.name + '_code'] = undefined;
+              } else if (
+                info.rule.value?.type === '函数型' &&
+                info.rule.isVariableData &&
+                !props.readonly
+              ) {
+                const valuesArray = computedValues[info.name] || [];
+                dataJson[info.name] = valuesArray[i] !== undefined ? valuesArray[i] : '';
               }
             });
-            tableData.push(dataJson);
+
             subData.push(dataJson);
           }
+
+          const tableData = subData.slice(0, rowCount);
+
+          const updatedFloatRowsData = {
+            ...floatRowsData,
+            [floatSetting.attributeId!]: {
+              ...floatSet,
+              data: subData,
+            },
+          };
+          setFloatRowsData(updatedFloatRowsData);
+          const data = convertArrayToObject(subData);
+          props.form.cacheValue[floatSetting.floatRowCode] = subData || [];
+          onValueChange(floatSetting.attributeId!, data);
         }
       }
       const columns: any[] = [];
@@ -687,6 +753,7 @@ const HotTableView: React.FC<{
             }
           });
           subData.push(dataJson);
+          console.log('subData', subData);
         }
         message.success('插入成功');
         pageNum = Math.ceil(subData.length / limit);

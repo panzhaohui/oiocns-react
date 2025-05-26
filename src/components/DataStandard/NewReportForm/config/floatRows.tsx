@@ -40,6 +40,9 @@ const FloatRowsConfig: React.FC<IRowInfoProps> = ({
         } else {
           row.rule.ruleString = JSON.stringify([]);
         }
+        if (!row.categoryConfig) {
+          row.categoryConfig = {};
+        }
       });
       setFormData(data);
     }
@@ -190,12 +193,58 @@ const FloatRowsConfig: React.FC<IRowInfoProps> = ({
                 { key: '文本框', text: '文本框' },
                 { key: '数字框', text: '数字框' },
                 { key: '日期型', text: '日期型' },
+                { key: '分类型', text: '分类型' },
               ],
               displayExpr: 'text',
               valueExpr: 'text',
               value: rowInfo?.valueType || '文本框',
             }}
           />
+          {rowInfo?.valueType === '分类型' && (
+            <SimpleItem label={{ text: '分类型配置' }}>
+              <Button
+                size="small"
+                style={{ marginRight: '5px' }}
+                onClick={() =>
+                  setCenter(
+                    <OpenFileDialog
+                      title={`选择分类型配置`}
+                      accepts={['属性']}
+                      rootKey={current.spaceKey}
+                      excludeIds={[]}
+                      onCancel={() => setCenter(<></>)}
+                      onOk={(files) => {
+                        const selectedItem = files[0] as IProperty;
+                        setFormData(prevData => {
+                          const updatedData = deepClone(prevData);
+                          const currentRow = updatedData.rowsInfo[index];
+                          currentRow.categoryConfig = {
+                            propId: selectedItem.id,
+                            property: selectedItem.metadata,
+                            ...selectedItem.metadata,
+                            id: 'snowId()',
+                            rule: '{}',
+                            queryRule: '',
+                            options: {
+                              visible: true,
+                              isRequired: false,
+                            },
+                            formId: current.id,
+                            authId: orgAuth.SuperAuthId,
+                          };
+                          currentRow.valueType = '分类型';
+                          return updatedData;
+                        });
+                        setCenter(<></>);
+                      }}
+                    />,
+                  )
+                }>
+                配置
+              </Button>
+              {rowInfo.categoryConfig?.name || ''}
+            </SimpleItem>
+          )}
           {rowInfo?.valueType === '数字框' && (
             <SimpleItem
               dataField={`rowsInfo[${index}].accuracy`}
@@ -218,6 +267,13 @@ const FloatRowsConfig: React.FC<IRowInfoProps> = ({
             editorType="dxCheckBox"
             label={{ text: '是否只读' }}
           />
+          {rowInfo?.rule.value?.type === '函数型' && (
+            <SimpleItem
+              dataField={`rowsInfo[${index}].rule.isVariableData`}
+              editorType="dxCheckBox"
+              label={{ text: '是否变量集取数' }}
+            />
+          )}
           <SimpleItem
             label={{ text: '校验规则', visible: true }}
             render={() => renderValidationRules(rowInfo)}

@@ -57,12 +57,15 @@ export class Webhook extends Executor<WebhookExecutor> {
       try {
         const result: any = await axios.post(
           this.metadata.hookUrl,
-          {
+          this.metadata.dataType ? {
             work: work?.metadata,
             taskData: this.task.taskdata,
             person: kernel.user,
             belong: this.task.belong.metadata,
             instanceData: this.task.instanceData,
+          } : {
+            instanceId: this.task.taskdata.instanceId,
+            belongId: this.task.taskdata.belongId
           },
           {
             headers: {
@@ -83,12 +86,15 @@ export class Webhook extends Executor<WebhookExecutor> {
         uri: this.metadata.hookUrl,
         method: 'POST',
         header: { 'Content-Type': 'application/json' },
-        content: JSON.stringify({
+        content: JSON.stringify(this.metadata.dataType ? {
           work: work?.metadata,
           taskData: this.task.taskdata,
           person: kernel.user,
           belong: this.task.belong.metadata,
           instanceData: this.task.instanceData,
+        } : {
+          instanceId: this.task.taskdata.instanceId,
+          belongId: this.task.taskdata.belongId
         }),
         targetId: this.metadata.execType == '1' ? this.task.taskdata.defineShareId : '0',
       });

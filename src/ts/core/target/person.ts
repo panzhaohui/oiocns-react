@@ -40,6 +40,8 @@ export interface IPerson extends IBelong {
   createCompany(data: model.TargetModel): Promise<ICompany | undefined>;
   /** 搜索用户 */
   searchTargets(filter: string, typeNames: string[]): Promise<schema.XTarget[]>;
+  /** 查询totp二维码 */
+  QueryOtpPrivateQrCode(): Promise<string>;
   /** 筛选实体 */
   filterEntity(files: IFile[], tag: string): IFile[];
 }
@@ -341,6 +343,10 @@ export class Person extends Belong implements IPerson {
       typeName: metadata?.typeName ?? '未知',
       avatar: parseAvatar(metadata?.icon),
     };
+  }
+
+  async QueryOtpPrivateQrCode(): Promise<string> {
+    return (await kernel.QueryOtpPrivateKey()).data;
   }
 
   hasJoinedTeam(id: string): boolean {

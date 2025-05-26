@@ -508,6 +508,19 @@ export type XRowsInfo = {
   isLineNumber?: boolean;
   // 起始行次
   startLineNumber?: number;
+  categoryConfig?: {
+    propId: string;
+    property: XProperty;
+    id: string;
+    rule: string;
+    queryRule: string;
+    options: {
+      visible: boolean;
+      isRequired: boolean;
+    };
+    formId: string;
+    authId: string;
+  };
 };
 
 // 视图特性配置参数
@@ -1809,4 +1822,10 @@ export interface XModel extends XEntity {
   protocol: 'Silicon' | 'Orginone';
   // 请求签名
   apiKey: string;
+}
+
+
+export interface XDomain extends XEntity, model.PlatformDomainSetting {
+  /** 是否是当前启用的网站设置 */
+  isEnabled?: boolean;
 }

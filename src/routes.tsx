@@ -19,7 +19,7 @@ const Routers: IRouteConfig[] = [
   {
     path: '/FOALogin.in',
     component: React.lazy(() => import('@/pages/Auth/foaLogin')),
-    title: '预算管理一体化跳转',
+    title: '预算管理一体化系统跳转',
   },
 
   {

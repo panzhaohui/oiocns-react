@@ -98,7 +98,6 @@ const WorkReportViewer: React.FC<IProps> = (props) => {
     }
     setVariablesData(variableData);
   };
-
   const tabItems = useMemo(() => {
     return sheetList
       .filter((sheet) => sheet.code !== 'variableSheet')
@@ -152,6 +151,36 @@ const WorkReportViewer: React.FC<IProps> = (props) => {
       }));
   }, [sheetList, variablesData, props, btnType, fillDataVisible]);
 
+  const handleOneKeyReport = async () => {
+    const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+    message.loading('正在自动上报，请稍后', 0);
+
+    await sleep(1000);
+    try {
+      await props.service.calculateAll();
+      message.success('计算成功');
+
+      await sleep(500);
+
+      const errors = await props.service.validateAll();
+      if (errors.some((e) => e.errorLevel === 'error')) {
+        message.error('校验失败');
+        return;
+      } else if (errors.length > 0) {
+        message.warning(`校验通过，但存在 ${errors.length} 个问题，请核实`);
+      } else {
+        message.success('校验成功');
+      }
+      setErrorCount(errors.length);
+
+      window.dispatchEvent(new CustomEvent('submit-form'));
+    } catch (error) {
+      console.error(error);
+    } finally {
+      message.destroy();
+    }
+  };
+
   if (!loaded) return null;
   return (
     <div>
@@ -163,57 +192,11 @@ const WorkReportViewer: React.FC<IProps> = (props) => {
         tabBarExtraContent={
           props.allowEdit ? (
             <Space size={'small'}>
-              <Button
-                type="primary"
-                size="small"
-                ghost
-                onClick={async () => {
-                  try {
-                    await props.service.calculateAll();
-                    message.success('计算成功');
-                  } catch (error) {
-                    console.error(error);
-                    props.service.handlingResult([mapErrorToValidateInfo(error, '计算')]);
-                  }
-                }}>
-                计算
-              </Button>
-              <Dropdown
-                trigger={['click']}
-                menu={{
-                  items: [
-                    {
-                      key: 'validate',
-                      label: '校验',
-                      onClick: async () => {
-                        const errors = await props.service.validateAll();
-                        if (errors.some((e) => e.errorLevel == 'error')) {
-                          message.error('校验失败');
-                        } else if (errors.length > 0) {
-                          message.warning(
-                            `校验通过，但存在 ${errors.length} 个问题，请核实`,
-                          );
-                        } else {
-                          message.success('校验成功');
-                        }
-                        setErrorCount(errors.length);
-                      },
-                    },
-                    {
-                      key: 'showValidate',
-                      label: '显示校验结果',
-                      onClick: async () => {
-                        props.service.command.emitter('validate', 'show');
-                      },
-                    },
-                  ],
-                }}>
-                <Badge count={errorCount} size="small" showZero={false} offset={[-8, -2]}>
-                  <Button type="primary" size="small" ghost>
-                    校验
-                  </Button>
-                </Badge>
-              </Dropdown>
+              {props.allowEdit && assignTask?.metadata.nodeType !== NodeType.Summary && (
+                <Button type="primary" size="small" ghost onClick={handleOneKeyReport}>
+                  一键上报
+                </Button>
+              )}
               {assignTask?.metadata.nodeType == NodeType.Summary && (
                 <Dropdown
                   trigger={['click']}

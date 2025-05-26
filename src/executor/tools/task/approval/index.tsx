@@ -836,13 +836,19 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
             onClick={lodash.debounce(
               async () => {
                 await handleAfterData(false);
+                const executors = await task.loadExecutors();
+                const targetNames = [
+                  '字段变更',
+                  '任务状态变更',
+                  '复制表到子表',
+                  '商品信息同步',
+                  '台账信息同步',
+                ];
+                if (executors.some(i => i.metadata.funcName === 'Webhook' && i.metadata.autoType === false)) {
+                  targetNames.push('Webhook');
+                }
                 const executor = (await task.loadExecutors()).find(
-                  (item) =>
-                    item.metadata.funcName == '字段变更' ||
-                    item.metadata.funcName == '任务状态变更' ||
-                    item.metadata.funcName === '复制表到子表' ||
-                    item.metadata.funcName === '商品信息同步' ||
-                    item.metadata.funcName === '台账信息同步',
+                  (item) => targetNames.includes(item.metadata.funcName)
                 );
                 if (executor) {
                   if (executor.metadata.visible) {

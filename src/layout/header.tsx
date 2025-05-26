@@ -99,12 +99,6 @@ const HeaderBar: React.FC = () => {
       },
     },
     {
-      text: '年度：' + new Date().getFullYear(),
-      count: 0,
-      path: '/x',
-      onClick: () => {},
-    },
-    {
       text: orgCtrl.user.name,
       count: 0,
       path: '/user',

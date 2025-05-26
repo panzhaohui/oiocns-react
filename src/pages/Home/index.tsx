@@ -14,12 +14,11 @@ import { TotalView } from '@/ts/core/thing/standard/view/totalView';
 import LedgerForm from '@/executor/open/view/ledger/LedgerForm';
 import { ISession, IView } from '@/ts/core';
 import { command } from '@/ts/base';
-
-import { Resizable } from 'devextreme-react';
 import useStorage from '@/hooks/useStorage';
-import ChatContentView from '@/components/DataPreview/session/ChatContentView';
-import ChatBody from '@/components/DataPreview/session/chat';
 import PreviewLayout from '@/components/DataPreview/layout';
+import ChatContentView from '@/components/DataPreview/session/ChatContentView';
+import { Resizable } from 'devextreme-react';
+import ChatBody from '@/components/DataPreview/session/chat';
 const { Content, Sider } = Layout;
 
 const defaultActions = [
@@ -283,7 +282,7 @@ const Home: React.FC = () => {
         </div>
         <div className={cls.homeContent}>
           {bodyType === 'chat' ? (
-            <RenderHomeChat />
+            <RenderHomeChat /> 
           ) : typeof bodyType === 'string' ? (
             <SessionBody session={orgCtrl.home.current.session} bodyType={bodyType} />
           ) : (

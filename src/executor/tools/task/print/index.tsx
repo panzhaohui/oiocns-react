@@ -230,6 +230,8 @@ const Print = ({ current, service }: IPrintProp) => {
                         iframe.contentWindow?.focus();
                         iframe.contentWindow?.print();
                         document.title = originalTitle; // 打印后恢复原始标题
+                        // 打印完成后清理临时数据
+                        current.clearFormTempData();
                       }, 1000);
                       if (navigator.userAgent.indexOf('MSIE') > 0) {
                         document.body.removeChild(iframe);

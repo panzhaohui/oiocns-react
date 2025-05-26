@@ -1,17 +1,34 @@
-import React, { ReactNode } from 'react';
+import React, { ReactNode, useMemo } from 'react';
 import cls from './index.module.less';
 import { getResouces } from '@/config/location';
-
+import domainCtrl from '@/ts/controller/domain';
 import { Carousel } from 'antd';
 
 const authLayout: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const resources = getResouces();
+
+  const resources = useMemo(() => {
+    let ret = getResouces();
+    if (domainCtrl.domainSetting) {
+      if (domainCtrl.theme.loginBackground) {
+        ret.loginBackground = domainCtrl.theme.loginBackground;
+      }
+      if (domainCtrl.theme.organizerName) {
+        ret.unitName = domainCtrl.theme.organizerName;
+      }
+      if (domainCtrl.theme.organizerLink) {
+        ret.unitPage = domainCtrl.theme.organizerLink;
+      }
+    }
+    return ret;
+  }, []);
   return (
     <div className={cls.auth_body}>
       <div
         className={cls.slider}
         style={{
-          backgroundImage: `url(/img/${resources.location}/passport/background.png)`,
+          backgroundImage: resources.loginBackground 
+            ? `url(${resources.loginBackground})`
+            : `url(/img/${resources.location}/passport/background.png)`,
         }}>
         <Carousel
           autoplay

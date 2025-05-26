@@ -513,7 +513,7 @@ const onlineChanged = (cmd: string, info: model.OnlineInfo) => {
 };
 
 /** 文件上传 */
-const uploadFile = (
+export const uploadFile = (
   dir: ISysDirectoryInfo,
   uploaded?: (file: IFile | undefined) => void,
 ) => {

@@ -72,6 +72,8 @@ const EndNode: React.FC<IProps> = (props) => {
                   funcName: param.funcName,
                   changes: [],
                   hookUrl: '',
+                  dataType: true,
+                  autoType: true,
                   belongId: props.belong.id,
                   acquires: [],
                   copyForm: []
