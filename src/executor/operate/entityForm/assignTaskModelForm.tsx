@@ -20,6 +20,9 @@ const periodTypeNames: PeriodType[] = [
   PeriodType.Day,
   PeriodType.Once,
   PeriodType.Any,
+  PeriodType.Inventory,
+  PeriodType.PropertyInventory,
+  PeriodType.RevitalizeReports,
 ];
 
 interface Iprops {
@@ -95,7 +98,7 @@ const AssignTaskModelForm = (props: Iprops) => {
       },
     },
     {
-      title: '任务周期',
+      title: '任务类型',
       dataIndex: 'periodType',
       valueType: 'select',
       fieldProps: {

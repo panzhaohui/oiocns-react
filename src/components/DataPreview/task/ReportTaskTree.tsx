@@ -35,6 +35,9 @@ const periodTypeNames: PeriodType[] = [
   PeriodType.Day,
   PeriodType.Once,
   PeriodType.Any,
+  PeriodType.Inventory,
+  PeriodType.PropertyInventory,
+  PeriodType.RevitalizeReports,
 ];
 
 export function ReportTaskTree(props: {
