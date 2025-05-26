@@ -668,10 +668,12 @@ const lookupTextImageMap: Record<string, string> = {
 };
 
 const getDefaultImg = (product: schema.XProduct, species: model.FieldModel[]) => {
+  if (!product) return;
+  const title = product?.title || '';
 
   //  匹配关键词
   for (const keyword in keywordImageMap) {
-    if (product.title.includes(keyword)) {
+    if (title.includes(keyword)) {
       return keywordImageMap[keyword];
     }
   }
