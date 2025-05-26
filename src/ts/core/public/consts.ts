@@ -169,4 +169,4 @@ export const AuthApps = [
 ];
 
 
-export const domainSettingCollName = 'public-read-domain-setting';
+export const domainSettingCollName = 'domain-setting';

@@ -76,7 +76,7 @@ export default function PlatformSetting({ target, session, id }: IProps) {
                     onChange={(e) =>
                       updateSetting((s) => (s.theme.name = e.target.value))
                     }>
-                    <Radio value="default">资产共享云（默认）</Radio>
+                    <Radio value="default">默认</Radio>
                     <Radio value="custom">自定义</Radio>
                   </Radio.Group>
                 </Form.Item>

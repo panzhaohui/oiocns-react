@@ -14,15 +14,12 @@ import { TotalView } from '@/ts/core/thing/standard/view/totalView';
 import LedgerForm from '@/executor/open/view/ledger/LedgerForm';
 import { ISession, IView } from '@/ts/core';
 import { command } from '@/ts/base';
-import { useHistory } from 'react-router-dom';
 import useStorage from '@/hooks/useStorage';
 import PreviewLayout from '@/components/DataPreview/layout';
-import OnlineInfo from '@/layout/online';
 import ChatContentView from '@/components/DataPreview/session/ChatContentView';
 import { Resizable } from 'devextreme-react';
 import ChatBody from '@/components/DataPreview/session/chat';
-const { Content, Sider, Header } = Layout;
-import { useSessionStorage } from 'react-use';
+const { Content, Sider } = Layout;
 
 const defaultActions = [
   { text: '首页', icon: 'homebar/home', count: 0, bodyType: 'home' },

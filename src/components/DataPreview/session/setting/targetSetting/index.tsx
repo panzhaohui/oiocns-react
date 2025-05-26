@@ -5,7 +5,6 @@ import PublicInfo from '../unitSetting/publicInfo';
 import WebSite from './webSite';
 import PageInfo from './page';
 import PlatformSetting from './platform';
-import { Empty } from 'antd';
 import ModelSetting from '../common/modelSetting';
 import AccoutSetting from '../../info/accoutSetting';
 
@@ -17,16 +16,16 @@ const TargetSetting: React.FC<IProps> = ({ target, ...other }) => {
   const list = useMemo(() => {
     let defaultList = [
       { label: '公开信息', id: 'publicInfo' },
-      { label: '平台设置', id: 'platformSetting' },
-      { label: '页面设置', id: 'pageSetting' },
-      { label: '首页网站', id: 'webSite' },
+      { label: '平台设置', id: 'platformSetting', targetTypes:['组织群','群组']  },
+      { label: '页面设置', id: 'pageSetting', targetTypes:['人员','单位'] },
+      { label: '首页网站', id: 'webSite' , targetTypes:['人员','单位'] },
       { label: '工作台设置', id: 'workbench' },
       { label: '模型设置', id: 'modalSetting' },
     ];
     if (target.typeName === '人员') {
       defaultList.splice(1, 0, { label: '账号和安全', id: 'account' });
     }
-    return defaultList;
+    return defaultList.filter((i) => !i.targetTypes || i.targetTypes.includes(target.typeName));
   }, [target.typeName]);
 
   const [selected, setSelected] = React.useState<{ id: string; label: string }>({

@@ -8,7 +8,7 @@ import { getQueryByKey } from '@/utils/tools';
 import message from '@/utils/message';
 const FOALoginContent: React.FC = () => {
   const history = useHistory();
-  const tokenId = getQueryByKey('tokenid', true);
+  const tokenId = getQueryByKey('tokenid');
   if (tokenId && tokenId.length > 0) {
     axios.default
       .post('/FOALogin.out', tokenId)
@@ -36,7 +36,7 @@ const FOALoginContent: React.FC = () => {
   return (
     <AuthLayout>
       <div className={cls.download_body}>
-        <div className={cls.title}>预算管理一体化t认证</div>
+        <div className={cls.title}>预算管理一体化系统认证</div>
         <div>请稍后...</div>
       </div>
     </AuthLayout>

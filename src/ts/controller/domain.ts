@@ -1,7 +1,7 @@
 import { XDomain } from '@/ts/base/schema';
 import { Controller } from '.';
 import { kernel } from '../base';
-import { LoadOptions, PlatformDomainBinding, QueryOptions } from '../base/model';
+import { PlatformDomainBinding } from '../base/model';
 import { domainSettingCollName } from '../core/public/consts';
 import binding from "@/../config/domain";
 import { IDisposable } from '../base/common';
@@ -36,7 +36,6 @@ export class DomainController extends Controller implements IDisposable {
     const ret2 = await kernel.collectionPublicLoad<XDomain[]>(
       this.domainBinding.targetId,
       this.domainBinding.belongId,
-      [this.domainBinding.targetId],
       domainSettingCollName,
       {},
     );
