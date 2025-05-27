@@ -152,13 +152,6 @@ const ChatContentView: React.FC<ChatContentViewProps> = (props) => {
       </Dropdown>
     );
   };
-  const onTagChanged = (type: 'default' | 'dropTag' | string, tag: string) => {
-    if (type == 'default' || (!tag && type)) {
-      setCurrentTag(tag);
-    } else {
-      setCurrentDropTag(tag);
-    }
-  };
 
   const filterContent = useMemo(() => {
     let result = chats;
@@ -200,7 +193,8 @@ const ChatContentView: React.FC<ChatContentViewProps> = (props) => {
             .reduce((total, count) => total + count, 0)
         }
         currentTag={currentTag}
-        tagChanged={(type, tag) => onTagChanged(type, tag)}
+        tagChanged={(t) => setCurrentTag(t)}
+        dropTagChanged={(t) => setCurrentDropTag(t)}
         fileOpen={(entity) => {
           sessionOpen(entity as ISession);
         }}

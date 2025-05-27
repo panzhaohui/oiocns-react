@@ -30,7 +30,8 @@ interface IProps {
   customTags?: { tag: string; count: number }[];
   dropTags?: string[];
   badgeCount?: (tag: string) => number;
-  tagChanged?: (type: 'default' | 'dropTag', tag: string) => void;
+  tagChanged?: (tag: string) => void;
+  dropTagChanged?: (tag: string) => void;
   fileOpen: (file: IDEntity | undefined, dblclick: boolean) => void;
   contextMenu: (file?: IDEntity) => MenuProps;
   onScrollEnd?: () => void;
@@ -130,6 +131,13 @@ const DirectoryView: React.FC<IProps> = (props) => {
       />
     );
   };
+  const onTagChanged = (type: 'default' | 'dropTag', tag: string) => {
+    if (type == 'default') {
+      props.tagChanged?.apply(this, [tag]);
+    } else {
+      props.dropTagChanged?.apply(this, [tag]);
+    }
+  };
 
   return (
     <>
@@ -156,7 +164,7 @@ const DirectoryView: React.FC<IProps> = (props) => {
         entitys={getContent(false)}
         badgeCount={props.badgeCount}
         onBack={() => props.fileOpen(props.preDirectory, true)}
-        onChanged={(type, tag) => props.tagChanged && props.tagChanged(type, tag)}
+        onChanged={(type, tag) => onTagChanged(type, tag)}
       />
       <SegmentContent
         height={props.height}

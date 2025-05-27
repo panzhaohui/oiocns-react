@@ -122,13 +122,6 @@ const RelationBrowser: React.FC = () => {
       </div>
     );
   };
-  const onTagChanged = (type: 'default' | 'dropTag' | string, tag: string) => {
-    if (type == 'default' || (!tag && type)) {
-      setCurrentTag(tag);
-    } else {
-      setCurrentDropTag(tag);
-    }
-  };
 
   const filterContent = useMemo(() => {
     return orgCtrl.user.filterEntity(content, currentDropTag);
@@ -146,7 +139,8 @@ const RelationBrowser: React.FC = () => {
           focusFile={focusFile}
           content={filterContent}
           currentTag={currentTag}
-          tagChanged={(type, tag) => onTagChanged(type, tag)}
+          tagChanged={(t) => setCurrentTag(t)}
+          dropTagChanged={(t) => setCurrentDropTag(t)}
           currentDropTag={currentDropTag}
           dropTags={['全部', '我创建的', '我管理的', '我加入的']}
           fileOpen={(entity, dblclick) => clickHanlder(entity as ITarget, dblclick)}
