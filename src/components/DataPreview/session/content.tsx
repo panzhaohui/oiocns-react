@@ -15,7 +15,7 @@ import PortalPage from './portal';
 import AiAgent from './agent';
 import FileIndex from './File';
 import OnlineInfo from './online';
-import TaskViewer from '@/pages/Work/TaskViewer';
+import TaskViewer from '@/components/NewWork';
 import { useLocation } from 'react-router-dom';
 
 interface ISessionContext {

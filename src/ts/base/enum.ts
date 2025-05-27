@@ -51,6 +51,10 @@ export enum PeriodType {
   'Day' = '日',
   'Once' = '一次',
   'Any' = '不定时',
+  'Inventory' = '清查盘点',
+  'PropertyInventory' = '房产清查',
+  'RevitalizeReports' = '盘活报表',
+
 }
 
 /** 视图类型 */

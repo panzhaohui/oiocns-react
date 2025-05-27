@@ -20,6 +20,9 @@ const periodTypeNames: PeriodType[] = [
   PeriodType.Day,
   PeriodType.Once,
   PeriodType.Any,
+  PeriodType.Inventory,
+  PeriodType.PropertyInventory,
+  PeriodType.RevitalizeReports,
 ];
 
 interface Iprops {

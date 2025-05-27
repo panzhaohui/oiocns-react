@@ -2,7 +2,16 @@ import React, { useEffect, useState } from 'react';
 import { ICompany, IFile } from '@/ts/core';
 import { useEffectOnce } from 'react-use';
 import orgCtrl from '@/ts/controller';
-import { Collapse, Empty, message, Spin, Button, Space, DatePicker, Badge } from 'antd';
+import {
+  Collapse,
+  Empty,
+  message,
+  Spin,
+  Button,
+  Space,
+  Avatar,
+  Select,
+} from 'antd';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
 import ListMode from '@/components/Directory/views/listMode';
 import './index.less';
@@ -24,10 +33,9 @@ export default function TaskViewer(props: IProps) {
   const [tasks, setTasks] = useState<IAssignTask[]>([]);
   const [selectedTask, setSelectedTask] = useState<IAssignTask>();
   const [loading, setLoading] = useState(false);
-  const [taskType, setTaskType] = useState<'month' | 'year' | 'all'>('all');
-  const [receivedTaskCountAll, setReceivedTaskCountAll] = useState<number>(0);
-  const [receivedTaskCountMonth, setReceivedTaskCountMonth] = useState<number>(0);
-  const [receivedTaskCountYear, setReceivedTaskCountYear] = useState<number>(0);
+  const [taskType, setTaskType] = useState<
+    'month' | 'year' | 'all' | 'Inventory' | 'PropertyInventory' | 'RevitalizeReports'
+  >('all');
   const [taskStatusFilter, setTaskStatusFilter] = useState<string>('');
   const [selectedDate, setSelectedDate] = useState<Moment | null>(null);
 
@@ -36,8 +44,11 @@ export default function TaskViewer(props: IProps) {
   });
 
   useEffect(() => {
-    refreshTasks(true);
-  }, [taskStatusFilter, taskType, selectedDate]);
+    if (spaces.length > 0 && activeKey) {
+      refreshTasks(true);
+    }
+  }, [taskStatusFilter, taskType, selectedDate, spaces, activeKey]);
+
 
   async function loadCompanys() {
     const companys = orgCtrl.user.companys;
@@ -48,7 +59,6 @@ export default function TaskViewer(props: IProps) {
     if (filteredCompanys.length > 0) {
       setSpaces(filteredCompanys);
       setActiveKey(filteredCompanys[0].id);
-      refreshTasks(true);
     } else {
       setSpaces([]);
       message.warning('未找到匹配的单位数据！');
@@ -61,51 +71,59 @@ export default function TaskViewer(props: IProps) {
         ? await company.loadPaddingTasks(reload)
         : await company.loadPaddingYearTasks(reload);
     return tasks.sort((a, b) => {
-      return new Date(b.metadata.updateTime).getTime() - new Date(a.metadata.updateTime).getTime();
+      return (
+        new Date(b.metadata.updateTime).getTime() -
+        new Date(a.metadata.updateTime).getTime()
+      );
     });
   }
 
-  async function loadAllTasks() {
-    const company = spaces.find((s) => s.id === activeKey);
-    if (company) {
-      const loadedTasks = await company.loadAssignTasks(true); // 加载所有任务
-      setTasks(loadedTasks);
-      setReceivedTaskCountAll(loadedTasks.filter(task => task.taskStatus === 'received').length);
-    }
-  }
-
-  async function refreshTasks(reload = false, overrideType?: 'month' | 'year') {
+  async function refreshTasks(reload = false, overrideType) {
     setLoading(true);
     setTasks([]);
     setSelectedTask(undefined);
 
     const company = spaces.find((s) => s.id === activeKey);
-    if (company) {
-      let loadedTasks: IAssignTask[] = [];
+    if (!company) return;
 
-      if (taskType === 'all') {
-        loadedTasks = await company.loadAssignTasks(reload); // 加载全部任务
-        setReceivedTaskCountAll(loadedTasks.filter(task => task.taskStatus === 'received').length);
-      } else if (taskType === 'month') {
+    let currentType = overrideType || taskType;
+
+    let loadedTasks = [];
+    switch (currentType) {
+      case 'all':
+        loadedTasks = await company.loadAssignTasks(reload);
+        break;
+      case 'month':
         loadedTasks = await loadTasks(company, 'month', reload);
-        setReceivedTaskCountMonth(loadedTasks.filter(task => task.taskStatus === 'received').length);
-      } else if (taskType === 'year') {
+        break;
+      case 'year':
         loadedTasks = await loadTasks(company, 'year', reload);
-        setReceivedTaskCountYear(loadedTasks.filter(task => task.taskStatus === 'received').length);
-      }
-
-      // 根据任务状态进行筛选
-      if (taskStatusFilter) {
-        loadedTasks = loadedTasks.filter(task => task.taskStatus === taskStatusFilter);
-      }
-
-      if (selectedDate) {
-        const formattedDate = selectedDate.format(taskType === 'month' ? 'YYYY-MM' : 'YYYY');
-        loadedTasks = loadedTasks.filter(task => task.period === formattedDate);
-      }
-
-      setTasks(loadedTasks);
+        break;
+      case 'Inventory':
+        loadedTasks = await company.loadInventoryTasks(reload); // 新增方法
+        break;
+      case 'PropertyInventory':
+        loadedTasks = await company.loadPropertyInventoryTasks(reload); // 新增方法
+        break;
+      case 'RevitalizeReports':
+        loadedTasks = await company.loadRevitalizeReportsTasks(reload); // 新增方法
+        break;
+      default:
+        loadedTasks = [];
     }
+
+    if (taskStatusFilter) {
+      loadedTasks = loadedTasks.filter((task) => task.taskStatus === taskStatusFilter);
+    }
+
+    if (selectedDate) {
+      const formattedDate = selectedDate.format(
+        currentType === 'month' ? 'YYYY-MM' : 'YYYY',
+      );
+      loadedTasks = loadedTasks.filter((task) => task.period === formattedDate);
+    }
+
+    setTasks(loadedTasks);
     setLoading(false);
   }
 
@@ -137,15 +155,19 @@ export default function TaskViewer(props: IProps) {
     },
   });
 
-  const handleChangeTaskType = async (type: 'month' | 'year') => {
+  const handleChangeTaskType = async (
+    type:
+      | 'month'
+      | 'year'
+      | 'all'
+      | 'Inventory'
+      | 'PropertyInventory'
+      | 'RevitalizeReports',
+  ) => {
     setTaskType(type);
     await refreshTasks(true, type);
   };
 
-  const handleAllTasks = async () => {
-    setTaskType('all');
-    await loadAllTasks();
-  };
 
   const handleTaskStatusFilter = (status: string) => {
     setTaskStatusFilter(status);
@@ -154,85 +176,27 @@ export default function TaskViewer(props: IProps) {
   const handleDateChange = (date: Moment | null) => {
     setSelectedDate(date);
   };
-
+  const taskStatusOptions = [
+    { label: '全部', value: '' },
+    { label: '已接收', value: 'received' },
+    { label: '已完结', value: 'finished' },
+    { label: '已上报', value: 'submitted' },
+    { label: '已退回', value: 'rejected' },
+  ];
   return (
     <div className="task-viewer" style={{ height: props.height || '100%' }}>
-      <div className="task-tags" style={{ display: 'flex', alignItems: 'center' }}>
+      <div className="task-status-filter" style={{display: 'flex', justifyContent: 'flex-end' }}>
         <Space>
-          <Button
-            type={taskType === 'all' ? 'primary' : 'default'}
-            onClick={handleAllTasks}>
-            全部任务
-            <Badge count={receivedTaskCountAll} style={{ marginLeft: 10 }} />
+          <Select
+            style={{ width: 90 }}
+            value={taskStatusFilter}
+            onChange={(value) => handleTaskStatusFilter(value)}
+            options={taskStatusOptions}
+            placeholder="选择状态"
+          />
+          <Button loading={loading} onClick={() => refreshTasks(true)}>
+            重载任务
           </Button>
-          <Button
-            type={taskType === 'month' ? 'primary' : 'default'}
-            onClick={() => handleChangeTaskType('month')}>
-            资产月报
-            <Badge count={receivedTaskCountMonth} style={{ marginLeft: 10 }} />
-          </Button>
-          <Button
-            type={taskType === 'year' ? 'primary' : 'default'}
-            onClick={() => handleChangeTaskType('year')}>
-            资产年报
-            <Badge count={receivedTaskCountYear} style={{ marginLeft: 10 }} />
-          </Button>
-        </Space>
-        <div style={{ flex: 1 }} />
-        <Button loading={loading} onClick={() => refreshTasks(true)}>
-          重载任务
-        </Button>
-      </div>
-
-      <div className="task-status-filter" style={{ marginTop: 10 }}>
-        <Space>
-          <Button
-            size="small"
-            type={taskStatusFilter === '' ? 'primary' : 'default'}
-            onClick={() => handleTaskStatusFilter('')}>
-            全部
-          </Button>
-          <Button
-            size="small"
-            type={taskStatusFilter === 'received' ? 'primary' : 'default'}
-            onClick={() => handleTaskStatusFilter('received')}>
-            已接收
-          </Button>
-          <Button
-            size="small"
-            type={taskStatusFilter === 'finished' ? 'primary' : 'default'}
-            onClick={() => handleTaskStatusFilter('finished')}>
-            已完结
-          </Button>
-          <Button
-            size="small"
-            type={taskStatusFilter === 'submitted' ? 'primary' : 'default'}
-            onClick={() => handleTaskStatusFilter('submitted')}>
-            已上报
-          </Button>
-          <Button
-            size="small"
-            type={taskStatusFilter === 'rejected' ? 'primary' : 'default'}
-            onClick={() => handleTaskStatusFilter('rejected')}>
-            已退回
-          </Button>
-
-          {taskType === 'month' && (
-            <DatePicker.MonthPicker
-              size="small"
-              format="YYYY-MM"
-              onChange={handleDateChange}
-              style={{ width: 120 }}
-            />
-          )}
-          {taskType === 'year' && (
-            <DatePicker.YearPicker
-              size="small"
-              format="YYYY"
-              onChange={handleDateChange}
-              style={{ width: 120 }}
-            />
-          )}
         </Space>
       </div>
 
@@ -241,33 +205,185 @@ export default function TaskViewer(props: IProps) {
         <Collapse
           accordion
           activeKey={activeKey}
-          destroyInactivePanel
-          onChange={(key) => {
-            setActiveKey(key as string);
-            setSelectedTask(undefined);
-            setTasks([]);
-            if (key) {
-              refreshTasks();
-            }
-          }}>
+          onChange={(key) => setActiveKey(key as string)}>
           {spaces.map((g) => (
             <Panel header={<EntityIcon entity={g.metadata} showName />} key={g.id}>
-              {activeKey === g.id &&
-                (tasks.length > 0 ? (
-                  <ListMode
-                    selectFiles={[]}
-                    focusFile={selectedTask}
-                    isMenu
-                    content={tasks}
-                    directory={g.directory}
-                    fileOpen={(f, dblclick) => {
-                      if (!dblclick) openTask(f as IAssignTask);
-                    }}
-                    contextMenu={(f) => (f ? contextMenu(f as IAssignTask) : {})}
-                  />
-                ) : (
-                  <Empty />
-                ))}
+              <Collapse
+                accordion
+                onChange={(type) =>
+                  handleChangeTaskType(
+                    type as
+                      | 'all'
+                      | 'month'
+                      | 'year'
+                      | 'Inventory'
+                      | 'PropertyInventory'
+                      | 'RevitalizeReports',
+                  )
+                }>
+                <Panel
+                  header={
+                    <div style={{ display: 'flex', alignItems: 'center', height: 50 }}>
+                      <Avatar
+                        src="public/img/assign/all.png"
+                        shape="square"
+                        size="large"
+                        style={{ marginRight: 18 }}
+                      />
+                      全部任务
+                    </div>
+                  }
+                  key="all">
+                  {taskType === 'all' && tasks.length > 0 ? (
+                    <ListMode
+                      selectFiles={[]}
+                      focusFile={selectedTask}
+                      isMenu
+                      content={tasks}
+                      directory={g.directory}
+                      fileOpen={(f, dblclick) => !dblclick && openTask(f as IAssignTask)}
+                      contextMenu={(f) => (f ? contextMenu(f as IAssignTask) : {})}
+                    />
+                  ) : (
+                    <Empty />
+                  )}
+                </Panel>
+                <Panel
+                  header={
+                    <div style={{ display: 'flex', alignItems: 'center' }}>
+                      <Avatar
+                        src="public/img/assign/month.png"
+                        shape="square"
+                        size="large"
+                        style={{ marginRight: 18 }}
+                      />
+                      资产月报
+                    </div>
+                  }
+                  key="month">
+                  {taskType === 'month' && tasks.length > 0 ? (
+                    <ListMode
+                      selectFiles={[]}
+                      focusFile={selectedTask}
+                      isMenu
+                      content={tasks}
+                      directory={g.directory}
+                      fileOpen={(f, dblclick) => !dblclick && openTask(f as IAssignTask)}
+                      contextMenu={(f) => (f ? contextMenu(f as IAssignTask) : {})}
+                    />
+                  ) : (
+                    <Empty />
+                  )}
+                </Panel>
+                <Panel
+                  header={
+                    <div style={{ display: 'flex', alignItems: 'center' }}>
+                      <Avatar
+                        src="public/img/assign/year.png"
+                        shape="square"
+                        size="large"
+                        style={{ marginRight: 18 }}
+                      />
+                      资产年报
+                    </div>
+                  }
+                  key="year">
+                  {taskType === 'year' && tasks.length > 0 ? (
+                    <ListMode
+                      selectFiles={[]}
+                      focusFile={selectedTask}
+                      isMenu
+                      content={tasks}
+                      directory={g.directory}
+                      fileOpen={(f, dblclick) => !dblclick && openTask(f as IAssignTask)}
+                      contextMenu={(f) => (f ? contextMenu(f as IAssignTask) : {})}
+                    />
+                  ) : (
+                    <Empty />
+                  )}
+                </Panel>
+                <Panel
+                  header={
+                    <div style={{ display: 'flex', alignItems: 'center' }}>
+                      <Avatar
+                        src="public/img/assign/Inventory.png"
+                        shape="square"
+                        size="large"
+                        style={{ marginRight: 18 }}
+                      />
+                      清查盘点
+                    </div>
+                  }
+                  key="Inventory">
+                  {taskType === 'Inventory' && tasks.length > 0 ? (
+                    <ListMode
+                      selectFiles={[]}
+                      focusFile={selectedTask}
+                      isMenu
+                      content={tasks}
+                      directory={g.directory}
+                      fileOpen={(f, dblclick) => !dblclick && openTask(f as IAssignTask)}
+                      contextMenu={(f) => (f ? contextMenu(f as IAssignTask) : {})}
+                    />
+                  ) : (
+                    <Empty />
+                  )}
+                </Panel>
+                <Panel
+                  header={
+                    <div style={{ display: 'flex', alignItems: 'center' }}>
+                      <Avatar
+                        src="public/img/assign/PropertyInventory.png"
+                        shape="square"
+                        size="large"
+                        style={{ marginRight: 18 }}
+                      />
+                      房产清查
+                    </div>
+                  }
+                  key="PropertyInventory">
+                  {taskType === 'PropertyInventory' && tasks.length > 0 ? (
+                    <ListMode
+                      selectFiles={[]}
+                      focusFile={selectedTask}
+                      isMenu
+                      content={tasks}
+                      directory={g.directory}
+                      fileOpen={(f, dblclick) => !dblclick && openTask(f as IAssignTask)}
+                      contextMenu={(f) => (f ? contextMenu(f as IAssignTask) : {})}
+                    />
+                  ) : (
+                    <Empty />
+                  )}
+                </Panel>
+                <Panel
+                  header={
+                    <div style={{ display: 'flex', alignItems: 'center' }}>
+                      <Avatar
+                        src="public/img/assign/RevitalizeReports.png"
+                        shape="square"
+                        size="large"
+                        style={{ marginRight: 18 }}
+                      />
+                      盘活报表
+                    </div>
+                  }
+                  key="RevitalizeReports">
+                  {taskType === 'RevitalizeReports' && tasks.length > 0 ? (
+                    <ListMode
+                      selectFiles={[]}
+                      focusFile={selectedTask}
+                      isMenu
+                      content={tasks}
+                      directory={g.directory}
+                      fileOpen={(f, dblclick) => !dblclick && openTask(f as IAssignTask)}
+                      contextMenu={(f) => (f ? contextMenu(f as IAssignTask) : {})}
+                    />
+                  ) : (
+                    <Empty />
+                  )}
+                </Panel>
+              </Collapse>
             </Panel>
           ))}
         </Collapse>
