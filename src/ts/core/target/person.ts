@@ -5,7 +5,7 @@ import { departmentTypes, PageAll } from '../public/consts';
 import { OperateType, TargetType } from '../public/enums';
 import { Company, ICompany } from './team/company';
 import { ITarget } from './base/target';
-import { ITeam } from './base/team';
+import { ITeam, Team } from './base/team';
 import { IStorage, Storage } from './outTeam/storage';
 import { personJoins, targetOperates } from '../public';
 import { IFile } from '../thing/fileinfo';
@@ -42,6 +42,8 @@ export interface IPerson extends IBelong {
   searchTargets(filter: string, typeNames: string[]): Promise<schema.XTarget[]>;
   /** 查询totp二维码 */
   QueryOtpPrivateQrCode(): Promise<string>;
+  /** 筛选实体 */
+  filterEntity(files: IFile[], tag: string): IFile[];
 }
 /** 人员类型实现 */
 export class Person extends Belong implements IPerson {
@@ -391,5 +393,27 @@ export class Person extends Belong implements IPerson {
         break;
     }
     return '';
+  }
+
+  filterEntity(files: IFile[], tag: string): IFile[] {
+    if (files.length == 0) {
+      return [];
+    }
+    switch (tag) {
+      case '我创建的':
+        return files.filter((f) => f.metadata.createUser == this.id);
+      case '我加入的':
+        return files.filter((f) => this.hasJoinedTeam(f.id));
+      case '我管理的':
+        return files.filter((f) => {
+          if (f instanceof Team) {
+            return f.hasSuperAuth();
+          } else return false;
+        });
+
+      case '全部':
+      default:
+        return files;
+    }
   }
 }

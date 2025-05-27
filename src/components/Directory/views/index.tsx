@@ -22,13 +22,15 @@ interface IProps {
   rightBars?: ReactNode;
   height?: number | string;
   currentTag: string;
+  currentDropTag?: string;
   directory?: IContainer;
   isMenu?: boolean;
   isNav?: boolean;
   isDynamic?: boolean;
   customTags?: { tag: string; count: number }[];
+  dropTags?: string[];
   badgeCount?: (tag: string) => number;
-  tagChanged?: (tag: string) => void;
+  tagChanged?: (type: 'default' | 'dropTag', tag: string) => void;
   fileOpen: (file: IDEntity | undefined, dblclick: boolean) => void;
   contextMenu: (file?: IDEntity) => MenuProps;
   onScrollEnd?: () => void;
@@ -146,13 +148,16 @@ const DirectoryView: React.FC<IProps> = (props) => {
         extraTags={props.extraTags}
         isDynamic={props.isDynamic}
         customTags={props.customTags}
+        currentDropTag={props.currentDropTag}
+        dropTags={props.dropTags}
         excludeTags={props.excludeTags || []}
         initTags={props.initTags}
         selectFiles={props.selectFiles}
         entitys={getContent(false)}
         badgeCount={props.badgeCount}
         onBack={() => props.fileOpen(props.preDirectory, true)}
-        onChanged={(t) => props.tagChanged && props.tagChanged(t)}></TagsBar>
+        onChanged={(type, tag) => props.tagChanged && props.tagChanged(type, tag)}
+      />
       <SegmentContent
         height={props.height}
         onScrollEnd={props.onScrollEnd}
