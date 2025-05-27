@@ -322,6 +322,20 @@ export default class KernelApi {
     });
   }
   /**
+   * 举证关系证明
+   * @param {model.ValidateRelationsReq} params 请求参数
+   * @returns {model.ResultType<boolean>} 请求结果
+   */
+  public async ValidateRelations(
+    params: model.ValidateRelationsReq,
+  ): Promise<model.ResultType<boolean>> {
+    return await this.request({
+      module: 'target',
+      action: 'ValidateRelations',
+      params: params,
+    });
+  }
+  /**
    * 根据ID查询用户信息
    * @param {model.IdArrayModel} params 请求参数
    * @returns {model.ResultType<model.PageResult<schema.XTarget>>} 请求结果

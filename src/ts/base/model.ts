@@ -2515,7 +2515,6 @@ export type FormulaCellInfo = {
   formulaDependency: FormulaDependency[];
 };
 
-
 export interface PlatformDomainBinding {
   /** 域名（带端口） */
   domain: string;
@@ -2584,4 +2583,12 @@ export interface OrginoneModel extends BaseModel {
     group: string | null;
     is_blocking: boolean;
   }[];
+}
+
+//举证关系证明请求模型
+export interface ValidateRelationsReq {
+  // 目标组织Id
+  targetId: string;
+  // 关系举证集合
+  Relations: string[];
 }
