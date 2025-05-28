@@ -1,5 +1,13 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { IFile, IWork, IWorkTask, TaskTypeName } from '@/ts/core';
+import {
+  IBelong,
+  IFile,
+  IWork,
+  IWorkTask,
+  TaskTypeName,
+  ICompany,
+  ITarget,
+} from '@/ts/core';
 import { command } from '@/ts/base';
 import orgCtrl from '@/ts/controller';
 import { Spin, Image, Modal, Form as UIForm, Input, Badge, Button, Space } from 'antd';
@@ -22,10 +30,11 @@ import { OrderStatus, orderStatusMap } from '@/ts/base/enum';
  * 办事-事项清单
  */
 interface WorkContentProps {
+  space?: ICompany | ITarget;
   targetMetadataId?: string; //新增参数
 }
 
-const WorkContent: React.FC<WorkContentProps> = ({ targetMetadataId }) => {
+const WorkContent: React.FC<WorkContentProps> = ({ targetMetadataId, space }) => {
   const [tab, setTab] = useState<'办事' | '任务' | '订单'>('办事');
 
   const currentTag = useRef<string>('待办');
@@ -41,6 +50,8 @@ const WorkContent: React.FC<WorkContentProps> = ({ targetMetadataId }) => {
   const [center, setCenter] = useState(<></>);
   const [autoName, setAutoName] = useState('-');
   const [pendingOrderCount, setPendingOrderCount] = useState(0);
+  const [currentSpace, setCurrentSpace] = useState<any>();
+
   const ids: string[] = [];
   const [, key] = useFlagCmdEmitter('_commons', () => {
     if (currentTag.current === '常用') {
@@ -50,6 +61,7 @@ const WorkContent: React.FC<WorkContentProps> = ({ targetMetadataId }) => {
 
   useEffect(() => {
     setPendingOrderCount(orgCtrl.pendingOrderCount);
+    setCurrentSpace(space);
     const id = orgCtrl.work.notity.subscribe((...args) => {
       const [_key, tag] = args;
       if (tag === undefined || tag === '待办') {
@@ -70,7 +82,15 @@ const WorkContent: React.FC<WorkContentProps> = ({ targetMetadataId }) => {
       }
     });
 
+    // 空间切换
+    const topChangeSubId = command.subscribeByFlag('topChanged', async (flag: number) => {
+      if (flag === 1) {
+        setCurrentSpace(orgCtrl.home.current.session.target);
+      }
+    });
+
     return () => {
+      command.unsubscribeByFlag(topChangeSubId);
       orgCtrl.work.notity.unsubscribe(id);
       orgCtrl.unsubscribe(orderId);
       orgCtrl.work.tiggleAutoApproval(false, autoApprovalComment.current, [], (msg) =>
@@ -78,6 +98,17 @@ const WorkContent: React.FC<WorkContentProps> = ({ targetMetadataId }) => {
       );
     };
   }, []);
+
+  useEffect(() => {
+    if (currentSpace) {
+      const timer = setTimeout(() => {
+        loadContent(currentTag.current, true);
+        getOrderCount();
+        setTodoRefresh(getUuid());
+      }, 300);
+      return () => clearTimeout(timer);
+    }
+  }, [currentSpace]);
 
   useEffect(() => {
     orgCtrl.work.tiggleAutoApproval(
@@ -127,9 +158,21 @@ const WorkContent: React.FC<WorkContentProps> = ({ targetMetadataId }) => {
     }
   };
 
+  const getOrderCount = async () => {
+    if (currentSpace && currentSpace.typeName === '单位') {
+      const count = await (currentSpace as ICompany).getOrderCount();
+      setPendingOrderCount(count);
+    }
+  };
+
   const getBadgeCount = useCallback(
     (tag: string) => {
       if (tag === '待办') {
+        if (currentSpace) {
+          return orgCtrl.work.todos.filter(
+            (todo) => todo.metadata.shareId === currentSpace.id,
+          ).length;
+        }
         return orgCtrl.work.todos.length;
       }
       return 0;
@@ -137,7 +180,7 @@ const WorkContent: React.FC<WorkContentProps> = ({ targetMetadataId }) => {
     [todoRefresh],
   );
 
-  const loadContent = (tag: string) => {
+  const loadContent = (tag: string, reload: boolean = false) => {
     if (tag?.length < 2) return;
     if (tag === '常用') {
       loadCommons();
@@ -155,13 +198,13 @@ const WorkContent: React.FC<WorkContentProps> = ({ targetMetadataId }) => {
         loading: true,
         type: tag,
       });
-      loadTasks(tag, []);
+      loadTasks(tag, [], reload);
     }
   };
 
   const loadCommons = () => {
     setLoaded(false);
-    orgCtrl.loadCommons().then((value) => {
+    orgCtrl.loadCommons(currentSpace as IBelong).then((value) => {
       setLoaded(true);
       const data = value.filter((i) => i.typeName === '办事');
       setContent(data);
@@ -170,28 +213,30 @@ const WorkContent: React.FC<WorkContentProps> = ({ targetMetadataId }) => {
 
   const loadOrder = (tag: string, args: any[]) => {
     setLoaded(false);
-    orgCtrl.loadOrder(orderStatusMap[tag], args.length).then((value) => {
-      const newOrderItems = [...args, ...(value?.orderItems || [])].sort((a, b) => {
-        return new Date(b.updateTime).getTime() - new Date(a.updateTime).getTime();
+    orgCtrl
+      .loadOrder(orderStatusMap[tag], args.length, currentSpace as IBelong)
+      .then((value) => {
+        const newOrderItems = [...args, ...(value?.orderItems || [])].sort((a, b) => {
+          return new Date(b.updateTime).getTime() - new Date(a.updateTime).getTime();
+        });
+        setContent(newOrderItems);
+        tag === OrderStatus.PROCESSING && setPendingOrderCount(value?.totalCount || 0);
+        setLoaded(true);
       });
-      setContent(newOrderItems);
-      tag === OrderStatus.PROCESSING && setPendingOrderCount(value?.totalCount || 0);
-      setLoaded(true);
-    });
   };
 
   const loadDrafts = () => {
     setLoaded(false);
-    orgCtrl.work.loadDraft(true).then((value) => {
+    orgCtrl.work.loadDraft(true, currentSpace as ICompany).then((value) => {
       setLoaded(true);
       setContent(value);
     });
   };
 
-  const loadTasks = (tag: string, args: IFile[]) => {
+  const loadTasks = (tag: string, args: IFile[], refresh: boolean = false) => {
     setLoaded(false);
     let reload = false;
-    if (tag === '重载待办') {
+    if (tag === '重载待办' || refresh) {
       tag = '待办';
       reload = true;
     }
@@ -201,6 +246,7 @@ const WorkContent: React.FC<WorkContentProps> = ({ targetMetadataId }) => {
         autoName == '-' ? '' : autoName,
         args.length,
         reload,
+        currentSpace?.id,
       )
       .then((tasks) => {
         tasks.forEach((task) => {
@@ -247,7 +293,7 @@ const WorkContent: React.FC<WorkContentProps> = ({ targetMetadataId }) => {
 
   const loadReceptions = () => {
     setLoaded(false);
-    orgCtrl.loadAssignTasks().then((value) => {
+    orgCtrl.loadAssignTasks(currentSpace as IBelong).then((value) => {
       setContent(value);
       setLoaded(true);
     });
@@ -364,20 +410,17 @@ const WorkContent: React.FC<WorkContentProps> = ({ targetMetadataId }) => {
           <Space>
             <Button
               type={tab === '办事' ? 'primary' : 'default'}
-              onClick={() => setTab('办事')}
-            >
+              onClick={() => setTab('办事')}>
               办事
             </Button>
             <Button
               type={tab === '任务' ? 'primary' : 'default'}
-              onClick={() => setTab('任务')}
-            >
+              onClick={() => setTab('任务')}>
               任务
             </Button>
             <Button
               type={tab === '订单' ? 'primary' : 'default'}
-              onClick={() => setTab('订单')}
-            >
+              onClick={() => setTab('订单')}>
               订单
             </Button>
           </Space>

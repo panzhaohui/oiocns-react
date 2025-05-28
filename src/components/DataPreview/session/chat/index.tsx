@@ -13,7 +13,7 @@ export const SessionContext = createContext<ISession>(null!);
  * @description: 沟通聊天
  * @return {*}
  */
-const Chat: React.FC<{ chat: ISession; filter: string;  onBackToBench?: () => void; visible?: boolean}> = ({ chat, filter, onBackToBench = () => {}, visible }) => {
+const Chat: React.FC<{ chat: ISession; filter: string; styles?: any; onBackToBench?: () => void; visible?: boolean}> = ({ chat, filter, styles, onBackToBench = () => {}, visible }) => {
   const [writeContent, setWriteContent] = useState<string>(); // 重新编辑
   const [citeText, setCiteText] = useState<IMessage>(); // 引用值
   const [forwardMessage, setForwardMessage] = useState<IMessage[]>([]);
@@ -41,7 +41,7 @@ const Chat: React.FC<{ chat: ISession; filter: string;  onBackToBench?: () => vo
     <div>
       {location.pathname === '/home' && visible && <Button onClick={() => {onBackToBench()}}>返回工作台</Button>}
       <SessionContext.Provider value={chat}>
-        <div className="chat">
+        <div className="chat" style={{ ...(styles || {}) }}>
           {/* 主体 */}
           <div className="chat-content">
             {/* 聊天区域 */}

@@ -17,6 +17,7 @@ import FileIndex from './File';
 import OnlineInfo from './online';
 import TaskViewer from '@/components/NewWork';
 import { useLocation } from 'react-router-dom';
+import StoreDirectory from './store';
 
 interface ISessionContext {
   updateContent: (newContent: string) => void;
@@ -30,7 +31,7 @@ export const useSessionContext = () => {
   }
   return context;
 };
-const SessionItem = ({ session, bodyType }: { session: ISession; bodyType: string }) => {
+const SessionItem = ({ session, bodyType, height }: { session: ISession; bodyType: string; height?: string }) => {
   const [loaded] = useAsyncLoad(async () => {
     if (session.target.members.length < 30) {
       await session.target.loadMembers(false);
@@ -40,7 +41,7 @@ const SessionItem = ({ session, bodyType }: { session: ISession; bodyType: strin
   const [visible, setVisible] = useState<boolean>(false); // 控制是否显示
   const location = useLocation(); // 获取当前路由信息
   useEffect(()=>{
-    if(location.pathname === '/home') {
+    if(location.pathname === '/home' && bodyType !== 'relation') {
       setVisible(true); // 如果当前路由是 /home，则设置 visible 为 true
     }
     setBodyType(bodyType);
@@ -74,6 +75,7 @@ const SessionItem = ({ session, bodyType }: { session: ISession; bodyType: strin
             initTags={['成员']}
             selectFiles={[]}
             content={content}
+            height={height}
             fileOpen={() => {}}
             contextMenu={(entity) => {
               const file = (entity as IFile) || target.memberDirectory;
@@ -115,6 +117,8 @@ const SessionItem = ({ session, bodyType }: { session: ISession; bodyType: strin
           case 'activity':
             return <TargetsActivity target={session.target} />;
           case 'store':
+            return <StoreDirectory session={session} />;
+          case 'file':
             return <FileIndex key={session.target.key} target={session.target} />;
           case 'relation':
             return <RenderMemberDirectory target={session.target} />;
@@ -136,6 +140,7 @@ const SessionItem = ({ session, bodyType }: { session: ISession; bodyType: strin
           case 'work':
             return (
               <TaskViewer
+                space={session.target}
                 targetMetadataId={session.target.metadata.id}
                 // openTask={(task: any) => {
                 //   command.emitter('executor', 'openTask', task);
