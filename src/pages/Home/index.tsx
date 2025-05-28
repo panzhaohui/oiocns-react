@@ -1,5 +1,5 @@
-import { Badge, Layout, Select, Spin, Tabs, Tooltip, Typography } from 'antd';
-import React, { useEffect, useState } from 'react';
+import { Badge, Select, Spin, Tabs, Tooltip, Typography } from 'antd';
+import React, { useEffect, useState, useMemo } from 'react';
 import cls from './index.module.less';
 import orgCtrl from '@/ts/controller';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
@@ -12,30 +12,87 @@ import { DashboardTemplateHomeView } from '@/executor/open/dashboardTemplate';
 import { IMallTemplate } from '@/ts/core/thing/standard/page/mallTemplate';
 import { TotalView } from '@/ts/core/thing/standard/view/totalView';
 import LedgerForm from '@/executor/open/view/ledger/LedgerForm';
-import { ISession, IView } from '@/ts/core';
-import { command } from '@/ts/base';
-import useStorage from '@/hooks/useStorage';
-import PreviewLayout from '@/components/DataPreview/layout';
-import ChatContentView from '@/components/DataPreview/session/ChatContentView';
-import { Resizable } from 'devextreme-react';
-import ChatBody from '@/components/DataPreview/session/chat';
-const { Content, Sider } = Layout;
+import { ICompany, IView } from '@/ts/core';
+import { command, kernel } from '@/ts/base';
+import HomeChat from './components/HomeChat';
+import RelationDirectory from './components/RelationDirectory';
 
 const defaultActions = [
   { text: '首页', icon: 'homebar/home', count: 0, bodyType: 'home' },
   { text: '工作台', icon: 'homebar/bench', count: 0, bodyType: 'bench' },
   { text: '消息', icon: 'homebar/chat', count: 0, bodyType: 'chat' },
-  { text: '待办', icon: 'homebar/work', count: 0, bodyType: 'work' },
   { text: '动态', icon: 'homebar/activity', count: 0, bodyType: 'activity' },
-  { text: '文件', icon: 'homebar/store', count: 0, bodyType: 'store' },
+  { text: '文件', icon: 'homebar/store', count: 0, bodyType: 'file' },
+  { text: '待办', icon: 'homebar/work', count: 0, bodyType: 'work' },
+  { text: '数据', icon: 'homebar/store', count: 0, bodyType: 'store' },
   { text: '成员', icon: 'homebar/relation', count: 0, bodyType: 'relation' },
 ];
 const Home: React.FC = () => {
-  const [actions, setActions] = useState<any[]>([]);
   const [bodyType, setBodyType] = useState<any>('bench');
   const [toolBar, setToolBar] = useState(orgCtrl.toolbarLayout);
   const [loading, setLoading] = useState(false);
+  const [workCount, setWorkCount] = useState<number>(0);
+  const [orderCount, setOrderCount] = useState<number>(0);
+  const [tops, setTops] = useState<any[]>([]);
+  const [commonStatus, setCommonStatus] = useState<any[]>([]);
+  const fetchDependencies = async () => {
+    setLoading(true);
+    try {
+      const [newTops, newCommonStatus, newWorkCount, newOrderCount] = await Promise.all([
+        orgCtrl.home.getTops(),
+        orgCtrl.home.current.webSiteProvider.loadConfig(),
+        getWorkCount(),
+        getOrderCount(),
+      ]);
+      setTops(newTops);
+      setCommonStatus(newCommonStatus);
+      setWorkCount(newWorkCount);
+      setOrderCount(newOrderCount);
+    } finally {
+      setLoading(false);
+    }
+  };
+  const actions = useMemo(() => {
+    const _actionsMerged = defaultActions.map((v) => {
+      const find = commonStatus.find((item: any) => item.bodyType === v.bodyType);
+      const updatedCount = v.bodyType === 'work' ? workCount + orderCount : v.count;
+      if (find) {
+        return { ...v, status: find.status, count: updatedCount };
+      }
+      return v;
+    });
+
+    return [
+      ..._actionsMerged,
+      { bodyType: 'splitLine' },
+      ...tops.map((item) => ({
+        text: item.name,
+        icon: item.metadata,
+        count: 0,
+        bodyType: item,
+        key: item.id,
+      })),
+    ];
+  }, [commonStatus, workCount, orderCount, tops]);
+
+  /** 获取办事数量 */
+  const getWorkCount = async (): Promise<number> => {
+    const target = orgCtrl.home.current;
+    const todos = await orgCtrl.work.loadTodos(true, target.id);
+    return todos.length;
+  };
+
+  /** 获取订单数量 */
+  const getOrderCount = async (): Promise<number> => {
+    const target = orgCtrl.home.current;
+    if (target.typeName === '单位') {
+      return (target as ICompany).getOrderCount();
+    }
+    return 0;
+  };
+
   useEffect(() => {
+    fetchDependencies();
     const id = command.subscribeByFlag('topChanged', async (flag: number) => {
       if (flag === 1) {
         setLoading(true);
@@ -43,38 +100,28 @@ const Home: React.FC = () => {
       } else if (flag === 2) {
         setLoading(false);
       }
-      const tops = await orgCtrl.home.getTops();
-      const commonStatus = await orgCtrl.home.current.webSiteProvider.loadConfig();
-
-      const _actionsMerged = defaultActions.map((v) => {
-        const find = commonStatus.find((item: any) => item.bodyType === v.bodyType);
-        if (find) {
-          return { ...v, status: find.status };
-        }
-      });
-
-      setActions([
-        ..._actionsMerged,
-        { bodyType: 'splitLine' },
-        ...tops.map((item) => {
-          return {
-            text: item.name,
-            icon: item.metadata,
-            count: 0,
-            bodyType: item,
-            key: item.id,
-          };
-        }),
-      ]);
+      await fetchDependencies();
     });
+
     const tid = command.subscribeByFlag('toolbarLayoutChanged', () => {
       setToolBar(orgCtrl.toolbarLayout);
     });
+
+    kernel.subscribe(`mall-change`, ['mall-change'], (data: any) => {
+      if (data?.operate === 'mall-change') {
+        fetchDependencies();
+      }
+    });
+
+    const workId = orgCtrl.work.notity.subscribe(() => fetchDependencies());
+
     return () => {
+      orgCtrl.work.notity.unsubscribe(workId);
       command.unsubscribeByFlag(id);
       command.unsubscribeByFlag(tid);
     };
   }, []);
+
   const NavItem = (item: any) => {
     if (item.bodyType === 'splitLine') {
       return <div className={cls.splitLine}></div>;
@@ -150,35 +197,6 @@ const Home: React.FC = () => {
         break;
     }
     return data;
-  };
-
-  const RenderHomeChat: React.FC = () => {
-    const [session, setSession] = useState<ISession>(orgCtrl.home.current.session);
-    const [mainWidth, setMainWidth] = useStorage<string | number>('mainWidth', '40%');
-    return (
-      <Layout className={'main_layout'}>
-        <Layout className={'body'}>
-          <Resizable
-            handles={'right'}
-            width={mainWidth}
-            onResize={(e) => setMainWidth(e.width)}>
-            <Sider className={'content'} width={'100%'}>
-              <ChatContentView
-                target={orgCtrl.home.current}
-                open={(session: ISession) => {
-                  setSession(session);
-                }}
-              />
-            </Sider>
-          </Resizable>
-          <Content className={'content'}>
-            <PreviewLayout entity={session}>
-              <ChatBody key={session.target.key} chat={session} filter={''} />
-            </PreviewLayout>
-          </Content>
-        </Layout>
-      </Layout>
-    );
   };
 
   const onChange = async (id: string) => {
@@ -283,7 +301,12 @@ const Home: React.FC = () => {
         </div>
         <div className={cls.homeContent}>
           {bodyType === 'chat' ? (
-            <RenderHomeChat />
+            <HomeChat session={orgCtrl.home.current.session} bodyType={bodyType} />
+          ) : bodyType === 'relation' ? (
+            <RelationDirectory
+              session={orgCtrl.home.current.session}
+              bodyType={bodyType}
+            />
           ) : typeof bodyType === 'string' ? (
             <SessionBody session={orgCtrl.home.current.session} bodyType={bodyType} />
           ) : (

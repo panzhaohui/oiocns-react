@@ -9,13 +9,14 @@ import { AuthApps } from '@/ts/core/public/consts';
 
 interface IProps {
   root: IContainer;
+  height?: number | string;
 }
 
 /**
  * @description: 默认目录
  * @return {*}
  */
-const Directory: React.FC<IProps> = ({ root }) => {
+const Directory: React.FC<IProps> = ({ root, height }) => {
   const [currentTag, setCurrentTag] = useState('全部');
   const [preDirectory, setPreDirectory] = useState<IFile>();
   const [directory, setDirectory] = useState<IContainer>(root);
@@ -67,6 +68,7 @@ const Directory: React.FC<IProps> = ({ root }) => {
         extraTags
         initTags={['全部']}
         selectFiles={[]}
+        height={height}
         content={content}
         currentTag={currentTag}
         directory={directory}

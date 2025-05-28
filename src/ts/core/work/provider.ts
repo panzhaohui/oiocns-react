@@ -1,6 +1,7 @@
 import { common, kernel, model, schema } from '../../base';
 import { XCollection } from '../public/collection';
 import { TaskStatus } from '../public/enums';
+import { ICompany } from '@/ts/core';
 import { DataProvider } from '../provider';
 import { IReception } from './assign/reception';
 import { IWorkDarft, WorkDarft } from './draft';
@@ -29,7 +30,7 @@ export interface IWorkProvider {
     belongId: string,
   ): Promise<schema.XWorkInstance | undefined>;
   /** 加载待办 */
-  loadTodos(reload?: boolean): Promise<IWorkTask[]>;
+  loadTodos(reload?: boolean, spaceId?: string): Promise<IWorkTask[]>;
   /** 加载任务数量 */
   loadTaskCount(typeName: TaskTypeName): Promise<number>;
   /** 加载任务事项 */
@@ -38,11 +39,12 @@ export interface IWorkProvider {
     filter?: string,
     skip?: number,
     reload?: boolean,
+    spaceId?: string,
   ): Promise<IWorkTask[]>;
   /** 加载任务记录 */
   loadTasks(options: any): Promise<model.LoadResult<schema.XWorkTask[]>>;
   /** 加载办事草稿 */
-  loadDraft(reload?: boolean): Promise<IWorkDarft[]>;
+  loadDraft(reload?: boolean, space?: ICompany): Promise<IWorkDarft[]>;
   /** 自动审核变更 */
   tiggleAutoApproval(
     auto: boolean,
@@ -149,9 +151,10 @@ export class WorkProvider implements IWorkProvider {
     filter?: string,
     skip: number = 0,
     reload: boolean = false,
+    spaceId?: string,
   ): Promise<IWorkTask[]> {
     if (typeName === '待办') {
-      return await this.loadTodos(reload);
+      return await this.loadTodos(reload, spaceId);
     }
     const tasks: IWorkTask[] = [];
     const match = this._typeMatch(typeName);
@@ -171,6 +174,9 @@ export class WorkProvider implements IWorkProvider {
         },
       ];
     }
+    if (spaceId) {
+      match['belongId'] = spaceId;
+    }
     const result = await this.loadTasks({
       options: {
         match: match,
@@ -179,7 +185,7 @@ export class WorkProvider implements IWorkProvider {
         },
       },
       skip: skip,
-      take: 30,
+      take: spaceId ? 100 : 30,
     });
     if (result.success && result.data && result.data.length > 0) {
       result.data.forEach((item) => {
@@ -191,13 +197,17 @@ export class WorkProvider implements IWorkProvider {
     }
     return tasks.filter((i) => i.isTaskType(typeName));
   }
-  async loadTodos(reload: boolean = false): Promise<IWorkTask[]> {
+  async loadTodos(reload: boolean = false, spaceId?: string): Promise<IWorkTask[]> {
     if (!this._todoLoaded || reload) {
       let res = await kernel.queryApproveTask({ id: '0' });
       if (res.success) {
         this._todoLoaded = true;
         this.todos = (res.data.result || []).map((task) => new WorkTask(task, this.user));
       }
+    }
+
+    if (spaceId) {
+      return this.todos.filter((todo: IWorkTask) => todo.metadata.shareId === spaceId);
     }
     return this.todos;
   }
@@ -233,11 +243,16 @@ export class WorkProvider implements IWorkProvider {
     }
     return instance;
   }
-  async loadDraft(reload: boolean = false) {
+  async loadDraft(reload: boolean = false, space?: ICompany): Promise<IWorkDarft[]> {
     if (!this._draftsLoaded || reload) {
-      const result = await this.user.user!.workStagging.loadResult({
+      const params = {
         ...this._typeMatch('草稿'),
-      });
+      };
+      if (space) {
+        (params.options ??= {}).match ??= {};
+        params.options.match['belongId'] = space.id;
+      }
+      const result = await this.user.user!.workStagging.loadResult(params);
       if (result.success) {
         this._draftsLoaded = true;
         this.draftsWorks = (result.data || []).map(

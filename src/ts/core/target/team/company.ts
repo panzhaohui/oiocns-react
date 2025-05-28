@@ -56,6 +56,9 @@ export interface ICompany extends IBelong {
   /** 加载单位任务 */
   loadAssignTasks(reload?: boolean): Promise<IAssignTask[]>;
 
+  /** 获取订单数量 */
+  getOrderCount(): Promise<number>;
+
   /** 加载订单 */
   loadOrder(type: string, skip?: number): Promise<any>;
 
@@ -434,21 +437,42 @@ export class Company extends Belong implements ICompany {
     return this.groupTask;
   }
 
-  async loadOrder(type: string, skip?: number): Promise<any> {
-    // 当前单位管理员
-    const currentAdmin = this?.identitys.find((item) => item.code === 'super-auth');
-    const adminUsers = await currentAdmin?.loadMembers(); //  加载全部成员
-    // console.log(`${this.name}成员：`,adminUsers)
-    const isAdmin = adminUsers?.some((item) => item.id === orgCtrl.user.id);
-    // console.log(`${orgCtrl.user.name}是否是${this.name}当前单位管理员`, isAdmin);
-    const userPage = skip
-      ? {
-          skip: skip,
-          take: 30,
-        }
-      : {};
+  async getOrderCount(): Promise<number> {
+    try {
+      if (!(await this.hasSuperAdmin())) return 0;
+      const result = await this.resource.orderColl.loadAggregate([
+        {
+          match: {
+            isDeleted: false,
+            orderStatus: 'PROCESSING',
+            _or_: [
+              {
+                seller: this.id,
+              },
+              {
+                buyer: this.id,
+              },
+            ],
+          },
+        },
+        {
+          count: { $sum: 1 },
+        },
+      ]);
+      return result?.[0]?.count ?? 0;
+    } catch (error) {
+      return 0;
+    }
+  }
 
-    if (isAdmin) {
+  async loadOrder(type: string, skip?: number): Promise<any> {
+    if (await this.hasSuperAdmin()) {
+      const userPage = skip
+        ? {
+            skip: skip,
+            take: 30,
+          }
+        : {};
       const value: any = await this.resource.orderColl.loadResult({
         requireTotalCount: true,
         ...userPage,
@@ -456,7 +480,7 @@ export class Company extends Belong implements ICompany {
           match: {
             isDeleted: false,
             orderStatus: type,
-            _or_: [{ seller: this.id }, { buyer: this.id }]
+            _or_: [{ seller: this.id }, { buyer: this.id }],
           },
         },
       });
@@ -466,28 +490,32 @@ export class Company extends Belong implements ICompany {
     return {};
   }
 
-  async loadAllOrder() {
-     // 当前单位管理员
-     const currentAdmin = this?.identitys.find((item) => item.code === 'super-auth');
-     const adminUsers = await currentAdmin?.loadMembers(); //  加载全部成员
-     // console.log(`${this.name}成员：`,adminUsers)
-     const isAdmin = adminUsers?.some((item) => item.id === orgCtrl.user.id);
-     // console.log(`${orgCtrl.user.name}是否是${this.name}当前单位管理员`, isAdmin);
+  private async hasSuperAdmin(): Promise<boolean> {
+    // 当前单位管理员
+    const currentAdmin = this?.identitys.find((item) => item.code === 'super-auth');
+    const adminUsers = await currentAdmin?.loadMembers(); //  加载全部成员
+    // console.log(`${this.name}成员：`,adminUsers)
+    const isAdmin = adminUsers?.some((item) => item.id === orgCtrl.user.id);
+    // console.log(`${orgCtrl.user.name}是否是${this.name}当前单位管理员`, isAdmin);
+    return isAdmin ?? false;
+  }
 
-     if (isAdmin) {
-       const value: any = await this.resource.orderColl.loadResult({
-         requireTotalCount: true,
-         options: {
-           match: {
-             isDeleted: false,
-             _or_: [{ seller: this.id }, { buyer: this.id }]
-           },
-         },
-       });
-       this.orderList = value;
-       return this.orderList;
-     }
-     return {};
+  async loadAllOrder() {
+    const isAdmin = await this.hasSuperAdmin();
+    if (isAdmin) {
+      const value: any = await this.resource.orderColl.loadResult({
+        requireTotalCount: true,
+        options: {
+          match: {
+            isDeleted: false,
+            _or_: [{ seller: this.id }, { buyer: this.id }],
+          },
+        },
+      });
+      this.orderList = value;
+      return this.orderList;
+    }
+    return {};
   }
 
   async loadAssignTasks(reload?: boolean): Promise<IAssignTask[]> {

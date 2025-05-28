@@ -14,6 +14,8 @@ import { TargetType } from '@/ts/core/public';
 
 interface ChatContentViewProps {
   target?: ITarget;
+  height?: string | number;
+  showHeader?: boolean;
   open?: (session: ISession) => void;
 }
 
@@ -41,6 +43,12 @@ const ChatContentView: React.FC<ChatContentViewProps> = (props) => {
       command.unsubscribe(id);
     };
   }, []);
+
+  useEffect(() => {
+    if (props.target) {
+      setChats(filterChats(ref.current));
+    }
+  }, [props.target]);
 
   useEffect(() => {
     loadChats();
@@ -174,13 +182,15 @@ const ChatContentView: React.FC<ChatContentViewProps> = (props) => {
   }, [chats, currentDropTag]);
   return (
     <Spin spinning={!loaded} tip={'加载中...'}>
-      <div style={{ marginLeft: 10, padding: 2, fontSize: 18 }}>
-        <span style={{ paddingLeft: 10 }}>{props.target?.name ?? '沟通'}</span>
-      </div>
+      {props?.showHeader !== false && (
+        <div style={{ marginLeft: 10, padding: 2, fontSize: 18 }}>
+          <span style={{ paddingLeft: 10 }}>{props.target?.name ?? '沟通'}</span>
+        </div>
+      )}
       <DirectoryViewer
         isMenu
         extraTags={false}
-        height={'calc(100% - 110px)'}
+        height={props.height ?? 'calc(100% - 110px)'}
         initTags={['最近', '好友', '群组', '同事', '单位']}
         selectFiles={[]}
         dropTags={['全部', '常用', '@我', '未读']}
