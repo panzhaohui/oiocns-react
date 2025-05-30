@@ -187,6 +187,7 @@ export const MallTemplate: React.FC<IProps> = ({ current }) => {
           )}
           target={current.directory.target}
           bannerkey={current.id}
+          allowEdit={true}
         />
       </Header>
       <HotBody
