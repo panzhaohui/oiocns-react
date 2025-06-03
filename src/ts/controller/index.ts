@@ -14,7 +14,7 @@ import { IPageTemplate } from '../core/thing/standard/page';
 import { AuthProvider } from '../core/provider/auth';
 import { IReception } from '../core/work/assign/reception';
 import { HomeProvider } from '../core/provider/home';
-import { XPrint } from '@/ts/base/schema';
+import { XPrint, viewEntity } from '@/ts/base/schema';
 import { IAssignTask } from '@/ts/core/work/assign';
 import { OrderStatus, orderStatusMap } from '../base/enum';
 /** 控制器基类 */
@@ -31,7 +31,7 @@ export class Controller extends common.Emitter {
 class IndexController extends Controller {
   static _data: DataProvider;
   private _pendingOrderCount: number = 0;
-  viewEntity: IFile = this.user;
+  viewEntity: viewEntity | null = null;
   constructor() {
     super('');
   }

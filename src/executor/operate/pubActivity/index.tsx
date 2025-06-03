@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import FullScreenModal from '@/components/Common/fullScreen';
-import { Button, Form, Input } from 'antd';
+import { Button, Form, Input, Select, Radio } from 'antd';
 import SelectMultFiles from '@/components/TargetActivity/SelectMultFiles';
 import { IActivity, MessageType } from '@/ts/core';
 import { model } from '@/ts/base';
@@ -14,9 +14,19 @@ const ActivityPublisher: React.FC<{
   const [resource, setResource] = useState<model.FileItemShare[]>([]);
   const [message, setMessage] = useState<string>('');
   const [linkInfo, setLinkInfo] = useState<string>('');
+  const [contentType, setContentType] = useState<string>('动态');
+  const [toViewPage, setToViewPage] = useState<boolean>(false);
   const publishActivity = () => {
     if (message) {
-      props.activity.send(message, MessageType.Text, resource, [], linkInfo);
+      props.activity.send(
+        message,
+        MessageType.Text,
+        resource,
+        [],
+        linkInfo,
+        contentType,
+        toViewPage,
+      );
       props.finish();
     }
   };
@@ -65,6 +75,36 @@ const ActivityPublisher: React.FC<{
             }}
           />
         </Form.Item>
+        {props.activity.typeName === '单位' && (
+          <>
+            <Form.Item
+              label="内容类型"
+              name="contentType"
+              rules={[{ required: true, message: '请选择内容类型' }]}>
+              <Select
+                placeholder="请选择"
+                defaultValue={contentType}
+                options={[
+                  { label: '动态', value: '动态' },
+                  { label: '新闻', value: '新闻' },
+                  { label: '公告', value: '公告' },
+                ]}
+                onChange={(value) => setContentType(value)}
+              />
+            </Form.Item>
+            <Form.Item
+              label="同步到首页"
+              name="setToViewPage"
+              rules={[{ required: true, message: '请选择是否同步到首页' }]}>
+              <Radio.Group
+                onChange={(e) => setToViewPage(e.target.value)}
+                defaultValue={toViewPage}>
+                <Radio value={true}>是</Radio>
+                <Radio value={false}>否</Radio>
+              </Radio.Group>
+            </Form.Item>
+          </>
+        )}
         <Form.Item>
           <SelectMultFiles
             maxCount={9}
