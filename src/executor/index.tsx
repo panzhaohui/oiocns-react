@@ -9,6 +9,8 @@ import OpenFileDialog from '@/components/OpenFileDialog';
 import { Subscription } from './tools/revision';
 import { IFile } from '@/ts/core';
 import ThingPrint from './open/form/detail/print';
+import { DasPrint } from '@/executor/open/form/detail/rfidprint/dasprint';
+import { PoskPrint } from '@/executor/open/form/detail/rfidprint/postekprint';
 
 const Executor: React.FC = () => {
   const history = useHistory();
@@ -23,6 +25,7 @@ const Executor: React.FC = () => {
   };
   useEffect(() => {
     const id = command.subscribe((type, cmd, ...args: any[]) => {
+      console.log('cmd', cmd);
       if (type != 'executor') return;
       if (cmd === 'link') return history.push(args[0]);
       if (executeCmd(cmd, args[0]) === false) {
@@ -68,6 +71,29 @@ const Executor: React.FC = () => {
                   finished={() => setPreview(<></>)}
                 />,
               );
+            }
+            break;
+          case 'RFIDPrint':
+            {
+              const [form, type, datas] = args;
+              switch (type) {
+                case 'Das':
+                  setPreview(
+                    <DasPrint things={datas} finished={() => setPreview(<></>)} />,
+                  );
+                  break;
+                case 'POSTEK':
+                  setPreview(
+                    <PoskPrint
+                      fields={form.fields}
+                      printConfig={form.metadata.print?.config}
+                      qrcodeConfig={form.metadata.print?.qrcodeConfig}
+                      things={datas}
+                      finished={() => setPreview(<></>)}
+                    />,
+                  );
+                  break;
+              }
             }
             break;
           case 'generateView':
