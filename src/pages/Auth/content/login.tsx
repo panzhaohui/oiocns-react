@@ -114,7 +114,11 @@ const PassportLogin: React.FC<{ to: (flag: string) => void }> = ({ to }) => {
             if (account && password) {
               setAccount(account);
               setPassword(password);
-              setOpen(true);
+              const res = await orgCtrl.auth.verifyPwd({
+                account: account,
+                password: password,
+              });
+              setOpen(res.success);
             } else {
               message.warning('请填写账号、密码 ！');
             }
@@ -144,7 +148,13 @@ const PassportLogin: React.FC<{ to: (flag: string) => void }> = ({ to }) => {
             </div>
           </Form.Item>
           <Form.Item>
-            <Button block loading={loading} type="primary" size="large" htmlType="submit" className="ogo-login-button">
+            <Button
+              block
+              loading={loading}
+              type="primary"
+              size="large"
+              htmlType="submit"
+              className="ogo-login-button">
               登录
             </Button>
           </Form.Item>

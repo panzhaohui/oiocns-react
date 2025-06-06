@@ -115,6 +115,7 @@ const PassportForget: React.FC<{ to: (flag: string) => void }> = ({ to }) => {
         account: formData.account,
         platName: resources.platName,
         dynamicId: '',
+        isNew: false
       });
       if (res.success && res.data) {
         setFormData({ ...formData, dynamicId: res.data.dynamicId });

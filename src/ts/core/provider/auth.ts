@@ -49,6 +49,15 @@ export class AuthProvider {
     return res;
   }
   /**
+   * 校验密码
+   * @param {RegisterType} params 参数
+   */
+  public async verifyPwd(
+    params: model.LoginModel,
+  ): Promise<model.ResultType<model.TokenResultModel>> {
+    return await kernel.auth<model.TokenResultModel>('VerifyPwd', params);
+  }
+  /**
    * 注册用户
    * @param {RegisterType} params 参数
    */
