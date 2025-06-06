@@ -1,7 +1,7 @@
 import { logger } from '@/ts/base/common';
 import { IWork, Work } from '.';
 import { schema, model, kernel } from '../../base';
-import { TaskStatus, entityOperates } from '../public';
+import { OperateType, TaskStatus, entityOperates } from '../public';
 import { IBelong } from '../target/base/belong';
 import { DataProvider } from '../provider';
 import { IWorkApply } from './apply';
@@ -20,6 +20,7 @@ import { getPlatFormName } from '@/utils/tools';
 import { IApplication } from '../thing/standard/application';
 import { getNodeByNodeId } from '@/utils/work';
 import { PageAll } from '@/ts/core/public/consts';
+import { ITarget } from '../target/base/target';
 export type TaskTypeName = '待办' | '已办' | '抄送' | '已发起' | '已完结' | '草稿';
 
 export interface IPressedParams {
@@ -552,15 +553,6 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
   // 申请加用户审核
   private async approvalJoinTask(status: number, comment: string): Promise<boolean> {
     if (this.targets && this.targets.length === 2) {
-      if (status < TaskStatus.RefuseStart) {
-        const target = this.user.targets.find((a) => a.id == this.targets[1].id);
-        if (target) {
-          target.pullMembers([this.targets[0]]);
-        } else {
-          message.warn('组织加载中，请等待加载完成后再进行该任务审核');
-          return false;
-        }
-      }
       const res = await kernel.approvalTask({
         id: this.taskdata.id,
         status: status,
@@ -568,6 +560,21 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
         data: JSON.stringify(this.instanceData),
         gateways: '',
       });
+      if (res.success && status < TaskStatus.RefuseStart) {
+        var target: ITarget | undefined;
+        if (this.taskdata.title.startsWith('申请加')) {
+          target = this.user.targets.find((a) => a.id == this.targets[1].id);
+        } else {
+          const subTarget = this.user.targets.find((a) => a.id == this.targets[0].id);
+          if (subTarget) {
+            subTarget.addJoinTarget(this.targets[1]);
+            target = subTarget.targets.find((a) => a.id == this.targets[1].id);
+          }
+        }
+        if (target) {
+          target.sendTargetNotity(OperateType.Add, this.targets[0], this.targets[0].id);
+        }
+      }
       return res.success;
     }
     return false;

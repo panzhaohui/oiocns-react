@@ -365,7 +365,7 @@ export class Person extends Belong implements IPerson {
     return '';
   }
 
-  override async _addJoinTarget(target: schema.XTarget): Promise<string> {
+  override async addJoinTarget(target: schema.XTarget): Promise<string> {
     switch (target.typeName) {
       case TargetType.Cohort:
         if (this.cohorts.every((i) => i.id != target.id)) {

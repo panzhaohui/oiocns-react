@@ -14,6 +14,25 @@ export interface TaskDetailType {
 const TaskContent: React.FC<TaskDetailType> = ({ current }) => {
   if (current.targets.length < 2) return <></>;
 
+  const loadContent = () => {
+    if (current.taskdata.title.startsWith('申请加')) {
+      return (
+        <Space wrap split={<Divider type="vertical" />} size={2}>
+          <EntityIcon entity={current.targets[0]} showName size={30} />
+          <span>申请加入</span>
+          <EntityIcon entity={current.targets[1]} showName size={30} />
+        </Space>
+      );
+    }
+    return (
+      <Space wrap split={<Divider type="vertical" />} size={2}>
+        <EntityIcon entity={current.targets[1]} showName size={30} />
+        <span>请求加入</span>
+        <EntityIcon entity={current.targets[0]} showName size={30} />
+      </Space>
+    );
+  };
+
   /** 加载时间条 */
   const loadTimeline = () => {
     return (
@@ -27,15 +46,11 @@ const TaskContent: React.FC<TaskDetailType> = ({ current }) => {
               </div>
               <div style={{ paddingRight: '24px' }}>
                 发起人：
-                <EntityIcon entity={current.targets[0]} showName size={30} />
+                <EntityIcon entityId={current.taskdata.createUser} showName size={30} />
               </div>
             </div>
             <div style={{ lineHeight: '60px', padding: 16 }}>
-              <Space wrap split={<Divider type="vertical" />} size={2}>
-                <EntityIcon entity={current.targets[0]} showName size={30} />
-                <span>申请加入</span>
-                <EntityIcon entity={current.targets[1]} showName size={30} />
-              </Space>
+              {loadContent()}
               <div>申请时间：{formatZhDate(current.taskdata.createTime)}</div>
               {current.taskdata.records && current.taskdata.records.length > 0 && (
                 <>

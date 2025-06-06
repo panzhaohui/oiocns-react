@@ -47,6 +47,8 @@ export interface ITeam extends IEntity<schema.XTarget> {
   pullMembers(members: schema.XTarget[], notity?: boolean): Promise<boolean>;
   /** 用户移除成员 */
   removeMembers(members: schema.XTarget[], notity?: boolean): Promise<boolean>;
+  /** 被拉入组织 */
+  addJoinTarget(target: schema.XTarget): Promise<string>;
   /** 是否有管理数据的权限 */
   hasDataAuth(): boolean;
   /** 是否有管理关系的权限 */
@@ -61,7 +63,12 @@ export interface ITeam extends IEntity<schema.XTarget> {
     sub?: schema.XTarget,
     subTargetId?: string,
   ): Promise<boolean>;
-  getPartMembers(offset: number, limit: number, memberTypes: TargetType[], memberFilter: string): Promise<model.PageResult<schema.XTarget>> ;
+  getPartMembers(
+    offset: number,
+    limit: number,
+    memberTypes: TargetType[],
+    memberFilter: string,
+  ): Promise<model.PageResult<schema.XTarget>>;
 }
 
 /** 团队基类实现 */
@@ -323,7 +330,7 @@ export abstract class Team extends Entity<schema.XTarget> implements ITeam {
                 message = await this._addSubTarget(data.subTarget);
               }
             } else {
-              message = await this._addJoinTarget(data.target);
+              message = await this.addJoinTarget(data.target);
             }
           }
           break;
@@ -344,14 +351,19 @@ export abstract class Team extends Entity<schema.XTarget> implements ITeam {
     await sleep(0);
     return '';
   }
-  async _addJoinTarget(_: schema.XTarget): Promise<string> {
+  async addJoinTarget(_: schema.XTarget): Promise<string> {
     await sleep(0);
     return '';
   }
   async notifySession(_: boolean, __: schema.XTarget[]): Promise<void> {
     await sleep(0);
   }
-  async getPartMembers(offset: number, limit: number = 2000, memberTypes: TargetType[] = this.memberTypes, memberFilter: string = this.memberFilter): Promise<model.PageResult<schema.XTarget>> {
+  async getPartMembers(
+    offset: number,
+    limit: number = 2000,
+    memberTypes: TargetType[] = this.memberTypes,
+    memberFilter: string = this.memberFilter,
+  ): Promise<model.PageResult<schema.XTarget>> {
     const res = await kernel.querySubTargetById({
       id: this.id,
       subTypeNames: memberTypes,

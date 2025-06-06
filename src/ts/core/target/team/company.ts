@@ -358,7 +358,7 @@ export class Company extends Belong implements ICompany {
     return '';
   }
 
-  override async _addJoinTarget(target: schema.XTarget): Promise<string> {
+  override async addJoinTarget(target: schema.XTarget): Promise<string> {
     switch (target.typeName) {
       case TargetType.Group:
         if (this.groups.every((i) => i.id != target.id)) {

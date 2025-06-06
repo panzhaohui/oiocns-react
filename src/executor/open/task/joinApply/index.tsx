@@ -11,6 +11,12 @@ export interface TaskDetailType {
 
 const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
   if (current.targets.length < 2) return <></>;
+  const loadTitle = () => {
+    if (current.taskdata.title.startsWith('申请加')) {
+      return `申请加入${current.targets[1].name}`;
+    }
+    return `${current.targets[1].name}拉入请求`;
+  };
   const loadOperates = () => {
     if (current.taskdata.status < TaskStatus.ApprovalStart && !current.isHistory) {
       return [
@@ -44,7 +50,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
       width={500}
       bodyHeight={300}
       destroyOnClose
-      title={`申请加入${current.targets[1].name}`}
+      title={loadTitle()}
       footer={loadOperates()}
       onCancel={finished}>
       <JoinApply key={current.key} current={current as any} />
