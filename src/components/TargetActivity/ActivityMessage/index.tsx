@@ -24,12 +24,14 @@ export const ActivityMessage: React.FC<ActivityItemProps> = ({
   const [metadata, setMetadata] = useState(item.metadata);
   const [showShareForward, setShowShareForward] = useState(false);
   useEffect(() => {
-    const id = item.subscribe(() => {
-      setMetadata(item.metadata);
-    });
-    return () => {
-      item.unsubscribe(id);
-    };
+    if(item.subscribe){
+      const id = item.subscribe(() => {
+        setMetadata(item.metadata);
+      });
+      return () => {
+        item.unsubscribe(id);
+      };
+    }
   }, [item]);
   const renderContent = () => {
     switch (metadata.typeName) {

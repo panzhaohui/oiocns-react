@@ -1860,6 +1860,8 @@ export type ActivityType = {
   tags: string[];
   // 链接信息
   linkInfo: string;
+  // 同步至首页的Id
+  viewId: string;
 } & Xbase;
 
 export type RequiredValue<T> = Exclude<T, null | undefined>;
