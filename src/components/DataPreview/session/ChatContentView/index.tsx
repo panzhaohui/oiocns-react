@@ -1,4 +1,4 @@
-import { IBelong, ISession, ITarget } from '@/ts/core';
+import { ISession, ITarget } from '@/ts/core';
 import DirectoryViewer from '@/components/Directory/views';
 import FullScreenModal from '@/components/Common/fullScreen';
 import SelectChat from './select';

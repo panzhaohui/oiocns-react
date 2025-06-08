@@ -15,7 +15,8 @@ import LedgerForm from '@/executor/open/view/ledger/LedgerForm';
 import { ICompany, IView } from '@/ts/core';
 import { command, kernel } from '@/ts/base';
 import HomeChat from './components/HomeChat';
-import RelationDirectory from './components/RelationDirectory';
+import RelationBrowser from './components/RelationBrowser';
+import TargetsActivity from './components/TargetsActivity';
 
 const defaultActions = [
   { text: '首页', icon: 'homebar/home', count: 0, bodyType: 'home' },
@@ -24,8 +25,7 @@ const defaultActions = [
   { text: '动态', icon: 'homebar/activity', count: 0, bodyType: 'activity' },
   { text: '文件', icon: 'homebar/store', count: 0, bodyType: 'file' },
   { text: '待办', icon: 'homebar/work', count: 0, bodyType: 'work' },
-  { text: '数据', icon: 'homebar/store', count: 0, bodyType: 'store' },
-  { text: '成员', icon: 'homebar/relation', count: 0, bodyType: 'relation' },
+  { text: '关系', icon: 'homebar/relation', count: 0, bodyType: 'relation' },
 ];
 const Home: React.FC = () => {
   const [bodyType, setBodyType] = useState<any>('bench');
@@ -303,11 +303,10 @@ const Home: React.FC = () => {
           {bodyType === 'chat' ? (
             <HomeChat session={orgCtrl.home.current.session} bodyType={bodyType} />
           ) : bodyType === 'relation' ? (
-            <RelationDirectory
-              session={orgCtrl.home.current.session}
-              bodyType={bodyType}
-            />
-          ) : typeof bodyType === 'string' ? (
+            <RelationBrowser space={orgCtrl.home.current} />
+          ) : bodyType === 'activity' ? (
+            <TargetsActivity target={orgCtrl.home.current} />
+          ): typeof bodyType === 'string' ? (
             <SessionBody session={orgCtrl.home.current.session} bodyType={bodyType} />
           ) : (
             renderApp(bodyType)

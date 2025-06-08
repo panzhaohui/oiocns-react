@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { Button } from 'antd'; // or your UI library's Button
 import styles from './index.module.less'; // adjust path as needed
 import { IBelong } from '@/utils/excel';
-import { useSessionContext } from '../../../content';
 import { set } from 'lodash';
 import { ICompany, IPerson } from '@/ts/core';
 
@@ -21,7 +20,6 @@ const MemberStatsCard: React.FC<MemberStatsProps> = ({ space }) => {
   const [joinUnitNum, setJoinUnitNum] = useState(0); //加入单位数
   const [createdGroupNum, setCreatedGroupNum] = useState(0); //设立群组数
   const [joinedGroupNum, setJoinedGroupNum] = useState(0); //加入群组数
-  const { updateContent } = useSessionContext();
   const [isPerson, setIsPerson] = useState(false);
   useEffect(() => {
     const loadData = async () => {
@@ -83,7 +81,7 @@ const MemberStatsCard: React.FC<MemberStatsProps> = ({ space }) => {
         <Button
           type="link"
           onClick={() => {
-            updateContent('relation');
+            
           }}
           className={styles.moreButton}>
           更多 &gt;

@@ -2,13 +2,8 @@ import React, { useEffect, useState } from 'react';
 import orgCtrl from '@/ts/controller';
 import { ICompany, IWorkTask } from '@/ts/core';
 import { useFlagCmdEmitter } from '@/hooks/useCtrlUpdate';
-import FullScreenModal from '@/components/Common/fullScreen';
 import cls from '../../index.module.less';
-import HomeWork from '../../work';
-import HomeChat from '../../chat';
-import { IReception } from '@/ts/core/work/assign/reception';
 import { IAssignTask } from '@/ts/core/work/assign';
-import { useSessionContext } from '../../../content';
 import { useHistory } from 'react-router-dom';
 
 interface IProps {
@@ -23,7 +18,6 @@ interface IWorkList {
 // 事项详情
 const MatterInfo: React.FC<IProps> = (props) => {
   const [openType, setOpenType] = useState<IWorkList | undefined>(undefined);
-  const { updateContent } = useSessionContext();
   const history = useHistory();
   const [workList, setWorkList] = useState<IWorkList[]>([
     {
@@ -108,7 +102,6 @@ const MatterInfo: React.FC<IProps> = (props) => {
         className={cls['matter-item']}
         onClick={() => {
           setOpenType(item);
-          jump(item);
         }}>
         <div>
           <img src={'/img/home/cardItem/card' + cmd + '.png'} alt="" />
@@ -119,13 +112,6 @@ const MatterInfo: React.FC<IProps> = (props) => {
     );
   };
 
-  const jump = (item: IWorkList) => {
-    if (item?.title == '消息') {
-      updateContent('chat');
-    } else if (item?.title == '动态') {
-      updateContent('activity');
-    }
-  };
   return (
     <>
       <div className="cardGroup">

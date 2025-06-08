@@ -6,7 +6,6 @@ import { TargetType, IBelong } from '@/ts/core';
 import cls from '../../index.module.less';
 import LineChart from './LineChart';
 import { Button, Empty } from 'antd';
-import { useSessionContext } from '../../../content';
 interface IProps {
   space: IBelong;
 }
@@ -23,7 +22,6 @@ const DataInfo: React.FC<IProps> = (props) => {
       setNoStore(false);
     }
   }, [props.space]);
-  const { updateContent } = useSessionContext();
   return (
     <div className="cardGroup" style={{ marginBottom: '20px' }}>
       <div className="cardItem">
@@ -39,7 +37,7 @@ const DataInfo: React.FC<IProps> = (props) => {
           </span>
           <Button
             onClick={() => {
-              updateContent('store');
+              
             }}>
             更多
           </Button>

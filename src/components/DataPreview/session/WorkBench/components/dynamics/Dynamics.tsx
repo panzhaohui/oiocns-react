@@ -8,7 +8,6 @@ import dxScrollView from 'devextreme/ui/scroll_view';
 import activityEmptyImg from '/img/empty/noactivity.png';
 import { command } from '@/ts/base';
 import ActivityMessage from '@/components/TargetActivity/ActivityMessage';
-import { useSessionContext } from '../../../content';
 interface ActivityProps {
   height: number | string;
   activity: IActivity;
@@ -48,7 +47,6 @@ const TargetActivityNew: React.FC<ActivityProps> = ({
       </div>
     );
   };
-  const { updateContent } = useSessionContext();
   const [activityType, setActivityType] = useState('activity');
   const loadMoreActivity = async (component: dxScrollView | undefined) => {
     const news = await activity.load(10);
@@ -89,9 +87,7 @@ const TargetActivityNew: React.FC<ActivityProps> = ({
               发动态
             </Button>)
           }
-          <Button
-            onClick={() => {updateContent('activity')}}
-          >
+          <Button>
             更多
           </Button>
         </Space>

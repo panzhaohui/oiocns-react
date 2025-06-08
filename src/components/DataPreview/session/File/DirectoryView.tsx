@@ -1,18 +1,16 @@
 import React, { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import SpecialFolder from '@/ts/core/thing/folder';
-import { useRefInit } from '@/hooks/useRefInit';
-import { IBelong, IDirectory, ISysFileInfo, ITarget } from '@/ts/core';
+import { IDirectory, ISysFileInfo, ITarget } from '@/ts/core';
 import cls from './index.module.less';
 
-import { Button, Empty, Input, Space, Tag } from 'antd';
+import { Button, Input, Space, Tag } from 'antd';
 import ListMode from '@/components/Directory/views/listMode';
 import { WithPath } from '@/ts/core/thing/folder';
 import FullScreenModal from '@/components/Common/fullScreen';
 import FileView from './FileView';
 import { GroupNames, groupList } from '@/ts/core/thing/folder/FileFilter';
-import { executeCmd, uploadFile } from '@/executor/action';
+import { uploadFile } from '@/executor/action';
 import { command } from '@/ts/base';
-import { useSessionContext } from '../content';
 import { useLocation } from 'react-router-dom';
 
 interface Props {
@@ -24,7 +22,6 @@ interface Payload {
   files: WithPath<ISysFileInfo>[];
 }
 const DirectoryView = (props: Props) => {
-  const { updateContent } = useSessionContext();
 
   const folder = useRef<SpecialFolder>(null!);
 
@@ -137,14 +134,6 @@ const DirectoryView = (props: Props) => {
 
           <div style={{ flex: 1 }}></div>
           <Space>
-            {visible && (
-              <Button
-                onClick={() => {
-                  updateContent('bench');
-                }}>
-                返回工作台
-              </Button>
-            )}
             <Button
               onClick={() => {
                 uploadFile(props.target.directory as any, (f) => {
