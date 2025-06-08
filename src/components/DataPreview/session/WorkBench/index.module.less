@@ -43,7 +43,7 @@
   flex: 1;
 }
 .matter-item {
-  width: calc(20% - 15px);
+  width: calc(25% - 15px);
   display: flex;
   height: 80px;
   align-items: center;
@@ -76,53 +76,40 @@
 }
 .matter-item:nth-child(4) {
   background: rgba(91, 102, 255, 0.1);
-}
-.matter-item:nth-child(5) {
-  background: rgba(91, 225, 255, 0.1);
   margin-right: 0;
 }
 
 .data-content {
   padding-bottom: 20px;
   display: flex;
-  flex-direction: column; // 改为垂直排列
-  
   .data-chart {
     display: flex;
-    width: 100%; // 改为全宽
-    flex: none; // 移除 flex:1
+    width: 30%;
+    flex: 1;
     background: rgba(242, 243, 255, 1);
     border-radius: 8px;
     margin-top: 10px;
-    margin-left: 0; // 移除左边距
-    
     .data-chart-box {
       display: flex;
       flex-direction: column;
       justify-content: center;
       margin-left: 10px;
       color: rgba(0, 0, 0, 0.9);
-      
       p {
         margin-bottom: 0;
-        
-        &:nth-child(1) {
-          font-size: 16px;
-        }
-        
-        &:nth-child(2) {
-          font-size: 20px;
-          font-weight: bold;
-        }
+      }
+      p:nth-child(1) {
+        font-size: 16px;
+      }
+      p:nth-child(2) {
+        font-size: 20px;
+        font-weight: bold;
       }
     }
   }
-  
   .data-list {
-    width: 100%; // 改为全宽
-    margin-left: 0; // 移除左边距
-    margin-top: 20px; // 增加上边距
-    
+    width: 70%;
+    margin-left: 20px;
     p {
       border-left: 2px solid rgba(22, 93, 255, 1);
       border-bottom: 1px dashed #eee;
@@ -130,14 +117,12 @@
       margin-top: 20px;
       display: flex;
       justify-content: space-between;
-      
       span {
         width: 100px;
         display: block;
-        
-        &:nth-child(3) {
-          text-align: right;
-        }
+      }
+      span:nth-child(3) {
+        text-align: right;
       }
     }
   }
@@ -162,17 +147,3 @@
 .felx-space {
   height: 30px;
 }
-
-.content-module-1 {
-  width: 100%;
-  display: flex;
-  align-items: center; /* 垂直居中 */
-  gap: 16px; /* 设置子元素之间的间距 */
-}
-.content-module-2 {
-  width: 100%;
-  display: flex;
-  align-items: center; /* 垂直居中 */
-  gap: 16px; /* 设置子元素之间的间距 */
-}
-

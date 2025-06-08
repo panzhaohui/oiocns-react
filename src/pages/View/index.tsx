@@ -21,7 +21,6 @@ import ActivityMessage from '@/components/TargetActivity/ActivityMessage';
 import activityEmptyImg from '/img/empty/noactivity.png';
 import { useHistory } from 'react-router-dom';
 import TypeIcon from '@/components/Common/GlobalComps/typeIcon';
-import { viewEntity } from '@/ts/base/schema';
 
 // 在 View 组件外部定义：
 const RenderActive: React.FC<{ view: ViewProvider }> = ({ view }) => {
@@ -112,7 +111,7 @@ const View: React.FC = () => {
   const renderBanner = () => {
     return (
       <div className={cls.banner}>
-        <Banner space={'' as any} bannerkey="workBench" />
+        {/* <Banner space={'' as any} bannerkey="workBench" /> */}
       </div>
     );
   };

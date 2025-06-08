@@ -31,10 +31,6 @@ const SessionItem = ({
       await session.target.loadMembers(false);
     }
   }, [session]);
-  const [BodyType, setBodyType] = useState<string>(bodyType); //需要更新的状态
-  useEffect(() => {
-    setBodyType(bodyType);
-  }, [bodyType]);
   const RenderMemberDirectory: React.FC<{ target: ITarget }> = ({ target }) => {
     const [filter, setFilter] = useState('');
     const [content, setContent] = useState<IFile[]>(target.memberDirectory.content());
@@ -87,21 +83,11 @@ const SessionItem = ({
     );
   };
 
-  switch (BodyType) {
+  switch (bodyType) {
     case 'online':
       return <OnlineInfo key={session.target.key} space={session.target.space} />;
     case 'chat':
-      return (
-        <ChatBody
-          key={session.target.key}
-          chat={session}
-          filter={''}
-          onBackToBench={() => {
-            setBodyType('bench');
-          }}
-          visible={true}
-        />
-      );
+      return <ChatBody key={session.target.key} chat={session} filter={''} />;
     case 'activity':
       return <TargetsActivity activity={session.activity} height={'100%'} />;
     case 'store':

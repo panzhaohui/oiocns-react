@@ -16,14 +16,9 @@ const RenderOperate: React.FC = () => {
         className="linkBtn"
         type="text"
         key={cmd}
-        style={{
-          height: '80px', // 增大高度
-          padding: '0 10px', // 增加内边距
-          fontSize: '30',
-        }}
         icon={
           <div className="svg-container">
-            <TypeIcon iconType={cmd} size={50} />
+            <TypeIcon iconType={cmd} size={26} />
           </div>
         }
         onClick={() => {
@@ -41,7 +36,7 @@ const RenderOperate: React.FC = () => {
   return (
     <>
       <div className="cardGroup">
-        <div className="cardItem" style={{ minHeight: 80, height: '100%' }}>
+        <div className="cardItem" style={{ minHeight: 80 }}>
           <div className="cardItem-header">
             <span className="title">快捷操作</span>
             <span className="extraBtn" onClick={() => history.push('relation')}>
