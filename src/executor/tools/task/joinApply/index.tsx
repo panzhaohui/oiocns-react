@@ -27,8 +27,9 @@ const TaskContent: React.FC<TaskDetailType> = ({ current }) => {
     return (
       <Space wrap split={<Divider type="vertical" />} size={2}>
         <EntityIcon entity={current.targets[1]} showName size={30} />
-        <span>请求加入</span>
+        <span>请求</span>
         <EntityIcon entity={current.targets[0]} showName size={30} />
+        <span>加入</span>
       </Space>
     );
   };

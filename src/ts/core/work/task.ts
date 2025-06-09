@@ -173,7 +173,11 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
   }
   get comment(): string {
     if (this.targets.length === 2) {
-      return `${this.targets[0].name}[${this.targets[0].typeName}]申请加入${this.targets[1].name}[${this.targets[1].typeName}]`;
+      if (this.taskdata.title.startsWith('申请加')) {
+        return `${this.targets[0].name}[${this.targets[0].typeName}]申请加入${this.targets[1].name}[${this.targets[1].typeName}]`;
+      } else {
+        return `${this.targets[1].name}[${this.targets[1].typeName}]请求${this.targets[0].name}[${this.targets[0].typeName}]加入`;
+      }
     }
     return this.taskdata.content;
   }

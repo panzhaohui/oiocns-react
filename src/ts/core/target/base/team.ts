@@ -154,9 +154,12 @@ export abstract class Team extends Entity<schema.XTarget> implements ITeam {
           subIds: members.map((i) => i.id),
         });
         if (!res.success) return false;
-        members.forEach((a) => {
-          this.sendTargetNotity(OperateType.Add, a, a.id);
-        });
+        members = members.filter((a) => a.id in res.data);
+        members
+          .filter((a) => a.id in res.data)
+          .forEach((a) => {
+            this.sendTargetNotity(OperateType.Add, a, a.id);
+          });
         this.notifySession(true, members);
       }
       TargetResources.pullMembers(this.id, members);
