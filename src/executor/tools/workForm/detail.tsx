@@ -632,15 +632,13 @@ const DetailTable: React.FC<FormProps> = (props) => {
 
             const newResult = _.cloneDeep(result.before);
             if (itm.seller === target.id) {
-              Object.assign(pendingAssets, {
-                [itm1.id]: newResult,
-              });
+              pendingAssets[itm1.id] = newResult;
             } else {
-              Object.assign(pendingAssets, {
-                [itm.orderNumber]: {
-                  [itm1.id]: newResult,
-                },
-              });
+              // 确保订单对象存在
+              if (!pendingAssets[itm.orderNumber]) {
+                pendingAssets[itm.orderNumber] = {};
+              }
+              pendingAssets[itm.orderNumber][itm1.id] = newResult;
             }
             details = details.concat(result.after);
             const totals = _.mapValues(_.groupBy(details, 'recordId'), (v) => v.length);
