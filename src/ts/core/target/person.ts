@@ -42,6 +42,8 @@ export interface IPerson extends IBelong {
   searchTargets(filter: string, typeNames: string[]): Promise<schema.XTarget[]>;
   /** 查询totp二维码 */
   QueryOtpPrivateQrCode(): Promise<string>;
+  /** 查询totp二维码 */
+  DeleteOtpPrivate(): Promise<boolean>;
   /** 筛选实体 */
   filterEntity(files: IFile[], tag: string): IFile[];
 }
@@ -347,6 +349,10 @@ export class Person extends Belong implements IPerson {
 
   async QueryOtpPrivateQrCode(): Promise<string> {
     return (await kernel.QueryOtpPrivateKey()).data;
+  }
+  /** 查询totp二维码 */
+  async DeleteOtpPrivate(): Promise<boolean> {
+    return (await kernel.DeleteOtpPrivateKey()).success;
   }
 
   hasJoinedTeam(id: string): boolean {

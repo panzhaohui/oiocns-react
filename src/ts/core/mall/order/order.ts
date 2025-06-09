@@ -149,7 +149,6 @@ export class Order extends common.Emitter implements IOrder {
           'totalPrice',
         ]);
         const validationResult = this.orderValidator.validateOrder(orderItem);
-        console.log('订单校验：', validationResult);
         if (!validationResult.length) {
           const result = await kernel.createOrder(
             orderItem.platform,

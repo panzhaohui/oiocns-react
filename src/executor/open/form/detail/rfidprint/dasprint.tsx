@@ -26,9 +26,6 @@ export const DasPrint: React.FC<Iprops> = ({ things, finished }) => {
   // 得实打印
   // 启动打印服务
   const getDSInitService = () => {
-    console.log('dsChoose', dsChoose);
-    console.log('things', things);
-    console.log('printForm', printForm);
     if (dsChoose === 'no') {
       message.warn('请联系对接方，获取相应文件');
     } else {
@@ -44,10 +41,8 @@ export const DasPrint: React.FC<Iprops> = ({ things, finished }) => {
     function callBackFun(retVal) {
       if (retVal.RtnVal == null) return;
       if (retVal.RtnCode == 0) {
-        console.log('成功枚举' + retVal.RtnVal.length + '台打印机！');
         for (let i in retVal.RtnVal) {
           var ii = i + 1;
-          console.log('第' + ii + '台打印机：' + retVal.RtnVal[i]);
           var index = retVal.RtnVal[i].indexOf('@');
           port = retVal.RtnVal[i].substring(index + 1);
           break;
@@ -79,10 +74,8 @@ export const DasPrint: React.FC<Iprops> = ({ things, finished }) => {
   // 写字符EPC
   const ZFEPC = async (code) => {
     let ncode = BigInt(code).toString(16).toUpperCase().padStart(24, '0');
-    console.log(ncode);
     window.web_DAS_RFIDTag_Write_EPCIDA(ncode, callBackFun);
     function callBackFun(retVal) {
-      console.log(retVal);
       if (retVal.RtnVal == 1) {
         writeFailed = false;
         console.log('EPC写入成功,点击打印');
@@ -93,7 +86,6 @@ export const DasPrint: React.FC<Iprops> = ({ things, finished }) => {
     }
   };
   const printData = async (selectionList) => {
-    console.log(selectionList, '====');
     for (let i = 0; i < selectionList.length; i++) {
       for (let x = 0; x < 1; x++) {
         addNumber = 0;
@@ -201,9 +193,7 @@ export const DasPrint: React.FC<Iprops> = ({ things, finished }) => {
         <Radio.Group
           defaultValue="yes"
           onChange={(e) => {
-            const value = e.target.value;
-            console.log(`用户选择: ${value}`);
-            dsChoose = value;
+            dsChoose = e.target.value;
           }}>
           <Radio value="yes">已安装得实打印助手并启动</Radio>
           <Radio value="no">未安装得实打印助手并启动</Radio>

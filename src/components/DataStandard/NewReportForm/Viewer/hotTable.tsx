@@ -753,7 +753,6 @@ const HotTableView: React.FC<{
             }
           });
           subData.push(dataJson);
-          console.log('subData', subData);
         }
         message.success('插入成功');
         pageNum = Math.ceil(subData.length / limit);

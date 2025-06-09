@@ -24,7 +24,7 @@ interface IWorkList {
 const MatterInfo: React.FC<IProps> = (props) => {
   const [openType, setOpenType] = useState<IWorkList | undefined>(undefined);
   const { updateContent } = useSessionContext();
-  const history = useHistory()
+  const history = useHistory();
   const [workList, setWorkList] = useState<IWorkList[]>([
     {
       cmd: 4,
@@ -50,7 +50,7 @@ const MatterInfo: React.FC<IProps> = (props) => {
       cmd: 5,
       title: '订单',
       count: 0,
-    }
+    },
   ]);
   useFlagCmdEmitter('session', () => {
     setMessageCount();
@@ -77,7 +77,6 @@ const MatterInfo: React.FC<IProps> = (props) => {
     });
     orgCtrl.work.notity.unsubscribe(workId);
   };
-  
 
   useEffect(() => {
     setMessageCount();
@@ -89,7 +88,6 @@ const MatterInfo: React.FC<IProps> = (props) => {
   const loadReceptions = async () => {
     const _workList = [...workList];
     const tasks = await props.company.loadAssignTasks();
-    console.log(tasks);
     _workList[3].content = tasks;
     _workList[3].count = tasks.length;
     setWorkList(_workList);
@@ -106,8 +104,10 @@ const MatterInfo: React.FC<IProps> = (props) => {
   const renderCmdBtn = (item: IWorkList) => {
     const { cmd, title, count } = item;
     return (
-      <div className={cls['matter-item']} onClick={() => { 
-          setOpenType(item)
+      <div
+        className={cls['matter-item']}
+        onClick={() => {
+          setOpenType(item);
           jump(item);
         }}>
         <div>
@@ -120,12 +120,12 @@ const MatterInfo: React.FC<IProps> = (props) => {
   };
 
   const jump = (item: IWorkList) => {
-    if(item?.title == '消息'){
+    if (item?.title == '消息') {
       updateContent('chat');
-    } else if (item?.title == '动态'){
+    } else if (item?.title == '动态') {
       updateContent('activity');
     }
-  } 
+  };
   return (
     <>
       <div className="cardGroup">

@@ -52,10 +52,8 @@ export class AuthProvider {
    * 校验密码
    * @param {RegisterType} params 参数
    */
-  public async verifyPwd(
-    params: model.LoginModel,
-  ): Promise<model.ResultType<model.TokenResultModel>> {
-    return await kernel.auth<model.TokenResultModel>('VerifyPwd', params);
+  public async verifyPwd(params: model.LoginModel): Promise<model.ResultType<string>> {
+    return await kernel.auth<string>('VerifyPwd', params);
   }
   /**
    * 注册用户

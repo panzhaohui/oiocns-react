@@ -1,13 +1,11 @@
 import {
   IApplication,
-  IPrint,
   IFile,
   IPerson,
   ISession,
   ITarget,
   TargetType,
   DataProvider,
-  IBelong,
 } from '@/ts/core';
 import { command, common } from '@/ts/base';
 import { IWorkProvider } from '../core/work/provider';
@@ -137,17 +135,6 @@ class IndexController extends Controller {
       }
     }
   }
-  /** 加载当前单位下的全部打印模板文件用做更新当前办事所绑定的列表 */
-  async loadAllFindIPrint(belongId: string): Promise<IPrint[]> {
-    const prints: IPrint[] = [];
-    for (const directory of this.targets.map((a) => a.directory)) {
-      if (directory.belongId == belongId) {
-        prints.push(...(await directory.loadAllPrints()));
-        break;
-      }
-    }
-    return prints;
-  }
   /** 加载当前单位下的预算一体化=>打印模板（目录）=>打印模板文件 */
   async loadAllDefaultIPrint(belongId: string): Promise<string[]> {
     const ids = [];
@@ -170,21 +157,16 @@ class IndexController extends Controller {
     return ids && ids;
   }
   /** 加载所有常用 */
-  async loadCommons(space?: IBelong): Promise<IFile[]> {
-    if (!this.home) return [];
-    if (space) {
-      // 加载指定 空间 的数据
-      const belong = this.home.spaces.find((b) => b.id === space.id);
-      if (belong) {
-        return await this.home.loadCommons(belong);
-      }
-      return [];
-    } else {
+  async loadCommons(spaceId?: string): Promise<IFile[]> {
+    if (this.home) {
       const files = await Promise.all(
-        this.home.spaces.map((belong) => this.home.loadCommons(belong)),
+        this.home.spaces
+          .filter((a) => spaceId == undefined || a.id == spaceId)
+          .map((belong) => this.home.loadCommons(belong)),
       );
       return files.flat();
     }
+    return [];
   }
   /** 所有相关会话 */
   get chats(): ISession[] {
@@ -240,12 +222,10 @@ class IndexController extends Controller {
   }
 
   /** 加载订单 */
-  async loadOrder(type: string, skip?: number, space?: IBelong): Promise<any> {
-    const orderPromises = (
-      space
-        ? this.user.companys.filter((company) => company.id === space.id)
-        : this.user.companys
-    ).map((company) => company.loadOrder(type, skip));
+  async loadOrder(type: string, skip?: number, spaceId?: string): Promise<any> {
+    const orderPromises = this.user.companys
+      .filter((a) => spaceId == undefined || a.id == spaceId)
+      .map((a) => a.loadOrder(type, skip));
 
     const orderResults = await Promise.all(orderPromises);
     if (Array.isArray(orderResults) && orderResults.length > 0) {
@@ -289,31 +269,12 @@ class IndexController extends Controller {
   }
 
   /** 加载单位任务 */
-  async loadAssignTasks(space?: IBelong): Promise<IAssignTask[]> {
+  async loadAssignTasks(spaceId?: string): Promise<IAssignTask[]> {
     const tasks: IAssignTask[] = [];
-    const taskPromises = (
-      space
-        ? this.user.companys.filter((company) => company.id === space.id)
-        : this.user.companys
-    ).map((company) => company.loadAssignTasks(true));
+    const taskPromises = this.user.companys
+      .filter((a) => spaceId == undefined || a.id == spaceId)
+      .map((company) => company.loadAssignTasks(true));
 
-    const taskResults = await Promise.all(taskPromises);
-    tasks.push(...taskResults.flat());
-    tasks.sort((a, b) => {
-      return (
-        new Date(b.metadata.createTime).getTime() -
-        new Date(a.metadata.createTime).getTime()
-      );
-    });
-    return tasks;
-  }
-
-  /** 加载集群任务 */
-  async loadGroupAssignTasks(): Promise<IAssignTask[]> {
-    const tasks: IAssignTask[] = [];
-    const taskPromises = this.user.companys.map((belong) =>
-      belong.loadPaddingTasks(true),
-    );
     const taskResults = await Promise.all(taskPromises);
     tasks.push(...taskResults.flat());
     tasks.sort((a, b) => {

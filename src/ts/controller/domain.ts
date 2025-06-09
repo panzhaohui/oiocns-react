@@ -2,17 +2,16 @@ import { XDomain } from '@/ts/base/schema';
 import { Controller } from '.';
 import { kernel } from '../base';
 import { PlatformDomainBinding } from '../base/model';
-import { domainSettingCollName } from '../core/public/consts';
-import binding from "@/../config/domain";
+import binding from '@/../config/domain';
 import { IDisposable } from '../base/common';
 import _ from 'lodash';
 import Theme from '../core/thing/domain/theme';
-
 
 // 在登录之前调用
 
 export class DomainController extends Controller implements IDisposable {
   readonly domain: string;
+  private domainSettingCollName = 'public-read-domain-setting';
 
   constructor(domain: string) {
     super('domain');
@@ -28,22 +27,22 @@ export class DomainController extends Controller implements IDisposable {
   }
 
   async init(): Promise<XDomain | undefined> {
-
     if (!this.domainBinding) {
       return;
     }
 
-    const ret2 = await kernel.collectionPublicLoad<XDomain[]>(
+    const ret2 = await kernel.collectionLoad<XDomain[]>(
       this.domainBinding.targetId,
       this.domainBinding.belongId,
-      domainSettingCollName,
+      [],
+      this.domainSettingCollName,
       {},
     );
 
-    console.warn(ret2)
+    console.warn(ret2);
 
     const settings = ret2.data || [];
-    let setting = settings.find(s => s.isEnabled);
+    let setting = settings.find((s) => s.isEnabled);
     if (!setting) {
       setting = settings[0];
     }
@@ -55,16 +54,13 @@ export class DomainController extends Controller implements IDisposable {
     return this.domainSetting;
   }
 
-
-  async loadTheme() { 
+  async loadTheme() {
     this._theme!.loadCssVars();
   }
-
 
   dispose() {
     this._theme?.dispose();
   }
 }
-
 
 export default new DomainController(window.location.host);

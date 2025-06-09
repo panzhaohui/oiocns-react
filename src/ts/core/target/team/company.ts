@@ -439,7 +439,7 @@ export class Company extends Belong implements ICompany {
 
   async getOrderCount(): Promise<number> {
     try {
-      if (!(await this.hasSuperAdmin())) return 0;
+      if (!this.hasSuperAuth()) return 0;
       const result = await this.resource.orderColl.loadAggregate([
         {
           match: {
@@ -466,7 +466,7 @@ export class Company extends Belong implements ICompany {
   }
 
   async loadOrder(type: string, skip?: number): Promise<any> {
-    if (await this.hasSuperAdmin()) {
+    if (this.hasSuperAuth()) {
       const userPage = skip
         ? {
             skip: skip,
@@ -490,19 +490,8 @@ export class Company extends Belong implements ICompany {
     return {};
   }
 
-  private async hasSuperAdmin(): Promise<boolean> {
-    // 当前单位管理员
-    const currentAdmin = this?.identitys.find((item) => item.code === 'super-auth');
-    const adminUsers = await currentAdmin?.loadMembers(); //  加载全部成员
-    // console.log(`${this.name}成员：`,adminUsers)
-    const isAdmin = adminUsers?.some((item) => item.id === orgCtrl.user.id);
-    // console.log(`${orgCtrl.user.name}是否是${this.name}当前单位管理员`, isAdmin);
-    return isAdmin ?? false;
-  }
-
   async loadAllOrder() {
-    const isAdmin = await this.hasSuperAdmin();
-    if (isAdmin) {
+    if (this.hasSuperAuth()) {
       const value: any = await this.resource.orderColl.loadResult({
         requireTotalCount: true,
         options: {

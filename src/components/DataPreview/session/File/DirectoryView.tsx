@@ -25,7 +25,7 @@ interface Payload {
 }
 const DirectoryView = (props: Props) => {
   const { updateContent } = useSessionContext();
-  
+
   const folder = useRef<SpecialFolder>(null!);
 
   const [prevDir, setPrevDir] = useState<IDirectory | undefined>(undefined);
@@ -59,7 +59,7 @@ const DirectoryView = (props: Props) => {
   const location = useLocation(); // 获取当前路由信息
 
   useEffect(() => {
-    if(location.pathname === '/home') {
+    if (location.pathname === '/home') {
       setVisible(true);
     }
     let f = init(props.target.directory, props.target.directory == prevDir);
@@ -71,28 +71,31 @@ const DirectoryView = (props: Props) => {
     const ctl = new AbortController();
 
     folder.current = new SpecialFolder(directory);
-    folder.current.startLoadFiles({
-      onFoundFiles: (f, finished) => {
-        if (!finished) {
-          setFiles({
-            type: 'add',
-            files: f,
-          });
-        } else {
-          setFinished(true);
-          setNextDir(null);
-        }
+    folder.current.startLoadFiles(
+      {
+        onFoundFiles: (f, finished) => {
+          if (!finished) {
+            setFiles({
+              type: 'add',
+              files: f,
+            });
+          } else {
+            setFinished(true);
+            setNextDir(null);
+          }
+        },
+        onNextDirectory(directory) {
+          setNextDir(directory);
+        },
+        onError: (error) => {
+          if (error.message !== 'DESTROY') {
+            console.error(error);
+          }
+        },
+        cancelToken: ctl.signal,
       },
-      onNextDirectory(directory) {
-        setNextDir(directory);
-      },
-      onError: (error) => {
-        if (error.message !== 'DESTROY') {
-          console.error(error);
-        }
-      },
-      cancelToken: ctl.signal,
-    }, reload);
+      reload,
+    );
 
     return () => {
       ctl.abort('DESTROY');
@@ -100,7 +103,6 @@ const DirectoryView = (props: Props) => {
       setFinished(false);
       setNextDir(null);
       folder.current = null!;
-      console.log('destroy');
     };
   }
 
@@ -109,7 +111,6 @@ const DirectoryView = (props: Props) => {
     setPreviewFiles(files);
     setPreviewVisible(true);
   }
-
 
   return (
     <div className={cls['root']}>
@@ -136,14 +137,17 @@ const DirectoryView = (props: Props) => {
 
           <div style={{ flex: 1 }}></div>
           <Space>
-            {visible && <Button
-              onClick={() => {updateContent('bench')}}
-            >
-              返回工作台
-            </Button>}
-            <Button 
+            {visible && (
+              <Button
+                onClick={() => {
+                  updateContent('bench');
+                }}>
+                返回工作台
+              </Button>
+            )}
+            <Button
               onClick={() => {
-                uploadFile(props.target.directory as any, f => {
+                uploadFile(props.target.directory as any, (f) => {
                   setFiles({
                     type: 'add',
                     files: [f as any],
@@ -152,7 +156,7 @@ const DirectoryView = (props: Props) => {
               }}>
               上传
             </Button>
-            <Button 
+            <Button
               onClick={() => {
                 command.emitter('executor', 'taskList', props.target.directory);
               }}>

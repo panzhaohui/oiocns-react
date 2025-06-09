@@ -7,6 +7,8 @@ class ViewProvider extends Emitter {
   private finished: boolean = false;
   metadata: schema.XEntity;
   private belongId: string;
+  private publicBannerCollName = 'public-read-banner';
+  private publicActivityCollName = 'public-read-activity';
 
   private constructor(metadata: schema.XEntity) {
     super();
@@ -21,7 +23,7 @@ class ViewProvider extends Emitter {
   public static getInstance(metadata?: schema.XEntity): ViewProvider | null {
     if (!ViewProvider.instance) {
       if (!metadata) {
-        return null; 
+        return null;
       }
       ViewProvider.instance = new ViewProvider(metadata);
     }
@@ -38,10 +40,11 @@ class ViewProvider extends Emitter {
   }> {
     if (this.finished) return { workBench: [], activity: [], webSite: [] };
 
-    const data: any = await kernel.collectionPublicLoad<any>(
+    const data: any = await kernel.collectionLoad<any>(
       this.belongId,
       this.belongId,
-      'banner',
+      [],
+      this.publicBannerCollName,
       {
         take: 1,
         options: {
@@ -69,10 +72,11 @@ class ViewProvider extends Emitter {
   async load(take: number = 10): Promise<any[]> {
     if (this.finished) return [];
 
-    const res: any = await kernel.collectionPublicLoad<any[]>(
+    const res: any = await kernel.collectionLoad<any[]>(
       this.belongId,
       this.belongId,
-      'activity',
+      [],
+      this.publicActivityCollName,
       {
         skip: this.activityList.length,
         take: take,
@@ -91,7 +95,7 @@ class ViewProvider extends Emitter {
       return [];
     }
 
-    const messages = res.data.map((item) => ({
+    const messages = res.data.map((item: any) => ({
       ...item,
       metadata: { ...item },
     }));
