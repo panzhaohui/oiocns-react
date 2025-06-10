@@ -1,9 +1,21 @@
 import { XDomain } from '@/ts/base/schema';
 import { ISession, ITarget } from '@/ts/core';
-import { Button, Card, Form, Input, message, Radio, Space, Spin, Typography } from 'antd';
+import {
+  Button,
+  Card,
+  Form,
+  Input,
+  message,
+  Radio,
+  Space,
+  Spin,
+  Table,
+  Switch,
+} from 'antd';
 import React, { useState } from 'react';
 import { useEffectOnce } from 'react-use';
 import StyleVars from './theme/StyleVars';
+import TaskSelectDialog from '@/components/DataPreview/session/setting/targetSetting/TaskSelectDialog';
 
 interface IProps {
   target: ITarget;
@@ -14,15 +26,19 @@ interface IProps {
 export default function PlatformSetting({ target, session, id }: IProps) {
   const [loaded, setLoaded] = useState(false);
   const [setting, setSetting] = useState<XDomain>(null!);
+  const [templates, setTemplates] = useState<any[]>([]);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editItem, setEditItem] = useState<any>(null);
 
   useEffectOnce(() => {
     init();
   });
-
   async function init() {
     const s = await target.domain.loadDomainSetting();
     setSetting(s);
     setLoaded(true);
+    const allTabs = await target.webSiteProvider.loadTabs();
+    setTemplates(allTabs.filter((tab) => tab.groupName === 'platform'));
   }
 
   function updateSetting(setter: (setting: XDomain) => void) {
@@ -35,7 +51,7 @@ export default function PlatformSetting({ target, session, id }: IProps) {
     s = s.replace(/^https?:\/\//, '').replace(/\/$/, '');
 
     try {
-      const url = new URL('http://' + s);
+      new URL('http://' + s);
     } catch (e) {
       message.error('请输入正确的域名');
       return;
@@ -46,9 +62,50 @@ export default function PlatformSetting({ target, session, id }: IProps) {
       message.success('保存成功');
     } catch (error: any) {
       message.error(error.message || error);
-      return;
     }
   }
+
+  const columns = [
+    { title: '序号', render: (_, __, idx) => idx + 1 },
+    { title: '栏目名称', dataIndex: 'name' },
+    { title: '关联任务', dataIndex: 'taskName' },
+    {
+      title: '是否公开',
+      dataIndex: 'isPublic',
+      render: (isPublic, item) => (
+        <Switch
+          checked={isPublic}
+          onChange={async (checked) => {
+            const updatedItem = { ...item, isPublic: checked };
+            await target.webSiteProvider.updateTabs(updatedItem);
+            setTemplates((prev) => prev.map((t) => (t.id === item.id ? updatedItem : t)));
+          }}
+        />
+      ),
+    },
+    {
+      title: '操作',
+      render: (_, item) => (
+        <Space>
+          <Button
+            onClick={() => {
+              setEditItem(item);
+              setModalOpen(true);
+            }}>
+            编辑
+          </Button>
+          <Button
+            danger
+            onClick={async () => {
+              await target.webSiteProvider.removeTabs(item);
+              setTemplates(templates.filter((t) => t.id !== item.id));
+            }}>
+            删除
+          </Button>
+        </Space>
+      ),
+    },
+  ];
 
   return (
     <Card
@@ -66,7 +123,6 @@ export default function PlatformSetting({ target, session, id }: IProps) {
           <div>
             <div>
               <b>主题设置</b>
-
               <Form initialValues={setting}>
                 <Form.Item label="主题" name={['theme', 'name']}>
                   <Radio.Group
@@ -103,6 +159,44 @@ export default function PlatformSetting({ target, session, id }: IProps) {
                 </Form.Item>
               </Form>
             </div>
+
+            <Card
+              title="栏目设置"
+              extra={
+                <Button
+                  onClick={() => {
+                    setEditItem(null);
+                    setModalOpen(true);
+                  }}>
+                  添加
+                </Button>
+              }>
+              <Table columns={columns} dataSource={templates} rowKey="id" />
+              {modalOpen && (
+                <TaskSelectDialog
+                  onOk={async (task) => {
+                    const newItem = {
+                      ...editItem,
+                      name: task.name,
+                      taskId: task.id,
+                      taskName: task.name,
+                      renderType: '任务',
+                      isPublic: editItem?.isPublic ?? true,
+                      groupName: 'platform',
+                      targetId: target.id,
+                    };
+                    await target.webSiteProvider.updateTabs(newItem);
+                    setModalOpen(false);
+                    target.webSiteProvider
+                      .loadTabs()
+                      .then((tabs) =>
+                        setTemplates(tabs.filter((tab) => tab.groupName === 'platform')),
+                      );
+                  }}
+                  onCancel={() => setModalOpen(false)}
+                />
+              )}
+            </Card>
           </div>
         )}
       </Spin>

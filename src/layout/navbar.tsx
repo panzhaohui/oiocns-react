@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Badge, Layout, Space } from 'antd';
+import { Badge, Layout, Space, message } from 'antd';
 import React from 'react';
 import { useFlagCmdEmitter } from '@/hooks/useCtrlUpdate';
 import orgCtrl from '@/ts/controller';
@@ -85,7 +85,28 @@ const Navbar: React.FC = () => {
         count: 0,
         bodyType: 'relation',
       },
+      {
+        text: '绑定任务',
+        icon: 'navbar/work',
+        bodyType: 'task',
+        onClick: async () => {
+          const allCompanies = orgCtrl.user.companys;
 
+          for (const company of allCompanies) {
+            const tabs = await company.webSiteProvider.loadTabs();
+            const publicTask = tabs.find(
+              (tab) =>
+                tab.renderType === '任务' && tab.isPublic && tab.groupName === 'platform',
+            );
+            if (publicTask) {
+              history.push(`/task/${publicTask.taskId}`);
+              setBodyType('task');
+              return;
+            }
+          }
+          message.warn('暂无公开任务');
+        },
+      },
       { bodyType: 'splitLine' },
     ]);
   }, [msgCount, workCount, orderCount]);

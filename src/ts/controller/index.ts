@@ -188,38 +188,6 @@ class IndexController extends Controller {
     }
     return pages;
   }
-  /** 加载所有接收任务 */
-  async loadReceptions(): Promise<IReception[]> {
-    const tasks: IReception[] = [];
-    // 兼容旧数据
-    // for (const belong of [this.user, ...this.user.companys]) {
-    //   let belongTasks = await belong.loadTasks(true);
-    //   for (const task of belongTasks) {
-    //     if (task.metadata.thingId) {
-    //       tasks.push(task);
-    //       continue;
-    //     }
-    //     const publicColl = task.group.resource.genTargetColl<schema.XReception>(
-    //       '-' + belong.resource.receptionColl.collName,
-    //     );
-    //     let promise = await belong.loadGroupTasks(publicColl, task.id);
-    //     if (promise.length >= 1) {
-    //       tasks.push(promise[0]);
-    //     } else {
-    //       tasks.push(task);
-    //     }
-    //   }
-    // }
-    const taskPromises = this.user.companys.map((belong) => belong.loadPublicTasks(true));
-    const taskResults = await Promise.all(taskPromises);
-    tasks.push(...taskResults.flat());
-    tasks.sort((a, b) => {
-      return (
-        new Date(b.metadata.period).getTime() - new Date(a.metadata.period).getTime()
-      );
-    });
-    return tasks;
-  }
 
   /** 加载订单 */
   async loadOrder(type: string, skip?: number, spaceId?: string): Promise<any> {
