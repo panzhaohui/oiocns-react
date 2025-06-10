@@ -31,8 +31,6 @@ export default function PlatformSetting({ target, session, id }: IProps) {
   }
 
   async function saveDomain() {
-    console.log(setting);
-
     let s = setting!.domain || '';
     s = s.replace(/^https?:\/\//, '').replace(/\/$/, '');
 
@@ -81,13 +79,13 @@ export default function PlatformSetting({ target, session, id }: IProps) {
                   </Radio.Group>
                 </Form.Item>
                 {setting.theme.name === 'custom' && (
-                    <StyleVars
-                      value={setting.theme.styleVars}
-                      files={setting.staticFiles}
-                      onChange={(e) => updateSetting((s) => (s.theme.styleVars = e))}
-                      onFilesChange={(e) => updateSetting((s) => (s.staticFiles = e))}
-                    />
-                  )}
+                  <StyleVars
+                    value={setting.theme.styleVars}
+                    files={setting.staticFiles}
+                    onChange={(e) => updateSetting((s) => (s.theme.styleVars = e))}
+                    onFilesChange={(e) => updateSetting((s) => (s.staticFiles = e))}
+                  />
+                )}
               </Form>
             </div>
             <div>

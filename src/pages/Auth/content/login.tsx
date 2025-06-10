@@ -31,6 +31,7 @@ const PassportLogin: React.FC<{ to: (flag: string) => void }> = ({ to }) => {
     const [password, setPassword] = useState<string>();
     const [dynamicId, setDynamicId] = useState<string>();
     const [dynamicCode, setDynamicCode] = useState<string>();
+    const [optUrl, setOtpUrl] = useState<string>();
     const getDynamicCode = async () => {
       if (account && account.length > 0) {
         if (!/(^1[3|4|5|6|7|8|9]\d{9}$)|(^09\d{8}$)/.test(account)) {
@@ -86,21 +87,46 @@ const PassportLogin: React.FC<{ to: (flag: string) => void }> = ({ to }) => {
           key: 'opt',
           label: `动态口令`,
           children: (
-            <Space direction="vertical" size={16}>
-              <Space direction="horizontal" size={0}>
-                <div></div>
-                <Input
-                  required
-                  size="large"
-                  name="dynamicCode"
-                  prefix={<AiOutlineLock />}
-                  onChange={(e: any) => {
-                    setDynamicCode(e.target.value);
-                  }}
-                  placeholder={`请输入动态口令`}
-                />
+            <>
+              {optUrl != undefined && optUrl!.length > 0 && (
+                <>
+                  <label>
+                    你可使用第三方 TOTP
+                    身份验证应用扫描下方二维码。扫描成功后会生成一次性密码（ 口令
+                    ）。常见的 TOTP身份验证应用有: 1Password、 Authy、Microsoft
+                    Authenticator 等。 请使用 TOTP 身份验证应用扫描下方二维码:
+                  </label>
+                  <br />
+                  <QrCode
+                    level="H"
+                    size={250}
+                    fgColor={'#204040'}
+                    value={optUrl}
+                    imageSettings={{
+                      width: 60,
+                      height: 60,
+                      excavate: true,
+                      src: '',
+                    }}
+                  />
+                </>
+              )}
+              <Space direction="vertical" size={16}>
+                <Space direction="horizontal" size={0}>
+                  <div></div>
+                  <Input
+                    required
+                    size="large"
+                    name="dynamicCode"
+                    prefix={<AiOutlineLock />}
+                    onChange={(e: any) => {
+                      setDynamicCode(e.target.value);
+                    }}
+                    placeholder={`请输入动态口令`}
+                  />
+                </Space>
               </Space>
-            </Space>
+            </>
           ),
         },
       ];
@@ -119,6 +145,9 @@ const PassportLogin: React.FC<{ to: (flag: string) => void }> = ({ to }) => {
                 password: password,
               });
               setOpen(res.success);
+              setOtpUrl(res.data);
+              setDynamicCode(undefined);
+              setDynamicId(undefined);
             } else {
               message.warning('请填写账号、密码 ！');
             }
@@ -181,19 +210,16 @@ const PassportLogin: React.FC<{ to: (flag: string) => void }> = ({ to }) => {
           footer={
             <Button
               block
-              loading={loading}
               type="primary"
               size="large"
               onClick={async () => {
                 if (dynamicCode && account) {
-                  setLoading(true);
                   const res = await orgCtrl.auth.login({
                     account: account,
                     password: password,
                     dynamicId: dynamicId,
                     dynamicCode: dynamicCode,
                   });
-                  setLoading(false);
                   if (res.success) {
                     history.push('/home');
                     if (!localStorage.getItem('userRandomBg') && !res.data.target.icon) {

@@ -198,7 +198,6 @@ const ReportTree = <T extends schema.XReportTreeNode = schema.XReportTreeNode>(
             nodes = (await props.current.loadNodes()) as T[];
           }
           dispatch({ type: 'SET_TREE_DATA', payload: nodes });
-          console.log('节点数据加载成功:', nodes);
         } catch (error) {
           console.error('加载节点数据失败:', error);
         }

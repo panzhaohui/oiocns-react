@@ -53,7 +53,6 @@ export const PoskPrint: React.FC<Iprops> = ({
   };
   const decimalToHex = (decimalStr: string): string => {
     let hex = BigInt(decimalStr).toString(16).toUpperCase();
-    console.log('hex', hex)
     // 补零逻辑：若长度为奇数，在左侧补零（保持数值正确性）
     return hex.length % 2 === 0 ? hex : '0' + hex;
   };
@@ -63,27 +62,20 @@ export const PoskPrint: React.FC<Iprops> = ({
     const QRR = 5;
     const QRL = QRR * (21 + 4 * (QRv - 1));
     if (mm != undefined) {
-      console.log('mm', mm);
-      console.log('info', printForm);
       const forntsize = Math.round(printForm.text.height * 0.35 * mm);
       window.PTK_ClearBuffer();
       window.PTK_SetDarkness(10);
       window.PTK_SetPrintSpeed(4);
       window.PTK_SetDirection('T');
-      window.PTK_SetRFID(0,0,0,0,0);
+      window.PTK_SetRFID(0, 0, 0, 0, 0);
       window.PTK_SetLabelHeight(
         printForm.label.height * mm,
         printForm.label.gap * mm,
         0,
         false,
       );
-      console.log('height', printForm.label.height * mm);
-      console.log('gap', printForm.label.gap * mm);
       window.PTK_SetLabelWidth(printForm.label.width * mm);
-      console.log('width', printForm.label.width * mm);
-      console.log('card', card);
       for (let i = 0; i < card.length; i++) {
-        console.log('card' + i, card[i]);
         window.PTK_DrawBar2D_QR(
           printForm.topblank * mm, //x
           printForm.topblank * mm, //y
@@ -97,13 +89,10 @@ export const PoskPrint: React.FC<Iprops> = ({
           card[i][0].id.toString(),
         );
         let id = decimalToHex(card[i][0].id);
-        console.log('length', id.length / 2);
-        console.log('id', id);
         window.PTK_RWRFIDLabel(1, 0, 2, id.length / 2, 1, id);
         for (let j = 0; j < card[i].length; j++) {
           const { field, value } = card[i][j];
           const text = `${field}:${value}`;
-          console.log('text', text);
           window.PTK_DrawText_TrueType(
             QRL + printForm.topblank * mm + mm, //x
             printForm.topblank * mm + j * forntsize + mm / 2, //y
@@ -118,7 +107,7 @@ export const PoskPrint: React.FC<Iprops> = ({
             text,
           );
         }
-        window.PTK_PrintLabel(1,1);
+        window.PTK_PrintLabel(1, 1);
       }
     } else {
       message.warn('打印机分辨率设置错误');
@@ -139,8 +128,6 @@ export const PoskPrint: React.FC<Iprops> = ({
         return { field: i.label, value: data, id: thing[printConfig?.qrcodeSource] };
       });
     });
-    console.log('card', card);
-    console.log(card[0][0].id.length);
   };
 
   /** 执行打印程序 */
@@ -148,7 +135,6 @@ export const PoskPrint: React.FC<Iprops> = ({
     handleBefore();
     switch (connectionType) {
       case 'usb':
-        console.log('usb');
         window.PTK_OpenUSBPort(printForm.usbport);
         //window.PTK_RFIDCalibrate();
         PrintContent();
@@ -156,7 +142,6 @@ export const PoskPrint: React.FC<Iprops> = ({
         printing();
         break;
       case 'net':
-        console.log('net');
         window.PTK_Connect_Timer(printForm.ipadd, printForm.ipport, 5);
         //window.PTK_RFIDCalibrate();
         PrintContent();
@@ -169,11 +154,10 @@ export const PoskPrint: React.FC<Iprops> = ({
   // 打印函数
   const printing = () => {
     const data = {
-      reqParam: "1",
+      reqParam: '1',
       printparams: JSON.stringify(window.printparamsJsonArray),
     };
     window.clean();
-    console.log('data', data);
     fetch('http://127.0.0.1:888/postek/print', {
       method: 'POST',
       headers: {
@@ -184,14 +168,14 @@ export const PoskPrint: React.FC<Iprops> = ({
     })
       .then((response) => response.json())
       .then((result) => {
-        if (result.retval === "0") {
-          console.log("运行成功！");
+        if (result.retval === '0') {
+          console.log('运行成功！');
         } else {
           console.log(`存在错误，返回结果：${result.msg}`);
         }
       })
       .catch((error) => {
-        console.log("请求失败，请检查参数是否正确或服务是否开启");
+        console.log('请求失败，请检查参数是否正确或服务是否开启');
       });
   };
 

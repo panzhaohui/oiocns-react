@@ -46,8 +46,7 @@ const SessionBody = ({
         key: 'chat',
         label: '沟通',
       });
-      const hasHomeInPath = location.href.includes('home');
-      if (hasHomeInPath || relation !== true) {
+      if (relation !== true) {
         setBodyType('chat');
       }
     }

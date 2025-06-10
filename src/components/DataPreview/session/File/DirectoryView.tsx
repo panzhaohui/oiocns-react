@@ -1,18 +1,16 @@
 import React, { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import SpecialFolder from '@/ts/core/thing/folder';
-import { useRefInit } from '@/hooks/useRefInit';
-import { IBelong, IDirectory, ISysFileInfo, ITarget } from '@/ts/core';
+import { IDirectory, ISysFileInfo, ITarget } from '@/ts/core';
 import cls from './index.module.less';
 
-import { Button, Empty, Input, Space, Tag } from 'antd';
+import { Button, Input, Space, Tag } from 'antd';
 import ListMode from '@/components/Directory/views/listMode';
 import { WithPath } from '@/ts/core/thing/folder';
 import FullScreenModal from '@/components/Common/fullScreen';
 import FileView from './FileView';
 import { GroupNames, groupList } from '@/ts/core/thing/folder/FileFilter';
-import { executeCmd, uploadFile } from '@/executor/action';
+import { uploadFile } from '@/executor/action';
 import { command } from '@/ts/base';
-import { useSessionContext } from '../content';
 import { useLocation } from 'react-router-dom';
 
 interface Props {
@@ -24,8 +22,7 @@ interface Payload {
   files: WithPath<ISysFileInfo>[];
 }
 const DirectoryView = (props: Props) => {
-  const { updateContent } = useSessionContext();
-  
+
   const folder = useRef<SpecialFolder>(null!);
 
   const [prevDir, setPrevDir] = useState<IDirectory | undefined>(undefined);
@@ -59,7 +56,7 @@ const DirectoryView = (props: Props) => {
   const location = useLocation(); // 获取当前路由信息
 
   useEffect(() => {
-    if(location.pathname === '/home') {
+    if (location.pathname === '/home') {
       setVisible(true);
     }
     let f = init(props.target.directory, props.target.directory == prevDir);
@@ -71,28 +68,31 @@ const DirectoryView = (props: Props) => {
     const ctl = new AbortController();
 
     folder.current = new SpecialFolder(directory);
-    folder.current.startLoadFiles({
-      onFoundFiles: (f, finished) => {
-        if (!finished) {
-          setFiles({
-            type: 'add',
-            files: f,
-          });
-        } else {
-          setFinished(true);
-          setNextDir(null);
-        }
+    folder.current.startLoadFiles(
+      {
+        onFoundFiles: (f, finished) => {
+          if (!finished) {
+            setFiles({
+              type: 'add',
+              files: f,
+            });
+          } else {
+            setFinished(true);
+            setNextDir(null);
+          }
+        },
+        onNextDirectory(directory) {
+          setNextDir(directory);
+        },
+        onError: (error) => {
+          if (error.message !== 'DESTROY') {
+            console.error(error);
+          }
+        },
+        cancelToken: ctl.signal,
       },
-      onNextDirectory(directory) {
-        setNextDir(directory);
-      },
-      onError: (error) => {
-        if (error.message !== 'DESTROY') {
-          console.error(error);
-        }
-      },
-      cancelToken: ctl.signal,
-    }, reload);
+      reload,
+    );
 
     return () => {
       ctl.abort('DESTROY');
@@ -100,7 +100,6 @@ const DirectoryView = (props: Props) => {
       setFinished(false);
       setNextDir(null);
       folder.current = null!;
-      console.log('destroy');
     };
   }
 
@@ -109,7 +108,6 @@ const DirectoryView = (props: Props) => {
     setPreviewFiles(files);
     setPreviewVisible(true);
   }
-
 
   return (
     <div className={cls['root']}>
@@ -136,14 +134,9 @@ const DirectoryView = (props: Props) => {
 
           <div style={{ flex: 1 }}></div>
           <Space>
-            {visible && <Button
-              onClick={() => {updateContent('bench')}}
-            >
-              返回工作台
-            </Button>}
-            <Button 
+            <Button
               onClick={() => {
-                uploadFile(props.target.directory as any, f => {
+                uploadFile(props.target.directory as any, (f) => {
                   setFiles({
                     type: 'add',
                     files: [f as any],
@@ -152,7 +145,7 @@ const DirectoryView = (props: Props) => {
               }}>
               上传
             </Button>
-            <Button 
+            <Button
               onClick={() => {
                 command.emitter('executor', 'taskList', props.target.directory);
               }}>

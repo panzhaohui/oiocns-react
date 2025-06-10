@@ -3,13 +3,11 @@ import { Carousel, Upload, message } from 'antd';
 import cls from './index.module.less';
 import { ICompany, IPerson, ITarget } from '@/ts/core';
 import { model } from '@/ts/base';
-import ViewProvider from '@/ts/core/provider/view';
 
 interface IProps {
   bannerImg: any[];
   target: ITarget;
   bannerkey: string;
-  allowEdit?: boolean;
 }
 interface IUploadFile extends model.FileItemShare {
   uid: string;
@@ -35,16 +33,6 @@ const Banner: React.FC<IProps> = (props) => {
           }
         });
       }
-    } else {
-      const view = ViewProvider.getInstance();
-      view && view.loadBanner().then(async (res: any) => {
-        if (res && res[props.bannerkey]) {
-          const finBannerdata = res[props.bannerkey].filter(
-            (item: any) => !!item.shareLink,
-          );
-          finBannerdata.length > 0 && setContent(finBannerdata);
-        }
-      });
     }
   }, [props]);
 
@@ -103,11 +91,8 @@ const Banner: React.FC<IProps> = (props) => {
                     operateBanner(allFileData);
                   }
                 }
-              }}>
-              {props.target.hasRelationAuth() && props.allowEdit && (
-                <div className={cls['bannerImg-edit']}>编辑封面</div>
-              )}
-            </Upload>
+              }}
+            />
           </div>
         ))}
       </Carousel>
