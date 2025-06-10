@@ -66,11 +66,10 @@ export interface ICompany extends IBelong {
   loadAllOrder(): Promise<any>;
 
   /** 加载集群任务 */
-  loadPaddingTasks(reload?: boolean): Promise<IAssignTask[]>;
-  loadPaddingYearTasks(reload?: boolean): Promise<IAssignTask[]>;
-  loadInventoryTasks(reload?: boolean): Promise<IAssignTask[]>;
-  loadPropertyInventoryTasks(reload?: boolean): Promise<IAssignTask[]>;
-  loadRevitalizeReportsTasks(reload?: boolean): Promise<IAssignTask[]>;
+  loadTasksByPeriodType(
+    periodType: '月' | '年' | '清查盘点' | '房产清查' | '盘活报表',
+    reload?: boolean
+  ): Promise<IAssignTask[]>;
 }
 
 /** 单位类型实现 */
@@ -543,10 +542,14 @@ export class Company extends Belong implements ICompany {
     return this.assignTask;
   }
 
-  async loadPaddingTasks(reload?: boolean): Promise<IAssignTask[]> {
+  async loadTasksByPeriodType(
+    periodType: '月' | '年' | '清查盘点' | '房产清查' | '盘活报表',
+    reload: boolean = false,
+  ): Promise<IAssignTask[]> {
     if (reload || !this._paddingTaskLoaded) {
       this._paddingTaskLoaded = true;
       const assignTasks: IAssignTask[] = [];
+
       const taskPromises = this.groups.map(async (group) => {
         const value = await group.resource.assignTaskPublicColl.loadSpace({
           options: {
@@ -557,116 +560,18 @@ export class Company extends Belong implements ICompany {
               receiveUserId: this.userId,
               'assignContent.sessionId': group.id,
               typeName: '任务',
-              periodType: '月',
+              periodType: periodType,
             },
           },
         });
         assignTasks.push(...this.assignConvert(value, group));
       });
+
       await Promise.all(taskPromises);
       this.paddingTask = assignTasks;
     }
+
     return this.paddingTask;
   }
 
-  async loadPaddingYearTasks(reload?: boolean): Promise<IAssignTask[]> {
-    if (reload || !this._paddingTaskLoaded) {
-      this._paddingTaskLoaded = true;
-      const assignTasks: IAssignTask[] = [];
-      const taskPromises = this.groups.map(async (group) => {
-        const value = await group.resource.assignTaskPublicColl.loadSpace({
-          options: {
-            match: {
-              isDeleted: false,
-              belongId: this.id,
-              taskStatus: { _exists_: true },
-              receiveUserId: this.userId,
-              'assignContent.sessionId': group.id,
-              typeName: '任务',
-              periodType: '年',
-            },
-          },
-        });
-        assignTasks.push(...this.assignConvert(value, group));
-      });
-      await Promise.all(taskPromises);
-      this.paddingTask = assignTasks;
-    }
-    return this.paddingTask;
-  }
-  async loadInventoryTasks(reload?: boolean): Promise<IAssignTask[]> {
-    if (reload || !this._paddingTaskLoaded) {
-      this._paddingTaskLoaded = true;
-      const assignTasks: IAssignTask[] = [];
-      const taskPromises = this.groups.map(async (group) => {
-        const value = await group.resource.assignTaskPublicColl.loadSpace({
-          options: {
-            match: {
-              isDeleted: false,
-              belongId: this.id,
-              taskStatus: { _exists_: true },
-              receiveUserId: this.userId,
-              'assignContent.sessionId': group.id,
-              typeName: '任务',
-              periodType: '清查盘点',
-            },
-          },
-        });
-        assignTasks.push(...this.assignConvert(value, group));
-      });
-      await Promise.all(taskPromises);
-      this.paddingTask = assignTasks;
-    }
-    return this.paddingTask;
-  }
-  async loadPropertyInventoryTasks(reload?: boolean): Promise<IAssignTask[]> {
-    if (reload || !this._paddingTaskLoaded) {
-      this._paddingTaskLoaded = true;
-      const assignTasks: IAssignTask[] = [];
-      const taskPromises = this.groups.map(async (group) => {
-        const value = await group.resource.assignTaskPublicColl.loadSpace({
-          options: {
-            match: {
-              isDeleted: false,
-              belongId: this.id,
-              taskStatus: { _exists_: true },
-              receiveUserId: this.userId,
-              'assignContent.sessionId': group.id,
-              typeName: '任务',
-              periodType: '房产清查',
-            },
-          },
-        });
-        assignTasks.push(...this.assignConvert(value, group));
-      });
-      await Promise.all(taskPromises);
-      this.paddingTask = assignTasks;
-    }
-    return this.paddingTask;
-  }
-  async loadRevitalizeReportsTasks(reload?: boolean): Promise<IAssignTask[]> {
-    if (reload || !this._paddingTaskLoaded) {
-      this._paddingTaskLoaded = true;
-      const assignTasks: IAssignTask[] = [];
-      const taskPromises = this.groups.map(async (group) => {
-        const value = await group.resource.assignTaskPublicColl.loadSpace({
-          options: {
-            match: {
-              isDeleted: false,
-              belongId: this.id,
-              taskStatus: { _exists_: true },
-              receiveUserId: this.userId,
-              'assignContent.sessionId': group.id,
-              typeName: '任务',
-              periodType: '盘活报表',
-            },
-          },
-        });
-        assignTasks.push(...this.assignConvert(value, group));
-      });
-      await Promise.all(taskPromises);
-      this.paddingTask = assignTasks;
-    }
-    return this.paddingTask;
-  }
 }

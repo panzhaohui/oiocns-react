@@ -10,7 +10,6 @@ import {
   Button,
   Space,
   Avatar,
-  Select,
 } from 'antd';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
 import ListMode from '@/components/Directory/views/listMode';
@@ -25,6 +24,7 @@ interface IProps {
   height?: string;
   openTask: (task: IAssignTask) => void;
   targetMetadataId: string;
+  taskStatusFilter: string;
 }
 
 export default function TaskViewer(props: IProps) {
@@ -47,8 +47,7 @@ export default function TaskViewer(props: IProps) {
     if (spaces.length > 0 && activeKey) {
       refreshTasks(true);
     }
-  }, [taskStatusFilter, taskType, selectedDate, spaces, activeKey]);
-
+  }, [props.taskStatusFilter, taskType, selectedDate, spaces, activeKey]);
 
   async function loadCompanys() {
     const companys = orgCtrl.user.companys;
@@ -65,55 +64,40 @@ export default function TaskViewer(props: IProps) {
     }
   }
 
-  async function loadTasks(company: ICompany, type: 'month' | 'year', reload = false) {
-    const tasks =
-      type === 'month'
-        ? await company.loadPaddingTasks(reload)
-        : await company.loadPaddingYearTasks(reload);
-    return tasks.sort((a, b) => {
-      return (
-        new Date(b.metadata.updateTime).getTime() -
-        new Date(a.metadata.updateTime).getTime()
-      );
-    });
-  }
-
-  async function refreshTasks(reload = false, overrideType) {
+  async function refreshTasks(reload = false, overrideType?) {
     setLoading(true);
     setTasks([]);
     setSelectedTask(undefined);
 
     const company = spaces.find((s) => s.id === activeKey);
-    if (!company) return;
+    if (!company) {
+      setLoading(false);
+      return;
+    }
 
     let currentType = overrideType || taskType;
 
-    let loadedTasks = [];
-    switch (currentType) {
-      case 'all':
-        loadedTasks = await company.loadAssignTasks(reload);
-        break;
-      case 'month':
-        loadedTasks = await loadTasks(company, 'month', reload);
-        break;
-      case 'year':
-        loadedTasks = await loadTasks(company, 'year', reload);
-        break;
-      case 'Inventory':
-        loadedTasks = await company.loadInventoryTasks(reload); // 新增方法
-        break;
-      case 'PropertyInventory':
-        loadedTasks = await company.loadPropertyInventoryTasks(reload); // 新增方法
-        break;
-      case 'RevitalizeReports':
-        loadedTasks = await company.loadRevitalizeReportsTasks(reload); // 新增方法
-        break;
-      default:
-        loadedTasks = [];
+    const typeMapping: Record<string, string> = {
+      month: '月',
+      year: '年',
+      Inventory: '清查盘点',
+      PropertyInventory: '房产清查',
+      RevitalizeReports: '盘活报表',
+    };
+
+    let loadedTasks: IAssignTask[];
+
+    if (currentType === 'all') {
+      loadedTasks = await company.loadAssignTasks(reload);
+    } else {
+      const periodType = typeMapping[currentType];
+      loadedTasks = await company.loadTasksByPeriodType(periodType, reload);
     }
 
-    if (taskStatusFilter) {
-      loadedTasks = loadedTasks.filter((task) => task.taskStatus === taskStatusFilter);
+    if (props.taskStatusFilter) {
+      loadedTasks = loadedTasks.filter(
+        (task) => task.taskStatus === props.taskStatusFilter,
+      );
     }
 
     if (selectedDate) {
@@ -126,6 +110,7 @@ export default function TaskViewer(props: IProps) {
     setTasks(loadedTasks);
     setLoading(false);
   }
+
 
   async function openTask(entity: IAssignTask) {
     setSelectedTask(entity);
@@ -168,37 +153,13 @@ export default function TaskViewer(props: IProps) {
     await refreshTasks(true, type);
   };
 
-
-  const handleTaskStatusFilter = (status: string) => {
-    setTaskStatusFilter(status);
-  };
-
-  const handleDateChange = (date: Moment | null) => {
-    setSelectedDate(date);
-  };
-  const taskStatusOptions = [
-    { label: '全部', value: '' },
-    { label: '已接收', value: 'received' },
-    { label: '已完结', value: 'finished' },
-    { label: '已上报', value: 'submitted' },
-    { label: '已退回', value: 'rejected' },
-  ];
   return (
     <div className="task-viewer" style={{ height: props.height || '100%' }}>
-      <div className="task-status-filter" style={{display: 'flex', justifyContent: 'flex-end' }}>
-        <Space>
-          <Select
-            style={{ width: 90 }}
-            value={taskStatusFilter}
-            onChange={(value) => handleTaskStatusFilter(value)}
-            options={taskStatusOptions}
-            placeholder="选择状态"
-          />
-          <Button loading={loading} onClick={() => refreshTasks(true)}>
-            重载任务
-          </Button>
-        </Space>
-      </div>
+      {/*<div className="task-status-filter" style={{ display: 'flex', justifyContent: 'flex-end' }}>*/}
+      {/*  <Button loading={loading} onClick={() => refreshTasks(true)}>*/}
+      {/*    重载任务*/}
+      {/*  </Button>*/}
+      {/*</div>*/}
 
       <div className="directory-viewer group-collapse">
         {loading && <Spin spinning className="loading-spin" />}

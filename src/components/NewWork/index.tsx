@@ -10,7 +10,17 @@ import {
 } from '@/ts/core';
 import { command } from '@/ts/base';
 import orgCtrl from '@/ts/controller';
-import { Spin, Image, Modal, Form as UIForm, Input, Badge, Button, Space } from 'antd';
+import {
+  Spin,
+  Image,
+  Modal,
+  Form as UIForm,
+  Input,
+  Badge,
+  Button,
+  Space,
+  Select,
+} from 'antd';
 import DirectoryViewer from '@/components/Directory/views';
 import { loadFileMenus } from '@/executor/fileOperate';
 import { cleanMenus, getUuid } from '@/utils/tools';
@@ -58,6 +68,7 @@ const WorkContent: React.FC<WorkContentProps> = ({ targetMetadataId, space }) =>
       loadContent('常用');
     }
   });
+  const [taskStatusFilter, setTaskStatusFilter] = useState('');
 
   useEffect(() => {
     setPendingOrderCount(orgCtrl.pendingOrderCount);
@@ -406,7 +417,13 @@ const WorkContent: React.FC<WorkContentProps> = ({ targetMetadataId, space }) =>
   return (
     <AppLayout previewFlag={'work'}>
       <Spin spinning={!loaded} tip={'加载中...'}>
-        <div key={key} style={{ marginLeft: 10, fontSize: 18 }}>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            paddingRight: 20,
+          }}>
           <Space>
             <Button
               type={tab === '办事' ? 'primary' : 'default'}
@@ -424,6 +441,41 @@ const WorkContent: React.FC<WorkContentProps> = ({ targetMetadataId, space }) =>
               订单
             </Button>
           </Space>
+
+          {tab === '任务' && (
+            <Select
+              bordered={false}
+              style={{
+                width: 'auto',
+                fontSize: 16,
+                cursor: 'pointer',
+                paddingRight: 8,
+                backgroundColor: 'transparent',
+              }}
+              dropdownStyle={{ minWidth: 120 }}
+              value={
+                taskStatusFilter === ''
+                  ? '全部'
+                  : taskStatusFilter === 'received'
+                  ? '已接收'
+                  : taskStatusFilter === 'finished'
+                  ? '已完结'
+                  : taskStatusFilter === 'submitted'
+                  ? '已上报'
+                  : taskStatusFilter === 'rejected'
+                  ? '已退回'
+                  : ''
+              }
+              onChange={(value) => setTaskStatusFilter(value)}
+              options={[
+                { label: '全部', value: '' },
+                { label: '已接收', value: 'received' },
+                { label: '已完结', value: 'finished' },
+                { label: '已上报', value: 'submitted' },
+                { label: '已退回', value: 'rejected' },
+              ]}
+            />
+          )}
         </div>
         <div style={{ marginBottom: 10 }}></div>
         <div style={{ borderBottom: '2px solid #ccc', marginBottom: 20 }}></div>
@@ -467,9 +519,8 @@ const WorkContent: React.FC<WorkContentProps> = ({ targetMetadataId, space }) =>
             key={targetMetadataId}
             targetMetadataId={targetMetadataId || ''}
             height="calc(100vh - 72px)"
-            openTask={(reception) => {
-              clickHanlder(reception, false);
-            }}
+            taskStatusFilter={taskStatusFilter}
+            openTask={(reception) => clickHanlder(reception, false)}
           />
         )}
         {tab === '订单' && (
