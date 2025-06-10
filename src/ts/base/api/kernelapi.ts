@@ -361,6 +361,17 @@ export default class KernelApi {
     });
   }
   /**
+   * 删除用户绑定的totp
+   * @returns {model.ResultType<boolean>} 请求结果
+   */
+  public async DeleteOtpPrivateKey(): Promise<model.ResultType<boolean>> {
+    return await this.request({
+      module: 'target',
+      action: 'DeleteOtpPrivateKey',
+      params: {},
+    });
+  }
+  /**
    * 模糊查找用户
    * @param {model.SearchModel} params 请求参数
    * @returns {model.ResultType<model.PageResult<schema.XTarget>>} 请求结果
@@ -1029,32 +1040,6 @@ export default class KernelApi {
       relations,
       params: { collName, match },
     });
-  }
-
-  /**
-   * 查询数据集数据
-   * @param  过滤参数
-   * @returns {model.ResultType<T>} 移除异步结果
-   */
-  public async collectionPublicLoad<T>(
-    targetId: string,
-    belongId: string,
-    collName: string,
-    options: any,
-  ): Promise<model.LoadResult<T>> {
-    options.belongId = belongId;
-    const res = await this.dataProxy({
-      module: 'Collection',
-      action: 'Load',
-      belongId,
-      targetId,
-      params: {
-        ...options,
-        collName: 'public-read-' + collName,
-      },
-      relations: [],
-    });
-    return { ...res, ...res.data };
   }
   /**
    * 查询数据集数据

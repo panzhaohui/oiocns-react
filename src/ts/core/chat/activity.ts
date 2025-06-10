@@ -66,6 +66,10 @@ class ActivityMessage extends Emitter implements IActivityMessage {
         operate: 'delete',
       });
     }
+    if(this.metadata.viewId){
+      let viewColl = this.activity.session.target.resource.genColl('public-read-activity');
+      await viewColl.delete({...this.metadata,id:this.metadata.viewId});
+    }
   }
   async like(): Promise<boolean> {
     var newData: model.ActivityType | undefined;
@@ -146,6 +150,8 @@ export interface IActivity extends IEntity<schema.XTarget> {
     resources: model.FileItemShare[],
     tags: string[],
     linkInfo: string,
+    activityType?:string,
+    toViewPage?:boolean,
   ): Promise<boolean>;
   /** 加载动态 */
   load(take?: number): Promise<IActivityMessage[]>;
@@ -210,8 +216,27 @@ export class Activity extends Entity<schema.XTarget> implements IActivity {
     resources: model.FileItemShare[],
     tags: string[],
     linkInfo: string,
+    activityType:string = '动态',
+    toViewPage:boolean
   ): Promise<boolean> {
     if (this.allPublish) {
+      let viewId: string | undefined;
+      if(toViewPage){
+        let viewColl = this.session.target.resource.genColl('public-read-activity');
+        const viewData = await viewColl.insert({
+          tags: tags,
+          comments: [],
+          content: content,
+          resource: resources,
+          typeName: typeName,
+          name: this.metadata.name,
+          likes: [],
+          forward: [],
+          linkInfo,
+          activityType
+        } as unknown as model.ActivityType);
+        viewId = viewData?.id;
+      }
       const data = await this.coll.insert({
         tags: tags,
         comments: [],
@@ -221,6 +246,8 @@ export class Activity extends Entity<schema.XTarget> implements IActivity {
         likes: [],
         forward: [],
         linkInfo,
+        activityType,
+        viewId
       } as unknown as model.ActivityType);
       if (data) {
         await this.coll.notity({

@@ -1,32 +1,27 @@
-import { XCollection } from "@/utils/excel";
-import { ITarget } from "../target/base/target";
-import { Xbase, XDomain } from "@/ts/base/schema";
-import { domainSettingCollName } from "@/ts/core/public/consts";
-import { PlatformDomainBinding } from "@/ts/base/model";
-
-
+import { XCollection } from '@/utils/excel';
+import { ITarget } from '../target/base/target';
+import { Xbase, XDomain } from '@/ts/base/schema';
+import { PlatformDomainBinding } from '@/ts/base/model';
 
 export class DomainProvider {
-
   readonly target: ITarget;
   settingColl: XCollection<XDomain>;
   domainColl?: XCollection<PlatformDomainBinding & Xbase>;
+  domainSettingCollName = 'domain-setting';
 
-  constructor(target: ITarget) { 
+  constructor(target: ITarget) {
     this.target = target;
-    this.settingColl = target.directory.resource.genColl<XDomain>(domainSettingCollName);
+    this.settingColl = target.resource.genColl<XDomain>(this.domainSettingCollName);
   }
 
-  async loadDomainSetting(): Promise<XDomain> { 
+  async loadDomainSetting(): Promise<XDomain> {
     const settings = await this.settingColl.loadSpace({
       options: {
-        match: {
-          
-        },
+        match: {},
       },
     });
 
-    let setting = settings.find(s => s.isEnabled);
+    let setting = settings.find((s) => s.isEnabled);
     if (!setting) {
       setting = settings[0];
     }
@@ -49,7 +44,6 @@ export class DomainProvider {
     }
     return setting!;
   }
-
 
   async saveDomainSetting(setting: XDomain) {
     await this.settingColl.replace(setting);

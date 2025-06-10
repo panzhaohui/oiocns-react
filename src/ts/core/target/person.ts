@@ -42,6 +42,8 @@ export interface IPerson extends IBelong {
   searchTargets(filter: string, typeNames: string[]): Promise<schema.XTarget[]>;
   /** 查询totp二维码 */
   QueryOtpPrivateQrCode(): Promise<string>;
+  /** 查询totp二维码 */
+  DeleteOtpPrivate(): Promise<boolean>;
   /** 筛选实体 */
   filterEntity(files: IFile[], tag: string): IFile[];
 }
@@ -348,6 +350,10 @@ export class Person extends Belong implements IPerson {
   async QueryOtpPrivateQrCode(): Promise<string> {
     return (await kernel.QueryOtpPrivateKey()).data;
   }
+  /** 查询totp二维码 */
+  async DeleteOtpPrivate(): Promise<boolean> {
+    return (await kernel.DeleteOtpPrivateKey()).success;
+  }
 
   hasJoinedTeam(id: string): boolean {
     return [...this.companys, ...this.departments, ...this.cohorts].some(
@@ -365,7 +371,7 @@ export class Person extends Belong implements IPerson {
     return '';
   }
 
-  override async _addJoinTarget(target: schema.XTarget): Promise<string> {
+  override async addJoinTarget(target: schema.XTarget): Promise<string> {
     switch (target.typeName) {
       case TargetType.Cohort:
         if (this.cohorts.every((i) => i.id != target.id)) {

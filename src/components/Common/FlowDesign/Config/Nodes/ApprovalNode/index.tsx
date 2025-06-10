@@ -80,7 +80,7 @@ const ApprovalNode: React.FC<IProps> = (props) => {
       const newData: any = [];
       try {
         const IDsIprint = await orgCtrl.loadAllDefaultIPrint(props.work.belongId);
-        const IPrints = await orgCtrl.loadAllFindIPrint(props.work.belongId);
+        const IPrints = await props.belong.directory.loadAllPrints();
         IPrints.forEach((item) => {
           if (
             props.work.belongId == item.belongId &&

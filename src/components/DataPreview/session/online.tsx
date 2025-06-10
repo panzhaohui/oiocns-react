@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Drawer, List, Tabs, Tag, Button } from 'antd';
+import { List, Tabs, Tag, Button } from 'antd';
 import orgCtrl from '@/ts/controller';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
 import ScrollList from '@/components/Common/ScrollList';
@@ -11,21 +11,13 @@ import FullScreenModal from '@/components/Common/fullScreen';
 import { Layout } from 'antd';
 import { Resizable } from 'devextreme-react';
 import { IBelong } from '@/utils/excel';
-import { useSessionContext } from './content';
-import { useLocation } from 'react-router-dom';
 
 const OnlineInfo: React.FC<{ space: IBelong }> = ({ space }) => {
   const [key, setKey] = useState('1');
   const [loaded, setloaded] = useState(false);
   const [users, setUsers] = useState<model.OnlineInfo[]>([]);
   const [storages, setStorages] = useState<model.OnlineInfo[]>([]);
-  const { updateContent } = useSessionContext();
-  const location = useLocation(); // 获取当前路由信息
-  const [visible, setVisible] = useState<boolean>(false); // 控制是否显示
   useEffect(() => {
-    if(location.pathname === '/home') {
-      setVisible(true);
-    }
     kernel.onlines().then((value) => {
       setKey(key);
       setloaded(true);
@@ -116,7 +108,6 @@ const OnlineInfo: React.FC<{ space: IBelong }> = ({ space }) => {
 
   return (
     <div >
-      {visible && <Button onClick={() => {updateContent('bench')}}>返回工作台</Button>}
       <Tabs
         key={key}
         centered

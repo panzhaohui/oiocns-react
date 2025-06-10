@@ -383,7 +383,9 @@ const FormView: React.FC<IProps> = ({ form, finished }) => {
                           <FormAntd.Item>
                             <Radio.Group
                               defaultValue={SelectedBrand}
-                              onChange={(e) => {SelectedBrand = e.target.value}}>
+                              onChange={(e) => {
+                                SelectedBrand = e.target.value;
+                              }}>
                               <Radio value="Das">得实</Radio>
                               <Radio value="POSTEK">博德思</Radio>
                               {/* 可继续扩展其他品牌 */}
@@ -410,7 +412,6 @@ const FormView: React.FC<IProps> = ({ form, finished }) => {
                                 return formattedRow;
                               }),
                             );
-                            console.log(formattedData);
                             command.emitter(
                               'executor',
                               'RFIDPrint',
@@ -420,8 +421,8 @@ const FormView: React.FC<IProps> = ({ form, finished }) => {
                             );
                             break;
                           case 'POSTEK':
-                            if (!form.metadata.print) return message.error('请先配置打印模板');
-                            console.log('POSTEK');
+                            if (!form.metadata.print)
+                              return message.error('请先配置打印模板');
                             command.emitter(
                               'executor',
                               'RFIDPrint',

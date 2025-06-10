@@ -192,7 +192,7 @@ const WorkReportViewer: React.FC<IProps> = (props) => {
         tabBarExtraContent={
           props.allowEdit ? (
             <Space size={'small'}>
-              {props.allowEdit && assignTask?.metadata.nodeType !== NodeType.Summary && (
+              {props.allowEdit && (
                 <Button type="primary" size="small" ghost onClick={handleOneKeyReport}>
                   一键上报
                 </Button>

@@ -1,13 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { Layout } from 'antd';
-import { IFile } from '@/ts/core';
+import { IFile, ITarget } from '@/ts/core';
 import { Resizable } from 'devextreme-react';
 import useStorage from '@/hooks/useStorage';
 const { Content, Sider } = Layout;
-import TargetActivity from '.';
-import { ITarget } from './../../ts/core/target/base/target';
 import useTimeoutHanlder from '@/hooks/useTimeoutHanlder';
 import DirectoryViewer from '@/components/Directory/views';
+import TargetActivity from '@/components/TargetActivity';
 
 interface ActivityProps {
   target: ITarget;

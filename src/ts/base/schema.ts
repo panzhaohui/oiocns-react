@@ -1829,3 +1829,15 @@ export interface XDomain extends XEntity, model.PlatformDomainSetting {
   /** 是否是当前启用的网站设置 */
   isEnabled?: boolean;
 }
+
+export interface viewEntity{
+  entity?: XEntity,
+  share?: {
+    /** 名称 */
+    name: string;
+    /** 类型 */
+    typeName: string;
+    /** 头像 */
+    avatar?: FileItemShare;
+  } 
+}

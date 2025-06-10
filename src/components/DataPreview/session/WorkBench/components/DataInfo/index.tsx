@@ -5,44 +5,23 @@ import { formatSize } from '@/ts/base/common';
 import { TargetType, IBelong } from '@/ts/core';
 import cls from '../../index.module.less';
 import LineChart from './LineChart';
-import { Button, Empty } from 'antd';
-import { useSessionContext } from '../../../content';
 interface IProps {
-  space: IBelong;
+  space: IBelong
 }
 const DataInfo: React.FC<IProps> = (props) => {
   const [noStore, setNoStore] = useState(false);
   const [diskInfo, setDiskInfo] = useState<model.DiskInfoType>();
   useEffect(() => {
-    if (props.space.hasDataAuth()) {
-      props.space.getDiskInfo().then((value) => {
-        setDiskInfo(value);
-        setNoStore(value === undefined);
-      });
-    } else {
-      setNoStore(false);
-    }
+    props.space.getDiskInfo().then((value) => {
+    setDiskInfo(value);
+    setNoStore(value === undefined);
+  });
   }, [props.space]);
-  const { updateContent } = useSessionContext();
   return (
-    <div className="cardGroup" style={{ marginBottom: '20px' }}>
+    <div className="cardGroup" style={{ marginBottom: '30px' }}>
       <div className="cardItem">
-        <div
-          className="cardItem-header"
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-          }}>
-          <span className="title" style={{ marginBottom: '5px' }}>
-            数据
-          </span>
-          <Button
-            onClick={() => {
-              updateContent('store');
-            }}>
-            更多
-          </Button>
+        <div className="cardItem-header">
+          <span className="title">数据</span>
         </div>
         {diskInfo && (
           <div
@@ -103,7 +82,6 @@ const DataInfo: React.FC<IProps> = (props) => {
             </div>
           </div>
         )}
-        {!noStore && !diskInfo && <div style={{width: '100%', height: '100%'}}><Empty/></div>}
       </div>
     </div>
   );

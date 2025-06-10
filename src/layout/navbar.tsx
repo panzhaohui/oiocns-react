@@ -77,6 +77,14 @@ const Navbar: React.FC = () => {
         count: workCount + orderCount,
         bodyType: 'work',
       },
+      { text: '数据', icon: 'navbar/store', path: '/store', count: 0, bodyType: 'store' },
+      {
+        text: '关系',
+        icon: 'navbar/relation',
+        path: '/relation',
+        count: 0,
+        bodyType: 'relation',
+      },
       {
         text: '绑定任务',
         icon: 'navbar/work',

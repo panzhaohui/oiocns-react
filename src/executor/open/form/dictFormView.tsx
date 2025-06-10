@@ -344,7 +344,9 @@ const DictFormView: React.FC<IProps> = ({ form, directory, finished }) => {
                           <FormAntd.Item>
                             <Radio.Group
                               defaultValue={SelectedBrand}
-                              onChange={(e) => {SelectedBrand = e.target.value}}>
+                              onChange={(e) => {
+                                SelectedBrand = e.target.value;
+                              }}>
                               <Radio value="Das">得实</Radio>
                               <Radio value="POSTEK">博德思</Radio>
                               {/* 可继续扩展其他品牌 */}
@@ -382,7 +384,6 @@ const DictFormView: React.FC<IProps> = ({ form, directory, finished }) => {
                           case 'POSTEK':
                             if (!metaForm.metadata.print)
                               return message.error('请先配置打印模板');
-                            console.log(metaForm);
                             // 方法二：调用博德思的打印服务
                             command.emitter(
                               'executor',

@@ -215,7 +215,7 @@ const WorkContent: React.FC<WorkContentProps> = ({ targetMetadataId, space }) =>
 
   const loadCommons = () => {
     setLoaded(false);
-    orgCtrl.loadCommons(currentSpace as IBelong).then((value) => {
+    orgCtrl.loadCommons(currentSpace.id).then((value) => {
       setLoaded(true);
       const data = value.filter((i) => i.typeName === '办事');
       setContent(data);
@@ -224,21 +224,19 @@ const WorkContent: React.FC<WorkContentProps> = ({ targetMetadataId, space }) =>
 
   const loadOrder = (tag: string, args: any[]) => {
     setLoaded(false);
-    orgCtrl
-      .loadOrder(orderStatusMap[tag], args.length, currentSpace as IBelong)
-      .then((value) => {
-        const newOrderItems = [...args, ...(value?.orderItems || [])].sort((a, b) => {
-          return new Date(b.updateTime).getTime() - new Date(a.updateTime).getTime();
-        });
-        setContent(newOrderItems);
-        tag === OrderStatus.PROCESSING && setPendingOrderCount(value?.totalCount || 0);
-        setLoaded(true);
+    orgCtrl.loadOrder(orderStatusMap[tag], args.length, currentSpace.id).then((value) => {
+      const newOrderItems = [...args, ...(value?.orderItems || [])].sort((a, b) => {
+        return new Date(b.updateTime).getTime() - new Date(a.updateTime).getTime();
       });
+      setContent(newOrderItems);
+      tag === OrderStatus.PROCESSING && setPendingOrderCount(value?.totalCount || 0);
+      setLoaded(true);
+    });
   };
 
   const loadDrafts = () => {
     setLoaded(false);
-    orgCtrl.work.loadDraft(true, currentSpace as ICompany).then((value) => {
+    orgCtrl.work.loadDraft(true, currentSpace.id).then((value) => {
       setLoaded(true);
       setContent(value);
     });
@@ -304,7 +302,7 @@ const WorkContent: React.FC<WorkContentProps> = ({ targetMetadataId, space }) =>
 
   const loadReceptions = () => {
     setLoaded(false);
-    orgCtrl.loadAssignTasks(currentSpace as IBelong).then((value) => {
+    orgCtrl.loadAssignTasks(currentSpace.id).then((value) => {
       setContent(value);
       setLoaded(true);
     });

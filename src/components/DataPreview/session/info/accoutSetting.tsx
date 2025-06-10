@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import orgCtrl from '@/ts/controller';
-import { Card, List, Modal, Space, Tooltip } from 'antd';
+import { Card, List, Modal, Space } from 'antd';
 import { EditOutlined, RightOutlined } from '@ant-design/icons';
 import AccoutModal from '@/components/DataPreview/session/info/accoutModal';
 import message from '@/utils/message';
@@ -20,6 +20,13 @@ const AccoutSetting: React.FC<{}> = (_props) => {
   const [showModalType, setShowModalType] = useState<string>('');
   const [list, setList] = useState(arr);
   const cachePath = 'account.' + orgCtrl.user.cache.fullId;
+  const [totpUrl, setTotpUrl] = useState<string>();
+
+  useEffect(() => {
+    orgCtrl.user.QueryOtpPrivateQrCode().then((a) => {
+      setTotpUrl(a);
+    });
+  }, []);
 
   const setBindInfo = () => {
     orgCtrl.user.cacheObj.get(cachePath).then((res: any) => {
@@ -48,6 +55,64 @@ const AccoutSetting: React.FC<{}> = (_props) => {
     }
   };
 
+  const loadTotpSetting = () => {
+    if (totpUrl == undefined || totpUrl.length == 0) {
+      return (
+        <a
+          className="passwordBtn"
+          onClick={async () => {
+            var success = await orgCtrl.user.DeleteOtpPrivate();
+            if (success) {
+              var code = await orgCtrl.user.QueryOtpPrivateQrCode();
+              setTotpUrl(code);
+            }
+          }}>
+          删除 <RightOutlined />
+        </a>
+      );
+    } else {
+      return (
+        <a
+          className="passwordBtn"
+          onClick={async () => {
+            Modal.info({
+              title: '请使用App扫描该二维码',
+              content: (
+                <>
+                  <label>
+                    你可使用第三方 TOTP
+                    身份验证应用扫描下方二维码。扫描成功后会生成一次性密码（ 口令
+                    ）。常见的 TOTP身份验证应用有: 1Password、 Authy、Microsoft
+                    Authenticator 等。 请使用 TOTP 身份验证应用扫描下方二维码:
+                  </label>
+                  <br />
+                  <Space direction="vertical" size={32}>
+                    <div style={{ textAlign: 'center' }}>
+                      <QrCode
+                        level="H"
+                        size={250}
+                        fgColor={'#204040'}
+                        value={totpUrl!}
+                        imageSettings={{
+                          width: 60,
+                          height: 60,
+                          excavate: true,
+                          src: '',
+                        }}
+                      />
+                    </div>
+                  </Space>
+                </>
+              ),
+            });
+          }}>
+          添加
+          <RightOutlined />
+        </a>
+      );
+    }
+  };
+
   return (
     <>
       <Card title="账号和安全">
@@ -62,35 +127,8 @@ const AccoutSetting: React.FC<{}> = (_props) => {
           </a>
         </div>
         <div className="password">
-          <div className="passwordLabel">Otp密钥</div>
-          <a
-            className="passwordBtn"
-            onClick={async () => {
-              var code = await orgCtrl.user.QueryOtpPrivateQrCode();
-              Modal.info({
-                title: '请使用App扫描该二维码',
-                content: (
-                  <Space direction="vertical" size={32}>
-                    <div style={{ textAlign: 'center' }}>
-                      <QrCode
-                        level="H"
-                        size={250}
-                        fgColor={'#204040'}
-                        value={code}
-                        imageSettings={{
-                          width: 60,
-                          height: 60,
-                          excavate: true,
-                          src: '',
-                        }}
-                      />
-                    </div>
-                  </Space>
-                ),
-              });
-            }}>
-            绑定 <RightOutlined />
-          </a>
+          <div className="passwordLabel">Totp密钥</div>
+          {loadTotpSetting()}
         </div>
         <div className="bindTitle">绑定第三方</div>
         <List

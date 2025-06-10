@@ -9,6 +9,7 @@ import { ImInfo } from 'react-icons/im';
 import { IBelong } from '@/ts/core';
 import { isSnowflakeId } from '@/ts/base/common';
 import { TemplateType } from '@/ts/core/public/enums';
+import { useHistory } from 'react-router-dom';
 
 interface teamTypeInfo {
   size?: number;
@@ -108,6 +109,7 @@ const ShareIconById = (info: shareIconInfo) => {
 export const ShareIconItem = (info: shareIconInfo) => {
   const size = info.size ?? 22;
   const fontSize = size > 14 ? 14 : size;
+  const history = useHistory();
   const infoMore = () => {
     if (info.disableInfo !== true && info.entity && size > 18) {
       return (
@@ -126,6 +128,11 @@ export const ShareIconItem = (info: shareIconInfo) => {
               onClick={(e) => {
                 e.stopPropagation();
                 let typeName = info.entity?.typeName as string;
+                if(typeName == '单位'){
+                  history.push('/view');
+                  orgCtrl.viewEntity = info;
+                  return false
+                }
                 if (info.entity?.typeName === '商城模板') {
                   typeName =
                     info.entity?.template === TemplateType.dataTemplate
