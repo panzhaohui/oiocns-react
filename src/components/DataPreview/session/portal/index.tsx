@@ -30,8 +30,9 @@ const PortalPage: React.FC<PortalPageProps> = ({ target, space }) => {
 
   const loadTemps = async () => {
     const tabs = await target.webSiteProvider.loadTabs();
-    setTemplates([...tabs]);
-    setSelected(tabs[0]);
+    const filteredTabs = tabs.filter(tab => tab.groupName !== 'platform');
+    setTemplates(filteredTabs);
+    setSelected(filteredTabs[0]);
   };
 
   const renderEntity = (entity: IEntity<any>) => {
@@ -74,24 +75,14 @@ const PortalPage: React.FC<PortalPageProps> = ({ target, space }) => {
           <a
             key={idx}
             onClick={() => setSelected(item)}
-            className={`navbar-item ${
-              selected?.id === item.id ? 'navbar-item_selected' : ''
-            }`}>
+            className={`navbar-item ${selected?.id === item.id ? 'navbar-item_selected' : ''}`}
+          >
             <span className="navbar-item-text">{item.name}</span>
           </a>
         ))}
       </Space>
       <div className="portal-page-body">
-        {selected?.id && (
-          selected.renderType === '任务' ? (
-            selected.isPublic !== false ? (
-              <TaskDetail taskId={selected.taskId} />
-            ) : (
-              <div>当前任务未公开，无法查看。</div>
-            )
-          ) : (
-            selected.file && renderEntity(selected.file, selected)
-          ))}
+        {selected?.id && selected.file && renderEntity(selected.file)}
       </div>
     </div>
   );

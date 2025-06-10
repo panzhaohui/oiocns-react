@@ -8,8 +8,6 @@ import { ProFormColumnsType, ProFormInstance } from '@ant-design/pro-components'
 import { IPageTemplate } from '@/ts/core/thing/standard/page';
 import OpenFileDialog from '@/components/OpenFileDialog';
 import { schema } from '@/ts/base';
-import TaskSelectDialog from '@/components/DataPreview/session/setting/targetSetting/TaskSelectDialog';
-import { IAssignTask } from '@/ts/core/work/assign';
 interface IProps {
   target: ITarget;
   session: ISession;
@@ -28,7 +26,7 @@ const WebSite: React.FC<IProps> = ({ target, session, id }) => {
 
   const initData = () => {
     target.webSiteProvider.loadTabs().then((res) => {
-      setTemplates([...res]);
+      setTemplates(res.filter((tab) => tab.groupName === 'website'));
     });
   };
 
@@ -103,23 +101,6 @@ const WebSite: React.FC<IProps> = ({ target, session, id }) => {
               }}>
               删除
             </a>
-            {record.renderType === '任务' && (
-              <Space>
-                <span>是否公开任务</span>
-                <Switch
-                  className="page-item-switch"
-                  checked={record.isPublic ?? true} // 使用 record.isPublic 来保持状态
-                  onChange={async (v) => {
-                    // 更新 isPublic 并同步更新到后端
-                    const updatedRecord = { ...record, isPublic: v };
-                    await target.webSiteProvider.updateTabs(updatedRecord); // 更新到后端
-                    setTemplates((prevTemplates) =>
-                      prevTemplates.map((item) => (item.id === updatedRecord.id ? updatedRecord : item))
-                    );
-                  }}
-                />
-              </Space>
-            )}
           </Space>
         ),
     },
@@ -127,7 +108,6 @@ const WebSite: React.FC<IProps> = ({ target, session, id }) => {
   const ModalForm: React.FC<any> = () => {
     const [selectModal, setSelectModal] = useState(<></>);
     const [selectedFile, setSelectedFile] = useState<IPageTemplate>();
-    const [selectedTask, setSelectedTask] = useState<IAssignTask>();
 
     const columns: ProFormColumnsType<any>[] = [
       {
@@ -143,10 +123,12 @@ const WebSite: React.FC<IProps> = ({ target, session, id }) => {
         valueType: 'select',
         initialValue: '卡片',
         fieldProps: {
-          options: ['卡片', '列表', '任务'].map((i) => ({
-            value: i,
-            label: i,
-          })),
+          options: ['卡片', '列表'].map((i) => {
+            return {
+              value: i,
+              label: i,
+            };
+          }),
         },
       },
       {
@@ -156,47 +138,36 @@ const WebSite: React.FC<IProps> = ({ target, session, id }) => {
         formItemProps: {
           rules: [{ required: true, message: '关联页面为必填项' }],
         },
-        renderFormItem: (_, info, form) => (
-          <Space>
-            <span>{info?.value || '未选择'}</span>
-            <Button
-              onClick={() =>
-                setSelectModal(
-                  <OpenFileDialog
-                    multiple={false}
-                    title="选择页面"
-                    accepts={['页面模板', '商城模板', '视图']}
-                    rootKey={target.directory.spaceKey}
-                    onOk={async (files) => {
-                      if (files[0]) {
-                        form.setFieldsValue({ linkPage: files[0].name });
-                        setSelectedFile(files[0] as IPageTemplate);
-                      }
-                      setSelectModal(<></>);
-                    }}
-                    onCancel={() => setSelectModal(<></>)}
-                  />,
-                )
-              }>
-              选择页面
-            </Button>
-            <Button
-              onClick={() =>
-                setSelectModal(
-                  <TaskSelectDialog
-                    onOk={(task) => {
-                      form.setFieldsValue({ linkPage: task.name });
-                      setSelectedTask(task);
-                      setSelectModal(<></>);
-                    }}
-                    onCancel={() => setSelectModal(<></>)}
-                  />,
-                )
-              }>
-              选择任务
-            </Button>
-          </Space>
-        ),
+        renderFormItem: (_, info, form) => {
+          return (
+            <>
+              <span>{info?.value || '未选择'}</span>
+              <Button
+                onClick={() => {
+                  setSelectModal(
+                    <OpenFileDialog
+                      multiple={false}
+                      title="选择页面"
+                      accepts={['页面模板', '商城模板', '视图']}
+                      rootKey={target.directory.spaceKey}
+                      onOk={async (files) => {
+                        if (files[0]) {
+                          form.setFieldsValue({
+                            linkPage: files[0].name,
+                          });
+                          setSelectedFile(files[0] as IPageTemplate);
+                        }
+                        setSelectModal(<></>);
+                      }}
+                      onCancel={() => setSelectModal(<></>)}
+                    />,
+                  );
+                }}>
+                选择页面
+              </Button>
+            </>
+          );
+        },
       },
       {
         title: '备注',
@@ -215,35 +186,35 @@ const WebSite: React.FC<IProps> = ({ target, session, id }) => {
           width={640}
           initialValues={editItem}
           columns={columns}
-          rowProps={{ gutter: [24, 0] }}
+          rowProps={{
+            gutter: [24, 0],
+          }}
           layoutType="ModalForm"
           onFinish={async (values) => {
-            const newTemplateInfo: schema.XWebsite = {
+            let newTemplateInfo: schema.XWebsite = {
               sort: 999,
-              groupName: '',
+              groupName: 'website',
               ...editItem,
-              ...values,
-              renderType: values.renderType,
-              linkPage: values.linkPage,
-              taskId: selectedTask?.id,
-              taskName: selectedTask?.name,
-              taskUpdateTime: selectedTask?.metadata.updateTime,
             };
-
             if (selectedFile) {
-              Object.assign(newTemplateInfo, {
+              newTemplateInfo = {
+                ...editItem,
                 typeName: selectedFile.typeName,
                 entityId: selectedFile.id,
                 applicationId: selectedFile.metadata.directoryId,
                 directoryId: selectedFile.metadata.directoryId,
                 targetId: selectedFile.directory.target.id,
                 spaceId: selectedFile.spaceId,
-              });
+              };
             }
-
-            await target.webSiteProvider.updateTabs(newTemplateInfo);
+            target.webSiteProvider
+              .updateTabs({
+                ...newTemplateInfo,
+                ...values,
+                groupName: 'website',
+              })
+              .finally(() => initData());
             setModelOpen(false);
-            initData();
           }}
           onOpenChange={(open: boolean) => {
             if (!open) setModelOpen(false);

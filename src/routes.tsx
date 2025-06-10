@@ -79,6 +79,11 @@ const Routers: IRouteConfig[] = [
         component: React.lazy(() => import('@/pages/Developers')),
       },
       {
+        path: '/task/:taskId',
+        title: '绑定任务',
+        component: React.lazy(() => import('@/components/DataPreview/session/portal/TaskDetail')),
+      },
+      {
         path: '/view',
         title: '视图',
         component: React.lazy(() => import('@/pages/View')),

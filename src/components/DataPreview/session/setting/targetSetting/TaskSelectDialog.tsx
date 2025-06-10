@@ -32,9 +32,8 @@ const TaskSelectDialog: React.FC<TaskSelectDialogProps> = ({ onOk, onCancel }) =
       const companys = orgCtrl.user.companys;
       let allTasks: IAssignTask[] = [];
       for (const company of companys) {
-        const paddingTasks = await company.loadPaddingTasks(true);
+        const paddingTasks = await company.loadAssignTasks(true);
         allTasks = allTasks.concat(paddingTasks);
-        console.log('allTasks', allTasks);
       }
       setTasks(allTasks);
     } catch (error) {

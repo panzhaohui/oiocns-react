@@ -4,18 +4,23 @@ import { Spin, Empty, Tag } from 'antd';
 import { command } from '@/ts/base';
 import { IAssignTask } from '@/ts/core/work/assign';
 import moment from 'moment';
+import { useParams } from 'react-router-dom';
 
-interface TaskDetailProps {
-  taskId: string;
-}
-
-const TaskDetail: React.FC<TaskDetailProps> = ({ taskId }) => {
+const TaskDetail: React.FC = () => {
   const [task, setTask] = useState<IAssignTask>();
   const [loading, setLoading] = useState<boolean>(false);
+  const { taskId } = useParams<{ taskId: string }>();
 
   useEffect(() => {
     loadTaskDetail(taskId);
   }, [taskId]);
+
+  useEffect(() => {
+    if (task) {
+      // 自动打开任务填报界面
+      command.emitter('executor', 'open', task);
+    }
+  }, [task]);
 
   const loadTaskDetail = async (taskId: string) => {
     setLoading(true);
@@ -36,7 +41,6 @@ const TaskDetail: React.FC<TaskDetailProps> = ({ taskId }) => {
     }
   };
 
-  // 状态映射：英文状态对应中文文本和颜色
   const statusMap = {
     empty: { text: '未接收', color: 'default' },
     received: { text: '已接收', color: 'processing' },
