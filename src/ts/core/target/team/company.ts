@@ -56,6 +56,9 @@ export interface ICompany extends IBelong {
   /** 加载单位任务 */
   loadAssignTasks(reload?: boolean): Promise<IAssignTask[]>;
 
+  /** 加载个人任务 */
+  loadPaddingTasks(reload?: boolean): Promise<IAssignTask[]>;
+
   /** 获取订单数量 */
   getOrderCount(): Promise<number>;
 
@@ -529,6 +532,32 @@ export class Company extends Belong implements ICompany {
       this.assignTask = assignTasks;
     }
     return this.assignTask;
+  }
+
+  async loadPaddingTasks(reload?: boolean): Promise<IAssignTask[]> {
+    if (reload || !this._paddingTaskLoaded) {
+      this._paddingTaskLoaded = true;
+      const assignTasks: IAssignTask[] = [];
+      const taskPromises = this.groups.map(async (group) => {
+        const value = await group.resource.assignTaskPublicColl.loadSpace({
+          options: {
+            match: {
+              isDeleted: false,
+              belongId: this.id,
+              taskStatus: { _exists_: true },
+              receiveUserId: this.userId,
+              'assignContent.sessionId': group.id,
+              typeName: '任务',
+              periodType: '月',
+            },
+          },
+        });
+        assignTasks.push(...this.assignConvert(value, group));
+      });
+      await Promise.all(taskPromises);
+      this.paddingTask = assignTasks;
+    }
+    return this.paddingTask;
   }
 
   async loadTasksByPeriodType(
