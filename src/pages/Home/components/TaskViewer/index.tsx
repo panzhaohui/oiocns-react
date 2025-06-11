@@ -54,6 +54,7 @@ const WorkContent: React.FC<{ space: ICompany }> = ({ space }) => {
   });
 
   async function loadTasks(reload = false) {
+    setLoading(true);
     setTasks([]);
     const tasks = await space.loadAssignTasks(reload);
     const uniqueTasks = tasks.sort((a, b) => {
@@ -62,8 +63,8 @@ const WorkContent: React.FC<{ space: ICompany }> = ({ space }) => {
         new Date(a.metadata.updateTime).getTime()
       );
     });
-    console.warn(tasks);
     setTasks(uniqueTasks);
+    setLoading(false);
     return uniqueTasks;
   }
   const focusHanlder = (file: IFile | undefined) => {
