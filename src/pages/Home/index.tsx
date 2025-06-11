@@ -214,7 +214,7 @@ const Home: React.FC = () => {
       case 'chat':
         return <HomeChat session={orgCtrl.home.current.session} bodyType={bodyType} />;
       case 'task':
-        return <TaskViewer space={orgCtrl.home.current as ICompany}  />;
+        return <TaskViewer space={orgCtrl.home.current as ICompany} />;
       case 'relation':
         return <RelationBrowser space={orgCtrl.home.current} />;
       case 'activity':
@@ -225,7 +225,7 @@ const Home: React.FC = () => {
             <SessionBody session={orgCtrl.home.current.session} bodyType={bodyType} />
           );
         }
-        renderApp(bodyType);
+        return renderApp(bodyType);
     }
   };
 
