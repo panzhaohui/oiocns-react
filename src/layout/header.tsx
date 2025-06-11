@@ -66,7 +66,7 @@ const HeaderBar: React.FC = () => {
       },
     },
     {
-      text: '办事',
+      text: '待办',
       path: '/work',
       icon: <OrgIcons type={'navbar/work'} />,
       count: workCount + orderCount,

@@ -71,7 +71,7 @@ const Navbar: React.FC = () => {
         bodyType: 'chat',
       },
       {
-        text: '办事',
+        text: '待办',
         icon: 'navbar/work',
         path: '/work',
         count: workCount + orderCount,

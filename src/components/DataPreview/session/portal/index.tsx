@@ -12,7 +12,6 @@ import { TotalView } from '@/ts/core/thing/standard/view/totalView';
 import { MallTemplate } from '@/executor/open/mallTemplate/pages';
 import { IMallTemplate } from '@/ts/core/thing/standard/page/mallTemplate';
 import { IElementHost } from '@/ts/element/standard';
-import TaskDetail from './TaskDetail';
 
 interface PortalPageProps {
   target: ITarget;

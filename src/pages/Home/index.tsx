@@ -225,7 +225,7 @@ const Home: React.FC = () => {
             <SessionBody session={orgCtrl.home.current.session} bodyType={bodyType} />
           );
         }
-        renderApp(bodyType);
+        return renderApp(bodyType);
     }
   };
 

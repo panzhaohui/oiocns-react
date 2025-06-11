@@ -12,6 +12,7 @@ import { useEffectOnce } from 'react-use';
 import { cleanMenus } from '@/utils/tools';
 import { loadFileMenus } from '@/executor/fileOperate';
 import { Spin } from 'antd';
+import { statusMap } from '@/ts/core/work/assign/assignTask/status';
 /**
  * 办事-事项清单
  */
@@ -20,6 +21,7 @@ const WorkContent: React.FC<{ space: ICompany }> = ({ space }) => {
   const [focusFile, setFocusFile] = useState<IAssignTask>();
   const [loading, setLoading] = useState(false);
   const [currentTag, setCurrentTag] = useState('全部');
+  const [currentDropTag, setCurrentDropTag] = useState('全部');
   const [submitHanlder, clearHanlder] = useTimeoutHanlder();
 
   useEffect(() => {
@@ -130,11 +132,14 @@ const WorkContent: React.FC<{ space: ICompany }> = ({ space }) => {
         <Spin spinning={loading} className="loading-spin">
           <DirectoryViewer
             extraTags
-            height={'calc(100% - 100px)'}
+            height={'calc(100% - 80px)'}
             initTags={['全部', '汇总表', '单户表']}
+            dropTags={['全部', '未接收', '已分发', '已接收', '已上报', '已变更', '已退回', '已完结']}
             selectFiles={[]}
-            content={tasks}
+            content={tasks.filter((task) => currentDropTag === '全部' || statusMap[task.taskStatus]?.label === currentDropTag)}
             currentTag={currentTag}
+            currentDropTag={currentDropTag}
+            dropTagChanged={(t) => setCurrentDropTag(t)}
             tagChanged={(t) => setCurrentTag(t)}
             rightBars={renderMore()}
             fileOpen={(entity) => clickHanlder(entity as IAssignTask, false)}
