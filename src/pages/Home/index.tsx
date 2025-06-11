@@ -17,13 +17,13 @@ import { command, kernel } from '@/ts/base';
 import HomeChat from './components/HomeChat';
 import RelationBrowser from './components/RelationBrowser';
 import TargetsActivity from './components/TargetsActivity';
-import WorkViewer from './components/WorkViewer';
+import TaskViewer from './components/TaskViewer';
 
 const defaultActions = [
   { text: '首页', icon: 'homebar/home', count: 0, bodyType: 'home' },
   { text: '工作台', icon: 'homebar/bench', count: 0, bodyType: 'bench' },
   { text: '消息', icon: 'homebar/chat', count: 0, bodyType: 'chat' },
-  { text: '办事', icon: 'homebar/work', count: 0, bodyType: 'work' },
+  { text: '任务', icon: 'homebar/work', count: 0, bodyType: 'task' },
   { text: '动态', icon: 'homebar/activity', count: 0, bodyType: 'activity' },
   { text: '文件', icon: 'homebar/store', count: 0, bodyType: 'file' },
   { text: '关系', icon: 'homebar/relation', count: 0, bodyType: 'relation' },
@@ -63,7 +63,7 @@ const Home: React.FC = () => {
         }
         return { ...v, status: 1 };
       })
-      .filter((v) => v.status !== 0 && (v.bodyType !== 'work' || !orgCtrl.home.isUser));
+      .filter((v) => v.status !== 0 && (v.bodyType !== 'task' || !orgCtrl.home.isUser));
 
     return [
       ..._actionsMerged,
@@ -213,8 +213,8 @@ const Home: React.FC = () => {
     switch (bodyType) {
       case 'chat':
         return <HomeChat session={orgCtrl.home.current.session} bodyType={bodyType} />;
-      case 'work':
-        return <WorkViewer space={orgCtrl.home.current}  />;
+      case 'task':
+        return <TaskViewer space={orgCtrl.home.current as ICompany}  />;
       case 'relation':
         return <RelationBrowser space={orgCtrl.home.current} />;
       case 'activity':
