@@ -14,7 +14,7 @@ import { TotalView } from '@/ts/core/thing/standard/view/totalView';
 import LedgerForm from '@/executor/open/view/ledger/LedgerForm';
 import { ICompany, IView } from '@/ts/core';
 import { command, kernel } from '@/ts/base';
-import HomeChat from './components/HomeChat';
+import ChatViewer from './components/ChatViewer';
 import RelationBrowser from './components/RelationBrowser';
 import TargetsActivity from './components/TargetsActivity';
 import TaskViewer from './components/TaskViewer';
@@ -212,7 +212,7 @@ const Home: React.FC = () => {
   const loadBody = (bodyType: string) => {
     switch (bodyType) {
       case 'chat':
-        return <HomeChat session={orgCtrl.home.current.session} bodyType={bodyType} />;
+        return <ChatViewer space={orgCtrl.home.current}/>;
       case 'task':
         return <TaskViewer space={orgCtrl.home.current as ICompany} />;
       case 'relation':

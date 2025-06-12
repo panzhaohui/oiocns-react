@@ -3,17 +3,18 @@ import { IBelong, IFile, ITarget, IWorkTask } from '@/ts/core';
 import { command } from '@/ts/base';
 import orgCtrl from '@/ts/controller';
 import DirectoryViewer from '@/components/Directory/views';
-import { loadFileMenus } from '@/executor/fileOperate';
+import { loadFileMenus, operatesToMenus } from '@/executor/fileOperate';
 import { cleanMenus } from '@/utils/tools';
 import useTimeoutHanlder from '@/hooks/useTimeoutHanlder';
 import { Button, Spin } from 'antd';
+import { targetOperates } from '@/ts/core/public';
 import { ImUndo2 } from 'react-icons/im';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
 import AppLayout from '@/components/MainLayout/appLayout';
 import { useFlagCmdEmitter } from '@/hooks/useCtrlUpdate';
 /** 关系浏览器 */
-const RelationBrowser: React.FC<{ space: IBelong }> = ({ space }) => {
-  const [current, setCurrent] = useState<ITarget>(space);
+const RelationBrowser: React.FC<{space: IBelong}> = ({space}) => {
+  const [current, setCurrent] = useState<ITarget | 'disk'>('disk');
   const [currentTag, setCurrentTag] = useState('全部');
   const [currentDropTag, setCurrentDropTag] = useState('全部');
   const [focusFile, setFocusFile] = useState<IFile>();
@@ -27,15 +28,16 @@ const RelationBrowser: React.FC<{ space: IBelong }> = ({ space }) => {
   }, [focusFile, loaded]);
 
   useEffect(() => {
-    command.subscribe((type, cmd) => {
+    setCurrent(space);
+    command.subscribe((type) => {
       if (type == 'setting') {
         orgCtrl.changCallback();
-        setContent([orgCtrl.user, ...orgCtrl.user.companys]);
-        setFocusFile(orgCtrl.user);
-        command.emitter('preview', 'relation', orgCtrl.user);
+        setContent([space]);
+        setFocusFile(space);
+        command.emitter('preview', 'relation', space);
       }
     });
-  }, []);
+  }, [space]);
 
   useEffect(() => {
     if (content.length > 0) {
@@ -46,18 +48,37 @@ const RelationBrowser: React.FC<{ space: IBelong }> = ({ space }) => {
   useEffect(() => {
     setCurrentTag('全部');
     setCurrentDropTag('全部');
-    current.subscribe(() => {
-      setContent(current.content());
-    });
+    if (current === 'disk') {
+      setContent([space]);
+    } else {
+      current.subscribe(() => {
+        setContent(current.content());
+      });
+    }
   }, [current]);
   const contextMenu = (file?: IFile) => {
     const entity = file ?? current;
-    return {
-      items: cleanMenus(loadFileMenus(entity)) || [],
-      onClick: ({ key }: { key: string }) => {
-        command.emitter('executor', key, entity);
-      },
-    };
+    if (entity != 'disk') {
+      return {
+        items: cleanMenus(loadFileMenus(entity)) || [],
+        onClick: ({ key }: { key: string }) => {
+          command.emitter('executor', key, entity);
+        },
+      };
+    } else {
+      return {
+        items:
+          cleanMenus(
+            operatesToMenus(
+              [targetOperates.NewCompany, targetOperates.JoinCompany],
+              orgCtrl.user,
+            ),
+          ) || [],
+        onClick: ({ key }: { key: string }) => {
+          command.emitter('executor', key, orgCtrl.user);
+        },
+      };
+    }
   };
 
   const focusHanlder = (file: IFile | undefined) => {
@@ -80,7 +101,7 @@ const RelationBrowser: React.FC<{ space: IBelong }> = ({ space }) => {
   const renderHeader = () => {
     return (
       <div style={{ marginLeft: 10, padding: 2, fontSize: 18, height: 28 }}>
-        {current != space && (
+        {current != 'disk' && (
           <Button
             type="link"
             title="返回"
@@ -91,7 +112,7 @@ const RelationBrowser: React.FC<{ space: IBelong }> = ({ space }) => {
             }}
           />
         )}
-        {current != space ? (
+        {current != 'disk' ? (
           <>
             <EntityIcon entity={current.metadata} disableInfo size={22} />
             <span style={{ paddingLeft: 6 }}>{current.name}</span>

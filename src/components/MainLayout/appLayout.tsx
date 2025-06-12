@@ -12,6 +12,7 @@ type AppLayoutType = {
   previewFlag?: string;
   children?: React.ReactNode; // 子组件
   emptyCompent?: ReactNode;
+  previewHeight?: string | number; // 预览区高度
 };
 
 /**
@@ -23,7 +24,7 @@ type AppLayoutType = {
 const AppLayout: React.FC<AppLayoutType> = (props) => {
   const [mainWidth, setMainWidth] = useStorage<string | number>('mainWidth', '40%');
   const previewCtx = React.useMemo(() => {
-    return <EntityPreview flag={props.previewFlag} emptyCompent={props.emptyCompent} />;
+    return <EntityPreview flag={props.previewFlag} height={props.previewHeight} />;
   }, []);
   return (
     <Layout className={'main_layout'}>

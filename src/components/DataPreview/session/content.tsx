@@ -104,7 +104,6 @@ const SessionItem = ({
         <PortalPage
           key={session.target.key}
           target={session.target}
-          space={session.target as IBelong}
           activity={session.activity}
         />
       );

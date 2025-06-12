@@ -16,12 +16,11 @@ import { IElementHost } from '@/ts/element/standard';
 interface PortalPageProps {
   target: ITarget;
   activity: IActivity;
-  space: IBelong;
 }
 
-const PortalPage: React.FC<PortalPageProps> = ({ target, space }) => {
+const PortalPage: React.FC<PortalPageProps> = ({ target }) => {
   const [selected, setSelected] = useState<any>();
-  const [templates, setTemplates] = useState<schema.XCommon[]>([]);
+  const [templates, setTemplates] = useState<any[]>([]);
 
   useEffect(() => {
     loadTemps();
@@ -29,7 +28,7 @@ const PortalPage: React.FC<PortalPageProps> = ({ target, space }) => {
 
   const loadTemps = async () => {
     const tabs = await target.webSiteProvider.loadTabs();
-    const filteredTabs = tabs.filter(tab => tab.groupName !== 'platform');
+    const filteredTabs = tabs.filter((tab) => tab.groupName !== 'platform');
     setTemplates(filteredTabs);
     setSelected(filteredTabs[0]);
   };
@@ -68,14 +67,15 @@ const PortalPage: React.FC<PortalPageProps> = ({ target, space }) => {
 
   return (
     <div className="workbench-content portal-page">
-      <Banner space={space} bannerkey="webSite" />
+      <Banner space={target.space} bannerkey="webSite" />
       <Space direction="horizontal" size={10}>
         {templates.map((item, idx) => (
           <a
             key={idx}
             onClick={() => setSelected(item)}
-            className={`navbar-item ${selected?.id === item.id ? 'navbar-item_selected' : ''}`}
-          >
+            className={`navbar-item ${
+              selected?.id === item.id ? 'navbar-item_selected' : ''
+            }`}>
             <span className="navbar-item-text">{item.name}</span>
           </a>
         ))}

@@ -76,28 +76,28 @@ const HeaderBar: React.FC = () => {
         orgCtrl.changCallback();
       },
     },
-    {
-      text: '数据',
-      path: '/store',
-      icon: <OrgIcons type={'navbar/store'} />,
-      count: 0,
-      onClick: () => {
-        history.push('/store');
-        orgCtrl.currentKey = '';
-        orgCtrl.changCallback();
-      },
-    },
-    {
-      text: '关系',
-      path: '/relation',
-      icon: <OrgIcons type={'navbar/relation'} />,
-      count: 0,
-      onClick: () => {
-        history.push('/relation');
-        orgCtrl.currentKey = '';
-        orgCtrl.changCallback();
-      },
-    },
+    // {
+    //   text: '数据',
+    //   path: '/store',
+    //   icon: <OrgIcons type={'navbar/store'} />,
+    //   count: 0,
+    //   onClick: () => {
+    //     history.push('/store');
+    //     orgCtrl.currentKey = '';
+    //     orgCtrl.changCallback();
+    //   },
+    // },
+    // {
+    //   text: '关系',
+    //   path: '/relation',
+    //   icon: <OrgIcons type={'navbar/relation'} />,
+    //   count: 0,
+    //   onClick: () => {
+    //     history.push('/relation');
+    //     orgCtrl.currentKey = '';
+    //     orgCtrl.changCallback();
+    //   },
+    // },
     {
       text: orgCtrl.user.name,
       count: 0,

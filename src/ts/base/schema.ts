@@ -92,6 +92,7 @@ export type XContainer = {
 export type XCommon = {
   // 唯一标识
   id: string;
+  name: string;
   // 空间ID
   spaceId: string;
   // 用户ID
