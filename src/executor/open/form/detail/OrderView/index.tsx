@@ -110,6 +110,7 @@ const OrderView: React.FC<{
       fields={resultFields}
       dataSource={itemList}
       remoteOperations={true}
+      orderNumber={props.thingData.orderNumber}
       onExporting={(e) =>
         exportToExcel(
           e,

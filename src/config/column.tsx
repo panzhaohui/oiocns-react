@@ -285,6 +285,8 @@ export const FullProperties = (typeName: string) => {
       return ProductProperties();
     case '实体商品':
       return PhysicalProperties(ProductProperties());
+    case '大仪商品':
+      return InstrumentProperties(ProductProperties());
     case '报表数据':
       return ReportProperties();
     case '办事数据':
@@ -732,7 +734,32 @@ export const PhysicalProperties = (props: schema.XProperty[]) => {
     ...props,
   ] as schema.XProperty[];
 };
-
+export const InstrumentProperties = (props: schema.XProperty[]) => {
+  return [
+    {
+      id: 'images',
+      name: '缩略图',
+      code: 'images',
+      valueType: '附件型',
+      remark: '缩略图',
+    },
+    {
+      id: 'count',
+      name: '实体商品数量',
+      code: 'count',
+      valueType: '数值型',
+      remark: '实体商品数量',
+    },
+    {
+      id: 'timeArray',
+      name: '时间段',
+      code: 'timeArray',
+      valueType: '时间段型',
+      remark: '时间段',
+    },
+    ...props,
+  ] as schema.XProperty[];
+};
 /** 商品属性 */
 export const ProductProperties = () => {
   return [

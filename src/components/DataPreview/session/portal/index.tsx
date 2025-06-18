@@ -10,6 +10,7 @@ import { DashboardTemplateHomeView } from '@/executor/open/dashboardTemplate';
 import LedgerForm from '@/executor/open/view/ledger/LedgerForm';
 import { TotalView } from '@/ts/core/thing/standard/view/totalView';
 import { MallTemplate } from '@/executor/open/mallTemplate/pages';
+import { InstrumentTemplate } from '@/executor/open/instrumentTemplate/pages';
 import { IMallTemplate } from '@/ts/core/thing/standard/page/mallTemplate';
 import { IElementHost } from '@/ts/element/standard';
 
@@ -61,6 +62,8 @@ const PortalPage: React.FC<PortalPageProps> = ({ target, space }) => {
         }
       case '商城模板':
         return <MallTemplate current={entity as IMallTemplate} />;
+      case '商城模板-大仪':
+        return <InstrumentTemplate current={entity as IMallTemplate} />;
       default:
         return <>暂不支持</>;
     }

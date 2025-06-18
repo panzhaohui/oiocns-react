@@ -265,6 +265,7 @@ export class StandardFiles {
       this.templates = data.map((i) => {
         switch (i.typeName) {
           case '商城模板':
+          case '商城模板-大仪':
             return new MallTemplate(i, this.directory);
           case '空间模板':
             return new MallTemplate(i, this.directory);
@@ -441,6 +442,8 @@ export class StandardFiles {
       ...data,
       directoryId: this.id,
     });
+    console.log(result);
+    
     if (result) {
       await this.directory.recorder.creating({
         coll: this.resource.templateColl,
@@ -802,6 +805,7 @@ function standardFilesChanged(
       break;
     case '模板':
     case '商城模板':
+    case '商城模板-大仪':
       directory.standard.templates = ArrayChanged(
         directory.standard.templates,
         operate,
@@ -809,6 +813,7 @@ function standardFilesChanged(
         () => {
           switch (data.typeName) {
             case '商城模板':
+            case '商城模板-大仪':
               return new MallTemplate(data, directory);
             default:
               return new PageTemplate(data, directory);

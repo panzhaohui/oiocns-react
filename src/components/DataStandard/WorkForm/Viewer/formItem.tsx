@@ -22,6 +22,7 @@ import { DisplayType } from '@/utils/work';
 import TreeSelect from './customItem/treeSelect';
 import { isNumber } from 'lodash';
 import MapEditItem from '@/components/DataStandard/WorkForm/Design/form/customItem/mapItem';
+import { RangePickerMultiple } from '@/components/Common/StringDatePickers/RangePickerMultiple';
 
 interface IFormItemProps {
   data: any;
@@ -288,6 +289,16 @@ const FormItem: React.FC<IFormItemProps> = (props) => {
                     : undefined,
                 },
               ]);
+            }}
+          />
+        );
+      case '时间段选择框':
+        return (
+          <RangePickerMultiple
+            {...mixOptions}
+            format={props.field?.options?.displayFormat || 'YYYY-MM-DD HH:mm:ss'}
+            onChange={(value) => {
+              mixOptions.onValueChanged?.({ value });
             }}
           />
         );

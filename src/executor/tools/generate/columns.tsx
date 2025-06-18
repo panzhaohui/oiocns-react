@@ -7,6 +7,8 @@ import { ellipsisText, formatDate, formatNumber } from '@/utils';
 import { Button } from 'antd';
 import { jsonParse } from '@/utils/tools';
 import { XThing } from '@/ts/base/schema';
+import { Modal } from 'antd';
+import moment from 'moment';
 
 /** 构建分类型路径 */
 const buildPath = (result: { [key: string]: model.FiledLookup }, value?: string) => {
@@ -26,11 +28,38 @@ const buildPath = (result: { [key: string]: model.FiledLookup }, value?: string)
   }
 };
 
+const dateTimeClick = (value: any) => {
+  Modal.info({
+    title: '时间段详情',
+    width: '60vw',
+    content: (
+      <div style={{ padding: '20px' }}>
+        {value.length > 0 ? (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            {value.map((range: any, index: number) => (
+              <div key={index} style={{ padding: '10px', border: '1px solid #f0f0f0', borderRadius: '4px' }}>
+                {moment(range.startTime).format('YYYY-MM-DD HH:mm:ss')}
+                {' ~ '}
+                {moment(range.endTime).format('YYYY-MM-DD HH:mm:ss')}
+                {' -- '}
+                {range.isSelected ? '已选用' :range.thisSelected?'已选用':'未选用'}
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div>暂无时间段数据</div>
+        )}
+      </div>
+    ),
+  });
+};
+// ... existing code ...
 /** 使用form生成表单列 */
 export const GenerateColumn = (
   field: model.FieldModel,
   beforeSource: schema.XThing[] | undefined,
   dataIndex: 'attribute' | 'property' | undefined,
+  orderNumber?: string
 ) => {
   const props: IColumnProps = {
     caption: field.name,
@@ -52,6 +81,19 @@ export const GenerateColumn = (
       props.format = 'yyyy年MM月dd日 HH:mm:ss';
       cellRender.calcText = (value: string) => {
         return formatDate(new Date(value), 'yyyy年MM月dd日 HH:mm:ss');
+      };
+      break;
+    case '时间段型':
+      props.dataType = 'number';
+      cellRender.render = (data: any) => {
+        if (data.value == null) return 0;
+        if (data.value == undefined) return 0;
+        if(!Array.isArray(data.value))return 0
+        if(data.value.length==0) return 0;
+        const currentOrderNumber = orderNumber || data.data?.orderNumber;
+        const filtered = data.value.filter(item => item.isSelected===true&&item.source===currentOrderNumber);
+        const timeAry = filtered.length > 0?filtered:data.value;
+        return <p onClick={()=>dateTimeClick(timeAry)}>{timeAry.length} 个时间段</p>
       };
       break;
     case '日期型':

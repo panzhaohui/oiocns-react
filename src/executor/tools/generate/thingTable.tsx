@@ -35,6 +35,7 @@ interface IProps extends IDataGridOptions {
   reference?: MutableRefObject<DataGrid<schema.XThing, string> | null>;
   metadata?: schema.XForm;
   selectToOrigin?: boolean;
+  orderNumber?: string;
   onLockCell?: (params: any) => ReactNode;
 }
 
@@ -345,10 +346,10 @@ const GenerateThingTable = (props: IProps) => {
       {fields.map((field) => {
         if (props.differences && props.differences.length > 0) {
           if (props.differences.includes(field.id) || field.id === 'id') {
-            return GenerateColumn(field, props.beforeSource, props.dataIndex);
+            return GenerateColumn(field, props.beforeSource, props.dataIndex, props.orderNumber);
           }
         } else {
-          return GenerateColumn(field, props.beforeSource, props.dataIndex);
+          return GenerateColumn(field, props.beforeSource, props.dataIndex,props.orderNumber);
         }
       })}
       {props.onLockCell && (

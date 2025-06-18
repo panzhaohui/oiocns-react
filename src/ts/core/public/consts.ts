@@ -39,6 +39,7 @@ export const valueTypes = [
   ValueType.Reference,
   ValueType.Map,
   ValueType.Object,
+  ValueType.TimeArray,
 ];
 /** 表单弹框支持的类型 */
 export const formModalType = {

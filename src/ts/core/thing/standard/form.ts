@@ -98,6 +98,8 @@ export interface IForm extends IStandardFileInfo<schema.XForm> {
   ): Promise<{ [key: string]: number }>;
   /** 解锁 */
   unlock(things: schema.XThing[]): Promise<schema.XThing[]>;
+  /** 更新表单数据 */
+  updateThing(id: string, things: schema.XThing): Promise<boolean>;
   /** 加载图表统计 */
   loadChartSummary(loadOptions: LoadOptions<XThing>): Promise<LoadResult<any>>;
 }
@@ -1073,6 +1075,15 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
       things.map((item) => item.id),
       { _unset_: { locks: '' } },
     );
+  }
+  async updateThing(id: string, thing: schema.XThing): Promise<boolean> {
+    const success = await this.thingColl.update(id, {
+      _set_: thing,
+    });
+    if (success) {
+      return true;
+    }
+    return false;
   }
 }
 // 函数：提取匹配的数据

@@ -16,6 +16,7 @@ import JoinApply from './task/joinApply';
 import { model, schema } from '@/ts/base';
 import TemplateView from './page';
 import MallTemplateView from './mallTemplate';
+import InstrumentView from './instrumentTemplate';
 import ThingPreview from './thing';
 import { PreviewDialog } from '@/components/DataPreview';
 import PropertyModal from './property';
@@ -157,10 +158,10 @@ const ExecutorOpen: React.FC<IOpenProps> = (props: IOpenProps) => {
         return <TransferView current={props.entity as any} finished={props.finished} />;
       case '页面模板':
         return <TemplateView current={props.entity as any} finished={props.finished} />;
-      case '商城模板':
-        return (
-          <MallTemplateView current={props.entity as any} finished={props.finished} />
-        );
+      case '商城模板': 
+        return <MallTemplateView current={props.entity as any} finished={props.finished} />
+      case '商城模板-大仪':
+        return <InstrumentView current={props.entity as any} finished={props.finished} />
       case '空间模板':
         return (
           <SpaceTemplateView current={props.entity as any} finished={props.finished} />
