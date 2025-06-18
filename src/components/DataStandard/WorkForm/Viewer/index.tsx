@@ -114,6 +114,7 @@ const WorkFormViewer: React.FC<IWorkFormProps> = (props) => {
             } as model.FieldModel
           }
           belong={props.service.belong}
+          target={props.service.target}
           service={props.service}
         />
         {fields.map((field) => {
@@ -138,6 +139,7 @@ const WorkFormViewer: React.FC<IWorkFormProps> = (props) => {
                 readOnly={!props.allowEdit}
                 field={field as model.FieldModel}
                 belong={props.service.belong}
+                target={props.service.target}
                 service={props.service}
                 onValuesChange={(field, value) => {
                   props.service.onValueChange(field, value, props.data);
