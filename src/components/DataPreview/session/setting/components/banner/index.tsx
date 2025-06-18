@@ -61,6 +61,8 @@ const BannerSetting: React.FC<IProps> = ({
       target.cacheObj.get('banner').then(async (res: any) => {
         const finData = data ? data : [];
         const finBannerdata = { ...(res || {}), [bannerkey]: finData };
+        let bannerColl = target.resource.genColl('public-read-banner');
+        bannerColl.insert(finBannerdata);
         const cacheRes = await target.cacheObj.set('banner', finBannerdata);
         if (!cacheRes) return message.error('存错错误！');
         setPics(finData);

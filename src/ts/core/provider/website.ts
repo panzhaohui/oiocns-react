@@ -67,7 +67,7 @@ export class WebSiteProvider {
     const options = { match: { isDeleted: false } };
     this.tabs = await this.publicTemplateColl.loadSpace({ options });
     this.loaded = true;
-    return this.tabs;
+    return await this.searchFiles(this.tabs);
   }
 
   async updateTabs(data: schema.XWebsite) {

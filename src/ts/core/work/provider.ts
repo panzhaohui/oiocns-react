@@ -1,7 +1,6 @@
 import { common, kernel, model, schema } from '../../base';
 import { XCollection } from '../public/collection';
 import { TaskStatus } from '../public/enums';
-import { ICompany } from '@/ts/core';
 import { DataProvider } from '../provider';
 import { IReception } from './assign/reception';
 import { IWorkDarft, WorkDarft } from './draft';
@@ -44,7 +43,7 @@ export interface IWorkProvider {
   /** 加载任务记录 */
   loadTasks(options: any): Promise<model.LoadResult<schema.XWorkTask[]>>;
   /** 加载办事草稿 */
-  loadDraft(reload?: boolean, space?: ICompany): Promise<IWorkDarft[]>;
+  loadDraft(reload?: boolean, spaceId?: string): Promise<IWorkDarft[]>;
   /** 自动审核变更 */
   tiggleAutoApproval(
     auto: boolean,
@@ -185,7 +184,7 @@ export class WorkProvider implements IWorkProvider {
         },
       },
       skip: skip,
-      take: spaceId ? 100 : 30,
+      take: 30,
     });
     if (result.success && result.data && result.data.length > 0) {
       result.data.forEach((item) => {
@@ -205,9 +204,8 @@ export class WorkProvider implements IWorkProvider {
         this.todos = (res.data.result || []).map((task) => new WorkTask(task, this.user));
       }
     }
-
     if (spaceId) {
-      return this.todos.filter((todo: IWorkTask) => todo.metadata.shareId === spaceId);
+      return this.todos.filter((todo: IWorkTask) => todo.metadata.belongId === spaceId);
     }
     return this.todos;
   }
@@ -243,14 +241,13 @@ export class WorkProvider implements IWorkProvider {
     }
     return instance;
   }
-  async loadDraft(reload: boolean = false, space?: ICompany): Promise<IWorkDarft[]> {
+  async loadDraft(reload: boolean = false, spaceId?: string): Promise<IWorkDarft[]> {
     if (!this._draftsLoaded || reload) {
       const params = {
         ...this._typeMatch('草稿'),
       };
-      if (space) {
-        (params.options ??= {}).match ??= {};
-        params.options.match['belongId'] = space.id;
+      if (spaceId) {
+        params.options.match['belongId'] = spaceId;
       }
       const result = await this.user.user!.workStagging.loadResult(params);
       if (result.success) {

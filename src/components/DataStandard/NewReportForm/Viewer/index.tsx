@@ -192,7 +192,7 @@ const WorkReportViewer: React.FC<IProps> = (props) => {
         tabBarExtraContent={
           props.allowEdit ? (
             <Space size={'small'}>
-              {props.allowEdit && assignTask?.metadata.nodeType !== NodeType.Summary && (
+              {props.allowEdit && (
                 <Button type="primary" size="small" ghost onClick={handleOneKeyReport}>
                   一键上报
                 </Button>
@@ -331,6 +331,10 @@ const WorkReportViewer: React.FC<IProps> = (props) => {
                     size="small"
                     ghost
                     onClick={async () => {
+                      if (assignTask.metadata.taskStatus !== 'finished') {
+                        message.warning('需要等待主管单位审批完后才允许变更');
+                        return;
+                      }
                       await $confirm({
                         content: '发起变更后任务将会重置，确定要变更吗？',
                       });

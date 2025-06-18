@@ -168,6 +168,3 @@ export const AuthApps = [
   '视图',
   '报表',
 ];
-
-
-export const domainSettingCollName = 'domain-setting';

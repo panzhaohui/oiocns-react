@@ -26,7 +26,7 @@ const WebSite: React.FC<IProps> = ({ target, session, id }) => {
 
   const initData = () => {
     target.webSiteProvider.loadTabs().then((res) => {
-      setTemplates([...res]);
+      setTemplates(res.filter((tab) => tab.groupName === 'website'));
     });
   };
 
@@ -193,7 +193,7 @@ const WebSite: React.FC<IProps> = ({ target, session, id }) => {
           onFinish={async (values) => {
             let newTemplateInfo: schema.XWebsite = {
               sort: 999,
-              groupName: '',
+              groupName: 'website',
               ...editItem,
             };
             if (selectedFile) {
@@ -211,6 +211,7 @@ const WebSite: React.FC<IProps> = ({ target, session, id }) => {
               .updateTabs({
                 ...newTemplateInfo,
                 ...values,
+                groupName: 'website',
               })
               .finally(() => initData());
             setModelOpen(false);

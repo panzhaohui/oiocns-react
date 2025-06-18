@@ -40,7 +40,6 @@ const ReportDesign: React.FC<IProps> = ({
   const [uploadedSheets, setUploadedSheets] = useState<any>();
 
   useEffect(() => {
-    console.log('current', current);
     /** 获取报表数据，没有数据默认给个sheet页 */
     let sheetListData: XSheet[] = current.metadata?.sheets
       ? Object.values(current.metadata?.sheets)
