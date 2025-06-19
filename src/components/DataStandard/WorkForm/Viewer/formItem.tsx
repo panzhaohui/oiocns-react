@@ -11,6 +11,7 @@ import CurrentTargetItem from './customItem/currentTarget';
 import DataBox from './customItem/dataBox';
 import DepartmentBox from './customItem/departmentBox';
 import SelectFilesItem from './customItem/fileItem';
+import OnlineEditFileItem from './customItem/onlineEditFileItem';
 import HtmlEditItem from './customItem/htmlItem';
 import MemberBoxProps from './customItem/memberBox';
 import { MultiSelectBox } from './customItem/multiSelectBox';
@@ -293,6 +294,8 @@ const FormItem: React.FC<IFormItemProps> = (props) => {
         );
       case '文件选择框':
         return <SelectFilesItem {...mixOptions} />;
+      case '在线编辑选择框':
+        return <OnlineEditFileItem {...mixOptions} dataId={props.data.id}/>;
       case '地图选择框':
         return <MapEditItem {...mixOptions} />;
       default:

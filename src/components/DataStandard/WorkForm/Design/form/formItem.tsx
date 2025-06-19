@@ -4,6 +4,7 @@ import { IForm, TargetType } from '@/ts/core';
 import HtmlEditItem from './customItem/htmlItem';
 import TreeSelectItem from './customItem/treeItem';
 import SelectFilesItem from './customItem/fileItem';
+import OnlineEditFileItem from './customItem/onlineEditFileItem';
 import MemberBoxProps from './customItem/memberBox';
 import DepartmentBox from './customItem/departmentBox';
 import DataBox from './customItem/dataBox';
@@ -178,6 +179,8 @@ export const FormItem: React.FC<{
         return <DateBox {...mixOptions} type={'datetime'} />;
       case '文件选择框':
         return <SelectFilesItem {...mixOptions} />;
+      case '在线编辑选择框':
+        return <OnlineEditFileItem {...mixOptions} />;
       case '地图选择框':
         return <MapEditItem {...mixOptions} />;
       default:
