@@ -2,36 +2,28 @@ import useAsyncLoad from '@/hooks/useAsyncLoad';
 import { AssignTaskContext } from '.';
 import { Empty } from 'antd';
 import React from 'react';
-import orgCtrl from '@/ts/controller';
-import { InstanceDataModel } from '@/ts/base/model';
 import WorkForm from '@/executor/tools/workForm';
 import { IAssignTask } from '@/ts/core/work/assign';
 import LoadingView from '@/components/Common/Loading';
+import orgCtrl from '@/ts/controller';
 
 export interface IProps {
   assignTask: IAssignTask;
 }
 
 export function AssignView({ assignTask }: IProps) {
-  const belongId = assignTask.metadata.belongId;
-
   const [loaded, combine] = useAsyncLoad(async () => {
-    let detail = await assignTask.loadInstanceDetail(assignTask.metadata.instanceId!);
-    if (!detail) {
-      detail = await orgCtrl.work.loadInstanceDetail(
-        assignTask.metadata.instanceId!,
-        belongId,
-        belongId,
-      );
-    }
+    let detail = await assignTask.loadInstanceDetail();
     if (!detail) {
       return;
     }
-
-    const data: InstanceDataModel = JSON.parse(detail.data || '{}');
-
-    const belong = orgCtrl.user.companys.find((a) => a.id == belongId) || orgCtrl.user;
-    return { instance: detail, data, belong };
+    return {
+      instance: detail,
+      data: assignTask.instanceData,
+      belong:
+        orgCtrl.user.companys.find((a) => a.id == assignTask.metadata.belongId) ||
+        orgCtrl.user,
+    };
   });
 
   if (!loaded) {
@@ -54,8 +46,8 @@ export function AssignView({ assignTask }: IProps) {
       <WorkForm
         allowEdit={false}
         belong={combine.belong}
-        nodeId={combine.data.node.id}
-        data={combine.data}
+        nodeId={combine.data!.node.id}
+        data={combine.data!}
       />
     </AssignTaskContext.Provider>
   );

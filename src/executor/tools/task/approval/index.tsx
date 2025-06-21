@@ -451,11 +451,11 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
       key: '2',
       label: '上一审核人',
     });
-    if (task.node) {
+    if (task.instanceData?.node) {
       itemTypes.push(
         ...loadParentApprovalNode(
           task.taskdata.nodeId,
-          task.node as unknown as WorkNodeDisplayModel,
+          task.instanceData?.node as unknown as WorkNodeDisplayModel,
         )
           .filter((a) => a.id != task.taskdata.nodeId)
           ?.map((a) => {
@@ -844,11 +844,16 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
                   '商品信息同步',
                   '台账信息同步',
                 ];
-                if (executors.some(i => i.metadata.funcName === 'Webhook' && i.metadata.autoType === false)) {
+                if (
+                  executors.some(
+                    (i) =>
+                      i.metadata.funcName === 'Webhook' && i.metadata.autoType === false,
+                  )
+                ) {
                   targetNames.push('Webhook');
                 }
-                const executor = (await task.loadExecutors()).find(
-                  (item) => targetNames.includes(item.metadata.funcName)
+                const executor = (await task.loadExecutors()).find((item) =>
+                  targetNames.includes(item.metadata.funcName),
                 );
                 if (executor) {
                   if (executor.metadata.visible) {

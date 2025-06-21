@@ -10,7 +10,7 @@ import useMenuUpdate from '@/hooks/useMenuUpdate';
 import { command, kernel, model, schema } from '@/ts/base';
 import { Controller } from '@/ts/controller';
 import { IBelong, IForm } from '@/ts/core';
-import { InputNumber, Modal, Radio, message } from 'antd';
+import { Modal, Radio, message } from 'antd';
 import { Form as FormAntd } from 'antd';
 import CustomStore from 'devextreme/data/custom_store';
 import React, { useState, useEffect, useRef } from 'react';
@@ -90,10 +90,7 @@ const FormView: React.FC<IProps> = ({ form, finished }) => {
   }, []);
   const editData: { rows: schema.XThing[] } = { rows: [] };
   const [loaded] = useAsyncLoad(async () => {
-    form.loadContent();
-    await form.load();
-    const metaForm: IForm = new Form(form.metadata, form.directory);
-    setFields(await metaForm.loadFields());
+    setFields(await form.loadFields());
   });
   const [visibleDataAnalysisModal, setVisibleDataAnalysisModal] =
     useState<boolean>(false);
@@ -138,6 +135,8 @@ const FormView: React.FC<IProps> = ({ form, finished }) => {
             createTime: '',
             creator: '',
             rules: [],
+            afterTempId: '',
+            beforeTempId: '',
           },
         ],
       );

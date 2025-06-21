@@ -47,6 +47,7 @@ export function ReceptionStart({ reception, children, finished, curTreeNode }: I
       primary: {},
       node: node,
       rules: [],
+      forms: [],
       reception: reception.metadata,
     };
     const draftId = reception.metadata.draftId;

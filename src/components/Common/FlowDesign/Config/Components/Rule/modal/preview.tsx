@@ -70,6 +70,16 @@ const Preview: React.FC<PrimaryIProps> = (props) => {
         data: {},
         primary: {},
         rules: [],
+        forms: all.map((form) => {
+          return {
+            id: form.id,
+            code: form.code,
+            typeName: form.typeName,
+            dataCollName: form.metadata.collName ?? '_system-things',
+            formCollName: form.typeName == '表格' ? 'standard-report' : 'standard-form',
+            closeLock: false,
+          };
+        }),
       },
       false,
     );

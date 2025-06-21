@@ -10,6 +10,7 @@ import { Form } from '@/ts/core/thing/standard/form';
 import useAsyncLoad from '@/hooks/useAsyncLoad';
 import { userFormatFilter } from '@/utils/tools';
 import orgCtrl from '@/ts/controller';
+import { Instance } from '@/ts/core/work/instance';
 
 interface IProps {
   form: schema.XForm;
@@ -62,8 +63,8 @@ const WorkSelectModal = ({ form, belong, onSave }: IProps) => {
               instance.belongId,
             );
             if (detail) {
-              const data = JSON.parse(detail?.data || '{}');
-              instanceData = data;
+              const ins = new Instance(detail, belong);
+              instanceData = await ins.loadData();
             } else {
               message.warning('未查询到办事信息！');
             }

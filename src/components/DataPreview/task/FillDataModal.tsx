@@ -2,12 +2,18 @@ import { kernel } from '@/ts/base';
 import { nextTick } from '@/ts/base/common/timer';
 import { getAllNodes } from '@/ts/base/common/tree';
 import { NodeType } from '@/ts/base/enum';
-import { InstanceDataModel, ReportStatus, ReportTaskTreeNodeView, TaskContentType } from '@/ts/base/model';
+import {
+  InstanceDataModel,
+  ReportStatus,
+  ReportTaskTreeNodeView,
+  TaskContentType,
+} from '@/ts/base/model';
 import { XReception, XReportTaskTreeNode, XThing } from '@/ts/base/schema';
 import { IForm } from '@/ts/core';
 import { IReportDistribution } from '@/ts/core/work/assign/distribution/report';
 import { ReportReception } from '@/ts/core/work/assign/reception/report';
 import { getStatus } from '@/ts/core/work/assign/reception/status';
+import { Instance } from '@/ts/core/work/instance';
 import { formatDate } from '@/utils';
 import { Button, Modal, Progress, Switch, Typography, message } from 'antd';
 import _ from 'lodash';
@@ -147,7 +153,7 @@ export function FillDataModal(props: Props) {
         const r = new ReportReception(
           reception,
           props.distribution.target,
-          props.distribution.holder
+          props.distribution.holder,
         );
 
         if (reception.instanceId && !skipSubmitted) {
@@ -159,8 +165,8 @@ export function FillDataModal(props: Props) {
             yield [node.id, false];
             return;
           }
-
-          const data: InstanceDataModel = JSON.parse(detail.data || '{}');
+          var ins = new Instance(detail, props.distribution.target);
+          const data: InstanceDataModel = await ins.loadData();
           const thingId: Dictionary<string[]> = {};
           for (const [formId, value] of Object.entries(data.data)) {
             const rows = value.at(-1)!.after;
@@ -173,7 +179,7 @@ export function FillDataModal(props: Props) {
               continue;
             }
 
-            rows.forEach(row => {
+            rows.forEach((row) => {
               for (const attr of form.attributes) {
                 row[`T${attr.propId}`] = row[attr.id];
                 delete row[attr.id];
@@ -211,8 +217,8 @@ export function FillDataModal(props: Props) {
                 taskId: props.distribution.metadata.taskId,
                 'content.treeNode.targetId': reception.content.treeNode.targetId,
                 'content.treeNode.nodeType': reception.content.treeNode.nodeType,
-              }
-            }
+              },
+            },
           });
 
           if (!lastReception) {
@@ -234,14 +240,14 @@ export function FillDataModal(props: Props) {
               options: {
                 match: {
                   id: {
-                    _in_: ids
-                  }
-                }
-              }
+                    _in_: ids,
+                  },
+                },
+              },
             });
 
             // 将新的任务接收的字段标记进去
-            data.forEach(d => {
+            data.forEach((d) => {
               d.id = 'snowId()';
               d.createUser = reception.receiveUserId;
               d.createTime = formatDate(new Date(), 'yyyy-MM-dd HH:mm:ss.S');
@@ -259,7 +265,7 @@ export function FillDataModal(props: Props) {
             });
             const newData = await form.thingColl.replaceMany(data);
 
-            thingId[form.id] = newData.map(d => d.id);
+            thingId[form.id] = newData.map((d) => d.id);
             if (newData.length != data.length) {
               err.push(nodeInfo + `保存 ${form.name} 表单数据失败`);
               continue;
@@ -280,7 +286,7 @@ export function FillDataModal(props: Props) {
       await nextTick();
 
       for await (const [nodeId, success] of recursiveSync(treeNode)) {
-        console.error(success ? true : nodeId)
+        console.error(success ? true : nodeId);
         current++;
         setProgress(parseFloat(((current / total) * 100).toFixed(2)));
         await nextTick();
@@ -325,7 +331,9 @@ export function FillDataModal(props: Props) {
                   <div>遇到 {errors.length} 个错误</div>
                   <ul>
                     {errors.map((e, i) => (
-                      <li key={i} style={{ listStyle: 'initial' }}>{e}</li>
+                      <li key={i} style={{ listStyle: 'initial' }}>
+                        {e}
+                      </li>
                     ))}
                   </ul>
                 </Typography>

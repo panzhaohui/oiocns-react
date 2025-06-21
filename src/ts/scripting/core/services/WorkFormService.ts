@@ -18,8 +18,8 @@ import { IReportReception } from '@/ts/core/work/assign/reception/report';
 import message from '@/utils/message';
 import { genCode } from './FormService';
 import _ from 'lodash';
-import {IAssignTask} from "@/ts/core/work/assign";
-import {XReport, XThing} from "@/ts/base/schema";
+import { IAssignTask } from '@/ts/core/work/assign';
+import { XReport, XThing } from '@/ts/base/schema';
 
 export interface FormEventMap {
   /** 内部（计算和汇总）触发的表单值变更 */
@@ -65,6 +65,7 @@ export default class WorkFormService extends mixins(
           : {},
       primary: {},
       rules: [],
+      forms: [],
     };
     const ret = new WorkFormService(belong, model, allowEdit);
     ret.init();
@@ -411,7 +412,7 @@ export default class WorkFormService extends mixins(
   async onDataSelect(form: XThing, report: XReport, formId: string) {
     const fieldUpdates: FormChangeEvent[] = [];
     const sheets = report.sheets;
-    Object.entries(sheets).forEach(([,sheetValue]) => {
+    Object.entries(sheets).forEach(([, sheetValue]) => {
       if (sheetValue.attributeId && sheetValue.attributeId in form) {
         const sheet = form[sheetValue.attributeId] || {};
         for (const [cell] of Object.entries(sheetValue.cells)) {
@@ -423,7 +424,7 @@ export default class WorkFormService extends mixins(
           });
         }
       }
-    })
+    });
     this.dispatchEvent('batchUpdate', fieldUpdates);
     return fieldUpdates;
   }

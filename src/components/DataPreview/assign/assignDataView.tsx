@@ -80,6 +80,7 @@ export function AssignDataView({ assignTask }: IProps) {
       primary: {},
       node,
       rules: [],
+      forms: [],
       assignTask: assignTask.metadata,
     };
 

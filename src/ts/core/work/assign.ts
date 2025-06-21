@@ -22,6 +22,7 @@ import _ from 'lodash';
 import { deepClone } from '@/ts/base/common';
 import { entityOperates } from '@/ts/core/public';
 import { formatDate } from '@/utils';
+import { Instance } from './instance';
 
 export interface IAssignTask extends IFileInfo<schema.XAssignTask> {
   /** 键 */
@@ -32,6 +33,8 @@ export interface IAssignTask extends IFileInfo<schema.XAssignTask> {
   assignGroup: IGroup | undefined;
   /** 分发任务集群空间 */
   distGroup: IGroup | undefined;
+  /**流程实例元数据 */
+  instance: schema.XWorkInstance | undefined;
   /** 数据时期 */
   period: string;
   /** 任务状态 */
@@ -54,6 +57,8 @@ export interface IAssignTask extends IFileInfo<schema.XAssignTask> {
   currentTree: IAssignTaskTree | undefined;
   /** 当前空间 */
   currentSpace: IGroup | undefined;
+  /** 流程实例数据 */
+  instanceData: model.InstanceDataModel | undefined;
 
   /** 分发任务 */
   distAssignTask(distContend?: TaskContent): Promise<boolean>;
@@ -70,7 +75,7 @@ export interface IAssignTask extends IFileInfo<schema.XAssignTask> {
   /** 加载办事信息 */
   loadWork(reload?: boolean, isDistWork?: boolean): Promise<IWork | undefined>;
   /** 加载办事实例 */
-  loadInstanceDetail(instanceId: string): Promise<XWorkInstance | undefined>;
+  loadInstanceDetail(reload?: boolean): Promise<XWorkInstance | undefined>;
   /** 变更 */
   change(): Promise<boolean>;
   /** 保存草稿 ID */
@@ -118,10 +123,13 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
   work: IWork | undefined;
   currentSpace: IGroup | undefined;
   currentTree: IAssignTaskTree | undefined;
+  instance: schema.XWorkInstance | undefined;
+  instanceData: model.InstanceDataModel | undefined;
 
   private _workLoaded = false;
   private _treeLoaded: boolean = false;
   private _distTreeLoaded: boolean = false;
+  private _instanceLoaded: boolean = false;
 
   get code() {
     return this.metadata.period;
@@ -509,20 +517,28 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
     return this.work;
   }
 
-  async loadInstanceDetail(instanceId: string): Promise<XWorkInstance | undefined> {
-    const belongId = this.metadata.belongId;
-    let detail = await kernel.findInstance(
-      this.assignContent?.sessionId,
-      belongId,
-      instanceId,
-    );
-    if (!detail) {
-      detail = await kernel.findInstance(belongId, belongId, instanceId);
+  async loadInstanceDetail(reload: boolean = false): Promise<XWorkInstance | undefined> {
+    if (reload || !this._instanceLoaded) {
+      let detail = await kernel.findInstance(
+        this.assignContent?.sessionId,
+        this.metadata.belongId,
+        this._metadata.instanceId!,
+      );
+      if (!detail) {
+        detail = await kernel.findInstance(
+          this.metadata.belongId,
+          this.metadata.belongId,
+          this._metadata.instanceId!,
+        );
+      }
+      if (detail) {
+        var ins = new Instance(detail, this.target);
+        await ins.loadTasks();
+        await ins.loadData();
+        this.instance = ins.instance;
+      }
     }
-    if (detail) {
-      detail.tasks = await kernel.LoadInstanceTask(detail.shareId, belongId, instanceId);
-    }
-    return detail;
+    return this.instance;
   }
 
   async loadTree(): Promise<IAssignTaskTree | undefined> {
