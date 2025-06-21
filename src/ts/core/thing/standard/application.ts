@@ -679,6 +679,7 @@ export class Application extends Container<schema.XApplication> implements IAppl
       attributes: [],
       applicationId: this.id,
       directoryId: this.directory.id,
+      primaryId: 'snowId()',
     });
     if (result) {
       await this.recorder.creating({ coll: this.resource.formColl, next: result });
@@ -730,6 +731,7 @@ export class Application extends Container<schema.XApplication> implements IAppl
       attributes: [],
       applicationId: this.id,
       directoryId: this.directory.id,
+      primaryId: 'snowId()',
     });
     if (result) {
       await this.recorder.creating({ coll: this.resource.reportColl, next: result });
