@@ -77,6 +77,7 @@ const DefaultWayStart: React.FC<IProps> = ({
   splitDetailFormId,
   curTreeNode,
 }) => {
+  const [orderInfo, setOrderInfo] = useState<any>();
   const gatewayData = useRef(new Map<string, string[]>());
   const [openGatewayModal, setOpenGatewayModal] = useState<boolean>();
   const [gatewayFields, setGatewayFields] = useState<FieldModel[]>([]);
@@ -421,6 +422,12 @@ const DefaultWayStart: React.FC<IProps> = ({
       setResource(resource ? JSON.parse(resource) : {});
       setSer(ser);
       try {
+        if (ser.extraParams && ser.extraParams.orderInfo) {
+          const res = await apply.primaryForms[0].loadThing({
+            filter: ['orderNumber', 'contains', ser.extraParams.orderInfoId as string],
+          });
+          setOrderInfo(res.data[0]);
+        }
         const resource = JSON.parse(apply.instanceData.node.resource);
         if (resource) {
           setVisiblePrint(resource.allowAllNodesPrint);
@@ -586,6 +593,7 @@ const DefaultWayStart: React.FC<IProps> = ({
             service={service.current}
             splitDetailFormId={splitDetailFormId}
             instanceData={instanceData}
+            orderInfo={orderInfo}
           />
         </div>
       </div>

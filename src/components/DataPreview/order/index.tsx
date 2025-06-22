@@ -94,6 +94,7 @@ const OrderViewer: React.FC<IProps> = ({ current }) => {
     instance.setExtraParams({
       id: current.id,
       type: 'orderHandler',
+      orderInfoId: current.orderNumber,
     });
   };
 

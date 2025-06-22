@@ -52,6 +52,23 @@ const FormConfig: React.FC<IAttributeProps> = ({
   };
 
   const setFilterCondition = (value: string, text: string) => {
+    if (tryParseJson(value)) {
+      // 处理时间段
+      if (Array.isArray(JSON.parse(value)) && JSON.parse(value)[0] === 'timeArray') {
+        const filterValue = {
+          $elemMatch: {
+            isSelected: false,
+          },
+        };
+        current.metadata.options!.dataRange!.filterExp = JSON.stringify([
+          'timeArray',
+          filterValue,
+        ]);
+      } else {
+        current.metadata.options!.dataRange!.filterExp = value;
+      }
+      current.metadata.options!.dataRange!.filterDisplay = text;
+    }
     if (!current.metadata.options?.dataRange) {
       current.metadata.options!.dataRange = {};
     }
@@ -207,7 +224,7 @@ const FormConfig: React.FC<IAttributeProps> = ({
             label={{ text: '导入匹配设置' }}
             editorOptions={{
               items: fields.filter((item) => item.name !== 'id').map((i) => i.caption),
-              searchEnabled: true
+              searchEnabled: true,
             }}
           />
           <SimpleItem

@@ -198,13 +198,14 @@ const DetailTable: React.FC<FormProps> = (props) => {
         (i) => i.ruleType === 'detailToDetail',
       );
       if (detailToDetailRule) {
-        const isTime= detailToDetailRule.detailToDetail?.forms?.some(item =>item.attributes.some(attr =>attr.valueType==='时间段型'))
-        if(isTime){
-          updateTimeOrderList(values,detailToDetailRule);
-        }else{
+        const isTime = detailToDetailRule.detailToDetail?.forms?.some((item) =>
+          item.attributes.some((attr) => attr.valueType === '时间段型'),
+        );
+        if (isTime) {
+          updateTimeOrderList(values, detailToDetailRule);
+        } else {
           detailToDetail(values, detailToDetailRule, 'add');
         }
-        
       }
       formData.current.after = values;
       setData({ ...formData.current });
@@ -434,13 +435,16 @@ const DetailTable: React.FC<FormProps> = (props) => {
       });
     }
   };
-  const updateTimeOrderList = async(values:schema.XThing[],rules:model.Rule<model.RuleType>) => {
+  const updateTimeOrderList = async (
+    values: schema.XThing[],
+    rules: model.Rule<model.RuleType>,
+  ) => {
     const isOrder = values.some((item: any) => item.orderNumber);
     const isOrdeForm = values.some((item: any) => item.itemList);
-    let isTimeArray = false
-    if(!isOrder)return false
-    if(!isOrdeForm)return false
-    if(isOrder){
+    let isTimeArray = false;
+    if (!isOrder) return false;
+    if (!isOrdeForm) return false;
+    if (isOrder) {
       const detailFormFields =
         props.service.model.fields[rules.detailToDetail!.forms![0].id];
       if (Array.isArray(values) && isOrdeForm) {
@@ -469,30 +473,40 @@ const DetailTable: React.FC<FormProps> = (props) => {
                 }
                 return acc;
               }, {} as Record<string, any>);
-              if(asset && asset.timeArray){
-                isTimeArray = true
-                asset.pendingCount = 0
-                asset.orderStatus = 'COMPLETED'
-                itm1.pendingCount = 0
-                itm1.orderStatus = 'COMPLETED'
+              if (asset && asset.timeArray) {
+                isTimeArray = true;
+                asset.pendingCount = 0;
+                asset.orderStatus = 'COMPLETED';
+                asset.resource = JSON.stringify({
+                  ...JSON.parse(asset.resource),
+                  pendingCount: 0,
+                  TpendingCount: 0,
+                });
+                itm1.pendingCount = 0;
+                itm1.orderStatus = 'COMPLETED';
                 Object.assign(itm, asset);
               }
-            })
-          )
-        })
+            }),
+          );
+        });
         await Promise.all(promises);
-        if(isTimeArray){
-          const arr = props.service.model.data[rules.detailToDetail!.forms![0].id]
-          arr.map((item:any) => {
-            item.before.map((item1:any) => {
-              item1.pendingCount = 0
-              item1.orderStatus = 'COMPLETED'
-              item1.itemList.map((item2:any) => {
-                item2.pendingCount = 0
-                item2.orderStatus = 'COMPLETED'
-              })
-            })
-          })
+        if (isTimeArray) {
+          const arr = props.service.model.data[rules.detailToDetail!.forms![0].id];
+          arr.map((item: any) => {
+            item.before.map((item1: any) => {
+              item1.pendingCount = 0;
+              item1.orderStatus = 'COMPLETED';
+              item1.itemList.map((item2: any) => {
+                item2.pendingCount = 0;
+                item2.orderStatus = 'COMPLETED';
+                item2.resource = JSON.stringify({
+                  ...JSON.parse(item2.resource),
+                  pendingCount: 0,
+                  TpendingCount: 0,
+                });
+              });
+            });
+          });
           props.service.command.emitter('change', 'combination', {
             formId: rules.detailToDetail!.forms![0].id,
             data: newValues,
@@ -500,7 +514,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
         }
       }
     }
-  }
+  };
   const detailToDetail = async (
     values: schema.XThing[],
     detailToDetailRule: model.Rule<model.RuleType>,
@@ -520,7 +534,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
       const isOrdeForm = mergeArr.some((item: any) => item.itemList);
       const detailFormFields =
         props.service.model.fields[detailToDetailRule.detailToDetail!.forms![0].id];
-        
+
       if (Array.isArray(mergeArr) && isOrdeForm) {
         let pendingAssets: Record<string, any> = {};
         const promises = mergeArr.map((itm) => {
@@ -853,7 +867,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
         data: [],
       });
     }
-    
+
     props.service.command.emitter('change', 'combination', {
       formId: detailToDetailRule.detailToDetail!.forms![0].id,
       data: details,

@@ -433,6 +433,14 @@ const fieldConvert = (resultFields: model.FieldModel[]) => {
       case '时间型':
         valueFields.push({ ...field, dataType: 'datetime', fieldType: '时间型' });
         break;
+      case '时间段型':
+        valueFields.push({
+          ...field,
+          caption: '剩余时间段长度',
+          dataType: 'number',
+          fieldType: '时间段型',
+        });
+        break;
       case '办事流程':
         valueFields.push({ ...field, dataType: 'string', fieldType: '办事流程' });
         break;
@@ -564,12 +572,12 @@ const userFormatFilter = async (filter: any, form: IForm | IView) => {
             if (idx > 0) {
               const filter: any = cloneDeep(item);
               filter[2] = i.id;
-              filter.filterValue ? filter.filterValue = i.id : '';
+              filter.filterValue ? (filter.filterValue = i.id) : '';
               filters.splice(index, 0, filter);
               extraFilters.push('or', filter);
             } else {
               item[2] = i.id;
-              item[2].filterValue ? item[2].filterValue = i.id : '';
+              item[2].filterValue ? (item[2].filterValue = i.id) : '';
             }
           }
         });
@@ -583,11 +591,11 @@ const userFormatFilter = async (filter: any, form: IForm | IView) => {
 const getQueryByKey = (key: string) => {
   const urlParams = new URLSearchParams(window.location.search);
   return urlParams.get(key);
-}
+};
 
 /**  根据域名获取平台名 */
 const getPlatFormName = (): string => {
-  if(window.location.hostname === '59.202.38.125') {
+  if (window.location.hostname === '59.202.38.125') {
     return '预算管理一体化系统';
   }
 
@@ -629,42 +637,42 @@ const getPlatFormName = (): string => {
 };
 
 const keywordImageMap: Record<string, string> = {
-  '便携式计算机': 'img/mallTemplate/notebook.png',
-  '笔记本': 'img/mallTemplate/notebook.png',
-  '电脑': 'img/mallTemplate/desktop.png',
-  '计算机': 'img/mallTemplate/desktop.png',
-  '椅': 'img/mallTemplate/chair.png',
-  '桌': 'img/mallTemplate/desk.png',
-  '空调': 'img/mallTemplate/airConditioner.png',
-  '打印': 'img/mallTemplate/equipment.png',
+  便携式计算机: 'img/mallTemplate/notebook.png',
+  笔记本: 'img/mallTemplate/notebook.png',
+  电脑: 'img/mallTemplate/desktop.png',
+  计算机: 'img/mallTemplate/desktop.png',
+  椅: 'img/mallTemplate/chair.png',
+  桌: 'img/mallTemplate/desk.png',
+  空调: 'img/mallTemplate/airConditioner.png',
+  打印: 'img/mallTemplate/equipment.png',
 };
 
 const lookupTextImageMap: Record<string, string> = {
-  '房屋和构筑物': 'img/mallTemplate/horse.png',
-  '家具和用具': 'img/mallTemplate/furniture.png',
-  '流动资产': 'img/mallTemplate/assets.png',
-  '设备': 'img/mallTemplate/equipment.png',
-  '打印': 'img/mallTemplate/equipment.png',
-  '特种动植物': 'img/mallTemplate/flora.png',
-  '图书和档案': 'img/mallTemplate/books.png',
-  '文物和陈列品': 'img/mallTemplate/cultural.png',
-  '无形资产': 'img/mallTemplate/intangibleAssets.png',
-  '物资': 'img/mallTemplate/materials.png',
-  '长期股权投资': 'img/mallTemplate/investment.png',
-  '笔记本': 'img/mallTemplate/notebook.png',
-  '耳机': 'img/mallTemplate/earphone.png',
-  '键盘': 'img/mallTemplate/keyboard.png',
-  '空调': 'img/mallTemplate/airConditioner.png',
-  '立体空调': 'img/mallTemplate/stereoAirConditioner.png',
-  '平板': 'img/mallTemplate/slab.png',
-  '手表': 'img/mallTemplate/watches.png',
-  '手机': 'img/mallTemplate/phone.png',
-  '鼠标': 'img/mallTemplate/mouse.png',
-  '台式机': 'img/mallTemplate/desktop.png',
-  '台式计算机': 'img/mallTemplate/desktop.png',
-  '相机': 'img/mallTemplate/camera.png',
-  '椅子': 'img/mallTemplate/chair.png',
-  '桌子': 'img/mallTemplate/desk.png',
+  房屋和构筑物: 'img/mallTemplate/horse.png',
+  家具和用具: 'img/mallTemplate/furniture.png',
+  流动资产: 'img/mallTemplate/assets.png',
+  设备: 'img/mallTemplate/equipment.png',
+  打印: 'img/mallTemplate/equipment.png',
+  特种动植物: 'img/mallTemplate/flora.png',
+  图书和档案: 'img/mallTemplate/books.png',
+  文物和陈列品: 'img/mallTemplate/cultural.png',
+  无形资产: 'img/mallTemplate/intangibleAssets.png',
+  物资: 'img/mallTemplate/materials.png',
+  长期股权投资: 'img/mallTemplate/investment.png',
+  笔记本: 'img/mallTemplate/notebook.png',
+  耳机: 'img/mallTemplate/earphone.png',
+  键盘: 'img/mallTemplate/keyboard.png',
+  空调: 'img/mallTemplate/airConditioner.png',
+  立体空调: 'img/mallTemplate/stereoAirConditioner.png',
+  平板: 'img/mallTemplate/slab.png',
+  手表: 'img/mallTemplate/watches.png',
+  手机: 'img/mallTemplate/phone.png',
+  鼠标: 'img/mallTemplate/mouse.png',
+  台式机: 'img/mallTemplate/desktop.png',
+  台式计算机: 'img/mallTemplate/desktop.png',
+  相机: 'img/mallTemplate/camera.png',
+  椅子: 'img/mallTemplate/chair.png',
+  桌子: 'img/mallTemplate/desk.png',
 };
 
 const getDefaultImg = (product: schema.XProduct, species: model.FieldModel[]) => {
@@ -682,7 +690,7 @@ const getDefaultImg = (product: schema.XProduct, species: model.FieldModel[]) =>
   for (const specie of species) {
     const value = product[specie.code];
     if (!value || !specie.lookups) continue;
-    const matchedLookup = specie.lookups.find(lookup => lookup.value === value);
+    const matchedLookup = specie.lookups.find((lookup) => lookup.value === value);
     if (matchedLookup && lookupTextImageMap[matchedLookup.text]) {
       return lookupTextImageMap[matchedLookup.text];
     }
@@ -696,7 +704,6 @@ export {
   dateFormat,
   debounce,
   downloadByUrl,
-  getQueryByKey,
   extractPreviewData,
   fieldConvert,
   findAimObj,
@@ -707,6 +714,7 @@ export {
   getDefaultImg,
   getNewKeyWithString,
   getPlatFormName,
+  getQueryByKey,
   getUuid,
   handleFormatDate,
   isURL,
