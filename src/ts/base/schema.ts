@@ -274,6 +274,14 @@ export type XAttributeProps = {
   bindNode?: string;
   /** 引用型展示字段 */
   nameAttribute?: string;
+  /** 在线编辑类型 */
+  onlineEditType?: string;
+  /** 在线编辑授权地址 */
+  onlineEditDomain?: string;
+  /** 在线编辑文件模版 */
+  onlineFileTemplate?: string;
+  /** 在线编辑授权群组 */
+  onlineAuthorizationCluster?: string;
 };
 
 //权限定义
