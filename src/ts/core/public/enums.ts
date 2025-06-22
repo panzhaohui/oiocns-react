@@ -19,6 +19,7 @@ export enum TargetType {
   'Company' = '单位',
   'Storage' = '存储资源',
   'Colleague' = '同事',
+  'Agent' = '智能体',
 }
 
 /** 分类基础类型 */

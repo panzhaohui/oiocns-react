@@ -11,9 +11,12 @@ import { personJoins, targetOperates } from '../public';
 import { IFile } from '../thing/fileinfo';
 import { ISession } from '../chat/session';
 import { IActivity } from '../chat/activity';
+import { IAgent, Agent } from './team/agent';
 
 /** 人员类型接口 */
 export interface IPerson extends IBelong {
+  /** 加入/管理的智能体 */
+  agents: IAgent[];
   /** 加入/管理的单位 */
   companys: ICompany[];
   /** 加入的部门 */
@@ -53,6 +56,7 @@ export class Person extends Belong implements IPerson {
     super(_metadata, []);
     this.copyFiles = new Map();
   }
+  agents: IAgent[] = [];
   companys: ICompany[] = [];
   departments: schema.XTarget[] = [];
   givedIdentitys: schema.XIdProof[] = [];
@@ -123,7 +127,7 @@ export class Person extends Belong implements IPerson {
     if (!this._cohortLoaded || reload) {
       const res = await kernel.queryJoinedTargetById({
         id: this.id,
-        typeNames: [TargetType.Cohort, TargetType.Storage, ...departmentTypes],
+        typeNames: [TargetType.Cohort, TargetType.Agent, TargetType.Storage, ...departmentTypes],
         page: PageAll,
       });
       if (res.success) {
@@ -133,6 +137,9 @@ export class Person extends Belong implements IPerson {
         this.departments = [];
         (res.data.result || []).forEach((i) => {
           switch (i.typeName) {
+            case TargetType.Agent:
+              this.agents.push(new Agent(i, this));
+              break;
             case TargetType.Cohort:
               this.cohorts.push(new Cohort(i, this, i.id));
               break;
@@ -177,8 +184,23 @@ export class Person extends Belong implements IPerson {
     }
   }
 
+  async createAgent(data: model.TargetModel): Promise<IAgent | undefined> {
+    data.typeName = TargetType.Agent;
+    const metadata = await this.create(data);
+    if (metadata) {
+      const agent = new Agent(metadata, this);
+      this.agents.push(agent);
+      await agent.pullMembers([this.user.metadata]);
+      await agent.deepLoad();
+      await this.pullMembers([metadata]);
+      return agent;
+    }
+  }
+
   async createTarget(data: model.TargetModel): Promise<ITeam | undefined> {
     switch (data.typeName) {
+      case TargetType.Agent:
+        return this.createAgent(data);
       case TargetType.Cohort:
         return this.createCohort(data);
       case TargetType.Storage:
@@ -290,7 +312,7 @@ export class Person extends Belong implements IPerson {
   }
 
   get targets(): ITarget[] {
-    const targets: ITarget[] = [this, ...this.storages];
+    const targets: ITarget[] = [this, ...this.agents, ...this.storages];
     for (const item of this.cohorts) {
       targets.push(...item.targets);
     }
@@ -328,12 +350,13 @@ export class Person extends Belong implements IPerson {
       targetOperates.JoinStorage,
       targetOperates.NewCompany,
       targetOperates.NewStorage,
+      targetOperates.NewAgent,
     );
     return operates;
   }
 
   content(): IFile[] {
-    return [...this.cohorts, ...this.storages];
+    return [...this.cohorts, ...this.agents, ...this.storages];
   }
   findShareById(id: string): model.ShareIcon {
     const metadata = this.findMetadata<schema.XEntity>(id);

@@ -11,7 +11,6 @@ import WorkBench from './WorkBench';
 import useAsyncLoad from '@/hooks/useAsyncLoad';
 import { Spin } from 'antd';
 import PortalPage from './portal';
-import AiAgent from './agent';
 import OnlineInfo from './online';
 import Directory from '@/components/Directory';
 import Data from './store';
@@ -110,8 +109,6 @@ const SessionItem = ({
           activity={session.activity}
         />
       );
-    case 'smart':
-      return <AiAgent key={session.target.key} manager={session.target.agentManager} />;
     default:
       return <></>;
   }

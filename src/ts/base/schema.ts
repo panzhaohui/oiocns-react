@@ -1825,22 +1825,6 @@ export interface XValidation extends XThing, ValidateErrorInfo {
   files?: FileItemShare[];
 }
 
-/**
- * 智能体
- */
-export interface XAgent extends XTarget {
-  /** 所在群组 */
-  targetId: string;
-}
-
-// 大模型结构
-export interface XModel extends XEntity {
-  // 请求地址
-  protocol: 'Silicon' | 'Orginone';
-  // 请求签名
-  apiKey: string;
-}
-
 export interface XDomain extends XEntity, model.PlatformDomainSetting {
   /** 是否是当前启用的网站设置 */
   isEnabled?: boolean;

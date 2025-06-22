@@ -302,12 +302,6 @@ const Home: React.FC = () => {
                     bodyType: 'online',
                   },
                   {
-                    text: '智能体',
-                    icon: 'homebar/smartAuto',
-                    count: 0,
-                    bodyType: 'smart',
-                  },
-                  {
                     text: '设置',
                     icon: 'homebar/setting',
                     count: 0,

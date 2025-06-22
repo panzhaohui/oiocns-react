@@ -32,9 +32,6 @@ export interface ICompany extends IBelong {
   orderList: schema.XOrder[];
   paddingTask: IAssignTask[];
 
-  /** 退出单位 */
-  exit(): Promise<boolean>;
-
   /** 加载组织集群 */
   loadGroups(reload?: boolean): Promise<IGroup[]>;
 
@@ -548,7 +545,7 @@ export class Company extends Belong implements ICompany {
               receiveUserId: this.userId,
               'assignContent.sessionId': group.id,
               typeName: '任务',
-              periodType: '月',
+              periodType: PeriodType.Month,
             },
           },
         });

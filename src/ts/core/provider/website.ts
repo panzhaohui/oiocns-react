@@ -32,7 +32,6 @@ export class WebSiteProvider {
         { text: '动态', bodyType: 'activity', status: 1 },
         { text: '文档', bodyType: 'store', status: 1 },
         { text: '成员', bodyType: 'relation', status: 1 },
-        { text: '智能体', bodyType: 'smart', status: 1 },
       ],
     };
 

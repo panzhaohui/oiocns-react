@@ -80,7 +80,7 @@ export abstract class Team extends Entity<schema.XTarget> implements ITeam {
     _memberTypes: TargetType[] = [TargetType.Person],
   ) {
     super(_metadata, [_metadata.typeName]);
-    this.memberTypes = _memberTypes;
+    this.memberTypes = [..._memberTypes, TargetType.Agent];
     this.relations = _relations;
     kernel.subscribe(
       `${_metadata.belongId}-${_metadata.id}-target`,

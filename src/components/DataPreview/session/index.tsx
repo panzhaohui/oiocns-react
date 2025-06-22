@@ -55,10 +55,6 @@ const SessionBody = ({
         key: 'setting',
         label: '设置',
       },
-      {
-        key: 'smart',
-        label: '智能体',
-      },
     );
     setBodyType((pre) => (pre === '' ? 'activity' : pre));
     setActions(newActions);
