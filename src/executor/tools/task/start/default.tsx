@@ -8,6 +8,7 @@ import {
   NodeCodeRule,
   NodeValidateRule,
   ReportTaskTreeNodeView,
+  WorkDocumentConfig,
   WorkNodeButton,
 } from '@/ts/base/model';
 import orgCtrl from '@/ts/controller';
@@ -151,6 +152,8 @@ const DefaultWayStart: React.FC<IProps> = ({
       ),
     [apply.instanceData.node],
   );
+
+
   const loadAutoAllData = async () => {
     setBtnLoading(true);
     const loadForm = async (form: schema.XForm, metaForm: Form) => {
@@ -867,7 +870,8 @@ const DefaultWayStart: React.FC<IProps> = ({
                 校验
               </Button>
             )}
-            {<DocumentContent current={work as WorkTask} service={service.current} />}
+            {onStagging &&<DocumentContent current={work as IWorkTask} service={service.current} isDraft={true}/>}
+            {<DocumentContent current={work as IWorkTask} service={service.current} isDraft={false}/>}
             {loadRecallApply()}
             <Button icon={<SendOutlined />} type="primary" onClick={handleSubmit}>
               提交
