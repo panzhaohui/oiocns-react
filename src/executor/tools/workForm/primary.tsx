@@ -22,7 +22,7 @@ interface PrimaryFormType {
 export const PrimaryForm: React.FC<PrimaryFormType> = (props) => {
   const service = useRefInit(() => new FormService(props.form, props.service));
   useEffect(() => {
-    if (props.service.extraParams && props.service.extraParams.orderInfo && service) {
+    if (props.service.extraParams && props.service.extraParams.orderInfoId && service) {
       service.current.setFieldsValue(props.orderInfo);
     }
   }, [props.orderInfo]);

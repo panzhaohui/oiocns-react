@@ -422,7 +422,7 @@ const DefaultWayStart: React.FC<IProps> = ({
       setResource(resource ? JSON.parse(resource) : {});
       setSer(ser);
       try {
-        if (ser.extraParams && ser.extraParams.orderInfo) {
+        if (ser.extraParams && ser.extraParams.orderInfoId) {
           const res = await apply.primaryForms[0].loadThing({
             filter: ['orderNumber', 'contains', ser.extraParams.orderInfoId as string],
           });
