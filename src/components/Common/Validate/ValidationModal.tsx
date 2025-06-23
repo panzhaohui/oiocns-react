@@ -107,7 +107,17 @@ export function ValidationModal(props: Props) {
           <Form.Item
             label="说明"
             name="reason"
-            rules={[{ required: true, message: '请填写说明' }]}>
+            rules={[
+              { required: true, message: '请填写说明' },
+              {
+                validator: (_, value) => {
+                  if (value && value.length >= 5) {
+                    return Promise.resolve();
+                  }
+                  return Promise.reject(new Error('说明至少五个字'));
+                },
+              },
+            ]}>
             <Input />
           </Form.Item>
 
