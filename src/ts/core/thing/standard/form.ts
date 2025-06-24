@@ -298,7 +298,9 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
       } else {
         const data = await this.directory.resource.formColl.find([this.id]);
         if (data.length == 1) {
-          this.metadata.attributes = data[0].attributes;
+          this.metadata.attributes = data[0].attributes.map((a) => {
+            return { ...a, formId: this.id };
+          });
           var selectAttributes = this.metadata.attributes.filter(
             (a) => a.property && ['选择型', '分类型'].includes(a.property.valueType),
           );
@@ -316,7 +318,7 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
               } as schema.XSpecies,
             } as schema.XProperty;
           }
-          this.setMetadata(data[0]);
+          this.setMetadata(this.metadata);
         }
       }
       this._attributeLoad = true;
@@ -558,6 +560,7 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
       var destAttributeColl = destination.resource.genColl<schema.XAttribute>(
         'standard-form-attribute',
       );
+      await destAttributeColl.deleteMatch({ formId: this.id });
       await destAttributeColl.replaceMany(this.metadata.attributes);
       return await destination.resource.formColl.notity({
         data: data,
@@ -640,6 +643,7 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
         var destAttributeColl = destination.resource.genColl<schema.XAttribute>(
           'standard-form-attribute',
         );
+        await destAttributeColl.deleteMatch({ formId: this.id });
         await destAttributeColl.replaceMany(this.metadata.attributes);
         await this.directory.recorder.moving({
           coll: destination.resource.formColl,
