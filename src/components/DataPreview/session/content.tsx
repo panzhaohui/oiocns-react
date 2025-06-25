@@ -14,6 +14,7 @@ import PortalPage from './portal';
 import AiAgent from './agent';
 import OnlineInfo from './online';
 import Directory from '@/components/Directory';
+import Data from './store';
 import FileIndex from './File';
 
 const SessionItem = ({
@@ -89,6 +90,8 @@ const SessionItem = ({
       return <ChatBody key={session.target.key} chat={session} filter={''} />;
     case 'activity':
       return <TargetsActivity activity={session.activity} height={'100%'} />;
+    case 'data':
+      return <Data key={session.target.key} session={session} height={'calc(100% - 52px)'} />;
     case 'store':
       return <Directory key={session.target.key} root={session.target.directory} />;
     case 'file':
