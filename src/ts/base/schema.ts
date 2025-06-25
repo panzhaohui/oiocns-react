@@ -92,6 +92,7 @@ export type XContainer = {
 export type XCommon = {
   // 唯一标识
   id: string;
+  name: string;
   // 空间ID
   spaceId: string;
   // 用户ID
@@ -273,6 +274,14 @@ export type XAttributeProps = {
   bindNode?: string;
   /** 引用型展示字段 */
   nameAttribute?: string;
+  /** 在线编辑类型 */
+  onlineEditType?: string;
+  /** 在线编辑授权地址 */
+  onlineEditDomain?: string;
+  /** 在线编辑文件模版 */
+  onlineFileTemplate?: string;
+  /** 在线编辑授权群组 */
+  onlineAuthorizationCluster?: string;
 };
 
 //权限定义
@@ -319,6 +328,8 @@ export interface XGroups {
 }
 //表单定义
 export type XForm = {
+  // 主Id
+  primaryId: string;
   [key: string]: any;
   // 表单布局
   rule: model.Rule[];
@@ -345,6 +356,8 @@ export type XForm = {
 
 //报表定义
 export type XReport = {
+  // 主Id
+  primaryId: string;
   // 表单布局
   rule: model.Rule[];
   // 配置参数
@@ -1069,6 +1082,8 @@ export type XWorkDefine = {
   canUrge: boolean;
   // 主Id
   primaryId: string;
+  // 折旧计提后是否锁住不允许发起
+  isDepreciationLock: boolean;
 } & XStandard;
 
 //节点网关
@@ -1824,14 +1839,13 @@ export interface XModel extends XEntity {
   apiKey: string;
 }
 
-
 export interface XDomain extends XEntity, model.PlatformDomainSetting {
   /** 是否是当前启用的网站设置 */
   isEnabled?: boolean;
 }
 
-export interface viewEntity{
-  entity?: XEntity,
+export interface viewEntity {
+  entity?: XEntity;
   share?: {
     /** 名称 */
     name: string;
@@ -1839,5 +1853,5 @@ export interface viewEntity{
     typeName: string;
     /** 头像 */
     avatar?: FileItemShare;
-  } 
+  };
 }

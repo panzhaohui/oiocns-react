@@ -71,13 +71,12 @@ const Navbar: React.FC = () => {
         bodyType: 'chat',
       },
       {
-        text: '办事',
-        icon: 'navbar/work',
+        text: '待办',
+        icon: 'navbar/todo',
         path: '/work',
         count: workCount + orderCount,
         bodyType: 'work',
       },
-      { text: '数据', icon: 'navbar/store', path: '/store', count: 0, bodyType: 'store' },
       {
         text: '关系',
         icon: 'navbar/relation',
@@ -85,28 +84,28 @@ const Navbar: React.FC = () => {
         count: 0,
         bodyType: 'relation',
       },
-      {
-        text: '绑定任务',
-        icon: 'navbar/work',
-        bodyType: 'task',
-        onClick: async () => {
-          const allCompanies = orgCtrl.user.companys;
+      // {
+      //   text: '绑定任务',
+      //   icon: 'navbar/work',
+      //   bodyType: 'task',
+      //   onClick: async () => {
+      //     const allCompanies = orgCtrl.user.companys;
 
-          for (const company of allCompanies) {
-            const tabs = await company.webSiteProvider.loadTabs();
-            const publicTask = tabs.find(
-              (tab) =>
-                tab.renderType === '任务' && tab.isPublic && tab.groupName === 'platform',
-            );
-            if (publicTask) {
-              history.push(`/task/${publicTask.taskId}`);
-              setBodyType('task');
-              return;
-            }
-          }
-          message.warn('暂无公开任务');
-        },
-      },
+      //     for (const company of allCompanies) {
+      //       const tabs = await company.webSiteProvider.loadTabs();
+      //       const publicTask = tabs.find(
+      //         (tab) =>
+      //           tab.renderType === '任务' && tab.isPublic && tab.groupName === 'platform',
+      //       );
+      //       if (publicTask) {
+      //         history.push(`/task/${publicTask.taskId}`);
+      //         setBodyType('task');
+      //         return;
+      //       }
+      //     }
+      //     message.warn('暂无公开任务');
+      //   },
+      // },
       { bodyType: 'splitLine' },
     ]);
   }, [msgCount, workCount, orderCount]);
@@ -167,6 +166,12 @@ const Navbar: React.FC = () => {
           : { borderLeft: '#f00', borderWidth: 2, borderLeftStyle: 'dotted' }
       }>
       <Space direction="vertical" wrap align="center" size={6} className={styles.navbar}>
+        <div
+          onClick={() => {
+            orgCtrl.toolbarLayout = toolBar === 'top' ? 'left' : 'top';
+          }}>
+          <OrgIcons size={30} type={'navbar/more'} notAvatar />
+        </div>
         <div style={{ padding: 3 }}>
           <img src={resources.favicon} width={32} height={32} />
         </div>
@@ -222,12 +227,6 @@ const Navbar: React.FC = () => {
             orgCtrl.changCallback();
           },
         })}
-        <div
-          onClick={() => {
-            orgCtrl.toolbarLayout = toolBar === 'top' ? 'left' : 'top';
-          }}>
-          <OrgIcons size={30} type={'navbar/more'} notAvatar />
-        </div>
       </Space>
     </Layout.Sider>
   );

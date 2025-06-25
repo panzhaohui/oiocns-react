@@ -13,7 +13,6 @@ import { Spin } from 'antd';
 import PortalPage from './portal';
 import AiAgent from './agent';
 import OnlineInfo from './online';
-import TaskViewer from '@/components/NewWork';
 import Directory from '@/components/Directory';
 import FileIndex from './File';
 
@@ -105,22 +104,11 @@ const SessionItem = ({
         <PortalPage
           key={session.target.key}
           target={session.target}
-          space={session.target as IBelong}
           activity={session.activity}
         />
       );
     case 'smart':
       return <AiAgent key={session.target.key} manager={session.target.agentManager} />;
-    case 'work':
-      return (
-        <TaskViewer
-          space={session.target}
-          targetMetadataId={session.target.metadata.id}
-          // openTask={(task: any) => {
-          //   command.emitter('executor', 'openTask', task);
-          // }}
-        />
-      );
     default:
       return <></>;
   }

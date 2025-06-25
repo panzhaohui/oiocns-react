@@ -6,6 +6,7 @@ import orgCtrl from '@/ts/controller';
 import { InstanceDataModel } from '@/ts/base/model';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
 import WorkForm from '@/executor/tools/workForm';
+import { Instance } from '@/ts/core/work/instance';
 
 /**
  * 事项-查看
@@ -54,36 +55,11 @@ const MatterView: React.FC<IProps> = (props) => {
   const belong =
     orgCtrl.user.companys.find((a) => a.id == instance?.belongId) || orgCtrl.user;
 
-  const getDetail = (id: string, shareId: string, belongId: string) => {
-    return orgCtrl.work.loadInstanceDetail(id, shareId, belongId);
-  };
-
   useEffect(() => {
     setTimeout(async () => {
-      const detail = instance
-        ? await orgCtrl.work.loadInstanceDetail(
-            instance.id || instance._id,
-            instance.shareId,
-            instance.belongId,
-          )
-        : null;
-      if (detail) {
-        const detailItems = detail.tasks?.filter((i) =>
-          [instance._id, instance.id].includes(i.instanceId),
-        );
-        setTask(detailItems);
-        const item =
-          detailItems!.length > 0
-            ? await getDetail(
-                detailItems![0].instanceId,
-                detailItems![0].shareId,
-                detailItems![0].belongId,
-              ).then((res) => {
-                return res?.data;
-              })
-            : detail.data;
-        setData(JSON.parse(item || '{}'));
-      }
+      var ins = new Instance(instance, belong);
+      setTask(await ins.loadTasks());
+      setData(await ins.loadData());
     }, 0);
   }, []);
 

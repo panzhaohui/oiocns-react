@@ -180,6 +180,7 @@ const FormRender: React.FC<{
                               isRequired: true,
                               ...(item?.options || {}),
                             },
+                            id: 'snowId()',
                             formId: current.id,
                             authId: orgAuth.SuperAuthId,
                           });

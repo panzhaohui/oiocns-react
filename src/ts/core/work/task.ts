@@ -14,13 +14,15 @@ import { CopyForm } from './executor/copyForm';
 import { MallGoodsSync } from './executor/mallGoodsSync';
 import { ThingsSync } from './executor/thingsSync';
 import message from '@/utils/message';
-import { AcquireExecutor, WorkNodeModel } from '@/ts/base/model';
+import { AcquireExecutor } from '@/ts/base/model';
 import { ReceptionChange } from './executor/reception';
 import { getPlatFormName } from '@/utils/tools';
 import { IApplication } from '../thing/standard/application';
 import { getNodeByNodeId } from '@/utils/work';
 import { PageAll } from '@/ts/core/public/consts';
 import { ITarget } from '../target/base/target';
+import { Instance } from './instance';
+import orgCtrl from '@/ts/controller';
 export type TaskTypeName = '待办' | '已办' | '抄送' | '已发起' | '已完结' | '草稿';
 
 export interface IPressedParams {
@@ -43,8 +45,6 @@ export interface IWorkTask extends IFile {
   belong: IBelong;
   /** 任务元数据 */
   taskdata: schema.XWorkTask;
-  /** 该任务对应办事的节点信息 */
-  node: WorkNodeModel | undefined;
   /** 流程实例 */
   instance: schema.XWorkInstance | undefined;
   /** 实例携带的数据 */
@@ -61,8 +61,6 @@ export interface IWorkTask extends IFile {
   updated(_metadata: schema.XWorkTask): Promise<boolean>;
   /** 加载流程实例数据 */
   loadInstance(reload?: boolean): Promise<boolean>;
-  /** 加载流程节点 */
-  loadWorkNode(reload?: boolean): Promise<model.WorkNodeModel | undefined>;
   /** 撤回任务 */
   recallApply(): Promise<boolean>;
   /** 创建申请(子流程) */
@@ -83,7 +81,12 @@ export interface IWorkTask extends IFile {
   /** 获取该任务下一步节点 */
   loadNextNodes(): Promise<model.ResultType<model.PageResult<schema.XWorkNode>>>;
   /** 根据审核查询关联的流程实例 */
-  loadAllNodes(id: string, shareId?: string): Promise<model.RelationInstanceModel>;
+  loadAllNodes(
+    id: string,
+    shareId?: string,
+  ): Promise<
+    (model.RelationInstanceModel & { data: model.InstanceDataModel }) | undefined
+  >;
   /** 发送任务审核催办 */
   sendTaskInfo(
     pressedParams?: IPressedParams,
@@ -115,7 +118,6 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
   user: DataProvider;
   cacheFlag: string = 'worktask';
   approvalRemark: string = '';
-  node: model.WorkNodeModel | undefined;
   taskdata: schema.XWorkTask;
   instance: schema.XWorkInstance | undefined;
   instanceData: model.InstanceDataModel | undefined;
@@ -239,33 +241,18 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
     if (data) {
       try {
         this.instance = data;
-        this.instance.tasks = await kernel.LoadInstanceTask(
-          this.taskdata.shareId,
-          this.taskdata.belongId,
-          isHistory ? this.taskdata.id : this.taskdata.instanceId,
+        var ins = new Instance(
+          data,
+          this.user.targets.find((a) => a.id == data.shareId) ?? this.belong,
         );
-        this.instanceData = eval(`(${data.data})`);
+        await ins.loadTasks();
+        this.instanceData = await ins.loadData();
         return this.instanceData !== undefined;
       } catch (ex) {
         logger.error(ex as Error);
       }
     }
     return false;
-  }
-
-  async loadWorkNode(reload: boolean = false): Promise<model.WorkNodeModel | undefined> {
-    if (reload || this.node == undefined) {
-      if ((await this.loadInstance()) && this.instance) {
-        var result = await kernel.queryWorkNodes({
-          id: this.instance.defineId,
-          shareId: this.instance.defineShareId,
-        });
-        if (result.success) {
-          this.node = result.data;
-        }
-      }
-    }
-    return this.node;
   }
 
   async loadExecutors(): Promise<IExecutor<model.Executor>[]> {
@@ -495,7 +482,7 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
           id: this.taskdata.id,
           status: status,
           comment: this.approvalRemark,
-          data: JSON.stringify(this.instanceData),
+          data: JSON.stringify({ ...this.instanceData, node: undefined, fields: {} }),
           gateways: JSON.stringify(gatewayInfos),
         });
         return res.data === true;
@@ -603,12 +590,19 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
   async loadAllNodes(
     id: string,
     shareId: string = this.taskdata.shareId,
-  ): Promise<model.RelationInstanceModel> {
+  ): Promise<
+    (model.RelationInstanceModel & { data: model.InstanceDataModel }) | undefined
+  > {
     const res = await kernel.queryRelationInstance({
       id,
       shareId,
     });
-    return res.data;
+    if (res.success) {
+      var target = orgCtrl.user.targets.find((a) => a.id == shareId) ?? orgCtrl.user;
+      var ins = new Instance(res.data.instance, target);
+      return { ...res.data, data: await ins.loadData() };
+    }
+    return undefined;
   }
   // 发送催办短信信息
   async sendTaskInfo(
@@ -649,6 +643,7 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
             ...task,
             tasks: task.id === instance.taskId ? _tasks : [],
             instance: res.instance,
+            data: res.data,
           };
         }) || [];
       if (res.instance.taskId && res.instance.taskId.length > 10) {
@@ -708,7 +703,13 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
   }
 
   async loadTasksData(): Promise<model.AllTask[]> {
-    let _tasks: model.AllTask[] = this.instance?.tasks || [];
+    let _tasks: model.AllTask[] = [];
+    if ((await this.loadInstance()) && this.instance) {
+      _tasks =
+        this.instance!.tasks?.map((a) => {
+          return { ...a, data: this.instanceData! };
+        }) ?? [];
+    }
     if (!_tasks || !this.instance) return [];
     _tasks = await this.findSubProcess(_tasks, this.instance);
     if (this.instance.taskId && this.instance.taskId.length > 10) {

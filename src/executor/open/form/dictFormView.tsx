@@ -101,7 +101,6 @@ const DictFormView: React.FC<IProps> = ({ form, directory, finished }) => {
     useState<boolean>(false);
   const metaForm: IForm = new Form(form, directory);
   const [loaded] = useAsyncLoad(async () => {
-    await metaForm.load();
     setFields(await metaForm.loadFields());
   });
   const editData: { rows: schema.XThing[] } = { rows: [] };

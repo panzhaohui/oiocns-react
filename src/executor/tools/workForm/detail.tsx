@@ -34,6 +34,7 @@ import {
 } from '../uploadTemplate';
 import SplitHandler from '@/ts/scripting/core/rule/SplitHandler';
 import Decimal from 'decimal.js';
+import { Instance } from '@/ts/core/work/instance';
 
 const pattern = /^T\d+$/;
 interface FormProps {
@@ -762,15 +763,18 @@ const DetailTable: React.FC<FormProps> = (props) => {
           archives.shareId,
           archives.belongId,
         );
-        const data = detail?.data ? JSON.parse(detail.data) : {};
-        const billsField = instance[detailToDetailRule.detailToDetail!.billsField!.id];
-        const newDetails = data.node.detailForms.flatMap((detailForm: schema.XForm) =>
-          data.data[detailForm.id][0].after.map((item: any) => ({
-            [detailToDetailRule.detailToDetail!.detailField!.id]: billsField,
-            ...item,
-          })),
-        );
-        details.push(...newDetails);
+        if (detail) {
+          var ins = new Instance(detail, props.service.belong);
+          const billsField = instance[detailToDetailRule.detailToDetail!.billsField!.id];
+          const data = await ins.loadData();
+          const newDetails = data.node.detailForms.flatMap((detailForm: schema.XForm) =>
+            data.data[detailForm.id][0].after.map((item: any) => ({
+              [detailToDetailRule.detailToDetail!.detailField!.id]: billsField,
+              ...item,
+            })),
+          );
+          details.push(...newDetails);
+        }
       });
       await Promise.all(instanceDetails);
     }

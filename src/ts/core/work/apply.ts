@@ -153,7 +153,7 @@ export class WorkApply implements IWorkApply {
       applyId: applyId,
       content: mark,
       contentType: 'Text',
-      data: JSON.stringify(this.instanceData),
+      data: JSON.stringify({ ...this.instanceData, node: undefined, fields: {} }),
       gateways: JSON.stringify(this.gatewayData),
     });
     res.success && (await this.dealInstanceChangeData(res.data.id));

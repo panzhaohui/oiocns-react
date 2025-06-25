@@ -11,6 +11,7 @@ import WorkForm from '@/executor/tools/workForm';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
 import { statusMap } from '@/ts/core/work/assign/reception/status';
 import { TaskStatus, IPerson, ICompany } from '@/ts/core';
+import { Instance } from '@/ts/core/work/instance';
 
 export interface IProps {
   reception: IReception;
@@ -70,20 +71,14 @@ export function ReceptionView({ reception, children }: IProps) {
   const [loaded, combine] = useAsyncLoad(async () => {
     let detail = await reception.loadInstanceDetail(reception.metadata.instanceId!);
     if (!detail) {
-      detail = await orgCtrl.work.loadInstanceDetail(
-        reception.metadata.instanceId!,
-        belongId,
-        belongId,
-      );
-    }
-    if (!detail) {
       return;
     }
-
-    const data: InstanceDataModel = JSON.parse(detail.data || '{}');
-
-    const belong = orgCtrl.user.companys.find((a) => a.id == belongId) || orgCtrl.user;
-    return { instance: detail, data, belong };
+    var ins = new Instance(detail, reception.target);
+    return {
+      instance: detail,
+      data: await ins.loadData(),
+      belong: orgCtrl.user.companys.find((a) => a.id == belongId) || orgCtrl.user,
+    };
   });
 
   if (!loaded) {
@@ -98,8 +93,10 @@ export function ReceptionView({ reception, children }: IProps) {
     );
   }
 
-  if(combine.data.node.forms.some((f) => f.autoAll === true)){
-    combine.belong = orgCtrl.targets.find((item)=> item.id == reception.metadata.shareId) as IPerson | ICompany
+  if (combine.data.node.forms.some((f) => f.autoAll === true)) {
+    combine.belong = orgCtrl.targets.find(
+      (item) => item.id == reception.metadata.shareId,
+    ) as IPerson | ICompany;
   }
   /** 渲染表单 */
   const renderWorkTasks = () => {

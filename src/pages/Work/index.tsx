@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { IFile, ITarget, IWork, IWorkTask, TaskTypeName } from '@/ts/core';
+import { IFile, IWork, IWorkTask, TaskTypeName } from '@/ts/core';
 import { command } from '@/ts/base';
 import orgCtrl from '@/ts/controller';
 import { Spin, Image, Modal, Form as UIForm, Input, Tabs, Badge } from 'antd';
@@ -15,13 +15,12 @@ import OrgIcons from '@/components/Common/GlobalComps/orgIcons';
 import message from '@/utils/message';
 import { FormEditData } from '@/ts/base/model';
 import './index.less';
-import TaskViewer from './TaskViewer';
 import { OrderStatus, orderStatusMap } from '@/ts/base/enum';
 /**
  * 办事-事项清单
  */
 const WorkContent: React.FC = () => {
-  const [tab, setTab] = useState<'办事' | '任务' | '订单'>('办事');
+  const [tab, setTab] = useState<'办事' | '订单'>('办事');
 
   const currentTag = useRef<string>('待办');
   const [loaded, setLoaded] = useState(false);
@@ -135,12 +134,6 @@ const WorkContent: React.FC = () => {
     if (tag?.length < 2) return;
     if (tag === '常用') {
       loadCommons();
-    } else if (tag === '任务') {
-      loadReceptions();
-    } else if (tag === OrderStatus.PROCESSING || tag === OrderStatus.COMPLETED) {
-      loadOrder(tag, []);
-    } else if (tag === '重载任务') {
-      loadReceptions();
     } else if (tag === '草稿') {
       loadDrafts();
     } else {
@@ -239,14 +232,6 @@ const WorkContent: React.FC = () => {
       });
   };
 
-  const loadReceptions = () => {
-    setLoaded(false);
-    orgCtrl.loadAssignTasks().then((value) => {
-      setContent(value);
-      setLoaded(true);
-    });
-  };
-
   const renderMore = () => {
     switch (currentTag.current) {
       case '常用':
@@ -324,29 +309,6 @@ const WorkContent: React.FC = () => {
             )}
           </>
         );
-      case '任务':
-        return (
-          <>
-            <div className="chat-leftBar-search_more">
-              <OrgIcons
-                type="/operate/reload"
-                size={22}
-                notAvatar
-                title="重载任务"
-                onClick={() => loadContent('重载任务')}
-              />
-            </div>
-            <div className="chat-leftBar-search_more">
-              <OrgIcons
-                type="/operate/newWork"
-                size={22}
-                notAvatar
-                title="新建任务"
-                onClick={() => command.emitter('executor', 'newReportTask', {})}
-              />
-            </div>
-          </>
-        );
     }
     return <></>;
   };
@@ -361,9 +323,6 @@ const WorkContent: React.FC = () => {
             onChange={(key) => {
               setTab(key as any);
               switch (key) {
-                case '任务':
-                  currentTag.current = '任务';
-                  break;
                 case '订单':
                   currentTag.current = OrderStatus.PROCESSING;
                   break;
@@ -377,11 +336,6 @@ const WorkContent: React.FC = () => {
               {
                 key: '办事',
                 label: '办事',
-                children: <></>,
-              },
-              {
-                key: '任务',
-                label: '任务',
                 children: <></>,
               },
               {
@@ -431,14 +385,6 @@ const WorkContent: React.FC = () => {
               setFocusFile(file as IFile);
             }}
             onViewChanged={(files) => setViewContent(files as IFile[])}
-          />
-        )}
-        {tab == '任务' && (
-          <TaskViewer
-            height="calc(100vh - 72px)"
-            openTask={(reception) => {
-              clickHanlder(reception, false);
-            }}
           />
         )}
         {tab == '订单' && (

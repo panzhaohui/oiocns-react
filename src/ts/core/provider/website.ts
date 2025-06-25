@@ -60,13 +60,13 @@ export class WebSiteProvider {
   }
 
   async loadTabs(reload: boolean = false) {
-    if (this.tabs.length > 0 && !reload) {
-      return this.tabs;
+    if (this.tabs.length < 1 || reload) {
+      this.loaded = false;
+      const options = { match: { isDeleted: false } };
+      this.tabs = await this.publicTemplateColl.loadSpace({ options });
+      this.tabs = await this.searchFiles(this.tabs);
+      this.loaded = true;
     }
-    this.loaded = false;
-    const options = { match: { isDeleted: false } };
-    this.tabs = await this.publicTemplateColl.loadSpace({ options });
-    this.loaded = true;
     return this.tabs;
   }
 

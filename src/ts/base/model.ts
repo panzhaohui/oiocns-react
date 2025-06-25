@@ -775,6 +775,8 @@ export type WorkGatewayInfoModel = {
 export type InstanceDataModel = {
   /** 流程节点 */
   node: WorkNodeModel;
+  /** 表单信息 */
+  forms: InstanceFormInfo[];
   /** 表单字段 */
   fields: {
     /** 表单id */
@@ -791,6 +793,8 @@ export type InstanceDataModel = {
     [id: string]: any;
   };
   rules: model.RenderRule[];
+  /** 是否为数据结构处理后的版本 */
+  isNew?: boolean;
   /** 接收任务的信息 */
   reception?: XReception;
   /** 任务信息 */
@@ -799,6 +803,21 @@ export type InstanceDataModel = {
   validation?: XValidation[];
   // 记录被更改数据
   changeItems?: string[];
+};
+
+export type InstanceFormInfo = {
+  // 表单Id
+  id: string;
+  // 表单编号
+  code: string;
+  // 表单类型: 表单、表格
+  typeName: string;
+  // 数据存放集合名称
+  dataCollName: string;
+  // 集合名称 standard-form、standard-report
+  formCollName: string;
+  // 是否关闭锁
+  closeLock: boolean;
 };
 
 interface XLookup extends FiledLookup {
@@ -2493,6 +2512,7 @@ export type operationButtonInfo = {
 export interface AllTask extends schema.XWorkTask {
   tasks?: AllTask[];
   private?: string;
+  data: model.InstanceDataModel;
 }
 
 export interface WorkRecordView extends schema.XWorkRecord {

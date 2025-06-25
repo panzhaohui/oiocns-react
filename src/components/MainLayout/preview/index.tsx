@@ -3,7 +3,7 @@ import DataPreview from '@/components/DataPreview';
 import { command } from '@/ts/base';
 
 /** 实体预览 */
-const EntityPreview: React.FC<{ flag?: string }> = (props) => {
+const EntityPreview: React.FC<{ flag?: string, height?: string | number }> = (props) => {
   if (!(props.flag && props.flag.length > 0)) return <></>;
   const [entity, setEntity] = useState<any>();
 
@@ -22,7 +22,7 @@ const EntityPreview: React.FC<{ flag?: string }> = (props) => {
   }, []);
 
   return (
-    <div style={{ height: '100%', position: 'relative' }}>
+    <div style={{ height: props.height || '100%', position: 'relative' }}>
       <DataPreview
         entity={entity}
         flag={props.flag}

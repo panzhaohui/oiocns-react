@@ -92,6 +92,7 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
   detailForms: IForm[] = [];
   application: IApplication;
   node: model.WorkNodeModel | undefined;
+  formInfos: FormInfo[] = [];
   gatewayInfo: schema.XWorkGateway[] = [];
   extraParams: schema.XWorkExtraParams = {};
   get locationKey(): string {
@@ -278,7 +279,6 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
         resource: '{}',
         children: entNode,
         branches: undefined,
-        primaryPrints: [],
         primaryForms: [],
         detailForms: [],
         formRules: [],
@@ -456,22 +456,32 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
         primary: {},
         node: this.node,
         rules: [],
+        forms: [],
         reception: pdata?.reception,
         assignTask: pdata?.assignTask,
+        isNew: true,
       };
       if (pdata?.primary) {
         Object.keys(pdata.primary).forEach((k) => {
           data.primary[k] = pdata.primary[k];
         });
       }
-      this.forms.forEach((form) => {
-        data.fields[form.id] = form.fields;
+      this.forms.forEach(async (form) => {
+        data.fields[form.id] = await form.loadFields();
         if (pdata && pdata.data[form.id]) {
           const after = pdata.data[form.id]?.at(-1);
           if (after) {
             data.data[form.id] = [{ ...after, nodeId: this.node!.id }];
           }
         }
+        data.forms.push({
+          id: form.id,
+          code: form.code,
+          typeName: form.typeName,
+          dataCollName: form.metadata.collName ?? '_system-things',
+          formCollName: form.typeName == '表格' ? 'standard-report' : 'standard-form',
+          closeLock: this.formInfos.find((a) => a.id == form.id)?.closeLock ?? false,
+        });
       });
       await this.createThing(data);
       return new WorkApply(
@@ -531,6 +541,7 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
       fields: {},
       primary: {},
       rules: [],
+      forms: [],
     };
     const fields = [
       'id',
@@ -669,6 +680,7 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
         }
       }
     }
+    this.formInfos.push(...node.forms);
     const formMap =
       node.forms.reduce<Dictionary<FormInfo>>((a, v) => {
         if (!a[v.id]) {

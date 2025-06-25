@@ -14,17 +14,18 @@ import { TotalView } from '@/ts/core/thing/standard/view/totalView';
 import LedgerForm from '@/executor/open/view/ledger/LedgerForm';
 import { ICompany, IView } from '@/ts/core';
 import { command, kernel } from '@/ts/base';
-import HomeChat from './components/HomeChat';
+import ChatViewer from './components/ChatViewer';
 import RelationBrowser from './components/RelationBrowser';
 import TargetsActivity from './components/TargetsActivity';
+import TaskViewer from './components/TaskViewer';
 
 const defaultActions = [
   { text: '首页', icon: 'homebar/home', count: 0, bodyType: 'home' },
   { text: '工作台', icon: 'homebar/bench', count: 0, bodyType: 'bench' },
   { text: '消息', icon: 'homebar/chat', count: 0, bodyType: 'chat' },
+  { text: '任务', icon: 'homebar/task', count: 0, bodyType: 'task' },
   { text: '动态', icon: 'homebar/activity', count: 0, bodyType: 'activity' },
   { text: '文件', icon: 'homebar/store', count: 0, bodyType: 'file' },
-  { text: '待办', icon: 'homebar/work', count: 0, bodyType: 'work' },
   { text: '关系', icon: 'homebar/relation', count: 0, bodyType: 'relation' },
 ];
 const Home: React.FC = () => {
@@ -53,14 +54,16 @@ const Home: React.FC = () => {
     }
   };
   const actions = useMemo(() => {
-    const _actionsMerged = defaultActions.map((v) => {
-      const find = commonStatus.find((item: any) => item.bodyType === v.bodyType);
-      const updatedCount = v.bodyType === 'work' ? workCount + orderCount : v.count;
-      if (find) {
-        return { ...v, status: find.status, count: updatedCount };
-      }
-      return v;
-    });
+    const _actionsMerged = defaultActions
+      .map((v) => {
+        const find = commonStatus.find((item: any) => item.bodyType === v.bodyType);
+        const updatedCount = v.bodyType === 'work' ? workCount + orderCount : v.count;
+        if (find) {
+          return { ...v, status: find.status, count: updatedCount };
+        }
+        return { ...v, status: 1 };
+      })
+      .filter((v) => v.status !== 0 && (v.bodyType !== 'task' || !orgCtrl.home.isUser));
 
     return [
       ..._actionsMerged,
@@ -205,6 +208,27 @@ const Home: React.FC = () => {
       await orgCtrl.home.switchSpace(space);
     }
   };
+
+  const loadBody = (bodyType: string) => {
+    switch (bodyType) {
+      case 'chat':
+        return <ChatViewer space={orgCtrl.home.current}/>;
+      case 'task':
+        return <TaskViewer space={orgCtrl.home.current as ICompany} />;
+      case 'relation':
+        return <RelationBrowser space={orgCtrl.home.current} />;
+      case 'activity':
+        return <TargetsActivity target={orgCtrl.home.current} />;
+      default:
+        if (typeof bodyType === 'string') {
+          return (
+            <SessionBody session={orgCtrl.home.current.session} bodyType={bodyType} />
+          );
+        }
+        return renderApp(bodyType);
+    }
+  };
+
   if (!orgCtrl.data.inited) {
     return (
       <Spin spinning={true} size="large">
@@ -256,14 +280,12 @@ const Home: React.FC = () => {
             tabBarGutter={6}
             tabPosition={toolBar === 'top' ? 'left' : 'top'}
             spellCheck={false}
-            items={actions
-              .filter((v) => v.status !== 0)
-              .map((item) => {
-                return {
-                  label: NavItem(item),
-                  key: item.key || item.bodyType,
-                };
-              })}
+            items={actions.map((item: any) => {
+              return {
+                label: NavItem(item),
+                key: item.key || item.bodyType,
+              };
+            })}
             tabBarExtraContent={
               <div
                 style={{
@@ -299,19 +321,7 @@ const Home: React.FC = () => {
             }
           />
         </div>
-        <div className={cls.homeContent}>
-          {bodyType === 'chat' ? (
-            <HomeChat session={orgCtrl.home.current.session} bodyType={bodyType} />
-          ) : bodyType === 'relation' ? (
-            <RelationBrowser space={orgCtrl.home.current} />
-          ) : bodyType === 'activity' ? (
-            <TargetsActivity target={orgCtrl.home.current} />
-          ): typeof bodyType === 'string' ? (
-            <SessionBody session={orgCtrl.home.current.session} bodyType={bodyType} />
-          ) : (
-            renderApp(bodyType)
-          )}
-        </div>
+        <div className={cls.homeContent}>{loadBody(bodyType)}</div>
       </div>
     </Spin>
   );
