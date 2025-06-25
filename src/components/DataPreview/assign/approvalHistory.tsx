@@ -38,10 +38,10 @@ const ApprovalHistory: React.FC<ApprovalHistoryType> = ({ current }) => {
   const [instanceData, setInstanceData] = useState<InstanceDataModel | undefined>();
   const [loaded] = useAsyncLoad(async () => {
     if (current?.metadata?.instanceId) {
-      const detail = await current.loadInstanceDetail(current.metadata.instanceId);
+      const detail = await current.loadInstanceDetail();
       if (detail) {
         setDetail(detail);
-        setInstanceData(eval(`(${detail.data})`));
+        setInstanceData(current.instanceData);
       }
     }
   }, [current?.metadata?.instanceId]);

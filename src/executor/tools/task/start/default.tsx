@@ -46,6 +46,7 @@ import { IAssignTask } from '@/ts/core/work/assign';
 import { delay } from '@/ts/base/common/timer';
 // import { delay } from 'lodash';
 import { kernel } from '@/ts/base';
+import { Instance } from '@/ts/core/work/instance';
 
 const pattern = /^T\d+$/;
 
@@ -280,7 +281,8 @@ const DefaultWayStart: React.FC<IProps> = ({
       );
       if (instance) {
         try {
-          let itemData = JSON.parse(instance.data);
+          var ins = new Instance(instance, service.current.belong);
+          let itemData = await ins.loadData();
           element.detailCardIds = itemData.data[
             itemData.node?.detailForms[0]?.id
           ][0]?.after?.map((item: XThing) => item.id);

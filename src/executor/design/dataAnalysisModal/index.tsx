@@ -82,10 +82,7 @@ const DataAnalysisModal: React.FC<IProps> = ({ current, chart, finished }: IProp
         }
       }
     } else {
-      current.loadContent();
-      await current.load();
-      const metaForm: IForm = new Form(current.metadata, current.directory);
-      resultFields = FullEntityColumns(await metaForm.loadFields());
+      resultFields = FullEntityColumns(await current.loadFields());
     }
     if (resultFields) {
       resultFields = resultFields?.filter((item) => item.id !== 'id');

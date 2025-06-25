@@ -29,7 +29,7 @@ export interface IReport extends IStandardFileInfo<schema.XReport> {
   /** 是否有权限 */
   isAuth: boolean;
   /** 加载完整表格信息 */
-  load(): Promise<schema.XReport>;
+  load(reload?: boolean): Promise<schema.XReport>;
   /** 加载分类字典项 */
   loadItems(speciesIds: string[]): Promise<schema.XSpeciesItem[]>;
   /** 根据节点分类id加载子级分类字典项 */
@@ -156,12 +156,15 @@ export class Report extends StandardFileInfo<schema.XReport> implements IReport 
     } else {
       this.thingColl = resource.thingColl;
     }
+    this.attributeColl = resource.genColl<schema.XAttribute>('standard-form-attribute');
   }
   application: IApplication | undefined;
   thingColl: XCollection<schema.XThing>;
+  attributeColl: XCollection<schema.XAttribute>;
   storage: ITemporaryStorage;
   canDesign: boolean;
   private _fieldsLoaded: boolean = false;
+  private _attributeLoad: boolean = false;
   fields: model.FieldModel[] = [];
   get attributes(): schema.XAttribute[] {
     const attrs: schema.XAttribute[] = [];
@@ -183,6 +186,9 @@ export class Report extends StandardFileInfo<schema.XReport> implements IReport 
   get id(): string {
     return this._metadata.id.replace('_', '');
   }
+  get primaryId(): string {
+    return this._metadata.primaryId ?? this._metadata.id;
+  }
   get superior(): IApplication | IDirectory {
     return this.application ?? this.directory;
   }
@@ -196,35 +202,105 @@ export class Report extends StandardFileInfo<schema.XReport> implements IReport 
   }
   override async update(data: schema.XReport): Promise<boolean> {
     if (data.attributes) {
-      data.attributes = data.attributes?.map((i) => {
-        if (i.property?.valueType === '选择型') {
-          i.widget = '单选框';
-        }
-        return i;
+      const result = await this.coll.replace({
+        ...data,
+        id: 'snowId()',
+        primaryId: this.primaryId,
+        attributes: [],
       });
-    }
-    const result = await this.coll.update(this.id, {
-      _set_: data,
-    });
-    if (result) {
-      await this.recorder.update({ coll: this.coll, next: result });
-      await this.notify('replace', result);
-      return true;
+      if (result) {
+        await this.coll.update(this.id, {
+          _set_: {
+            applicationId: '',
+          },
+        });
+        var attributes = await this.attributeColl.replaceMany(
+          data.attributes.map((a) => {
+            return { ...a, id: 'snowId()', formId: result.id };
+          }),
+        );
+        var selectAttributes = attributes.filter(
+          (a) => a.property && ['选择型', '分类型'].includes(a.property.valueType),
+        );
+        let speciesItems = await this.loadItems(selectAttributes.map((a) => a.id));
+        for (var attribute of selectAttributes) {
+          await this.attributeColl.update(attribute.id, {
+            _set_: {
+              property: {
+                ...attribute.property,
+                species: {
+                  ...attribute.property!.species,
+                  speciesItems: speciesItems.filter(
+                    (a) => a.speciesId == attribute.property!.speciesId,
+                  ),
+                },
+              },
+            },
+          });
+        }
+        await this.notify('remove', this.metadata);
+        await this.directory.resource.formColl.notity({
+          data: result,
+          operate: 'insert',
+        });
+      }
+    } else {
+      const result = await this.coll.update(this.id, {
+        _set_: data,
+      });
+      if (result) {
+        await this.recorder.update({ coll: this.coll, next: result });
+        await this.notify('replace', result);
+        return true;
+      }
     }
     return false;
   }
-  async load(): Promise<schema.XReport> {
-    try {
-      const data = (await this.directory.resource.reportColl.find([this.id])) || [];
-      const firstItem = data[0] || {};
-      const mergedObject = _.merge({}, this.metadata, firstItem);
-      if (Object.keys(firstItem).length > 0) {
-        this._metadata = mergedObject;
+  async load(reload: boolean = false): Promise<schema.XReport> {
+    if (!this._attributeLoad || reload) {
+      if (this._metadata.primaryId && this._metadata.primaryId.length > 0) {
+        const attributes = await this.attributeColl.loadSpace({
+          options: {
+            match: {
+              formId: this.id,
+              isDeleted: false,
+            },
+          },
+        });
+        if (attributes.length >= 0) {
+          this.metadata.attributes = attributes;
+          this.setMetadata({
+            ...this._metadata,
+            attributes: attributes,
+          });
+        }
+      } else {
+        const data = await this.directory.resource.reportColl.find([this.id]);
+        if (data.length == 1) {
+          this.metadata.attributes = data[0].attributes;
+          var selectAttributes = this.metadata.attributes.filter(
+            (a) => a.property && ['选择型', '分类型'].includes(a.property.valueType),
+          );
+          let speciesItems = await this.loadItems(
+            selectAttributes.map((a) => a.property!.speciesId),
+          );
+          for (var attribute of selectAttributes) {
+            attribute.property = {
+              ...attribute.property,
+              species: {
+                ...attribute.property!.species,
+                speciesItems: speciesItems.filter(
+                  (a) => a.speciesId == attribute.property!.speciesId,
+                ),
+              } as schema.XSpecies,
+            } as schema.XProperty;
+          }
+          this.setMetadata(data[0]);
+        }
       }
-      return mergedObject;
-    } catch (error) {
-      return this.metadata;
+      this._attributeLoad = true;
     }
+    return this.metadata;
   }
   async save(): Promise<boolean> {
     resetFormRule(this.metadata);
@@ -244,16 +320,14 @@ export class Report extends StandardFileInfo<schema.XReport> implements IReport 
     );
   }
   async loadContent(reload: boolean = false): Promise<boolean> {
+    await this.load(reload);
     await this.loadFields(reload);
     return true;
   }
   async loadFields(reload: boolean = false): Promise<model.FieldModel[]> {
     if (!this._fieldsLoaded || reload) {
-      const speciesIds = this.attributes
-        .map((i) => i.property?.speciesId)
-        .filter((i) => i && i.length > 0)
-        .map((i) => i!);
-      let data = await this.loadItems(speciesIds);
+      await this.load(reload);
+
       this.fields = this.attributes
         .filter((i) => i.property && i.property.id)
         .map((attr) => {
@@ -278,8 +352,15 @@ export class Report extends StandardFileInfo<schema.XReport> implements IReport 
             isChangeSource: attr.property?.isChangeSource,
             isCombination: attr.property?.isCombination,
           };
-          if (attr.property!.speciesId && attr.property!.speciesId.length > 0) {
-            field.lookups = data
+          if (
+            attr.property &&
+            attr.property.speciesId &&
+            attr.property.speciesId.length > 0 &&
+            attr.property.species &&
+            attr.property.species.speciesItems &&
+            attr.property.species.speciesItems.length > 0
+          ) {
+            field.lookups = attr.property.species.speciesItems
               .filter((i) => i.speciesId === attr.property!.speciesId)
               .map((i) => {
                 return {
@@ -418,10 +499,13 @@ export class Report extends StandardFileInfo<schema.XReport> implements IReport 
     return false;
   }
   override async copy(destination: IDirectory): Promise<boolean> {
+    await this.load();
     var newMetaData = {
       ...this.metadata,
+      attributes: [],
       directoryId: destination.id,
       sourceId: this.metadata.sourceId ?? this.id,
+      primaryId: this.primaryId,
     };
     if ('works' in destination) {
       newMetaData.applicationId = destination.id;
@@ -437,6 +521,10 @@ export class Report extends StandardFileInfo<schema.XReport> implements IReport 
     }
     const data = await destination.resource.reportColl.replace(newMetaData);
     if (data) {
+      var destAttributeColl = destination.resource.genColl<schema.XAttribute>(
+        'standard-form-attribute',
+      );
+      await destAttributeColl.replaceMany(this.metadata.attributes);
       return await destination.resource.reportColl.notity({
         data: data,
         operate: 'insert',
@@ -453,16 +541,24 @@ export class Report extends StandardFileInfo<schema.XReport> implements IReport 
     newMetaData.name = this.metadata.name + `-副本${uuid}`;
     newMetaData.code = this.metadata.code + uuid;
     newMetaData.id = 'snowId()';
+    resetFormRule(newMetaData);
 
-    const data = await destination.resource.reportColl.replace(newMetaData);
+    const data = await destination.resource.reportColl.replace({
+      ...newMetaData,
+      primaryId: 'snowId()',
+      attributes: [],
+    });
     if (!data) {
       return false;
     }
+    var destAttributeColl = destination.resource.genColl<schema.XAttribute>(
+      'standard-form-attribute',
+    );
 
     const newId = data.id;
 
     // 更新规则依赖
-    for (const attr of data.attributes || []) {
+    for (const attr of this.metadata.attributes || []) {
       attr.formId = newId;
       if (attr.rule && attr.rule != '{}') {
         let attrCalcRule: NodeCalcRule = JSON.parse(attr.rule);
@@ -473,9 +569,11 @@ export class Report extends StandardFileInfo<schema.XReport> implements IReport 
         attr.rule = JSON.stringify(attrCalcRule);
       }
     }
-    resetFormRule(data);
-    await destination.resource.reportColl.replace(data);
-
+    await destAttributeColl.replaceMany(
+      this.metadata.attributes.map((a) => {
+        return { ...a, id: 'snowId()', formId: data.id };
+      }),
+    );
     return await destination.resource.reportColl.notity({
       data: data,
       operate: 'insert',
@@ -490,9 +588,12 @@ export class Report extends StandardFileInfo<schema.XReport> implements IReport 
   }
   override async move(destination: IDirectory): Promise<boolean> {
     if (this.allowMove(destination)) {
+      await this.load();
       var newData = {
         ...this.metadata,
+        attributes: [],
         directoryId: destination.id,
+        primaryId: this.primaryId,
       };
       if ('works' in destination) {
         newData.applicationId = destination.id;
@@ -502,6 +603,10 @@ export class Report extends StandardFileInfo<schema.XReport> implements IReport 
       }
       const data = await destination.resource.reportColl.replace(newData);
       if (data) {
+        var destAttributeColl = destination.resource.genColl<schema.XAttribute>(
+          'standard-form-attribute',
+        );
+        await destAttributeColl.replaceMany(this.metadata.attributes);
         await this.directory.recorder.moving({
           coll: destination.resource.reportColl,
           destination: destination,

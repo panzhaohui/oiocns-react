@@ -27,10 +27,11 @@ const AssignStart: React.FC<AssignViewType> = ({ assignTask, finished }) => {
     let data: Dictionary<FormEditData[]> = {};
     // 如果是变更
     if (assignTask.metadata.previousInstanceId) {
-      const detail = await assignTask.loadInstanceDetail(
+      const detail = await orgCtrl.work.loadInstanceDetail(
         assignTask.metadata.previousInstanceId,
+        assignTask.belongId,
+        assignTask.belongId,
       );
-
       if (detail) {
         const instanceData: InstanceDataModel = JSON.parse(detail.data || '{}');
         data = instanceData.data;
@@ -42,6 +43,7 @@ const AssignStart: React.FC<AssignViewType> = ({ assignTask, finished }) => {
       primary: {},
       node: node,
       rules: [],
+      forms: [],
       assignTask: assignTask.metadata,
     };
     const draftId = assignTask.metadata.draftId;

@@ -24,7 +24,7 @@ const defaultActions = [
   { text: '首页', icon: 'homebar/home', count: 0, bodyType: 'home' },
   { text: '工作台', icon: 'homebar/bench', count: 0, bodyType: 'bench' },
   { text: '消息', icon: 'homebar/chat', count: 0, bodyType: 'chat' },
-  { text: '任务', icon: 'homebar/work', count: 0, bodyType: 'task' },
+  { text: '任务', icon: 'homebar/task', count: 0, bodyType: 'task' },
   { text: '动态', icon: 'homebar/activity', count: 0, bodyType: 'activity' },
   { text: '文件', icon: 'homebar/store', count: 0, bodyType: 'file' },
   { text: '关系', icon: 'homebar/relation', count: 0, bodyType: 'relation' },

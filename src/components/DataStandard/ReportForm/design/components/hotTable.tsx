@@ -1179,6 +1179,7 @@ const HotTableView: React.FC<IProps> = ({
                 },
                 formId: current.id,
                 authId: orgAuth.SuperAuthId,
+                queryRule: '',
               });
               setAttributes(item);
             });

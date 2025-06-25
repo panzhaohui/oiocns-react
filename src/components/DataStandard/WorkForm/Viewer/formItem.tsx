@@ -1,5 +1,5 @@
 import { model, schema } from '@/ts/base';
-import { IBelong, TargetType } from '@/ts/core';
+import { IBelong, ITarget, TargetType } from '@/ts/core';
 import FormService from '@/ts/scripting/core/services/FormService';
 import { formatDate } from '@/utils';
 import { DateBox, NumberBox, SelectBox, TextArea, TextBox } from 'devextreme-react';
@@ -11,6 +11,7 @@ import CurrentTargetItem from './customItem/currentTarget';
 import DataBox from './customItem/dataBox';
 import DepartmentBox from './customItem/departmentBox';
 import SelectFilesItem from './customItem/fileItem';
+import OnlineEditFileItem from './customItem/onlineEditFileItem';
 import HtmlEditItem from './customItem/htmlItem';
 import MemberBoxProps from './customItem/memberBox';
 import { MultiSelectBox } from './customItem/multiSelectBox';
@@ -32,6 +33,7 @@ interface IFormItemProps {
   field: model.FieldModel;
   readOnly?: boolean;
   belong: IBelong;
+  target: ITarget;
   rules: model.RenderRule[];
   onValuesChange?: (field: string, value: any) => void;
   setFieldsValue?: (data: any) => void;
@@ -190,7 +192,7 @@ const FormItem: React.FC<IFormItemProps> = (props) => {
             {...mixOptions}
             field={props.field}
             attributes={props.form?.attributes}
-            target={props.belong}
+            target={props.target}
             metadata={props.form}
           />
         );
@@ -209,7 +211,9 @@ const FormItem: React.FC<IFormItemProps> = (props) => {
           return <TreeSelectItem {...mixOptions} speciesItems={props.field.lookups} />;
         }
       case '操作人':
-        return <CurrentTargetItem {...mixOptions} target={props.belong?.user?.metadata} />;
+        return (
+          <CurrentTargetItem {...mixOptions} target={props.belong?.user?.metadata} />
+        );
       case '操作组织':
         return (
           <CurrentTargetItem
@@ -304,6 +308,8 @@ const FormItem: React.FC<IFormItemProps> = (props) => {
         );
       case '文件选择框':
         return <SelectFilesItem {...mixOptions} />;
+      case '在线编辑选择框':
+        return <OnlineEditFileItem {...mixOptions} dataId={props.data.id}/>;
       case '地图选择框':
         return <MapEditItem {...mixOptions} />;
       default:

@@ -36,6 +36,7 @@ export const valueTypes = [
   ValueType.Target,
   ValueType.Date,
   ValueType.File,
+  ValueType.OnlineEdit,
   ValueType.Reference,
   ValueType.Map,
   ValueType.Object,

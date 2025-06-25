@@ -246,6 +246,7 @@ const LabelsForm = (props: Iprops) => {
                 await directory.standard.createForm({
                   ...values,
                   applicationId: applicationId,
+                  primaryId: 'snowId()',
                 });
               }
               break;

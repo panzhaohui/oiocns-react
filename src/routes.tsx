@@ -59,11 +59,6 @@ const Routers: IRouteConfig[] = [
         component: React.lazy(() => import('@/pages/Chats')),
       },
       {
-        path: '/store',
-        title: '数据',
-        component: React.lazy(() => import('@/pages/Store')),
-      },
-      {
         path: '/work',
         title: '办事',
         component: React.lazy(() => import('@/pages/Work')),

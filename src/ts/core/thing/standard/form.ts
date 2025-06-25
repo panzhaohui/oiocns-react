@@ -31,7 +31,7 @@ export interface IForm extends IStandardFileInfo<schema.XForm> {
   /** 是否有权限 */
   isAuth: boolean;
   /** 加载完整表单信息 */
-  load(): Promise<schema.XForm>;
+  load(reload?: boolean): Promise<schema.XForm>;
   /** 加载分类字典项 */
   loadItems(speciesIds: string[]): Promise<schema.XSpeciesItem[]>;
   /** 根据名称模糊搜索分类字典项 */
@@ -184,12 +184,15 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
     } else {
       this.thingColl = resource.thingColl;
     }
+    this.attributeColl = resource.genColl<schema.XAttribute>('standard-form-attribute');
   }
   application: IApplication | undefined;
   thingColl: XCollection<schema.XThing>;
+  attributeColl: XCollection<schema.XAttribute>;
   storage: ITemporaryStorage;
   canDesign: boolean;
   private _fieldsLoaded: boolean = false;
+  private _attributeLoad: boolean = false;
   fields: model.FieldModel[] = [];
   get attributes(): schema.XAttribute[] {
     const attrs: schema.XAttribute[] = [];
@@ -208,6 +211,9 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
   get id(): string {
     return this._metadata.id.replace('_', '');
   }
+  get primaryId(): string {
+    return this._metadata.primaryId ?? this._metadata.id;
+  }
   get superior(): IApplication | IDirectory {
     return this.application ?? this.directory;
   }
@@ -220,30 +226,102 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
     return this.target.hasAuthoritys(this._metadata.applyAuths);
   }
   override async update(data: schema.XForm): Promise<boolean> {
-    if (data.attributes) {
-      data.attributes = data.attributes?.map((i) => {
-        if (i.property?.valueType === '选择型') {
-          i.widget = '单选框';
-        }
-        return i;
+    if (data.attributes && data.attributes.length > 0) {
+      const result = await this.coll.replace({
+        ...data,
+        id: 'snowId()',
+        primaryId: this.primaryId,
+        attributes: [],
       });
-    }
-    const result = await this.coll.update(this.id, {
-      _set_: data,
-    });
-    if (result) {
-      await this.recorder.update({ coll: this.coll, next: result });
-      await this.notify('replace', result);
-      return true;
+      if (result) {
+        await this.coll.update(this.id, {
+          _set_: {
+            applicationId: '',
+          },
+        });
+        var attributes = await this.attributeColl.replaceMany(
+          data.attributes.map((a) => {
+            return { ...a, id: 'snowId()', formId: result.id };
+          }),
+        );
+        var selectAttributes = attributes.filter(
+          (a) => a.property && ['选择型', '分类型'].includes(a.property.valueType),
+        );
+        let speciesItems = await this.loadItems(
+          selectAttributes.map((a) => a.property!.speciesId),
+        );
+        for (var attribute of selectAttributes) {
+          await this.attributeColl.update(attribute.id, {
+            _set_: {
+              property: {
+                ...attribute.property,
+                species: {
+                  ...attribute.property!.species,
+                  speciesItems: speciesItems.filter(
+                    (a) => a.speciesId == attribute.property!.speciesId,
+                  ),
+                },
+              },
+            },
+          });
+        }
+        await this.notify('remove', this.metadata);
+        await this.directory.resource.formColl.notity({
+          data: result,
+          operate: 'insert',
+        });
+      }
+    } else {
+      const result = await this.coll.update(this.id, {
+        _set_: data,
+      });
+      if (result) {
+        await this.recorder.update({ coll: this.coll, next: result });
+        await this.notify('replace', result);
+        return true;
+      }
     }
     return false;
   }
-  async load(): Promise<schema.XForm> {
-    if (this.metadata.attributes == undefined) {
-      const data = await this.directory.resource.formColl.find([this.id]);
-      if (data.length == 1) {
-        this.setMetadata(data[0]);
+  async load(reload: boolean = false): Promise<schema.XForm> {
+    if (!this._attributeLoad || reload) {
+      if (this._metadata.primaryId && this._metadata.primaryId.length > 0) {
+        this.metadata.attributes = await this.attributeColl.loadSpace({
+          options: {
+            match: {
+              formId: this.id,
+              isDeleted: false,
+            },
+          },
+        });
+        if (this.metadata.attributes.length >= 0) {
+          this.setMetadata(this.metadata);
+        }
+      } else {
+        const data = await this.directory.resource.formColl.find([this.id]);
+        if (data.length == 1) {
+          this.metadata.attributes = data[0].attributes;
+          var selectAttributes = this.metadata.attributes.filter(
+            (a) => a.property && ['选择型', '分类型'].includes(a.property.valueType),
+          );
+          let speciesItems = await this.loadItems(
+            selectAttributes.map((a) => a.property!.speciesId),
+          );
+          for (var attribute of selectAttributes) {
+            attribute.property = {
+              ...attribute.property,
+              species: {
+                ...attribute.property!.species,
+                speciesItems: speciesItems.filter(
+                  (a) => a.speciesId == attribute.property!.speciesId,
+                ),
+              } as schema.XSpecies,
+            } as schema.XProperty;
+          }
+          this.setMetadata(data[0]);
+        }
       }
+      this._attributeLoad = true;
     }
     return this.metadata;
   }
@@ -265,16 +343,13 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
     );
   }
   async loadContent(reload: boolean = false): Promise<boolean> {
+    await this.load(reload);
     await this.loadFields(reload);
     return true;
   }
   async loadFields(reload: boolean = false): Promise<model.FieldModel[]> {
     if (!this._fieldsLoaded || reload) {
-      const speciesIds = this.attributes
-        .map((i) => i.property?.speciesId)
-        .filter((i) => i && i.length > 0)
-        .map((i) => i!);
-      let data = await this.loadItems(speciesIds);
+      await this.load(reload);
       this.fields = this.attributes
         .filter((i) => i.property && i.property.id)
         .map((attr) => {
@@ -295,23 +370,28 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
             isChangeSource: attr.property?.isChangeSource,
             isCombination: attr.property?.isCombination,
           };
-          if (attr.property!.speciesId && attr.property!.speciesId.length > 0) {
-            field.lookups = data
-              .filter((i) => i.speciesId === attr.property!.speciesId)
-              .map((i) => {
-                return {
-                  id: i.id,
-                  text: i.name,
-                  code: i.code,
-                  value: `S${i.id}`,
-                  icon: i.icon,
-                  info: i.info,
-                  remark: i.remark,
-                  parentId: i.parentId,
-                  relevanceId: i.relevanceId,
-                  propertyId: attr.property!.id,
-                };
-              });
+          if (
+            attr.property &&
+            attr.property.speciesId &&
+            attr.property.speciesId.length > 0 &&
+            attr.property.species &&
+            attr.property.species.speciesItems &&
+            attr.property.species.speciesItems.length > 0
+          ) {
+            field.lookups = attr.property.species.speciesItems.map((i) => {
+              return {
+                id: i.id,
+                text: i.name,
+                code: i.code,
+                value: `S${i.id}`,
+                icon: i.icon,
+                info: i.info,
+                remark: i.remark,
+                parentId: i.parentId,
+                relevanceId: i.relevanceId,
+                propertyId: attr.property!.id,
+              };
+            });
           } else if ((attr as any).lookups) {
             //处理内置属性自带的选项
             field.lookups = (attr as any).lookups as model.FiledLookup[];
@@ -455,10 +535,13 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
     return false;
   }
   override async copy(destination: IDirectory): Promise<boolean> {
+    await this.load();
     var newMetaData = {
       ...this.metadata,
+      attributes: [],
       directoryId: destination.id,
       sourceId: this.metadata.sourceId ?? this.id,
+      primaryId: this.primaryId,
     };
     if ('works' in destination) {
       newMetaData.applicationId = destination.id;
@@ -474,6 +557,10 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
     }
     const data = await destination.resource.formColl.replace(newMetaData);
     if (data) {
+      var destAttributeColl = destination.resource.genColl<schema.XAttribute>(
+        'standard-form-attribute',
+      );
+      await destAttributeColl.replaceMany(this.metadata.attributes);
       return await destination.resource.formColl.notity({
         data: data,
         operate: 'insert',
@@ -483,12 +570,20 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
   }
 
   async duplicate(newMetaData: schema.XForm, destination: IDirectory): Promise<boolean> {
+    var destAttributeColl = destination.resource.genColl<schema.XAttribute>(
+      'standard-form-attribute',
+    );
     const uuid = formatDate(new Date(), 'yyyyMMddHHmmss');
     newMetaData.name = this.metadata.name + `-副本${uuid}`;
     newMetaData.code = this.metadata.code + uuid;
     newMetaData.id = 'snowId()';
+    resetFormRule(newMetaData);
 
-    const data = await destination.resource.formColl.replace(newMetaData);
+    const data = await destination.resource.formColl.replace({
+      ...newMetaData,
+      primaryId: 'snowId()',
+      attributes: [],
+    });
     if (!data) {
       return false;
     }
@@ -496,7 +591,7 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
     const newId = data.id;
 
     // 更新规则依赖
-    for (const attr of data.attributes || []) {
+    for (const attr of this.metadata.attributes || []) {
       attr.formId = newId;
       if (attr.rule && attr.rule != '{}') {
         let attrCalcRule: NodeCalcRule = JSON.parse(attr.rule);
@@ -507,8 +602,11 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
         attr.rule = JSON.stringify(attrCalcRule);
       }
     }
-    resetFormRule(data);
-    await destination.resource.formColl.replace(data);
+    await destAttributeColl.replaceMany(
+      this.metadata.attributes.map((a) => {
+        return { ...a, id: 'snowId()', formId: data.id };
+      }),
+    );
 
     return await destination.resource.formColl.notity({
       data: data,
@@ -526,9 +624,12 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
   }
   override async move(destination: IDirectory): Promise<boolean> {
     if (this.allowMove(destination)) {
+      await this.load();
       var newData = {
         ...this.metadata,
+        attributes: [],
         directoryId: destination.id,
+        primaryId: this.primaryId,
       };
       if ('works' in destination) {
         newData.applicationId = destination.id;
@@ -538,6 +639,10 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
       }
       const data = await destination.resource.formColl.replace(newData);
       if (data) {
+        var destAttributeColl = destination.resource.genColl<schema.XAttribute>(
+          'standard-form-attribute',
+        );
+        await destAttributeColl.replaceMany(this.metadata.attributes);
         await this.directory.recorder.moving({
           coll: destination.resource.formColl,
           destination: destination,

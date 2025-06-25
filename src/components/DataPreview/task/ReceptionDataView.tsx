@@ -70,6 +70,8 @@ export function ReceptionDataView({ reception, children }: IProps) {
         creator: work.directory.userId,
         createTime: formatDate(new Date(), 'yyyy-MM-dd HH:mm:ss.S'),
         nodeId: node.id,
+        afterTempId: '',
+        beforeTempId: '',
       });
     }
 
@@ -82,6 +84,7 @@ export function ReceptionDataView({ reception, children }: IProps) {
       primary: {},
       node,
       rules: [],
+      forms: [],
       reception: reception.metadata,
     };
 

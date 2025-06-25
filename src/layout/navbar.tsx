@@ -72,19 +72,18 @@ const Navbar: React.FC = () => {
       },
       {
         text: '待办',
-        icon: 'navbar/work',
+        icon: 'navbar/todo',
         path: '/work',
         count: workCount + orderCount,
         bodyType: 'work',
       },
-      // { text: '数据', icon: 'navbar/store', path: '/store', count: 0, bodyType: 'store' },
-      // {
-      //   text: '关系',
-      //   icon: 'navbar/relation',
-      //   path: '/relation',
-      //   count: 0,
-      //   bodyType: 'relation',
-      // },
+      {
+        text: '关系',
+        icon: 'navbar/relation',
+        path: '/relation',
+        count: 0,
+        bodyType: 'relation',
+      },
       // {
       //   text: '绑定任务',
       //   icon: 'navbar/work',
@@ -167,6 +166,12 @@ const Navbar: React.FC = () => {
           : { borderLeft: '#f00', borderWidth: 2, borderLeftStyle: 'dotted' }
       }>
       <Space direction="vertical" wrap align="center" size={6} className={styles.navbar}>
+        <div
+          onClick={() => {
+            orgCtrl.toolbarLayout = toolBar === 'top' ? 'left' : 'top';
+          }}>
+          <OrgIcons size={30} type={'navbar/more'} notAvatar />
+        </div>
         <div style={{ padding: 3 }}>
           <img src={resources.favicon} width={32} height={32} />
         </div>
@@ -222,12 +227,6 @@ const Navbar: React.FC = () => {
             orgCtrl.changCallback();
           },
         })}
-        <div
-          onClick={() => {
-            orgCtrl.toolbarLayout = toolBar === 'top' ? 'left' : 'top';
-          }}>
-          <OrgIcons size={30} type={'navbar/more'} notAvatar />
-        </div>
       </Space>
     </Layout.Sider>
   );

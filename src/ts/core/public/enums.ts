@@ -97,6 +97,7 @@ export enum ValueType {
   'Select' = '选择型',
   'Species' = '分类型',
   'File' = '附件型',
+  'OnlineEdit' = '在线编辑型',
   'Time' = '时间型',
   'Date' = '日期型',
   'Target' = '用户型',

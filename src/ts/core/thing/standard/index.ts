@@ -321,6 +321,7 @@ export class StandardFiles {
       ...data,
       attributes: [],
       directoryId: this.id,
+      primaryId: 'snowId()',
     });
     if (result) {
       await this.directory.recorder.creating({
@@ -336,6 +337,7 @@ export class StandardFiles {
       ...data,
       attributes: [],
       directoryId: this.id,
+      primaryId: 'snowId()',
     });
     if (result) {
       await this.directory.recorder.creating({

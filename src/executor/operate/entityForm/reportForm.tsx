@@ -184,6 +184,7 @@ const ReportForm = (props: Iprops) => {
                 await directory.standard.createReport({
                   ...values,
                   applicationId: applicationId,
+                  primaryId: 'snowId()',
                 });
               }
               break;
