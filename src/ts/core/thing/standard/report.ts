@@ -277,7 +277,9 @@ export class Report extends StandardFileInfo<schema.XReport> implements IReport 
       } else {
         const data = await this.directory.resource.reportColl.find([this.id]);
         if (data.length == 1) {
-          this.metadata.attributes = data[0].attributes;
+          this.metadata.attributes = data[0].attributes.map((a) => {
+            return { ...a, formId: this.id };
+          });
           var selectAttributes = this.metadata.attributes.filter(
             (a) => a.property && ['选择型', '分类型'].includes(a.property.valueType),
           );
@@ -295,7 +297,7 @@ export class Report extends StandardFileInfo<schema.XReport> implements IReport 
               } as schema.XSpecies,
             } as schema.XProperty;
           }
-          this.setMetadata(data[0]);
+          this.setMetadata(this.metadata);
         }
       }
       this._attributeLoad = true;
@@ -524,6 +526,7 @@ export class Report extends StandardFileInfo<schema.XReport> implements IReport 
       var destAttributeColl = destination.resource.genColl<schema.XAttribute>(
         'standard-form-attribute',
       );
+      await destAttributeColl.deleteMatch({ formId: this.id });
       await destAttributeColl.replaceMany(this.metadata.attributes);
       return await destination.resource.reportColl.notity({
         data: data,
@@ -606,6 +609,7 @@ export class Report extends StandardFileInfo<schema.XReport> implements IReport 
         var destAttributeColl = destination.resource.genColl<schema.XAttribute>(
           'standard-form-attribute',
         );
+        await destAttributeColl.deleteMatch({ formId: this.id });
         await destAttributeColl.replaceMany(this.metadata.attributes);
         await this.directory.recorder.moving({
           coll: destination.resource.reportColl,
