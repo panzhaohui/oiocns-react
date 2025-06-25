@@ -37,6 +37,7 @@ const RuleList: React.FC<IProps> = (props) => {
     for (const xform of primaryForms) {
       const form = new Form({ ...xform, id: xform.id + '_' }, props.work.directory);
       const xfields = await form.loadFields();
+      xform.attributes = form.metadata.attributes;
       fields.push(
         ...(xfields.map((a) => {
           const name = `${form.name}--${a.name}`;
@@ -89,6 +90,11 @@ const RuleList: React.FC<IProps> = (props) => {
           }
         }) as Field[]),
       );
+    }
+    for (const xform of detailForms) {
+      const form = new Form({ ...xform, id: xform.id + '_' }, props.work.directory);
+      await form.load();
+      xform.attributes = form.metadata.attributes;
     }
     setFields(fields);
   }, [primaryForms, detailForms]);

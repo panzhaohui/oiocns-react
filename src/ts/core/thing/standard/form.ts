@@ -223,6 +223,15 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
       return true;
     return this.target.hasAuthoritys(this._metadata.applyAuths);
   }
+
+  override async hardDelete(notify?: boolean): Promise<boolean> {
+    if (await super.hardDelete(notify)) {
+      await this.attributeColl.removeMatch({ formId: this.id });
+      return true;
+    }
+    return false;
+  }
+
   override async update(data: schema.XForm): Promise<boolean> {
     if (data.attributes && data.attributes.length > 0) {
       const result = await this.coll.replace({
@@ -237,32 +246,42 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
             applicationId: '',
           },
         });
-        var attributes = await this.attributeColl.replaceMany(
+        var selectAttributes = data.attributes.filter(
+          (a) =>
+            a.property &&
+            ['选择型', '分类型'].includes(a.property.valueType) &&
+            (a.property.species == undefined ||
+              a.property.species.speciesItems?.length == 0),
+        );
+        if (selectAttributes.length > 0) {
+          let speciesItems = await this.loadItems(
+            selectAttributes.map((a) => a.property!.speciesId),
+          );
+          for (var attribute of selectAttributes) {
+            attribute.property = {
+              ...attribute.property,
+              species: {
+                ...attribute.property!.species,
+                speciesItems: speciesItems.filter(
+                  (a) => a.speciesId == attribute.property!.speciesId,
+                ),
+              } as schema.XSpecies,
+            } as schema.XProperty;
+          }
+        }
+        await this.attributeColl.replaceMany(
           data.attributes.map((a) => {
             return { ...a, id: 'snowId()', formId: result.id };
           }),
         );
-        var selectAttributes = attributes.filter(
-          (a) => a.property && ['选择型', '分类型'].includes(a.property.valueType),
-        );
-        let speciesItems = await this.loadItems(
-          selectAttributes.map((a) => a.property!.speciesId),
-        );
-        for (var attribute of selectAttributes) {
-          await this.attributeColl.update(attribute.id, {
-            _set_: {
-              property: {
-                ...attribute.property,
-                species: {
-                  ...attribute.property!.species,
-                  speciesItems: speciesItems.filter(
-                    (a) => a.speciesId == attribute.property!.speciesId,
-                  ),
-                },
-              },
-            },
-          });
-        }
+        await this.recorder.update({
+          coll: this.coll,
+          next: { ...this.metadata, applicationId: '' },
+        });
+        await this.recorder.update({
+          coll: this.coll,
+          next: result,
+        });
         await this.notify('remove', this.metadata);
         await this.directory.resource.formColl.notity({
           data: result,
@@ -284,13 +303,16 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
   async load(reload: boolean = false): Promise<schema.XForm> {
     if (!this._attributeLoad || reload) {
       if (this._metadata.primaryId && this._metadata.primaryId.length > 0) {
-        this.metadata.attributes = await this.attributeColl.loadSpace({
+        var attrs = await this.attributeColl.loadSpace({
           options: {
             match: {
               formId: this.id,
               isDeleted: false,
             },
           },
+        });
+        this.metadata.attributes = attrs.map((a) => {
+          return { ...a, id: a.primaryId ?? a.id };
         });
         if (this.metadata.attributes.length >= 0) {
           this.setMetadata(this.metadata);
@@ -299,7 +321,7 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
         const data = await this.directory.resource.formColl.find([this.id]);
         if (data.length == 1) {
           this.metadata.attributes = data[0].attributes.map((a) => {
-            return { ...a, formId: this.id };
+            return { ...a, formId: this.id, primaryId: a.id };
           });
           var selectAttributes = this.metadata.attributes.filter(
             (a) => a.property && ['选择型', '分类型'].includes(a.property.valueType),
@@ -372,8 +394,6 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
           };
           if (
             attr.property &&
-            attr.property.speciesId &&
-            attr.property.speciesId.length > 0 &&
             attr.property.species &&
             attr.property.species.speciesItems &&
             attr.property.species.speciesItems.length > 0
@@ -560,8 +580,21 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
       var destAttributeColl = destination.resource.genColl<schema.XAttribute>(
         'standard-form-attribute',
       );
+      var attrs = this.metadata.attributes.map((a) => {
+        if (this.metadata.primaryId && this.metadata.primaryId.length > 0) {
+          a.primaryId = a.primaryId ?? a.id;
+        } else {
+          a.primaryId = a.id;
+          a.id = 'snowId()';
+        }
+        return a;
+      });
       await destAttributeColl.deleteMatch({ formId: this.id });
-      await destAttributeColl.replaceMany(this.metadata.attributes);
+      await destAttributeColl.replaceMany(
+        attrs.map((a) => {
+          return { ...a, id: 'snowId()', formId: this.id };
+        }),
+      );
       return await destination.resource.formColl.notity({
         data: data,
         operate: 'insert',
@@ -605,7 +638,7 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
     }
     await destAttributeColl.replaceMany(
       this.metadata.attributes.map((a) => {
-        return { ...a, id: 'snowId()', formId: data.id };
+        return { ...a, id: 'snowId()', formId: data.id, primaryId: a.primaryId ?? a.id };
       }),
     );
 
@@ -643,8 +676,21 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
         var destAttributeColl = destination.resource.genColl<schema.XAttribute>(
           'standard-form-attribute',
         );
+        var attrs = this.metadata.attributes.map((a) => {
+          if (this.metadata.primaryId && this.metadata.primaryId.length > 0) {
+            a.primaryId = a.primaryId ?? a.id;
+          } else {
+            a.primaryId = a.id;
+            a.id = 'snowId()';
+          }
+          return a;
+        });
         await destAttributeColl.deleteMatch({ formId: this.id });
-        await destAttributeColl.replaceMany(this.metadata.attributes);
+        await destAttributeColl.replaceMany(
+          attrs.map((a) => {
+            return { ...a, id: 'snowId()', formId: this.id };
+          }),
+        );
         await this.directory.recorder.moving({
           coll: destination.resource.formColl,
           destination: destination,

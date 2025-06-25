@@ -133,17 +133,25 @@ export class Instance implements IInstance {
     node.primaryForms = _.orderBy(node.primaryForms, (a) => formMap[a.id].order);
     for (const a of node.primaryForms) {
       if (a.typeName === '表单' || a.typeName === '报表') {
-        this.primaryForms.push(
-          new Form({ ...(a as XForm), id: a.id + '_' }, this.target.directory),
-        );
+        var form = new Form({ ...(a as XForm), id: a.id + '_' }, this.target.directory);
+        await form.loadFields();
+        a.attributes = form.metadata.attributes;
+        this.primaryForms.push(form);
       } else if (a.typeName === '表格') {
-        this.primaryForms.push(
-          new Report({ ...(a as XReport), id: a.id + '_' }, this.target.directory),
+        var report = new Report(
+          { ...(a as XReport), id: a.id + '_' },
+          this.target.directory,
         );
+        await report.loadFields();
+        a.attributes = report.metadata.attributes;
+        this.primaryForms.push(report);
       }
     }
     for (const a of node.detailForms) {
-      this.detailForms.push(new Form({ ...a, id: a.id + '_' }, this.target.directory));
+      var form = new Form({ ...(a as XForm), id: a.id + '_' }, this.target.directory);
+      await form.loadFields();
+      a.attributes = form.metadata.attributes;
+      this.detailForms.push(form);
     }
     if (node.children) {
       await this.ParseWorkNode(node.children);

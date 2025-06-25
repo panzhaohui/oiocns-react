@@ -160,6 +160,8 @@ export type XAttrLinkProp = {
 
 //度量特性定义
 export type XAttribute = {
+  // 主Id
+  primaryId: string;
   // 名称
   name: string;
   // 编号

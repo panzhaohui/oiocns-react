@@ -18,15 +18,14 @@ const Confirm: React.FC<IProps> = ({ open, onOk, onCancel }) => {
     <Modal
       width={300}
       open={open}
+      maskClosable={saveStatus.current}
+      cancelButtonProps={{ disabled: saveStatus.current }}
       onOk={async () => {
         if (saveStatus.current) {
           message.warn('请勿重复提交单据！稍后可重试');
           return false;
         }
         saveStatus.current = true;
-        setTimeout(() => {
-          saveStatus.current = false;
-        }, 2000);
         setLoading(true);
         await onOk();
         setLoading(false);
@@ -34,6 +33,7 @@ const Confirm: React.FC<IProps> = ({ open, onOk, onCancel }) => {
       confirmLoading={loading}
       onCancel={() => {
         onCancel && onCancel();
+        saveStatus.current = false;
       }}>
       <p>您确认进行当前操作吗？</p>
     </Modal>

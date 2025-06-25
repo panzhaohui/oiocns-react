@@ -8,6 +8,7 @@ interface IFullModalProps extends ModalProps {
   hideMaxed?: boolean;
   fullScreen?: boolean;
   onSave?: () => void;
+  onSaveAsync?: () => Promise<void>;
   onSaveModal?: () => void;
   modal?: boolean;
   icon?: React.ReactNode;
@@ -73,7 +74,7 @@ const FullScreenModal: React.FC<IFullModalProps> = (props) => {
           size={2}
           style={{ lineHeight: '16px' }}>
           {props.slot}
-          {props.onSave && !props.modal && (
+          {(props.onSave || props.onSaveAsync) && !props.modal && (
             <Button
               size="small"
               type="primary"
@@ -92,7 +93,7 @@ const FullScreenModal: React.FC<IFullModalProps> = (props) => {
               </span>
             </Button>
           )}
-          {props.onSave && props.modal && (
+          {(props.onSave || props.onSaveAsync) && props.modal && (
             <Typography.Link
               title={'保存'}
               style={{ fontSize: 18 }}
@@ -135,16 +136,19 @@ const FullScreenModal: React.FC<IFullModalProps> = (props) => {
 
   return (
     <>
-      <Confirm
-        open={open}
-        onOk={() => {
-          setOpen(false);
-          props.onSave?.apply(this, []);
-        }}
-        onCancel={() => {
-          setOpen(false);
-        }}
-      />
+      {(props.onSave || props.onSaveAsync) && (
+        <Confirm
+          open={open}
+          onOk={async () => {
+            props.onSave && props.onSave();
+            props.onSaveAsync && (await props.onSaveAsync());
+            setOpen(false);
+          }}
+          onCancel={() => {
+            setOpen(false);
+          }}
+        />
+      )}
       <Modal
         {...loadModalProps()}
         title={readerTitle()}
