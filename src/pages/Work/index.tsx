@@ -134,6 +134,8 @@ const WorkContent: React.FC = () => {
     if (tag?.length < 2) return;
     if (tag === '常用') {
       loadCommons();
+    } else if (tag === OrderStatus.PROCESSING || tag === OrderStatus.COMPLETED) {
+      loadOrder(tag, []);
     } else if (tag === '草稿') {
       loadDrafts();
     } else {

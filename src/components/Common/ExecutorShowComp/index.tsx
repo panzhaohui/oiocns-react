@@ -9,7 +9,18 @@ import { IWork } from '@/ts/core';
 import { ShareIdSet } from '@/ts/core/public/entity';
 import { ProFormInstance } from '@ant-design/pro-form';
 import ProTable from '@ant-design/pro-table';
-import { Button, Card, Checkbox, Empty, Input, message, Modal, Space, Table, Switch } from 'antd';
+import {
+  Button,
+  Card,
+  Checkbox,
+  Empty,
+  Input,
+  message,
+  Modal,
+  Space,
+  Table,
+  Switch,
+} from 'antd';
 import { SelectBox } from 'devextreme-react';
 import React, { ReactNode, useEffect, useRef, useState } from 'react';
 import { AiOutlineCloseCircle } from 'react-icons/ai';
@@ -704,6 +715,27 @@ export const FieldChangeTable: React.FC<FieldChangeTableProps> = (props) => {
               }}>
               添加归属变更标记
             </Button>,
+            <Button
+              key="value"
+              onClick={() => {
+                const has = props.formChange.fieldChanges.find(
+                  (item) => item.id == 'timeArray',
+                );
+                if (!has) {
+                  props.formChange.fieldChanges.push({
+                    id: 'timeArray',
+                    name: '时间段变更标记',
+                    valueType: '时间段型',
+                    before: '[isSelected.true,source]',
+                    beforeName: '已选择',
+                    after: '[isSelected.false]',
+                    afterName: '还原选择',
+                  });
+                  setFieldChanges([...props.formChange.fieldChanges]);
+                }
+              }}>
+              添加时间段还原标记
+            </Button>,
           ]}
           columns={[
             ...changeRecords,
@@ -1057,7 +1089,7 @@ export const Webhook: React.FC<CommonProps<WebhookExecutor>> = (props) => {
             checked={dataType}
             onChange={(e) => {
               props.executor.dataType = e;
-              setDataType(e)
+              setDataType(e);
             }}
           />
         </div>
@@ -1069,7 +1101,7 @@ export const Webhook: React.FC<CommonProps<WebhookExecutor>> = (props) => {
             checked={autoType}
             onChange={(e) => {
               props.executor.autoType = e;
-              setAutoType(e)
+              setAutoType(e);
             }}
           />
         </div>
