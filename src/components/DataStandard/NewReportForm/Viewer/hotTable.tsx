@@ -307,35 +307,38 @@ const HotTableView: React.FC<{
     });
   }, [props.variablesData]);
   const exportToExcel = () => {
-    const hot = hotRef.current.hotInstance;
+    const hot = hotRef.current!.hotInstance;
     const data = hot.getData();
-    // 获取浮动行数据，从cacheValue获取
-    const floatRowData = props.form.cacheValue;
-
-    // 创建一个数组用于存储导出数据
+    const floatRowsSetting = props.sheet.sheetConfig?.floatRowsSetting || [];
+    const allowedFloatCodes = new Set(
+      floatRowsSetting.map((s) => s.floatRowCode).filter(Boolean),
+    );
     const mergedData = data.map((row) => [...row]);
 
-    // 遍历cacheValue来处理浮动行数据
-    Object.keys(floatRowData).forEach((floatCode) => {
-      const floatRows = floatRowData[floatCode];
-      if (Array.isArray(floatRows) && floatRows.length > 0) {
+    Object.keys(props.form.cacheValue).forEach((code) => {
+      if (!allowedFloatCodes.has(code)) return;
+      const floatRows = props.form.cacheValue[code];
+      if (Array.isArray(floatRows) && floatRows.length) {
         floatRows.forEach((floatRow) => {
           const mergedRow = new Array(data[0].length).fill('');
-
           Object.keys(floatRow).forEach((colKey) => {
-            const colIndex = getColumnIndex(colKey);
-            if (colIndex >= 0 && colIndex < mergedRow.length) {
-              mergedRow[colIndex] = floatRow[colKey];
+            const colIdx = getColumnIndex(colKey);
+            if (colIdx > -1 && colIdx < mergedRow.length) {
+              mergedRow[colIdx] = floatRow[colKey];
             }
           });
-
           mergedData.push(mergedRow);
         });
       }
     });
-
-    // 创建 Excel 文件
+    const mergePlugin = hot.getPlugin('mergeCells');
+    const htMerges = mergePlugin?.mergedCellsCollection?.mergedCells || [];
+    const xlsxMerges = htMerges.map((mc: any) => ({
+      s: { r: mc.row, c: mc.col },
+      e: { r: mc.row + mc.rowspan - 1, c: mc.col + mc.colspan - 1 },
+    }));
     const ws = XLSX.utils.aoa_to_sheet(mergedData);
+    ws['!merges'] = xlsxMerges;
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
     XLSX.writeFile(wb, '当前表单.xlsx');
