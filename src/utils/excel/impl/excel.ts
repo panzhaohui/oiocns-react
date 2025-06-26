@@ -448,10 +448,10 @@ export class Excel implements t.IExcel {
   handlers: t.ISheetHandler<i.BaseSheet<any>>[];
   dataHandler?: t.DataHandler;
   context: t.Context;
-  space: t.IBelong;
+  space: t.ITarget;
 
   constructor(
-    space: t.IBelong,
+    space: t.ITarget,
     sheets?: t.ISheetHandler<i.BaseSheet<any>>[],
     handler?: t.DataHandler,
   ) {
