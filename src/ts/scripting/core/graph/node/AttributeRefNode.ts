@@ -77,7 +77,6 @@ export default class AttributeRefNode extends GraphNodeBase<'attr'> {
     }
     this.attribute = formInfo.form.attributes.find((a) => a.id == ref.attrId)!;
     if (!this.attribute) {
-      debugger;
       throw new ReferenceError(`找不到特性 ${ref.name}！`);
     }
 

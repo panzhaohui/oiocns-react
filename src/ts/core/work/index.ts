@@ -709,6 +709,7 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
       } else if (a.typeName === '表格') {
         const report = new Report({ ...(a as XReport), id: a.id + '_' }, this.directory);
         await report.loadFields();
+        a.attributes = report.metadata.attributes;
         this.primaryForms.push(report);
       }
     }
