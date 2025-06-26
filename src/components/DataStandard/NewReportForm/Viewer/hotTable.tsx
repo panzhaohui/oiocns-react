@@ -44,7 +44,7 @@ import {
 } from './../Utils';
 import { ReportReception } from '@/ts/core/work/assign/reception/report';
 import { ReportStatus } from '@/ts/base/model';
-import { message, Modal, Table, Tag, Button } from 'antd';
+import { message, Modal, Table, Tag, Button, Space } from 'antd';
 import { formatNumber } from '@/utils';
 import { deepClone } from '@/ts/base/common';
 import { useFixedCallback } from '@/hooks/useFixedCallback';
@@ -53,6 +53,7 @@ import { NodeType } from '@/ts/base/enum';
 import { AssignTaskContext } from '@/components/DataPreview/assign';
 import { IAssignTask } from '@/ts/core/work/assign';
 import * as XLSX from 'xlsx';
+import { CloseOutlined } from '@ant-design/icons';
 
 registerLanguageDictionary(zhCN);
 registerAllModules();
@@ -975,70 +976,121 @@ const HotTableView: React.FC<{
       updateCacheValue(props.sheet.code, cacheData);
     }
   };
+  const flatTree = (
+    node: model.ReportSummaryTreeNodeView,
+    acc: { name: string; nodeTypeName: string; value: any }[] = [],
+  ) => {
+    acc.push({ name: node.name, nodeTypeName: node.nodeTypeName, value: node.value });
+    node.children?.forEach((c: any) => flatTree(c, acc));
+    return acc;
+  };
 
+  /** 属性值汇总穿透 */
   async function propSummaryDrill() {
-    if (!currentCell) {
-      message.warning('请先选择有属性的单元格');
-      return;
-    }
-    if (!currentCell.rule.isSummary) {
-      message.warning('当前属性不可汇总');
-      return;
-    }
-    if (currentCell.valueType != '数字框') {
-      message.warning('请选择数值型的属性');
-      return;
-    }
+    if (!currentCell) return message.warning('请先选择有属性的单元格');
+    if (!currentCell.rule.isSummary) return message.warning('当前属性不可汇总');
+    if (currentCell.valueType !== '数字框') return message.warning('请选择数值型的属性');
+    const loadingKey = 'summaryLoading';
+    const hideLoading = () => message.destroy(loadingKey);
 
-    let res: model.ReportSummaryTreeNodeView;
+    message.open({
+      key: loadingKey,
+      type: 'loading',
+      duration: 0,
+      content: (
+        <Space size="middle">
+          正在加载属性值穿透数据，如果子节点过多时间会较长，请耐心等待…
+          <CloseOutlined
+            onClick={hideLoading}
+            style={{
+              fontSize: 12,
+              cursor: 'pointer',
+              opacity: 0.6,
+            }}
+          />
+        </Space>
+      ),
+    });
+    let summaryData: model.ReportSummaryTreeNodeView;
     try {
-      res = await assignTask!.propertySummaryDrill(currentCell, props.sheet, props.form);
-    } catch (error) {
-      console.error(error);
-      message.error(error instanceof Error ? error.message : String(error));
-      return;
+      summaryData = await assignTask!.propertySummaryDrill(
+        currentCell,
+        props.sheet,
+        props.form,
+      );
+    } catch (e) {
+      console.error(e);
+      hideLoading();
+      return message.error(e instanceof Error ? e.message : String(e));
     }
+    hideLoading();
+
+    const summaryColumns = [
+      {
+        title: '节点名称',
+        dataIndex: 'name',
+        key: 'name',
+      },
+      {
+        title: '节点类型',
+        dataIndex: 'nodeTypeName',
+        key: 'nodeTypeName',
+        width: 120,
+        render: (v: string) => <Tag color="success">{v}</Tag>,
+      },
+      {
+        title: excelCellRef({ row: currentCell.row, col: currentCell.col }),
+        dataIndex: 'value',
+        key: 'value',
+        width: 200,
+        align: 'right' as const,
+        render: (v: any) =>
+          v == null ? '' : formatNumber(v, (currentCell as any)?.accuracy ?? null, true),
+      },
+    ];
+
+    const exportSummary = () => {
+      const rows = flatTree(summaryData);
+      const aoa = [
+        [
+          '节点名称',
+          '节点类型',
+          excelCellRef({ row: currentCell.row, col: currentCell.col }),
+        ],
+        ...rows.map((r) => [
+          r.name,
+          r.nodeTypeName,
+          r.value == null
+            ? ''
+            : formatNumber(r.value, (currentCell as any)?.accuracy ?? null, true),
+        ]),
+      ];
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, '汇总明细');
+      XLSX.writeFile(wb, '属性值汇总穿透.xlsx');
+    };
 
     Modal.info({
       width: 800,
       title: '属性值汇总穿透',
       content: (
-        <div style={{ height: '60vh' }}>
-          <Table
-            size="small"
-            bordered
-            pagination={false}
-            scroll={{ y: '50vh' }}
-            columns={[
-              {
-                title: '节点名称',
-                dataIndex: 'name',
-                key: 'name',
-              },
-              {
-                title: '节点类型',
-                dataIndex: 'nodeTypeName',
-                key: 'nodeTypeName',
-                width: 120,
-                render: (value) => <Tag color="success">{value}</Tag>,
-              },
-              {
-                title: excelCellRef({ row: currentCell.row, col: currentCell.col }),
-                dataIndex: 'value',
-                key: 'value',
-                width: 200,
-                align: 'right',
-                render: (value) => {
-                  if (value == null) {
-                    return '';
-                  }
-                  return formatNumber(value, currentCell?.accuracy ?? null, true);
-                },
-              },
-            ]}
-            dataSource={[res]}
-          />
-        </div>
+        <>
+          <Button type="primary" style={{ marginBottom: 8 }} onClick={exportSummary}>
+            导出 Excel
+          </Button>
+          <div style={{ height: '60vh' }}>
+            <Table
+              size="small"
+              bordered
+              pagination={false}
+              scroll={{ y: '50vh' }}
+              columns={summaryColumns}
+              dataSource={[summaryData]}
+              expandable={{ defaultExpandAllRows: false }}
+            />
+          </div>
+        </>
       ),
     });
   }
