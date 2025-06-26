@@ -343,7 +343,7 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
           this.setMetadata({ ...this._metadata, attributes: this.metadata.attributes });
         }
       }
-      this._verifyAttributes();
+      await this._correctAttributes();
       this._attributeLoad = true;
     }
     return this.metadata;
@@ -1230,7 +1230,7 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
       { _unset_: { locks: '' } },
     );
   }
-  private _verifyAttributes() {
+  private async _correctAttributes() {
     var failAttrs = this.metadata.attributes.filter(
       (a) =>
         a.property &&
@@ -1239,6 +1239,31 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
         ['选择型', '分类型'].includes(a.property.valueType) &&
         (a.property.species == undefined || a.property.species.speciesItems?.length == 0),
     );
+    if (this.metadata.primaryId && this.metadata.primaryId.length > 0) {
+      let speciesItems = await this.loadItems(
+        failAttrs.map((a) => a.property!.speciesId),
+      );
+      var successIds: string[] = [];
+      for (var attribute of failAttrs) {
+        var specItems = speciesItems.filter(
+          (a) => a.speciesId == attribute.property!.speciesId,
+        );
+        if (specItems.length > 0) {
+          successIds.push(attribute.id);
+          attribute.property = {
+            ...attribute.property,
+            species: {
+              ...attribute.property!.species,
+              speciesItems: speciesItems.filter(
+                (a) => a.speciesId == attribute.property!.speciesId,
+              ),
+            } as schema.XSpecies,
+          } as schema.XProperty;
+          await this.attributeColl.replace(attribute);
+        }
+      }
+      failAttrs = failAttrs.filter((a) => !successIds.includes(a.id));
+    }
     if (failAttrs.length > 0) {
       logger.error(
         `表单:${this.name} [${failAttrs
