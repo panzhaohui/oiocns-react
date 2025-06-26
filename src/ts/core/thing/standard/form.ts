@@ -13,7 +13,7 @@ import { ICompany } from '../../target/team/company';
 import { TargetType } from '@/ts/core';
 import { deprecitionForm, validForDepreciation } from '@/ts/core/public/consts';
 import ArrayStore from 'devextreme/data/array_store';
-import { Constants } from '@/ts/base/common';
+import { Constants, logger } from '@/ts/base/common';
 import _ from 'lodash';
 
 /** 表单类接口 */
@@ -315,7 +315,7 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
           return { ...a, id: a.primaryId ?? a.id };
         });
         if (this.metadata.attributes.length >= 0) {
-          this.setMetadata(this.metadata);
+          this.setMetadata({ ...this._metadata, attributes: attrs });
         }
       } else {
         const data = await this.directory.resource.formColl.find([this.id]);
@@ -340,9 +340,10 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
               } as schema.XSpecies,
             } as schema.XProperty;
           }
-          this.setMetadata(this.metadata);
+          this.setMetadata({ ...this._metadata, attributes: this.metadata.attributes });
         }
       }
+      this._verifyAttributes();
       this._attributeLoad = true;
     }
     return this.metadata;
@@ -1228,6 +1229,23 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
       things.map((item) => item.id),
       { _unset_: { locks: '' } },
     );
+  }
+  private _verifyAttributes() {
+    var failAttrs = this.metadata.attributes.filter(
+      (a) =>
+        a.property &&
+        a.property.speciesId &&
+        a.property.speciesId.length > 0 &&
+        ['选择型', '分类型'].includes(a.property.valueType) &&
+        (a.property.species == undefined || a.property.species.speciesItems?.length == 0),
+    );
+    if (failAttrs.length > 0) {
+      logger.error(
+        `表单:${this.name} [${failAttrs
+          .map((a) => a.name)
+          .join(',')}] 选择项丢失 ！请进行维护!`,
+      );
+    }
   }
 }
 // 函数：提取匹配的数据

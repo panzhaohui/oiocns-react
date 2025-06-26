@@ -11,6 +11,7 @@ import { XThing } from '@/ts/base/schema';
 import orgCtrl from '@/ts/controller';
 import { ICompany } from '../../target/team/company';
 import _ from 'lodash';
+import { logger } from '@/ts/base/common';
 
 /** 报表类接口 */
 export interface IReport extends IStandardFileInfo<schema.XReport> {
@@ -284,7 +285,7 @@ export class Report extends StandardFileInfo<schema.XReport> implements IReport 
           this.metadata.attributes = attributes.map((a) => {
             return { ...a, id: a.primaryId ?? a.id };
           });
-          this.setMetadata(this.metadata);
+          this.setMetadata({ ...this._metadata, attributes: attributes });
         }
       } else {
         const data = await this.directory.resource.reportColl.find([this.id]);
@@ -309,9 +310,10 @@ export class Report extends StandardFileInfo<schema.XReport> implements IReport 
               } as schema.XSpecies,
             } as schema.XProperty;
           }
-          this.setMetadata(this.metadata);
+          this.setMetadata({ ...this._metadata, attributes: this.metadata.attributes });
         }
       }
+      this._verifyAttributes();
       this._attributeLoad = true;
     }
     return this.metadata;
@@ -1032,6 +1034,24 @@ export class Report extends StandardFileInfo<schema.XReport> implements IReport 
       loadOptions.filter,
     );
     return result.data;
+  }
+
+  private _verifyAttributes() {
+    var failAttrs = this.metadata.attributes.filter(
+      (a) =>
+        a.property &&
+        a.property.speciesId &&
+        a.property.speciesId.length > 0 &&
+        ['选择型', '分类型'].includes(a.property.valueType) &&
+        (a.property.species == undefined || a.property.species.speciesItems?.length == 0),
+    );
+    if (failAttrs.length > 0) {
+      logger.error(
+        `表单:${this.name} [${failAttrs
+          .map((a) => a.name)
+          .join(',')}] 选择项丢失 ！请进行维护!`,
+      );
+    }
   }
 }
 // 函数：提取匹配的数据
