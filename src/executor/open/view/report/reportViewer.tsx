@@ -51,7 +51,7 @@ const ReportViewer: React.FC<ViewContentType> = ({
   const [setting, setSetting] = useState<ReportSettingInfo | undefined>(undefined);
 
   useEffect(() => {
-    const sheetListData = JSON.parse(metaForm.metadata.reportDatas ?? {});
+    const sheetListData = JSON.parse(metaForm.metadata.reportDatas ?? '{}');
     const selectItem = Object.values(sheetListData)[0] as ReportInfo;
     if (selectItem) {
       const setting = selectItem.data?.setting || {};

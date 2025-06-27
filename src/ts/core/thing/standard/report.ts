@@ -11,6 +11,7 @@ import { XThing } from '@/ts/base/schema';
 import orgCtrl from '@/ts/controller';
 import { ICompany } from '../../target/team/company';
 import _ from 'lodash';
+import { logger } from '@/ts/base/common';
 
 /** 报表类接口 */
 export interface IReport extends IStandardFileInfo<schema.XReport> {
@@ -200,6 +201,13 @@ export class Report extends StandardFileInfo<schema.XReport> implements IReport 
       return true;
     return this.target.hasAuthoritys(this._metadata.applyAuths);
   }
+  override async hardDelete(notify?: boolean): Promise<boolean> {
+    if (await super.hardDelete(notify)) {
+      await this.attributeColl.removeMatch({ formId: this.id });
+      return true;
+    }
+    return false;
+  }
   override async update(data: schema.XReport): Promise<boolean> {
     if (data.attributes) {
       const result = await this.coll.replace({
@@ -214,30 +222,36 @@ export class Report extends StandardFileInfo<schema.XReport> implements IReport 
             applicationId: '',
           },
         });
-        var attributes = await this.attributeColl.replaceMany(
+        var selectAttributes = data.attributes.filter(
+          (a) => a.property && ['选择型', '分类型'].includes(a.property.valueType),
+        );
+        if (selectAttributes.length > 0) {
+          let speciesItems = await this.loadItems(selectAttributes.map((a) => a.id));
+          for (var attribute of selectAttributes) {
+            attribute.property = {
+              ...attribute.property,
+              species: {
+                ...attribute.property!.species,
+                speciesItems: speciesItems.filter(
+                  (a) => a.speciesId == attribute.property!.speciesId,
+                ),
+              } as schema.XSpecies,
+            } as schema.XProperty;
+          }
+        }
+        await this.attributeColl.replaceMany(
           data.attributes.map((a) => {
             return { ...a, id: 'snowId()', formId: result.id };
           }),
         );
-        var selectAttributes = attributes.filter(
-          (a) => a.property && ['选择型', '分类型'].includes(a.property.valueType),
-        );
-        let speciesItems = await this.loadItems(selectAttributes.map((a) => a.id));
-        for (var attribute of selectAttributes) {
-          await this.attributeColl.update(attribute.id, {
-            _set_: {
-              property: {
-                ...attribute.property,
-                species: {
-                  ...attribute.property!.species,
-                  speciesItems: speciesItems.filter(
-                    (a) => a.speciesId == attribute.property!.speciesId,
-                  ),
-                },
-              },
-            },
-          });
-        }
+        await this.recorder.update({
+          coll: this.coll,
+          next: { ...this.metadata, applicationId: '' },
+        });
+        await this.recorder.update({
+          coll: this.coll,
+          next: result,
+        });
         await this.notify('remove', this.metadata);
         await this.directory.resource.formColl.notity({
           data: result,
@@ -268,17 +282,16 @@ export class Report extends StandardFileInfo<schema.XReport> implements IReport 
           },
         });
         if (attributes.length >= 0) {
-          this.metadata.attributes = attributes;
-          this.setMetadata({
-            ...this._metadata,
-            attributes: attributes,
+          this.metadata.attributes = attributes.map((a) => {
+            return { ...a, id: a.primaryId ?? a.id };
           });
+          this.setMetadata({ ...this._metadata, attributes: attributes });
         }
       } else {
         const data = await this.directory.resource.reportColl.find([this.id]);
         if (data.length == 1) {
           this.metadata.attributes = data[0].attributes.map((a) => {
-            return { ...a, formId: this.id };
+            return { ...a, formId: this.id, primaryId: a.id };
           });
           var selectAttributes = this.metadata.attributes.filter(
             (a) => a.property && ['选择型', '分类型'].includes(a.property.valueType),
@@ -297,9 +310,10 @@ export class Report extends StandardFileInfo<schema.XReport> implements IReport 
               } as schema.XSpecies,
             } as schema.XProperty;
           }
-          this.setMetadata(this.metadata);
+          this.setMetadata({ ...this._metadata, attributes: this.metadata.attributes });
         }
       }
+      await this._correctAttributes();
       this._attributeLoad = true;
     }
     return this.metadata;
@@ -356,8 +370,6 @@ export class Report extends StandardFileInfo<schema.XReport> implements IReport 
           };
           if (
             attr.property &&
-            attr.property.speciesId &&
-            attr.property.speciesId.length > 0 &&
             attr.property.species &&
             attr.property.species.speciesItems &&
             attr.property.species.speciesItems.length > 0
@@ -526,8 +538,21 @@ export class Report extends StandardFileInfo<schema.XReport> implements IReport 
       var destAttributeColl = destination.resource.genColl<schema.XAttribute>(
         'standard-form-attribute',
       );
+      var attrs = this.metadata.attributes.map((a) => {
+        if (this.metadata.primaryId && this.metadata.primaryId.length > 0) {
+          a.primaryId = a.primaryId ?? a.id;
+        } else {
+          a.primaryId = a.id;
+          a.id = 'snowId()';
+        }
+        return a;
+      });
       await destAttributeColl.deleteMatch({ formId: this.id });
-      await destAttributeColl.replaceMany(this.metadata.attributes);
+      await destAttributeColl.replaceMany(
+        attrs.map((a) => {
+          return { ...a, id: 'snowId()', formId: this.id };
+        }),
+      );
       return await destination.resource.reportColl.notity({
         data: data,
         operate: 'insert',
@@ -574,7 +599,7 @@ export class Report extends StandardFileInfo<schema.XReport> implements IReport 
     }
     await destAttributeColl.replaceMany(
       this.metadata.attributes.map((a) => {
-        return { ...a, id: 'snowId()', formId: data.id };
+        return { ...a, id: 'snowId()', formId: data.id, primaryId: a.primaryId ?? a.id };
       }),
     );
     return await destination.resource.reportColl.notity({
@@ -609,8 +634,22 @@ export class Report extends StandardFileInfo<schema.XReport> implements IReport 
         var destAttributeColl = destination.resource.genColl<schema.XAttribute>(
           'standard-form-attribute',
         );
+        var attrs = this.metadata.attributes.map((a) => {
+          if (this.metadata.primaryId && this.metadata.primaryId.length > 0) {
+            a.primaryId = a.primaryId ?? a.id;
+          } else {
+            a.primaryId = a.id;
+            a.id = 'snowId()';
+          }
+          return a;
+        });
         await destAttributeColl.deleteMatch({ formId: this.id });
-        await destAttributeColl.replaceMany(this.metadata.attributes);
+        await destAttributeColl.replaceMany(
+          attrs.map((a) => {
+            return { ...a, id: 'snowId()', formId: this.id };
+          }),
+        );
+        await destAttributeColl.replaceMany(attrs);
         await this.directory.recorder.moving({
           coll: destination.resource.reportColl,
           destination: destination,
@@ -995,6 +1034,49 @@ export class Report extends StandardFileInfo<schema.XReport> implements IReport 
       loadOptions.filter,
     );
     return result.data;
+  }
+
+  private async _correctAttributes() {
+    var failAttrs = this.metadata.attributes.filter(
+      (a) =>
+        a.property &&
+        a.property.speciesId &&
+        a.property.speciesId.length > 0 &&
+        ['选择型', '分类型'].includes(a.property.valueType) &&
+        (a.property.species == undefined || a.property.species.speciesItems?.length == 0),
+    );
+    if (this.metadata.primaryId && this.metadata.primaryId.length > 0) {
+      let speciesItems = await this.loadItems(
+        failAttrs.map((a) => a.property!.speciesId),
+      );
+      var successIds: string[] = [];
+      for (var attribute of failAttrs) {
+        var specItems = speciesItems.filter(
+          (a) => a.speciesId == attribute.property!.speciesId,
+        );
+        if (specItems.length > 0) {
+          successIds.push(attribute.id);
+          attribute.property = {
+            ...attribute.property,
+            species: {
+              ...attribute.property!.species,
+              speciesItems: speciesItems.filter(
+                (a) => a.speciesId == attribute.property!.speciesId,
+              ),
+            } as schema.XSpecies,
+          } as schema.XProperty;
+          await this.attributeColl.replace(attribute);
+        }
+      }
+      failAttrs = failAttrs.filter((a) => !successIds.includes(a.id));
+    }
+    if (failAttrs.length > 0) {
+      logger.error(
+        `表单:${this.name} [${failAttrs
+          .map((a) => a.name)
+          .join(',')}] 选择项丢失 ！请进行维护!`,
+      );
+    }
   }
 }
 // 函数：提取匹配的数据

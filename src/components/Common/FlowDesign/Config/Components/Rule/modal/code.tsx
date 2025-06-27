@@ -25,7 +25,7 @@ const CodeRuleModal: React.FC<IProps> = (props) => {
   const [mappingData, setMappingData] = useState<model.MappingData[]>([]);
   const [target, setTarget] = useState<model.MappingData | undefined>(null!);
   const [isManual, setIsManual] = useState(false);
-  const [triggerTiming, setTriggerTiming] = useState('default');
+  const [triggerTiming, setTriggerTiming] = useState<'submit' | 'default'>('default');
   const [triggers, setTriggers] = useState<model.MappingData[]>([]);
   const forms = [...props.primarys, ...props.details];
 

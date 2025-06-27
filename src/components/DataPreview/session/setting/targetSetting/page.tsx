@@ -16,7 +16,7 @@ const defaultActions = [
   { text: '消息', icon: 'homebar/chat', bodyType: 'chat', status: 1 },
   { text: '待办', icon: 'homebar/work', bodyType: 'work', status: 1 },
   { text: '动态', icon: 'homebar/activity', bodyType: 'activity', status: 1 },
-  { text: '文件', icon: 'homebar/store', bodyType: 'store', status: 1 },
+  { text: '文档', icon: 'homebar/store', bodyType: 'store', status: 1 },
   { text: '成员', icon: 'homebar/relation', bodyType: 'relation', status: 1 },
   { text: '智能体', icon: 'homebar/smartAuto', bodyType: 'smart', status: 1 },
 ];

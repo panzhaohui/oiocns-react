@@ -466,7 +466,7 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
           data.primary[k] = pdata.primary[k];
         });
       }
-      this.forms.forEach(async (form) => {
+      for (var form of this.forms) {
         data.fields[form.id] = await form.loadFields();
         if (pdata && pdata.data[form.id]) {
           const after = pdata.data[form.id]?.at(-1);
@@ -482,7 +482,7 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
           formCollName: form.typeName == '表格' ? 'standard-report' : 'standard-form',
           closeLock: this.formInfos.find((a) => a.id == form.id)?.closeLock ?? false,
         });
-      });
+      }
       await this.createThing(data);
       return new WorkApply(
         {
@@ -705,15 +705,18 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
         const form = new Form({ ...(a as XForm), id: a.id + '_' }, this.directory);
         await form.loadFields();
         this.primaryForms.push(form);
+        a.attributes = form.metadata.attributes;
       } else if (a.typeName === '表格') {
         const report = new Report({ ...(a as XReport), id: a.id + '_' }, this.directory);
         await report.loadFields();
+        a.attributes = report.metadata.attributes;
         this.primaryForms.push(report);
       }
     }
     for (const a of node.detailForms) {
       const form = new Form({ ...a, id: a.id + '_' }, this.directory);
       await form.loadFields();
+      a.attributes = form.metadata.attributes;
       this.detailForms.push(form);
     }
     if (node.children) {

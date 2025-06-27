@@ -30,7 +30,7 @@ export class WebSiteProvider {
         { text: '消息', bodyType: 'chat', status: 1 },
         { text: '待办', bodyType: 'work', status: 1 },
         { text: '动态', bodyType: 'activity', status: 1 },
-        { text: '文件', bodyType: 'store', status: 1 },
+        { text: '文档', bodyType: 'store', status: 1 },
         { text: '成员', bodyType: 'relation', status: 1 },
         { text: '智能体', bodyType: 'smart', status: 1 },
       ],

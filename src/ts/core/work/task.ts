@@ -597,7 +597,7 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
       id,
       shareId,
     });
-    if (res.success) {
+    if (res.success && res.data && res.data.instance) {
       var target = orgCtrl.user.targets.find((a) => a.id == shareId) ?? orgCtrl.user;
       var ins = new Instance(res.data.instance, target);
       return { ...res.data, data: await ins.loadData() };

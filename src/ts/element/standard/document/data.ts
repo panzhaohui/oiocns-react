@@ -350,33 +350,44 @@ export class DocumentDataset {
     if (v === null || v === '') {
       return '';
     }
-    if (!attr) {
+    let options;
+    if (!attr && !extraOptions) {
       return v;
     }
-
-    let options = attr.options || {};
+    if (!attr && extraOptions) {
+      options = {};
+    } else {
+      options = attr.options || {};
+    }
     for (const [key, value] of Object.entries(extraOptions)) {
       if (value != null && value != '') {
         (options as any)[key] = value;
       }
     }
+    if (attr) {
+      switch (attr.valueType) {
+        case '数值型':
+        case '货币型':
+          if (options.accuracy != null) {
+            v = formatNumber(v, options.accuracy);
+          }
+          break;
 
-    switch (attr.valueType) {
-      case '数值型':
-      case '货币型':
-        if (options.accuracy != null) {
-          v = formatNumber(v, options.accuracy);
-        }
-        break;
-
-      case '日期型':
-      case '时间型':
-        if (options.displayFormat && !!v) {
-          v = formatDate(v, options.displayFormat);
-        }
-        break;
-      default:
-        break;
+        case '日期型':
+        case '时间型':
+          if (options.displayFormat && !!v) {
+            v = formatDate(v, options.displayFormat);
+          }
+          break;
+        default:
+          break;
+      }
+    } else {
+      if (extraOptions.accuracy) {
+        v = formatNumber(v, options.accuracy);
+      } else if (extraOptions.displayFormat) {
+        v = formatDate(v, options.displayFormat);
+      }
     }
     return v;
   }
