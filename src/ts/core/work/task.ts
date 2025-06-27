@@ -476,13 +476,19 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
             targetIds: v,
           });
         });
+        var json = '';
+        if (this.instanceData && this.instanceData.isNew) {
+          json = JSON.stringify({ ...this.instanceData, node: undefined, fields: {} });
+        } else {
+          json = JSON.stringify(this.instanceData);
+        }
         const res = await kernel.approvalTask({
           backId,
           isSkip,
           id: this.taskdata.id,
           status: status,
           comment: this.approvalRemark,
-          data: JSON.stringify({ ...this.instanceData, node: undefined, fields: {} }),
+          data: json,
           gateways: JSON.stringify(gatewayInfos),
         });
         return res.data === true;
