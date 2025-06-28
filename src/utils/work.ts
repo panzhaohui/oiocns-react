@@ -883,6 +883,40 @@ const loadMembers = async (identityIds: string[]) => {
   }
   return [];
 };
+// 获取变更字段
+const getChangedFields = (instance: string) => {
+  try {
+    let data: model.InstanceDataModel | undefined = JSON.parse(instance);
+    if (!data || typeof data !== 'object') return instance;
+    const { data: formData } = data;
+    if (!formData || typeof formData !== 'object') return instance;
+
+    for (const id in formData) {
+      for (const element of formData[id]) {
+        const { before = [], after = [] } = element;
+        for (let i = 0; i < after.length; i++) {
+          const beforeObj = before[i] || {};
+          const afterObj = after[i];
+          if (!afterObj) continue;
+          const changes = Object.keys(afterObj).filter((field) => {
+            const afterValue = afterObj[field];
+            const beforeValue = beforeObj[field];
+            return (
+              !isNaN(parseInt(field)) &&
+              JSON.stringify(afterValue) !== JSON.stringify(beforeValue)
+            );
+          });
+          if(changes.length > 0){
+            after[i].changes = changes;
+          }
+        }
+      }
+    }
+    return JSON.stringify(data);
+  } catch (error) {
+    return instance;
+  }
+}
 
 export {
   AddNodeType,
@@ -903,4 +937,5 @@ export {
   loadResource,
   loadWorkStatus,
   searchChildNodes,
+  getChangedFields,
 };

@@ -18,7 +18,7 @@ import { AcquireExecutor } from '@/ts/base/model';
 import { ReceptionChange } from './executor/reception';
 import { getPlatFormName } from '@/utils/tools';
 import { IApplication } from '../thing/standard/application';
-import { getNodeByNodeId } from '@/utils/work';
+import { getNodeByNodeId, getChangedFields } from '@/utils/work';
 import { PageAll } from '@/ts/core/public/consts';
 import { ITarget } from '../target/base/target';
 import { Instance } from './instance';
@@ -365,7 +365,7 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
               },
             ];
             this.instanceData = JSON.parse(
-              this.getChangedFields(JSON.stringify(this.instanceData)),
+              getChangedFields(JSON.stringify(this.instanceData)),
             );
           }
         }
@@ -492,7 +492,7 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
           id: this.taskdata.id,
           status: status,
           comment: this.approvalRemark,
-          data: this.getChangedFields(json),
+          data: getChangedFields(json),
           gateways: JSON.stringify(gatewayInfos),
         });
         return res.data === true;
@@ -819,39 +819,6 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
           data[element.id][0].after = [];
         }
       });
-    }
-  }
-  getChangedFields(instance: string): string {
-    try {
-      let data: model.InstanceDataModel | undefined = JSON.parse(instance);
-      if (!data || typeof data !== 'object') return instance;
-      const { data: formData } = data;
-      if (!formData || typeof formData !== 'object') return instance;
-
-      for (const id in formData) {
-        for (const element of formData[id]) {
-          const { before = [], after = [] } = element;
-          for (let i = 0; i < after.length; i++) {
-            const beforeObj = before[i] || {};
-            const afterObj = after[i];
-            if (!afterObj) continue;
-            const changes = Object.keys(afterObj).filter((field) => {
-              const afterValue = afterObj[field];
-              const beforeValue = beforeObj[field];
-              return (
-                !isNaN(parseInt(field)) &&
-                JSON.stringify(afterValue) !== JSON.stringify(beforeValue)
-              );
-            });
-            if (changes.length > 0) {
-              after[i].changes = changes;
-            }
-          }
-        }
-      }
-      return JSON.stringify(data);
-    } catch (error) {
-      return instance;
     }
   }
   async loadWorkNew(id: string, shareId: string): Promise<IWork | undefined> {

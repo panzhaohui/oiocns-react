@@ -3,6 +3,7 @@ import { XCollection } from '../public/collection';
 import { IForm } from '../thing/standard/form';
 import { IPrint, IReport, ITarget } from '..';
 import { XWorkInstance } from '@/ts/base/schema';
+import { getChangedFields } from '@/utils/work';
 
 export type InvalidItem = {
   id: string;
@@ -49,8 +50,6 @@ export interface IWorkApply {
     collection: XCollection<schema.XWorkInstance>,
     id?: string,
   ): Promise<schema.XWorkInstance | undefined>;
-  /** 获取变更字段 */
-  getChangedFields(afterThings: schema.XThing[], beforeThings: schema.XThing[]): schema.XThing[];
 }
 
 export class WorkApply implements IWorkApply {
@@ -276,9 +275,8 @@ export class WorkApply implements IWorkApply {
       if (formDatas.length > 0) {
         totalLength += formDatas[0].after.length;
         totalLength += formDatas[0].before.length;
-        formDatas[0].after = this.getChangedFields(
-          formDatas[0].after,
-          formDatas[0].before,
+        this.instanceData = JSON.parse(
+          getChangedFields(JSON.stringify(this.instanceData)),
         );
         if (totalLength > 500) {
           formDatas[0].afterTempId = await _stagFormData(formDatas[0].after);
@@ -336,32 +334,5 @@ export class WorkApply implements IWorkApply {
       }
     }
     return remarks.join('');
-  }
-  getChangedFields(
-    afterThings: schema.XThing[],
-    beforeThings: schema.XThing[],
-  ): schema.XThing[] {
-    //直接处理after数据
-    try {
-      return afterThings.map((afterItem, i) => {
-        const beforeItem = beforeThings[i] || {};
-        const changes = Object.keys(afterItem).filter((field) => {
-          const afterValue = afterItem[field];
-          const beforeValue = beforeItem[field];
-          return (
-            !isNaN(parseInt(field)) &&
-            JSON.stringify(afterValue) !== JSON.stringify(beforeValue)
-          );
-        });
-
-        if (changes.length > 0) {
-          afterItem.changes = changes;
-        }
-
-        return afterItem;
-      });
-    } catch (error) {
-      return afterThings;
-    }
   }
 }
