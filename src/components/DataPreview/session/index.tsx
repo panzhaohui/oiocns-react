@@ -56,6 +56,12 @@ const SessionBody = ({
         label: '设置',
       },
     );
+    if (session.target.typeName === TargetType.Agent) {
+      newActions.push({
+        key: 'customer',
+        label: '客户',
+      });
+    }
     setBodyType((pre) => (pre === '' ? 'activity' : pre));
     setActions(newActions);
   }, [session]);

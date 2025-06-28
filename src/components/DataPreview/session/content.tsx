@@ -1,20 +1,15 @@
-import React, { useEffect, useState } from 'react';
-import { IBelong, IFile, ISession, ITarget } from '@/ts/core';
-import { command } from '@/ts/base';
-import DirectoryViewer from '@/components/Directory/views';
+import React from 'react';
+import { IAgent, IBelong, ISession, TargetType } from '@/ts/core';
 import TargetsActivity from '@/components/TargetActivity';
-import { loadFileMenus } from '@/executor/fileOperate';
 import ChatBody from './chat';
-import { cleanMenus } from '@/utils/tools';
 import Setting from './setting';
 import WorkBench from './WorkBench';
-import useAsyncLoad from '@/hooks/useAsyncLoad';
-import { Spin } from 'antd';
 import PortalPage from './portal';
 import OnlineInfo from './online';
 import Directory from '@/components/Directory';
 import Data from './store';
 import FileIndex from './File';
+import { RenderMemberDirectory, RenderCustomerDirectory } from './member';
 
 const SessionItem = ({
   session,
@@ -25,63 +20,6 @@ const SessionItem = ({
   bodyType: string;
   height?: string;
 }) => {
-  const [loaded] = useAsyncLoad(async () => {
-    if (session.target.members.length < 30) {
-      await session.target.loadMembers(false);
-    }
-  }, [session]);
-  const RenderMemberDirectory: React.FC<{ target: ITarget }> = ({ target }) => {
-    const [filter, setFilter] = useState('');
-    const [content, setContent] = useState<IFile[]>(target.memberDirectory.content());
-    useEffect(() => {
-      target.subscribe(() => setContent(target.memberDirectory.content()));
-      return () => {
-        if (filter && filter.length > 0) {
-          target.loadMembers(false);
-        }
-      };
-    }, [target, filter]);
-    return (
-      <Spin spinning={!loaded}>
-        {loaded && (
-          <DirectoryViewer
-            extraTags={false}
-            currentTag={'成员'}
-            initTags={['成员']}
-            selectFiles={[]}
-            content={content}
-            height={height}
-            fileOpen={() => {}}
-            contextMenu={(entity) => {
-              const file = (entity as IFile) || target.memberDirectory;
-              return {
-                items: cleanMenus(loadFileMenus(file)) || [],
-                onClick: ({ key }: { key: string }) => {
-                  if (key === 'joinFriend') {
-                    command.emitter('executor', key, target);
-                  } else {
-                    command.emitter('executor', key, file);
-                  }
-                },
-              };
-            }}
-            onScrollEnd={async () => {
-              if (target.memberFilterCount > target.members.length) {
-                await target.loadMembers(false, filter);
-                setContent([...target.memberDirectory.content()]);
-              }
-            }}
-            onFilter={async (value) => {
-              setFilter(value);
-              await target.loadMembers(false, value);
-              setContent([...target.memberDirectory.content()]);
-            }}
-          />
-        )}
-      </Spin>
-    );
-  };
-
   switch (bodyType) {
     case 'online':
       return <OnlineInfo key={session.target.key} space={session.target.space} />;
@@ -90,13 +28,21 @@ const SessionItem = ({
     case 'activity':
       return <TargetsActivity activity={session.activity} height={'100%'} />;
     case 'data':
-      return <Data key={session.target.key} session={session} height={'calc(100% - 52px)'} />;
+      return (
+        <Data key={session.target.key} session={session} height={'calc(100% - 52px)'} />
+      );
     case 'store':
       return <Directory key={session.target.key} root={session.target.directory} />;
     case 'file':
       return <FileIndex key={session.target.key} target={session.target} />;
+    case 'customer':
+      if (session.target.typeName === TargetType.Agent) {
+        return (
+          <RenderCustomerDirectory agent={session.target as IAgent} height={height} />
+        );
+      }
     case 'relation':
-      return <RenderMemberDirectory target={session.target} />;
+      return <RenderMemberDirectory target={session.target} height={height} />;
     case 'setting':
       return <Setting target={session.target} session={session} />;
     case 'bench':

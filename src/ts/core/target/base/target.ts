@@ -122,7 +122,7 @@ export abstract class Target extends Team implements ITarget {
   identitys: IIdentity[] = [];
   memberDirectory: IDirectory;
   canDesign: boolean = false;
-  accepts: string[] = ['人员'];
+  accepts: string[] = ['人员','智能体'];
   get spaceId(): string {
     return this.space.id;
   }
