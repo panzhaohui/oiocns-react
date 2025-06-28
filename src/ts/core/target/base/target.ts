@@ -17,6 +17,7 @@ import { IRecorder, Recorder } from '../../thing/recorder';
 import { XObject } from '../../public/object';
 import { WebSiteProvider } from '../../provider/website';
 import { DomainProvider } from '../../provider/domain';
+import { RelationType } from '@/ts/base/enum';
 
 /** 用户抽象接口类 */
 export interface ITarget extends ITeam, IFileInfo<schema.XTarget> {
@@ -215,6 +216,7 @@ export abstract class Target extends Team implements ITarget {
     const res = await kernel.pullAnyToTeam({
       id: this.id,
       subIds: [team.id],
+      relationType: RelationType.MEMBER,
     });
     if (res.success) {
       await this.sendTargetNotity(OperateType.Add, team.metadata);

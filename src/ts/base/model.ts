@@ -30,6 +30,7 @@ import {
 } from './schema';
 import { NodeType as ReportTreeNodeType } from './enum';
 import { IIdentity } from '../core';
+import { RelationType } from './enum';
 // 请求类型定义
 export type ReqestType = {
   // 模块
@@ -421,6 +422,8 @@ export type GiveModel = {
   id: string;
   // 子ID数组
   subIds: string[];
+  // 关系类型 //member 成员关系，//customer 客户关系, all 不区分
+  relationType: RelationType;
 };
 
 export type GainModel = {
@@ -428,6 +431,8 @@ export type GainModel = {
   id: string;
   // 子ID
   subId: string;
+  // 关系类型 //member 成员关系，//customer 客户关系, all 不区分
+  relationType: RelationType;
 };
 
 export type ApprovalModel = {
@@ -451,6 +456,8 @@ export type GetSubsModel = {
   id: string;
   // 子节点类型
   subTypeNames: string[];
+  // 关系类型 //member 成员关系，//customer 客户关系, all 不区分
+  relationType: RelationType;
   // 分页
   page: PageModel | undefined;
 };
@@ -460,6 +467,8 @@ export type GetJoinedModel = {
   id: string;
   // 类型数组
   typeNames: string[];
+  // 关系类型 //member 成员关系，//customer 客户关系, all 不区分
+  relationType: RelationType;
   // 分页
   page: PageModel | undefined;
 };
