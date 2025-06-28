@@ -73,7 +73,7 @@ const ReportViewConfig: React.FC<IAttributeProps> = ({ notifyEmitter, current })
                           ...(current.metadata.options.formOptions ?? []),
                           ...files.map((file) => {
                             const newMetadata: any = { ...file.metadata };
-                            delete newMetadata.reportDatas;
+                            // delete newMetadata.reportDatas;
                             return {
                               name: file.name,
                               id: file.id,
