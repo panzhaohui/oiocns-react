@@ -177,7 +177,11 @@ const GenerateThingTable = (props: IProps) => {
                       }
                     }
                     // 处理数值型数据，保留小数点后两位
-                    if (column.dataType === 'number' && column.dataField && item[column.dataField] !== null && item[column.dataField] !== undefined) {
+                    if (
+                      column.dataType === 'number' &&
+                      column.dataField &&
+                      item[column.dataField] != null
+                    ) {
                       const numValue = parseFloat(item[column.dataField]);
                       if (!isNaN(numValue)) {
                         item[column.dataField] = numValue.toFixed(2);
@@ -203,7 +207,9 @@ const GenerateThingTable = (props: IProps) => {
                       item[type.code] = findTextWithParent(item[type.code], type.lookups);
                     }
                     //处理引用型 导出时 未展示具体名称问题
-                    const linkField = linkTypeList.find((its) => its.code === column.dataField);
+                    const linkField = linkTypeList.find(
+                      (its) => its.code === column.dataField,
+                    );
                     if (
                       linkField &&
                       column.dataField &&
@@ -278,8 +284,8 @@ const GenerateThingTable = (props: IProps) => {
         search: {
           enabled: true,
         },
-        selection:{
-          allowSelectAll:true
+        selection: {
+          allowSelectAll: true,
         },
       }}
       paging={{ enabled: true }}
