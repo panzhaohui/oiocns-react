@@ -101,6 +101,8 @@ export interface IWorkTask extends IFile {
   loadFormTempData(): Promise<void>;
   /** 清除临时数据 */
   clearFormTempData(): Promise<void>;
+  /** 获取变更字段 */
+  getChangedFields(taskId: string): string;
 }
 
 export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
@@ -363,6 +365,7 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
                 beforeTempId: '',
               },
             ];
+            this.instanceData = JSON.parse(this.getChangedFields(JSON.stringify(this.instanceData)))
           }
         }
       }
@@ -488,7 +491,7 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
           id: this.taskdata.id,
           status: status,
           comment: this.approvalRemark,
-          data: json,
+          data: this.getChangedFields(json),
           gateways: JSON.stringify(gatewayInfos),
         });
         return res.data === true;
@@ -812,6 +815,39 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
           data[element.id][0].after = [];
         }
       });
+    }
+  }
+  getChangedFields(instance: string): string {
+    try {
+      let data: model.InstanceDataModel | undefined = JSON.parse(instance);
+      if (!data || typeof data !== 'object') return instance;
+      const { data: formData } = data;
+      if (!formData || typeof formData !== 'object') return instance;
+
+      for (const id in formData) {
+        for (const element of formData[id]) {
+          const { before = [], after = [] } = element;
+          for (let i = 0; i < after.length; i++) {
+            const beforeObj = before[i] || {};
+            const afterObj = after[i];
+            if (!afterObj) continue;
+            const changes = Object.keys(afterObj).filter((field) => {
+              const afterValue = afterObj[field];
+              const beforeValue = beforeObj[field];
+              return (
+                !isNaN(parseInt(field)) &&
+                JSON.stringify(afterValue) !== JSON.stringify(beforeValue)
+              );
+            });
+            if(changes.length > 0){
+              after[i].changes = changes;
+            }
+          }
+        }
+      }
+      return JSON.stringify(data);
+    } catch (error) {
+      return instance;
     }
   }
 }
