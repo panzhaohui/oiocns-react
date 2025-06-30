@@ -1104,6 +1104,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
       message.warning('请选择数据');
       return false;
     }
+    let form = new Form(props.form, props.service.target.directory);
     let loadOptions:any = {};
     loadOptions.userData = [];
     loadOptions.options = loadOptions.options || {};
@@ -1118,7 +1119,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
       props.service.target.id,
       props.service.target.belongId,
       props.service.target.relations,
-      '_system-things',
+      form.thingColl.collName,
       loadOptions,
     );
     formData.current.localization = result?.data || []
