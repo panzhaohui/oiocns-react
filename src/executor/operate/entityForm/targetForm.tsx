@@ -30,6 +30,12 @@ const TargetForm = (props: Iprops) => {
   });
 
   switch (props.formType) {
+    case 'newAgent':
+      typeName = '智能体';
+      title = '设立智能体';
+      types = [TargetType.Agent];
+      initialValue = {};
+      break;
     case 'newCohort':
       typeName = '群组';
       title = '设立群组';

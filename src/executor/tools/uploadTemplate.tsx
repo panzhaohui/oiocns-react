@@ -1,6 +1,6 @@
 import { command, kernel, model, schema } from '@/ts/base';
 import { sleep } from '@/ts/base/common';
-import { IBelong, IDirectory } from '@/ts/core';
+import { IBelong, IDirectory, ITarget } from '@/ts/core';
 import { formatDate } from '@/utils';
 import * as el from '@/utils/excel';
 import { tryParseJson } from '@/utils/tools';
@@ -495,7 +495,7 @@ export const generatingMatch = (
 
 // 导入匹配
 export const matching = (
-  belong: IBelong,
+  belong: ITarget,
   form: schema.XForm,
   data: el.schema.XThing[],
   formData: model.FormEditData,

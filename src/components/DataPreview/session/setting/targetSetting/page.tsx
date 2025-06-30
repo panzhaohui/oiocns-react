@@ -14,11 +14,11 @@ const defaultActions = [
   { text: '首页', icon: 'homebar/home', bodyType: 'home', status: 1 },
   { text: '工作台', icon: 'homebar/bench', bodyType: 'bench', status: 1 },
   { text: '消息', icon: 'homebar/chat', bodyType: 'chat', status: 1 },
-  { text: '待办', icon: 'homebar/work', bodyType: 'work', status: 1 },
+  { text: '任务', icon: 'homebar/task', bodyType: 'task', status: 1 },
   { text: '动态', icon: 'homebar/activity', bodyType: 'activity', status: 1 },
   { text: '文档', icon: 'homebar/store', bodyType: 'store', status: 1 },
-  { text: '成员', icon: 'homebar/relation', bodyType: 'relation', status: 1 },
-  { text: '智能体', icon: 'homebar/smartAuto', bodyType: 'smart', status: 1 },
+  { text: '应用', icon: 'homebar/store', bodyType: 'data', status: 1 },
+  { text: '关系', icon: 'homebar/relation', bodyType: 'relation', status: 1 },
 ];
 const WebPage: React.FC<IProps> = ({ target, id }) => {
   const [commons, setCommons] = React.useState<any[]>([]);

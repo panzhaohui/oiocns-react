@@ -492,6 +492,12 @@ export const teamOperates = {
     label: '邀请成员',
     iconType: 'pull',
   },
+  PullAgent: {
+    sort: 30,
+    cmd: 'pullAgent',
+    label: '申请智能体',
+    iconType: 'newAgent',
+  },
   pullIdentity: {
     sort: 31,
     cmd: 'pullIdentity',
@@ -507,6 +513,12 @@ export const targetOperates = {
     cmd: 'joinFriend',
     label: '添加好友',
     iconType: 'joinFriend',
+  },
+  NewAgent: {
+    sort: 30,
+    cmd: 'newAgent',
+    label: '设立智能体',
+    iconType: 'newAgent',
   },
   NewCohort: {
     sort: 32,

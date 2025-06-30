@@ -395,29 +395,31 @@ const FormView: React.FC<IProps> = ({ form, finished }) => {
                       onOk: async () => {
                         switch (SelectedBrand) {
                           case 'Das':
-                            const formattedData = await Promise.all(
-                              editData.rows.map(async (row) => {
-                                const formattedRow: FormattedRow = {};
-                                for (const config of configData) {
-                                  if (config.itemKey === 'belongId') {
-                                    const result = await kernel.queryEntityById({
-                                      id: row[config.itemKey],
-                                    });
-                                    formattedRow[config.itemKey] = result.data.name;
-                                  } else {
-                                    formattedRow[config.itemKey] = row[config.itemKey];
+                            {
+                              const formattedData = await Promise.all(
+                                editData.rows.map(async (row) => {
+                                  const formattedRow: FormattedRow = {};
+                                  for (const config of configData) {
+                                    if (config.itemKey === 'belongId') {
+                                      const result = await kernel.queryEntityById({
+                                        id: row[config.itemKey],
+                                      });
+                                      formattedRow[config.itemKey] = result.data.name;
+                                    } else {
+                                      formattedRow[config.itemKey] = row[config.itemKey];
+                                    }
                                   }
-                                }
-                                return formattedRow;
-                              }),
-                            );
-                            command.emitter(
-                              'executor',
-                              'RFIDPrint',
-                              form,
-                              'Das',
-                              formattedData,
-                            );
+                                  return formattedRow;
+                                }),
+                              );
+                              command.emitter(
+                                'executor',
+                                'RFIDPrint',
+                                form,
+                                'Das',
+                                formattedData,
+                              );
+                            }
                             break;
                           case 'POSTEK':
                             if (!form.metadata.print)

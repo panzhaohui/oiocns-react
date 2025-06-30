@@ -21,7 +21,7 @@ const ReportModal: React.FC<IProps> = ({ current, finished }: IProps) => {
       hideMaxed
       width={'80vw'}
       destroyOnClose
-      onSave={async () => {
+      onSaveAsync={async () => {
         await current.save();
         finished();
       }}

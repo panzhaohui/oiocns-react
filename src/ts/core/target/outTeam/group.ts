@@ -51,7 +51,7 @@ export class Group extends Target implements IGroup {
   children: IGroup[] = [];
   keys: string[];
   relations: string[];
-  accepts: string[] = ['单位'];
+  accepts: string[] = ['单位', '智能体'];
   private _childrenLoaded: boolean = false;
   get filterTags(): string[] {
     return ['集群'];

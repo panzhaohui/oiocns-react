@@ -32,8 +32,6 @@ import {
   XAssignTask,
   XAssignTaskTree, XAssignTaskTreeNode,
   XOrder,
-  XAgent,
-  XModel,
 } from '../../base/schema';
 import { BucketOpreates, ChatMessageType, Transfer } from '@/ts/base/model';
 import { kernel, model } from '@/ts/base';
@@ -93,9 +91,6 @@ export class DataResource {
     this.orderColl = this.genTargetColl<XOrder>('mall-order');
     this.assignTaskTreePublicColl =
       this.genTargetColl<XAssignTaskTree>('-assign-task-tree');
-    this.agentColl = this.genTargetColl<XAgent>('ai-agent');
-    this.modelColl = this.genTargetColl<XModel>('ai-model');
-    this.tokenColl = this.genTargetColl<ChatMessageType>('ai-token');
   }
   /** 表单集合 */
   formColl: XCollection<XForm>;
@@ -171,12 +166,6 @@ export class DataResource {
   orderColl: XCollection<XOrder>;
   /** 任务树公共集合 */
   assignTaskTreePublicColl: XCollection<XAssignTaskTree>;
-  /** 智能体集合 */
-  agentColl: XCollection<XAgent>;
-  /** 智能体集合 */
-  modelColl: XCollection<XModel>;
-  /** 智能体回答 */
-  tokenColl: XCollection<ChatMessageType>;
   /** 资源对应的用户信息 */
   get targetMetadata() {
     return this.target;

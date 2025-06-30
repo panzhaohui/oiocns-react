@@ -1219,7 +1219,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
                     remark: '唯一标识',
                   } as model.FieldModel);
                   const excel = new el.Excel(
-                    props.service.belong,
+                    props.service.target,
                     el.getAnythingSheets(
                       form,
                       values.filter((i) => i.name === form.matchImport || ''),
@@ -1245,7 +1245,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
                             return;
                           }
                           matching(
-                            props.service.belong,
+                            props.service.target,
                             form,
                             excel.handlers[0].sheet.data,
                             formData.current,
@@ -1280,7 +1280,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
                     remark: '唯一标识',
                   } as model.FieldModel);
                   const excel = new el.Excel(
-                    props.service.belong,
+                    props.service.target,
                     el.getAnythingSheets(form, values, 'code'),
                   );
                   const modal = Modal.info({
@@ -1303,7 +1303,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
                             return;
                           }
                           matching(
-                            props.service.belong,
+                            props.service.target,
                             form,
                             excel.handlers[0].sheet.data,
                             formData.current,
