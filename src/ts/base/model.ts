@@ -996,6 +996,8 @@ export type FormEditData = {
   before: XThing[];
   /** 操作后数据体 */
   after: XThing[];
+  /** 原始数据体 */
+  localization?: XThing[];
   /** 流程节点Id */
   nodeId: string;
   /** 表单名称 */

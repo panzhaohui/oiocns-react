@@ -19,6 +19,7 @@ import saveAs from 'file-saver';
 import { isUndefined } from 'lodash';
 import { formatDate } from '@/utils';
 import { tryParseJson } from '@/utils/tools';
+import { XThing } from '@/ts/base/schema';
 
 interface IProps extends IDataGridOptions {
   form?: schema.XForm | schema.XView;
@@ -36,6 +37,8 @@ interface IProps extends IDataGridOptions {
   metadata?: schema.XForm;
   selectToOrigin?: boolean;
   onLockCell?: (params: any) => ReactNode;
+  onRevertValue?: (id: string, field: string, value: any) => void;
+  localization?:XThing[]
 }
 
 /** 使用form生成表单 */
@@ -351,10 +354,10 @@ const GenerateThingTable = (props: IProps) => {
       {fields.map((field) => {
         if (props.differences && props.differences.length > 0) {
           if (props.differences.includes(field.id) || field.id === 'id') {
-            return GenerateColumn(field, props.beforeSource, props.dataIndex);
+            return GenerateColumn(field, props.beforeSource, props.dataIndex, props.onRevertValue, props.localization);
           }
         } else {
-          return GenerateColumn(field, props.beforeSource, props.dataIndex);
+          return GenerateColumn(field, props.beforeSource, props.dataIndex, props.onRevertValue, props.localization);
         }
       })}
       {props.onLockCell && (

@@ -4,9 +4,10 @@ import { Column, IColumnProps } from 'devextreme-react/data-grid';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
 import { equals, generateUuid, isSnowflakeId } from '@/ts/base/common';
 import { ellipsisText, formatDate, formatNumber } from '@/utils';
-import { Button } from 'antd';
+import { Button, Modal } from 'antd';
 import { jsonParse } from '@/utils/tools';
 import { XThing } from '@/ts/base/schema';
+import { CloseCircleOutlined } from '@ant-design/icons';
 
 /** 构建分类型路径 */
 const buildPath = (result: { [key: string]: model.FiledLookup }, value?: string) => {
@@ -31,6 +32,8 @@ export const GenerateColumn = (
   field: model.FieldModel,
   beforeSource: schema.XThing[] | undefined,
   dataIndex: 'attribute' | 'property' | undefined,
+  onRevertValue?: (id: string, field: string, value: any) => void,
+  localization?: XThing[]
 ) => {
   const props: IColumnProps = {
     caption: field.name,
@@ -223,22 +226,35 @@ export const GenerateColumn = (
       const text = cellRender.render ? cellRender.render(data) : data.text;
       if (data?.data?.id && data?.column?.dataField) {
         const before = beforeSource.find((i) => i.id === data.data.id);
+
+        let location: schema.XThing | undefined;
+        localization ? location = localization.find((i) => i.id === data.data.id) : {}
+        const locationKey = `T${data.column.dataField}`;
+
         if (before) {
           const beforeValue = before[data.column.dataField];
+          const locationValue = location ? (location[locationKey] || location[data.column.dataField]) : undefined;
           if (!equals(beforeValue, data.value)) {
             let beforeText = <></>;
+            let localizationText = <></>;
             switch (field.valueType) {
               case '日期型':
               case '时间型':
                 beforeText = cellRender.calcText
                   ? cellRender.calcText(beforeValue)
                   : beforeValue;
+                localizationText = cellRender.calcText
+                  ? cellRender.calcText(locationValue)
+                  : locationValue;
                 break;
               case '用户型':
               default:
                 beforeText = cellRender.render
                   ? cellRender.render({ value: beforeValue })
                   : beforeValue;
+                localizationText = cellRender.calcText
+                  ? cellRender.render({ value: locationValue })
+                  : locationValue;
                 break;
             }
             return (
@@ -249,8 +265,27 @@ export const GenerateColumn = (
                   flexDirection: 'row',
                   gap: 2,
                 }}>
+                <span style={{ color: '#080', marginRight: 6 }}>{localizationText}</span>
                 <span style={{ marginRight: 6 }}>{beforeText}</span>
-                <a>{!data.text ? '（置空）' : text}</a>
+                <a>{!data.text ? '（置空）' : text}
+                  <CloseCircleOutlined
+                    style={{ color: '#ff4d4f', cursor: 'pointer', marginLeft: 6 }}
+                    onClick={() => {
+                      Modal.confirm({
+                        title: '确认还原字段值',
+                        content: `是否将此字段还原为前值？`,
+                        okText: '确定',
+                        cancelText: '取消',
+                        onOk: () => {
+                          onRevertValue && onRevertValue(data.data.id, data.column.dataField, beforeValue);
+                        },
+                        onCancel: () => {
+
+                        },
+                      });
+                    }}
+                  />
+                </a>
               </span>
             );
           }
