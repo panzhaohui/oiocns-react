@@ -2,13 +2,14 @@ import React, { ReactNode, useCallback, useEffect, useReducer, useState } from '
 import { AiOutlineMore } from 'react-icons/ai';
 import cls from './ReportTree.module.less';
 import { schema } from '@/utils/excel';
-import { Breadcrumb, Button, message, Modal, Popover, Row, Tree } from 'antd';
+import { Breadcrumb, Button, message, Modal, Popover, Row, Tree, Col } from 'antd';
 import { ReportTaskTreeNodeView } from '@/ts/base/model';
 import { getStatus, ReceptionStatus } from '@/ts/core/work/assign/reception/status';
 import _ from 'lodash';
 import { IReportTree } from '@/ts/core';
 import ReportTreeNodeModal from './itemModal';
 import { AssignStatusType, NodeType } from '@/ts/base/enum';
+import orgCtrl from '@/ts/controller';
 
 interface IProps<T extends schema.XReportTreeNode> {
   nodes: T[];
@@ -29,6 +30,16 @@ interface IProps<T extends schema.XReportTreeNode> {
   type?: string;
   externalField?: any;
   curRootNodeId?: string;
+  curRootNodeName?: string;
+  handleOk: (success: boolean, log?: OperationRecord) => void;
+}
+interface OperationRecord {
+  id: string;
+  nodeName: string;
+  unitName: string;
+  operationType: string;
+  operationTime: string;
+  operator: string;
 }
 
 interface TreeState<T> {
@@ -79,6 +90,25 @@ function isMatchStatus(s: ReceptionStatus, currentTag: string | undefined) {
 const ReportTree = <T extends schema.XReportTreeNode = schema.XReportTreeNode>(
   props: IProps<T>,
 ) => {
+  const [operationLogs, setOperationLogs] = useState<OperationRecord[]>(() => {
+    const savedLogs = localStorage.getItem('operationLogs');
+    return savedLogs ? JSON.parse(savedLogs) : [];
+  });
+  const addOperationLog = (operationType: string, nodeName: string) => {
+    setOperationLogs((prevLogs) => {
+      const newLog: OperationRecord = {
+        id: Date.now().toString(),
+        nodeName,
+        unitName: props.curRootNodeName || '未知单位',
+        operationType,
+        operationTime: new Date().toLocaleString(),
+        operator: orgCtrl.user.name,
+      };
+      const newLogs = [newLog, ...prevLogs];
+      localStorage.setItem('operationLogs', JSON.stringify(newLogs));
+      return newLogs;
+    });
+  };
   const [state, dispatch] = useReducer(treeReducer, initialState);
   const { selectedKeys, expandedKeys, treeData, filterTreeData } = state;
   const [activeModel, setActiveModel] = useState<string>('');
@@ -88,6 +118,29 @@ const ReportTree = <T extends schema.XReportTreeNode = schema.XReportTreeNode>(
   const [adjustmentNodeMap, setAdjustmentNodeMap] = useState<
     Dictionary<schema.XReportTreeNode>
   >({});
+  const [currentNode, setCurrentNode] = useState<schema.XReportTreeNode | null>(null);
+
+  const handleModalOk = (success: boolean) => {
+    if (success && currentNode) {
+      message.success('操作成功');
+      setActiveModel('');
+      loadNodes();
+      const operationType = activeModel === 'add' ? '新增子节点' : '编辑节点';
+      addOperationLog(operationType, currentNode.name);
+      setCurrentNode(null); // 重置
+    } else if (!success) {
+      message.error('操作失败');
+    }
+  };
+
+  // 删除记录
+  // const handleDeleteLog = (id: string) => {
+  //   setOperationLogs((prevLogs) => {
+  //     const newLogs = prevLogs.filter(log => log.id !== id);
+  //     localStorage.setItem('operationLogs', JSON.stringify(newLogs));
+  //     return newLogs;
+  //   });
+  // };
 
   const loopFilterTree = (data: ReportTaskTreeNodeView[], ids: string[]) => {
     const result: ReportTaskTreeNodeView[] = [];
@@ -209,7 +262,7 @@ const ReportTree = <T extends schema.XReportTreeNode = schema.XReportTreeNode>(
     async (action: string, node: T) => {
       // 检查是否是根节点
       const isRootNode = node.id === props.curRootNodeId;
-
+      const isSumNode = node.nodeTypeName === '汇总表';
       switch (action) {
         case '编辑':
           if (isRootNode) {
@@ -217,10 +270,12 @@ const ReportTree = <T extends schema.XReportTreeNode = schema.XReportTreeNode>(
             return;
           }
           setItem(node);
+          setCurrentNode(node);
           setActiveModel('edit');
           break;
         case '新增':
           setItem(node);
+          setCurrentNode(node);
           setActiveModel('add');
           break;
         case '调整':
@@ -229,6 +284,7 @@ const ReportTree = <T extends schema.XReportTreeNode = schema.XReportTreeNode>(
             return;
           }
           setItem(node);
+          setCurrentNode(node);
           setParentId('');
           setActiveModel('parent');
           break;
@@ -240,10 +296,23 @@ const ReportTree = <T extends schema.XReportTreeNode = schema.XReportTreeNode>(
           Modal.confirm({
             content: '确实要删除所选节点及其下级吗？',
             onOk: async () => {
-              await props.current?.deleteNode(node);
-              loadNodes();
+              const success = await props.current?.deleteNode(node);
+              if (success) {
+                message.success('删除成功');
+                addOperationLog('删除节点', node.name);
+                loadNodes();
+              } else {
+                message.error('删除失败');
+              }
             },
           });
+          break;
+        case '操作记录':
+          if (!isSumNode) {
+            message.warning('请在汇总节点中查看');
+            return;
+          }
+          setActiveModel('operationLogs');
           break;
         default:
           break;
@@ -286,6 +355,15 @@ const ReportTree = <T extends schema.XReportTreeNode = schema.XReportTreeNode>(
               handleClosePopover();
             }}>
             调整上下级
+          </Button>
+          <Button
+            type="text"
+            block
+            onClick={() => {
+              handleActionClick('操作记录', node);
+              handleClosePopover();
+            }}>
+            操作记录
           </Button>
           <Button
             type="text"
@@ -364,6 +442,46 @@ const ReportTree = <T extends schema.XReportTreeNode = schema.XReportTreeNode>(
   };
 
   const loadReportTreeNodeModal = () => {
+    if (activeModel === 'operationLogs') {
+      return (
+        <Modal
+          open
+          title="操作记录"
+          onCancel={() => setActiveModel('')}
+          footer={null}
+          width={800}
+          style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+          <Row gutter={[16, 8]}>
+            <Col span={4}><strong>节点名称</strong></Col>
+            <Col span={5}><strong>操作时的根节点</strong></Col>
+            <Col span={5}><strong>操作类型</strong></Col>
+            <Col span={5}><strong>操作人</strong></Col>
+            <Col span={5}><strong>操作时间</strong></Col>
+          </Row>
+          <div style={{ marginTop: '12px' }}>
+            {operationLogs.map((log) => (
+              <Row key={log.id} gutter={[16, 8]}>
+                <Col span={4}>{log.nodeName}</Col>
+                <Col span={5}>{log.unitName}</Col>
+                <Col span={5}>{log.operationType}</Col>
+                <Col span={5}>{log.operator}</Col>
+                <Col span={5}>{log.operationTime}</Col>
+                {/*<Col span={4}>*/}
+                {/*  <Button*/}
+                {/*    type="link"*/}
+                {/*    danger*/}
+                {/*    onClick={() => handleDeleteLog(log.id)}*/}
+                {/*  >*/}
+                {/*    删除记录*/}
+                {/*  </Button>*/}
+                {/*</Col>*/}
+              </Row>
+            ))}
+            {operationLogs.length === 0 && <div style={{ padding: '16px' }}>暂无操作记录</div>}
+          </div>
+        </Modal>
+      );
+    }
     if (!item) return null;
 
     const commonModalProps = {
@@ -387,13 +505,7 @@ const ReportTree = <T extends schema.XReportTreeNode = schema.XReportTreeNode>(
               setActiveModel('');
               setItem(undefined);
             }}
-            handleOk={(success: boolean) => {
-              if (success) {
-                message.success('操作成功');
-                setActiveModel('');
-                loadNodes();
-              }
-            }}
+            handleOk={handleModalOk}
             externalField={props.externalField}
           />
         );
@@ -409,13 +521,7 @@ const ReportTree = <T extends schema.XReportTreeNode = schema.XReportTreeNode>(
               setActiveModel('');
               setItem(undefined);
             }}
-            handleOk={(success: boolean) => {
-              if (success) {
-                message.success('操作成功');
-                setActiveModel('');
-                loadNodes();
-              }
-            }}
+            handleOk={handleModalOk}
           />
         );
       case 'parent':
@@ -454,16 +560,17 @@ const ReportTree = <T extends schema.XReportTreeNode = schema.XReportTreeNode>(
 
                 const newItem = _.cloneDeep(item);
                 newItem.parentId = newParent.id;
-                await props.current?.updateNode(item, newItem);
-
-                const updatedNodes = await props.current?.loadChildrenSelect(
-                  newParent.id,
-                );
-                if (updatedNodes) {
+                const success = await props.current?.updateNode(item, newItem);
+                if (success && currentNode) {
+                  await props.current?.loadChildrenSelect(newParent.id);
                   message.success('节点位置修改成功，路径已更新');
+                  addOperationLog('调整上下级', currentNode.name);
+                  loadNodes();
+                  setActiveModel('');
+                  setCurrentNode(null);
+                } else {
+                  message.error('节点位置修改失败');
                 }
-
-                loadNodes();
               } catch (error) {
                 message.error('操作失败，请重试');
               }

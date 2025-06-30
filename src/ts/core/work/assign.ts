@@ -646,46 +646,61 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
       value: 0,
     };
 
-    const children = (await this.currentTree.loadChildren(this.id)) as XAssignTask[];
-    if (children.length == 0) {
-      return result;
-    }
+    const loadAllChildren = async (nodeId: string): Promise<SummaryAssignTaskView[]> => {
+      const children = (await this.currentTree.loadChildren(nodeId)) as XAssignTask[];
+      if (children.length === 0) return [];
 
-    const loadOptions: LoadOptions<schema.XThing> = {
-      options: {
-        match: {
-          period: this.period,
-          assignId: {
-            _in_: children.map((i) => i.id),
+      const loadOptions: LoadOptions<schema.XThing> = {
+        options: {
+          match: {
+            period: this.period,
+            assignId: {
+              _in_: children.map(i => i.id),
+            },
+            isDeleted: false,
           },
-          isDeleted: false,
         },
-      },
-    };
-    const thingColl = form.collName
-      ? this.currentTree.directory.resource.genColl<schema.XThing>(form.collName)
-      : this.currentTree.directory.resource.thingColl;
-    const list = await thingColl.loadSpace(loadOptions);
-
-    const detailMap = list.reduce<Dictionary<schema.XThing>>((map, row) => {
-      map[row.assignId] = row;
-      return map;
-    }, {});
-    const cellRef = excelCellRef({ row: cell.row, col: cell.col });
-    for (const child of children) {
-      const childWithValue: SummaryAssignTaskView = {
-        ...child,
-        children: [],
-        value: null,
       };
-      const data = detailMap[child.id] || {};
-      if (data['R' + sheet.attributeId]) {
-        childWithValue.value = data['R' + sheet.attributeId][cellRef] ?? '';
-      }
-      result.children.push(childWithValue);
-    }
-    result.value = _.sumBy(result.children, (c) => c.value || 0);
 
+      const thingColl = form.collName
+        ? this.currentTree.directory.resource.genColl<schema.XThing>(form.collName)
+        : this.currentTree.directory.resource.thingColl;
+
+      const list = await thingColl.loadSpace(loadOptions);
+
+      const detailMap = list.reduce<Dictionary<schema.XThing>>((map, row) => {
+        map[row.assignId] = row;
+        return map;
+      }, {});
+
+      const cellRef = excelCellRef({ row: cell.row, col: cell.col });
+
+      const childrenWithValues: SummaryAssignTaskView[] = [];
+      for (const child of children) {
+        const childData = detailMap[child.id] || {};
+        const value = childData['R' + sheet.attributeId]?.[cellRef] ?? '';
+
+        let subChildren: SummaryAssignTaskView[] = [];
+        if (child.nodeTypeName === '汇总表') {
+          subChildren = await loadAllChildren(child.id);
+        }
+
+        childrenWithValues.push({
+          ...child,
+          children: subChildren,
+          value: value,
+        });
+      }
+
+      return childrenWithValues;
+    };
+
+    result.children = await loadAllChildren(this.id);
+
+    const sumValues = (nodes: SummaryAssignTaskView[]): number => {
+      return nodes.reduce((sum, node) => sum + (node.value || 0) + sumValues(node.children), 0);
+    };
+    result.value = sumValues(result.children);
     return result;
   }
 
