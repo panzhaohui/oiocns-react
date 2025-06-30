@@ -341,7 +341,9 @@ const HotTableView: React.FC<{
     ws['!merges'] = xlsxMerges;
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
-    XLSX.writeFile(wb, '当前表单.xlsx');
+    const rawName = props.form?.name?.trim() || '当前表单';
+    const safeName = rawName.replace(/[\\/:*?"<>|]/g, '_');
+    XLSX.writeFile(wb, `${safeName}.xlsx`);
   };
 
   function getColumnIndex(column) {
@@ -593,11 +595,13 @@ const HotTableView: React.FC<{
 
               for (const key of ruleKeys) {
                 if (Array.isArray(acc)) {
+                  debugger;
                   const field = fieldMap[key];
                   acc = acc.map((item: any) => {
                     if (info.valueType !== '分类型') {
                       return item[key];
                     } else if (field?.lookups) {
+
                       const lookupItem = field.lookups.find((l) => l.value === item[key]);
                       return lookupItem ? lookupItem.text : '';
                     }
