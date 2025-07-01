@@ -99,9 +99,8 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
     return this.application.key;
   }
   get name(): string {
-    return `${this._metadata.name} ${
-      this.flag === '版本' ? 'v' + this.metadata.version : ''
-    }`;
+    return `${this._metadata.name} ${this.flag === '版本' ? 'v' + this.metadata.version : ''
+      }`;
   }
   get isUsed(): boolean {
     return !!this._metadata.applicationId;
@@ -640,6 +639,7 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
     node.executors = [];
     node.buttons = [];
     node.forms = [];
+    node.helpDoc = [];
     if (node.resource) {
       const resource = JSON.parse(node.resource);
       if (Array.isArray(resource)) {

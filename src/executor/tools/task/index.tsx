@@ -639,6 +639,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
       <div className={cls['work-content']}>
         <div style={{ height: '100%' }}>
           <PreviewLayout
+            helpDoc={current.instanceData.helpDoc}
             entity={current}
             actions={actions}
             selectKey={selectItem.key}
