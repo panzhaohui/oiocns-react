@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
-import { Divider, Modal, ModalProps, Space, Typography, Button } from 'antd';
+import { Divider, Modal, ModalProps, Space, Typography, Button, Popover } from 'antd';
+import { QuestionCircleFilled } from '@ant-design/icons';
 import { AiOutlineSave } from 'react-icons/ai';
 import TypeIcon from '@/components/Common/GlobalComps/typeIcon';
 import Confirm from '@/executor/open/reconfirm';
-
+import SelectFilesItem from '@/components/DataStandard/WorkForm/Viewer/customItem/fileItem';
+import { FileItemShare } from '@/ts/base/model';
 interface IFullModalProps extends ModalProps {
   hideMaxed?: boolean;
   fullScreen?: boolean;
@@ -16,9 +18,17 @@ interface IFullModalProps extends ModalProps {
   slot?: React.ReactNode;
   bodyHeight?: number | string;
   isCusClsNames?: boolean;
+  helpDoc?: FileItemShare[];
 }
-
 const FullScreenModal: React.FC<IFullModalProps> = (props) => {
+  const content = (
+    <div>
+      <SelectFilesItem
+        value={JSON.stringify(props.helpDoc)}
+        height={30}
+        readOnly={true}></SelectFilesItem>
+    </div>
+  );
   const [open, setOpen] = useState(false);
   const [modalState, setModalState] = useState(!props.fullScreen);
 
@@ -93,7 +103,18 @@ const FullScreenModal: React.FC<IFullModalProps> = (props) => {
               </span>
             </Button>
           )}
-          {(props.onSave || props.onSaveAsync) && props.modal && (
+          {(props.helpDoc && props.helpDoc.length != 0 &&
+            <Popover
+              content={content}
+              title="文件预览"
+            >
+              <span style={{ cursor: 'pointer' }}>
+                {/* <TypeIcon iconType={'help'} size={20} /> */}
+                <QuestionCircleFilled size={20} />
+              </span>
+            </Popover>
+          )}
+          {props.onSave && props.modal && (
             <Typography.Link
               title={'保存'}
               style={{ fontSize: 18 }}
@@ -121,6 +142,7 @@ const FullScreenModal: React.FC<IFullModalProps> = (props) => {
               )}
             </Typography.Link>
           )}
+
           <Typography.Link
             title={'关闭'}
             style={{ fontSize: 18 }}
