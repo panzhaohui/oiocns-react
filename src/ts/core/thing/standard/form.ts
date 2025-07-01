@@ -1282,6 +1282,7 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
       return true;
     }
     return false;
+  }
 }
 // 函数：提取匹配的数据
 function extractMatch(jsonStr: string, matchValue: string): string {
