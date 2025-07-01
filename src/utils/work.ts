@@ -13,7 +13,7 @@ export const executorNames: Executor['funcName'][] = [
   '任务状态变更',
   '复制表到子表',
   '商品信息同步',
-  '台账信息同步'
+  '台账信息同步',
 ];
 // 类型 枚举
 enum dataType {
@@ -348,6 +348,7 @@ const convertNode = (
       children: convertNode(resource.children, validation),
       branches: resource.branches?.map((a) => convertBranch(a, validation)),
       resource: JSON.stringify({
+        helpDoc: resource.helpDoc ?? [],
         executors: resource.executors ?? [],
         formRules: resource.formRules ?? [],
         printData: resource.printData ?? {},
@@ -421,6 +422,7 @@ const loadResource = (resource: any, parentCode: string = ''): any => {
       name: resource.name,
       num: resource.num ?? 0,
       forms: resource.forms || [],
+      helpDoc: nodeResource.helpDoc || [],
       destId: resource.destId,
       destType: resource.destType,
       destShareId: resource.destShareId,

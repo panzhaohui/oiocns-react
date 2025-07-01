@@ -496,7 +496,7 @@ export abstract class ReportTreeBase<T extends XReportTree, N extends XReportTre
   async loadChildren(parentId: string): Promise<N[]> {
     return await this.nodeColl.loadSpace({
       options: {
-        match: { parentId },
+        match: { parentId, isDeleted: false },
       },
     } as model.LoadOptions<XReportTreeNode>);
   }

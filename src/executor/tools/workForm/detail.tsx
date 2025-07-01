@@ -65,6 +65,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
   };
   const formData = useRef(props.service.getFormData(props.form, props.node.id, '子表'));
   const [data, setData] = useState(formData.current);
+  const [localization, setLocalization] = useState<XThing[]>([]);
   const [selectKeys, setSelectKeys] = useState<string[]>([]);
   const [differences, setDifferences] = useState<any[]>([]);
   const [center, setCenter] = useState(<></>);
@@ -1164,6 +1165,54 @@ const DetailTable: React.FC<FormProps> = (props) => {
     }
     return data.afterTempId != undefined && data.afterTempId.length > 0;
   };
+  const handleRevertValue = (id: string, field: string, value: any) => {
+    setData((prevData) => {
+      const newAfter = [...prevData.after];
+      const itemIndex = newAfter.findIndex((item) => item.id === id);
+      if (itemIndex > -1) {
+        // 还原字段值
+        newAfter[itemIndex] = {
+          ...newAfter[itemIndex],
+          [field]: value,
+        };
+      }
+      formData.current = {
+        ...formData.current,
+        after: newAfter,
+      };
+      return {
+        ...prevData,
+        after: newAfter,
+      };
+    });
+  };
+  const loadRawData = async (data:XThing[])=>{
+    if(data.length == 0){
+      message.warning('请选择数据');
+      return false;
+    }
+    let form = new Form(props.form, props.service.target.directory);
+    let loadOptions:any = {};
+    loadOptions.userData = [];
+    loadOptions.options = loadOptions.options || {};
+    loadOptions.options.match = {
+      ...loadOptions.options.match,
+      isDeleted: false,
+      id: {
+        _in_: data.map((item) => item.id),
+      },
+    };
+    let result = await kernel.collectionLoad<XThing[]>(
+      props.service.target.id,
+      props.service.target.belongId,
+      props.service.target.relations,
+      form.thingColl.collName,
+      loadOptions,
+    );
+    formData.current.localization = result?.data || []
+    setLocalization(formData.current.localization)
+    return result
+  };
   return (
     <>
       <GenerateThingTable
@@ -1189,6 +1238,18 @@ const DetailTable: React.FC<FormProps> = (props) => {
           visible: true,
           items: [
             ...showBtn(),
+            {
+              name: 'add',
+              location: 'after',
+              widget: 'dxButton',
+              options: {
+                text: '加载原始数据',
+                onClick: () => {
+                  loadRawData(data.after);
+                },
+              },
+              visible: true,
+            },
             {
               name: 'add',
               location: 'after',
@@ -1632,6 +1693,8 @@ const DetailTable: React.FC<FormProps> = (props) => {
         dataMenus={loadMenus()}
         dataSource={loadFormData(data.after, data.afterTempId)}
         beforeSource={data.before}
+        localization={localization}
+        onRevertValue={handleRevertValue}
       />
       {center}
     </>

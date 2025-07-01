@@ -459,6 +459,7 @@ export function AssignTree(props: {
               searchText={searchText}
               externalField={assignFields}
               curRootNodeId={props.assignTask.id}
+              curRootNodeName={props.assignTask.metadata.name}
             />
           </div>
         </div>

@@ -450,6 +450,7 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
   ): Promise<IWorkApply | undefined> {
     await this.loadNode(_reload);
     if (this.node && this.forms.length > 0) {
+      //todo 测试发起
       const data: model.InstanceDataModel = {
         data: {},
         fields: {},
@@ -460,6 +461,7 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
         reception: pdata?.reception,
         assignTask: pdata?.assignTask,
         isNew: true,
+        helpDoc: this.node.helpDoc,
       };
       if (pdata?.primary) {
         Object.keys(pdata.primary).forEach((k) => {
@@ -647,6 +649,7 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
       } else {
         node.primaryForms = resource.primaryForms ?? [];
         node.detailForms = resource.detailForms ?? [];
+        node.helpDoc = resource.helpDoc ?? [];
         node.forms = resource.forms ?? [];
         node.print = resource.print;
         node.formRules = resource.formRules;

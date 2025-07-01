@@ -803,6 +803,8 @@ export type InstanceDataModel = {
   validation?: XValidation[];
   // 记录被更改数据
   changeItems?: string[];
+  // 帮助文档
+  helpDoc: string[];
 };
 
 export type InstanceFormInfo = {
@@ -994,6 +996,8 @@ export type FormEditData = {
   before: XThing[];
   /** 操作后数据体 */
   after: XThing[];
+  /** 原始数据体 */
+  localization?: XThing[];
   /** 流程节点Id */
   nodeId: string;
   /** 表单名称 */
@@ -1125,6 +1129,8 @@ export type WorkNodeModel = {
   buttons?: WorkNodeButton[];
   /** 默认选择角色 */
   defaultRoleIds?: string[];
+  // 帮助文档地址
+  helpDoc: string[];
 } & IDocumentConfigHost;
 
 export interface IDocumentConfigHost {
