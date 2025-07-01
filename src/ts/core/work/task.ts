@@ -365,7 +365,9 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
                 beforeTempId: '',
               },
             ];
-            this.instanceData = JSON.parse(this.getChangedFields(JSON.stringify(this.instanceData)))
+            this.instanceData = JSON.parse(
+              this.getChangedFields(JSON.stringify(this.instanceData)),
+            );
           }
         }
       }
@@ -607,7 +609,8 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
       shareId,
     });
     if (res.success && res.data && res.data.instance) {
-      var target = orgCtrl.user.targets.find((a) => a.id == shareId) ?? orgCtrl.user;
+      var target =
+        orgCtrl.targets.find((a) => a.id == res.data.instance.shareId) ?? orgCtrl.user;
       var ins = new Instance(res.data.instance, target);
       return { ...res.data, data: await ins.loadData() };
     }
@@ -687,6 +690,7 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
                 return {
                   ...task,
                   instance: res.instance,
+                  data: res.data,
                 };
               }) || [];
             if (childrenTasks?.length) {
@@ -697,6 +701,7 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
                 ...task,
                 tasks: childrenTasks,
                 instance: res.instance,
+                data: res.data,
               };
             }
             return task;
@@ -839,7 +844,7 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
                 JSON.stringify(afterValue) !== JSON.stringify(beforeValue)
               );
             });
-            if(changes.length > 0){
+            if (changes.length > 0) {
               after[i].changes = changes;
             }
           }
