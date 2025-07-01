@@ -104,6 +104,7 @@ export enum ValueType {
   'Map' = '地图型',
   'Object' = '对象型',
   'Currency' = '货币型',
+  'Space' = '空间型',
 }
 
 /** 规则触发时机 */

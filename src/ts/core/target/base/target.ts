@@ -19,6 +19,7 @@ import { AgentManager, IAgentManager } from '../../chat/agent';
 import { IModelManager, ModelManager } from '../../chat/agent/aiModel';
 import { WebSiteProvider } from '../../provider/website';
 import { DomainProvider } from '../../provider/domain';
+import { AbstractSpace, IAbstractSpace } from '@/ts/core/abstractSpace/abstractSpace';
 
 /** 用户抽象接口类 */
 export interface ITarget extends ITeam, IFileInfo<schema.XTarget> {
@@ -38,6 +39,8 @@ export interface ITarget extends ITeam, IFileInfo<schema.XTarget> {
   chats: ISession[];
   /** 当前目录 */
   directory: IDirectory;
+  /** 当前空间 */
+  abstractSpace: IAbstractSpace;
   /** 数据核 */
   storeId: string;
   /** 接受的文件 */
@@ -99,6 +102,15 @@ export abstract class Target extends Team implements ITarget {
       } as unknown as schema.XDirectory,
       this,
     );
+    this.abstractSpace = new AbstractSpace(
+      {
+        ..._metadata,
+        shareId: _metadata.id,
+        id: _metadata.id + '_',
+        typeName: '空间',
+      } as unknown as schema.XAbstractSpace,
+      this,
+    );
     this.memberDirectory = new MemberDirectory(this);
     this.session = new Session(this.id, this, _metadata);
     this.recorder = new Recorder(this);
@@ -127,6 +139,7 @@ export abstract class Target extends Team implements ITarget {
   space: IBelong;
   session: ISession;
   directory: IDirectory;
+  abstractSpace: IAbstractSpace;
   resource: DataResource;
   cache: schema.XCache;
   identitys: IIdentity[] = [];

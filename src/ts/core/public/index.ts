@@ -18,6 +18,7 @@ export {
   memberOperates,
   newWarehouse,
   personJoins,
+  spaceOperates,
   targetOperates,
   teamOperates,
 } from './operates';

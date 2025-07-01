@@ -5,6 +5,7 @@ import { IDirectory, valueTypes, IProperty } from '@/ts/core';
 import { EntityColumns } from './entityColumns';
 import { schema } from '@/ts/base';
 import OpenFileDialog from '@/components/OpenFileDialog';
+import OpenSpaceDialog from '@/components/OpenSpaceDialog';
 import { Input } from 'antd';
 
 interface Iprops {
@@ -127,6 +128,29 @@ const PropertyForm = (props: Iprops) => {
         },
       });
     }
+    if (['空间型'].includes(selectType || '')) {
+      const typeName = '空间';
+      columns.push({
+        title: `选择${typeName}`,
+        dataIndex: 'speciesId',
+        valueType: 'select',
+        formItemProps: { rules: [{ required: true, message: `${typeName}为必填项` }] },
+        renderFormItem() {
+          if (readonly) {
+            return <div>{species?.name ?? ''}</div>;
+          }
+          return (
+            <Input
+              placeholder={`点击选择${typeName}`}
+              readOnly
+              value={species?.name ?? ''}
+              style={{ cursor: 'pointer' }}
+              onClick={() => setNeedType(typeName)}
+            />
+          );
+        },
+      });
+    }
     if (selectType === '引用型') {
       columns.push({
         title: `选择表单`,
@@ -225,13 +249,14 @@ const PropertyForm = (props: Iprops) => {
           props.finished();
         }}
       />
-      {needType !== '' && (
+      {needType !== '' && needType != '空间' && (
         <OpenFileDialog
           title={`选择${needType}`}
           rootKey={directory.spaceKey}
           accepts={[needType]}
           onCancel={() => setNeedType('')}
           onOk={(files) => {
+            console.log(needType)
             if (['字典', '分类'].includes(needType)) {
               if (files.length > 0) {
                 setSpecies(files[0].metadata);
@@ -244,6 +269,22 @@ const PropertyForm = (props: Iprops) => {
               } else {
                 setForm(undefined);
               }
+            }
+            setNeedType('');
+          }}
+        />
+      )}
+      {needType !== '' && needType === '空间' && (
+        <OpenSpaceDialog
+          title={`选择${needType}`}
+          accepts={[needType]}
+          directory={directory}
+          onCancel={() => setNeedType('')}
+          onOk={(files) => {
+            if (files.length > 0) {
+              setSpecies(files[0].metadata);
+            } else {
+              setSpecies(undefined);
             }
             setNeedType('');
           }}

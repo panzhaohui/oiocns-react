@@ -18,6 +18,7 @@ import HomeChat from './components/HomeChat';
 import RelationBrowser from './components/RelationBrowser';
 import TargetsActivity from './components/TargetsActivity';
 import TaskViewer from './components/TaskViewer';
+import SpaceBrowser from '@/pages/Home/components/SpaceBrowser';
 
 const defaultActions = [
   { text: '首页', icon: 'homebar/home', count: 0, bodyType: 'home' },
@@ -27,6 +28,7 @@ const defaultActions = [
   { text: '动态', icon: 'homebar/activity', count: 0, bodyType: 'activity' },
   { text: '文件', icon: 'homebar/store', count: 0, bodyType: 'file' },
   { text: '关系', icon: 'homebar/relation', count: 0, bodyType: 'relation' },
+  { text: '空间', icon: 'homebar/relation', count: 0, bodyType: 'abstractSpace' },
 ];
 const Home: React.FC = () => {
   const [bodyType, setBodyType] = useState<any>('bench');
@@ -219,6 +221,9 @@ const Home: React.FC = () => {
         return <RelationBrowser space={orgCtrl.home.current} />;
       case 'activity':
         return <TargetsActivity target={orgCtrl.home.current} />;
+      case 'abstractSpace':
+        console.log(orgCtrl.home.current.abstractSpace);
+        return <SpaceBrowser root={orgCtrl.home.current.abstractSpace} />;
       default:
         if (typeof bodyType === 'string') {
           return (

@@ -32,6 +32,8 @@ import { is } from '@/ts/base/common/lang/type';
 import { AssignStatusType } from '@/ts/base/enum';
 import AssignLayout from './assign/assignLayout';
 import OrderViewer from './order';
+import WareHousing from '@/components/Space';
+import { IWareHousing } from '@/ts/core/abstractSpace/standard/warehousing';
 
 const officeExt = ['.md', '.pdf', '.xls', '.xlsx', '.doc', '.docx', '.ppt', '.pptx'];
 const videoExt = ['.mp4', '.avi', '.mov', '.mpg', '.swf', '.flv', '.mpeg'];
@@ -48,6 +50,7 @@ type EntityType =
   | IReception
   | IWorkDarft
   | IAssignTask
+  | IWareHousing
   | undefined;
 
 type ArgsType = {
@@ -166,6 +169,15 @@ const DataPreview: React.FC<{
       } else {
         return <AssignLayout key={entity.key} current={entity} />;
       }
+    }
+    if (flag === 'space' && entity.typeName === '空间') {
+      return <></>;
+    }
+    if (flag === 'space' && entity.typeName === '仓储空间') {
+      return renderEntityBody(
+        entity,
+        <WareHousing key={entity.key} root={entity as IWareHousing} />,
+      );
     }
     return renderEntityBody(entity);
   }

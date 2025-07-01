@@ -462,6 +462,43 @@ export const applicationNew = {
   ],
 };
 
+export const spaceOperates = {
+  Refesh: {
+    sort: 2,
+    cmd: 'reload',
+    label: '刷新空间',
+    iconType: 'refresh',
+  },
+  NewSpace: {
+    sort: 3,
+    cmd: 'newSpace',
+    label: '新建空间',
+    iconType: 'newDir',
+  },
+  NewWareHousingSpace: {
+    sort: 4,
+    cmd: 'newWareHousing',
+    label: '新建仓储空间',
+    iconType: 'newDir',
+  },
+};
+
+export const spaceNew = {
+  sort: 0,
+  cmd: 'new',
+  label: '新建更多',
+  iconType: 'new',
+  menus: [spaceOperates.NewSpace],
+};
+
+export const areaNew = {
+  sort: 0,
+  cmd: 'new',
+  label: '新建更多',
+  iconType: 'new',
+  menus: [spaceOperates.NewSpace, spaceOperates.NewWareHousingSpace],
+};
+
 /** 新建仓库 */
 export const newWarehouse = {
   sort: 0,

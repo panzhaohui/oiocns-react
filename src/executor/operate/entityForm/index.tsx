@@ -23,6 +23,8 @@ import ReportForm from './reportForm';
 import AssignTaskModelForm from '@/executor/operate/entityForm/assignTaskModelForm';
 import ReportTaskForm from './reportTaskForm';
 import ModelForm from './modelForm';
+import SpaceForm from './spaceForm';
+import WareHousingForm from './warehousingSpaceForm';
 interface IProps {
   cmd: string;
   entity: IEntity<schema.XEntity>;
@@ -36,9 +38,18 @@ const EntityForm: React.FC<IProps> = ({ cmd, entity, finished }) => {
       orgCtrl.changCallback();
     }
   };
+  console.log(cmd);
   switch (cmd) {
     case 'rename':
       return <RenameForm file={entity as any} finished={reloadFinish} />;
+    case 'newSpace':
+    case 'updateSpace':
+      return <SpaceForm formType={cmd} current={entity as any} finished={reloadFinish} />;
+    case 'newWareHousing':
+    case 'updateWareHousing':
+      return (
+        <WareHousingForm formType={cmd} current={entity as any} finished={reloadFinish} />
+      );
     case 'newDir':
     case 'updateDir':
     case 'remarkDir': {
