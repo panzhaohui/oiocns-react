@@ -4,9 +4,14 @@ import FullScreenModal from '@/components/Common/fullScreen';
 import { Button, Form as FormAntd, InputNumber, Radio, message } from 'antd';
 interface Iprops {
   things: schema.XThing[];
+  configData: {
+    itemKey: string;
+    itemName: string;
+  }[];
   finished: () => void;
 }
-
+let addNumber = 0;
+let writeFailed = false;
 let printForm = {
   RFIDErweima: {
     dXPos: 0,
@@ -22,7 +27,8 @@ let printForm = {
   },
 };
 let dsChoose: string = 'yes';
-export const DasPrint: React.FC<Iprops> = ({ things, finished }) => {
+let port;
+export const DasPrint: React.FC<Iprops> = ({ things, configData, finished }) => {
   // 得实打印
   // 启动打印服务
   const getDSInitService = () => {
