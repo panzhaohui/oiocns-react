@@ -334,16 +334,16 @@ const PrintConfig: React.FC<Iprops> = ({ current }) => {
                         value={item.value}
                         dataSource={current.attributes}
                         displayExpr={'name'}
-                        valueExpr={'id'}
+                        valueExpr={'primaryId'}
                         onValueChanged={(value) => {
                           setCount((prev) => {
                             const data = [...prev];
                             data[index] = {
                               label:
-                                current.attributes.find((a) => a.id === value.value)
+                                current.attributes.find((a) => a.primaryId === value.value)
                                   ?.name || '',
                               type:
-                                current.attributes.find((a) => a.id === value.value)
+                                current.attributes.find((a) => a.primaryId === value.value)
                                   ?.property?.valueType || '',
                               value: value.value,
                             };

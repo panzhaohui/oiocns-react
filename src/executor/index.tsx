@@ -67,6 +67,7 @@ const Executor: React.FC = () => {
                   fields={form.fields}
                   printConfig={form.metadata.print?.config}
                   qrcodeConfig={form.metadata.print?.qrcodeConfig}
+                  attributes={form.attributes}
                   finished={() => setPreview(<></>)}
                 />,
               );
