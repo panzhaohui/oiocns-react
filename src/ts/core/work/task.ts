@@ -101,8 +101,7 @@ export interface IWorkTask extends IFile {
   loadFormTempData(): Promise<void>;
   /** 清除临时数据 */
   clearFormTempData(): Promise<void>;
-  /** 获取变更字段 */
-  getChangedFields(taskId: string): string;
+  loadWorkNew(workId: string, shareId: string): Promise<IWork | undefined>;
 }
 
 export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
@@ -853,6 +852,46 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
       return JSON.stringify(data);
     } catch (error) {
       return instance;
+    }
+  }
+  async loadWorkNew(id: string, shareId: string): Promise<IWork | undefined> {
+    console.log(this.metadata.typeName);
+    switch (this.metadata.typeName) {
+      default:
+        console.log(this.metadata.typeName);
+        return await this.findWorkNew(id, shareId);
+    }
+  }
+  async findWorkNew(id: string, shareId: string): Promise<IWork | undefined> {
+    var target = this.target;
+    if (target) {
+      var res1 = await target.resource.workDefineColl.loadResult({
+        options: {
+          match: {
+            id: id,
+            isDeleted: false,
+          },
+        },
+      });
+      console.log(res1);
+      var res2 = await target.resource.workDefineColl.loadResult({
+        options: {
+          match: {
+            primaryId: res1.data[0].primaryId,
+            isDeleted: false,
+          },
+        },
+      });
+      console.log(res2);
+      if (res2.data.length > 0) {
+        return new Work(res2.data[res2.data.length - 1], {
+          directory: target.directory,
+        } as IApplication);
+      } else {
+        message.warn('未找到办事相关的定义!');
+      }
+    } else {
+      message.warn('未找到办事!');
     }
   }
 }
