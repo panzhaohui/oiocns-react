@@ -534,7 +534,7 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
       if (detail) {
         var ins = new Instance(detail, this.target);
         await ins.loadTasks();
-        await ins.loadData();
+        this.instanceData = await ins.loadData();
         this.instance = ins.instance;
       }
     }
