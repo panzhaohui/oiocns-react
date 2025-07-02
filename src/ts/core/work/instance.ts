@@ -72,14 +72,12 @@ export class Instance implements IInstance {
   }
 
   private async ParseWorkNode(node: model.WorkNodeModel) {
-    console.log('node-----', node)
     node.primaryForms = [];
     node.detailForms = [];
     node.print = [];
     node.formRules = [];
     node.executors = [];
     node.buttons = [];
-    node.helpDoc = []
     node.forms = [];
     if (node.resource) {
       const resource = JSON.parse(node.resource);
@@ -95,7 +93,6 @@ export class Instance implements IInstance {
         node.formRules = resource.formRules;
         node.executors = resource.executors;
         node.buttons = resource.buttons;
-        node.helpDoc = resource.helpDoc ?? [];
         node.documentConfig = resource.documentConfig || {
           propMapping: {},
           nodeMapping: {},

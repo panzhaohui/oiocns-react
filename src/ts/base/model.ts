@@ -1142,8 +1142,6 @@ export type WorkNodeModel = {
   buttons?: WorkNodeButton[];
   /** 默认选择角色 */
   defaultRoleIds?: string[];
-  // 帮助文档地址
-  // helpDoc: string[];
 } & IDocumentConfigHost;
 
 export interface IDocumentConfigHost {
