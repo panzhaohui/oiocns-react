@@ -21,6 +21,7 @@ const DesignPreview: React.FC<{ flag?: string; finished: () => void }> = (props)
   const Content = () => {
     switch (entity.typeName) {
       case '办事':
+      case '集群模板':
         return (
           <FlowDesign current={entity} isEdit={entity.isUsed} finished={props.finished} />
         );
