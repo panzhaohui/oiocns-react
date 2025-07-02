@@ -6,6 +6,7 @@ import { IDirectory } from '../../thing/directory';
 import { ITeam, Team } from '../base/team';
 import { IPerson } from '../person';
 import { ICompany } from '../team/company';
+import { RelationType } from '@/ts/base/enum';
 
 /** 岗位接口 */
 export interface IStation extends ITeam {
@@ -61,6 +62,7 @@ export class Station extends Team implements IStation {
         const res = await kernel.pullAnyToTeam({
           id: this.id,
           subIds: identitys.map((i) => i.id),
+          relationType: RelationType.MEMBER,
         });
         if (!res.success) return false;
         identitys = identitys.filter((a) => res.data.includes(a.id));
@@ -84,6 +86,7 @@ export class Station extends Team implements IStation {
           const res = await kernel.removeOrExitOfTeam({
             id: this.id,
             subId: identity.id,
+            relationType: RelationType.MEMBER,
           });
           if (!res.success) return false;
           this._sendTargetNotity(OperateType.Remove, identity);

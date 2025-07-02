@@ -10,6 +10,7 @@ import { IFile } from '../../thing/fileinfo';
 import { IStorage } from './storage';
 import { IReception, Reception } from '../../work/assign/reception';
 import { ReportReception } from '../../work/assign/reception/report';
+import { RelationType } from '@/ts/base/enum';
 
 /** 组织集群接口 */
 export interface IGroup extends ITarget {
@@ -80,6 +81,7 @@ export class Group extends Target implements IGroup {
       const res = await kernel.queryJoinedTargetById({
         id: this.id,
         typeNames: [TargetType.Group],
+        relationType: RelationType.MEMBER,
         page: {
           offset: 0,
           limit: 1,
@@ -119,6 +121,7 @@ export class Group extends Target implements IGroup {
       const res = await kernel.querySubTargetById({
         id: this.id,
         subTypeNames: [TargetType.Group],
+        relationType: RelationType.MEMBER,
         page: PageAll,
       });
       if (res.success) {

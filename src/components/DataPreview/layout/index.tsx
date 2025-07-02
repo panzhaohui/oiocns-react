@@ -1,4 +1,4 @@
-import { List, Tag } from 'antd';
+import { List, Popover, Tag } from 'antd';
 import React, { useEffect, useState } from 'react';
 import css from './index.module.less';
 import OrgIcons from '@/components/Common/GlobalComps/orgIcons';
@@ -6,6 +6,9 @@ import { IDEntity, ISession } from '@/ts/core';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
 import { AssignTask } from '@/ts/core/work/assign';
 import { statusMap as statusMapNew } from '@/ts/core/work/assign/assignTask/status';
+import SelectFilesItem from '@/components/DataStandard/WorkForm/Viewer/customItem/fileItem';
+import { FileItemShare } from '@/ts/base/model';
+import { QuestionCircleFilled } from '@ant-design/icons';
 
 interface IProps {
   height?: string;
@@ -18,6 +21,7 @@ interface IProps {
   number?: number;
   children?: React.ReactNode; // 子组件
   onActionChanged?: (key: React.Key) => void;
+  helpDoc: FileItemShare[]
 }
 type ActionItemType = {
   label: string;
@@ -25,6 +29,15 @@ type ActionItemType = {
 };
 
 const PreviewLayout: React.FC<IProps> = (props) => {
+  const content = (
+    <div>
+      <SelectFilesItem
+        value={JSON.stringify(props.helpDoc)}
+        height={30}
+        readOnly={true}></SelectFilesItem>
+    </div>
+  );
+  console.log('props', props)
   const [actions, setActions] = useState<ActionItemType[]>([]);
   const nameNumber = props.number ?? 0;
   const extraName = ['办事', '集群模板'].includes(props.entity.typeName)
@@ -110,6 +123,16 @@ const PreviewLayout: React.FC<IProps> = (props) => {
             avatar={<EntityIcon entity={props.entity.metadata} size={42} />}
             description={renderDesc()}
           />
+          <div style={{ marginRight: '-24px' }}>
+            {(props.helpDoc && props.helpDoc.length != 0 &&
+              <Popover
+                content={content}
+                title="文件预览"
+              >
+                <QuestionCircleFilled style={{ color: '#000000', fontSize: '26px' }} />
+              </Popover>
+            )}
+          </div>
         </List.Item>
         <div
           style={{

@@ -6,7 +6,7 @@ import GenerateThingTable from '@/executor/tools/generate/thingTable';
 import useAsyncLoad from '@/hooks/useAsyncLoad';
 import { command, kernel, model, schema } from '@/ts/base';
 import { IDirectory } from '@/ts/core';
-import { message, Layout, Typography } from 'antd';
+import { message, Layout, Typography, Transfer } from 'antd';
 import CustomStore from 'devextreme/data/custom_store';
 import React, { useRef, useState, createRef, useEffect } from 'react';
 import { ImCopy, ImHistory, ImProfile, ImShuffle, ImTicket } from 'react-icons/im';
@@ -51,22 +51,14 @@ let configData = [
     itemName: '资产名称',
   },
   {
-    itemKey: '527635600648577024',
-    itemName: '数量/面积',
-  },
-  {
     itemKey: 'belongId',
     itemName: '归属',
   },
-  {
-    itemKey: '538358614394548224',
-    itemName: '使用人',
-  },
-  {
-    itemKey: '527635715408928768',
-    itemName: '资产原值',
-  },
 ];
+let fieldData: {
+  itemKey: string;
+  itemName: string;
+}[] = [];
 interface FormattedRow {
   [key: string]: any;
 }
@@ -138,6 +130,11 @@ const DictFormView: React.FC<IProps> = ({ form, directory, finished }) => {
 
     const [doc, setDoc] = useState<IDocumentTemplate | null>(null);
     const [service, setService] = useState<WorkFormService>(null!);
+    const [fieldModalVisible, setFieldModalVisible] = useState(false);
+    const [selectedFields, setSelectedFields] = useState(
+      // 字段选择状态
+      configData.map((configData) => configData.itemKey),
+    );
     async function showDocumentConfig(row: schema.XThing, config: WorkDocumentConfig) {
       let data = { ...row };
       for (const field of metaForm.fields) {
@@ -356,29 +353,23 @@ const DictFormView: React.FC<IProps> = ({ form, directory, finished }) => {
                       onOk: async () => {
                         switch (SelectedBrand) {
                           case 'Das':
-                            await Promise.all(
-                              editData.rows.map(async (row) => {
-                                const formattedRow: FormattedRow = {};
-                                for (const config of configData) {
-                                  if (config.itemKey === 'belongId') {
-                                    const result = await kernel.queryEntityById({
-                                      id: row[config.itemKey],
-                                    });
-                                    formattedRow[config.itemKey] = result.data.name;
-                                  } else {
-                                    formattedRow[config.itemKey] = row[config.itemKey];
-                                  }
-                                }
-                                return formattedRow;
-                              }),
-                            );
-                            command.emitter(
-                              'executor',
-                              'RFIDPrint',
-                              metaForm,
-                              'Das',
-                              formattedData,
-                            );
+                            console.log(metaForm.fields);
+                            fieldData = [];
+                            fieldData.push(...configData);
+                            for (const item of metaForm.fields) {
+                              let isExists = configData.find(
+                                (part) => part.itemKey == item.id,
+                              );
+                              if (isExists) {
+                                continue;
+                              } else {
+                                fieldData.push({
+                                  itemKey: item.id,
+                                  itemName: item.name,
+                                });
+                              }
+                            }
+                            setFieldModalVisible(true); // 显示字段选择弹窗
                             break;
                           case 'POSTEK':
                             if (!metaForm.metadata.print)
@@ -655,7 +646,45 @@ const DictFormView: React.FC<IProps> = ({ form, directory, finished }) => {
         </div>
       );
     };
-
+    const handleDasPrint = async () => {
+      console.log(selectedFields);
+      const formattedData = await Promise.all(
+        editData.rows.map(async (row) => {
+          const formattedRow: FormattedRow = {};
+          for (const item of selectedFields) {
+            if (item === 'belongId') {
+              const result = await kernel.queryEntityById({
+                id: row[item],
+              });
+              formattedRow[item] = result.data.name;
+            } else {
+              formattedRow[item] = row[item];
+            }
+          }
+          return formattedRow;
+        }),
+      );
+      console.log(formattedData);
+      let printFields = [];
+      for (const item of selectedFields) {
+        let target = metaForm.fields.find((part) => part.id == item);
+        if (target) {
+          printFields.push({ itemKey: target.id, itemName: target.name });
+        } else {
+          if (item == 'id') {
+            printFields.push({ itemKey: item, itemName: '资产唯一标识' });
+          } else if (item == 'belongId') {
+            printFields.push({ itemKey: item, itemName: '归属' });
+          }
+        }
+      }
+      let datas = {
+        printData: formattedData,
+        printField: printFields,
+      };
+      command.emitter('executor', 'RFIDPrint', form, 'Das', datas);
+      setFieldModalVisible(false);
+    };
     return (
       <React.Fragment>
         <Layout className={'main_layout'}>
@@ -676,6 +705,31 @@ const DictFormView: React.FC<IProps> = ({ form, directory, finished }) => {
             <div className={'content'}>{loadContent()}</div>
           </Layout>
         </Layout>
+        <Modal
+          title="选择打印字段"
+          visible={fieldModalVisible}
+          width={800}
+          okText="确认打印"
+          cancelText="取消"
+          onOk={handleDasPrint}
+          onCancel={() => setFieldModalVisible(false)}>
+          <p>请勾选需要打印的字段（可拖动调整顺序）：</p>
+          <Transfer
+            dataSource={fieldData.map((config) => ({
+              key: config.itemKey,
+              title: config.itemName || config.itemKey,
+            }))}
+            targetKeys={selectedFields}
+            render={(item) => item.title}
+            onChange={setSelectedFields}
+            listStyle={{
+              width: 350,
+              height: 400,
+            }}
+            operations={['添加', '移除']}
+            showSearch
+          />
+        </Modal>
         {center}
         {doc && (
           <DocumentViewerModal

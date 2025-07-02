@@ -1,3 +1,4 @@
+import { RelationType } from '@/ts/base/enum';
 import { kernel, model, schema } from '../../../base';
 import { Entity, IEntity, OperateType, entityOperates, fileOperates } from '../../public';
 import { PageAll } from '../../public/consts';
@@ -70,6 +71,7 @@ export class Identity extends Entity<schema.XIdentity> implements IIdentity {
         const res = await kernel.giveIdentity({
           id: this.id,
           subIds: members.map((i) => i.id),
+          relationType: RelationType.MEMBER,
         });
         if (!res.success) return false;
         members.forEach((a) => this._sendIdentityChangeMsg(OperateType.Add, a));
@@ -91,6 +93,7 @@ export class Identity extends Entity<schema.XIdentity> implements IIdentity {
         const res = await kernel.removeIdentity({
           id: this.id,
           subIds: members.map((i) => i.id),
+          relationType: RelationType.MEMBER,
         });
         if (!res.success) return false;
         members.forEach((a) => this._sendIdentityChangeMsg(OperateType.Remove, a));

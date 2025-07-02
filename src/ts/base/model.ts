@@ -30,6 +30,7 @@ import {
 } from './schema';
 import { NodeType as ReportTreeNodeType } from './enum';
 import { IIdentity } from '../core';
+import { RelationType } from './enum';
 // 请求类型定义
 export type ReqestType = {
   // 模块
@@ -421,6 +422,8 @@ export type GiveModel = {
   id: string;
   // 子ID数组
   subIds: string[];
+  // 关系类型 //member 成员关系，//customer 客户关系, all 不区分
+  relationType: RelationType;
 };
 
 export type GainModel = {
@@ -428,6 +431,8 @@ export type GainModel = {
   id: string;
   // 子ID
   subId: string;
+  // 关系类型 //member 成员关系，//customer 客户关系, all 不区分
+  relationType: RelationType;
 };
 
 export type ApprovalModel = {
@@ -451,6 +456,8 @@ export type GetSubsModel = {
   id: string;
   // 子节点类型
   subTypeNames: string[];
+  // 关系类型 //member 成员关系，//customer 客户关系, all 不区分
+  relationType: RelationType;
   // 分页
   page: PageModel | undefined;
 };
@@ -460,6 +467,8 @@ export type GetJoinedModel = {
   id: string;
   // 类型数组
   typeNames: string[];
+  // 关系类型 //member 成员关系，//customer 客户关系, all 不区分
+  relationType: RelationType;
   // 分页
   page: PageModel | undefined;
 };
@@ -719,6 +728,8 @@ export type WorkDefineModel = {
   applyType: string;
   // 是否允许直接办事
   allowInitiate: boolean;
+  // 上传的文件
+  helpDoc: FileItemShare[];
   // 来源Id
   sourceId: string | undefined;
   // 流程节点
@@ -803,8 +814,8 @@ export type InstanceDataModel = {
   validation?: XValidation[];
   // 记录被更改数据
   changeItems?: string[];
-  // 帮助文档
-  helpDoc: string[];
+  //帮助文档
+  helpDoc: FileItemShare[]
 };
 
 export type InstanceFormInfo = {
@@ -1083,6 +1094,8 @@ export type WorkNodeModel = {
   children: WorkNodeModel | undefined;
   // 节点分支
   branches: Branche[] | undefined;
+  // 上传的文件
+  helpDoc: FileItemShare[];
   // 节点审核数量
   num: number;
   // 节点审核目标类型
@@ -1130,7 +1143,7 @@ export type WorkNodeModel = {
   /** 默认选择角色 */
   defaultRoleIds?: string[];
   // 帮助文档地址
-  helpDoc: string[];
+  // helpDoc: string[];
 } & IDocumentConfigHost;
 
 export interface IDocumentConfigHost {
@@ -1570,9 +1583,9 @@ export interface CopyFormExecutor extends ExecutorBase<'复制表到子表'> {
   copyForm: CopyForm[][];
 }
 
-export interface GoodsSyncExecutor extends ExecutorBase<'商品信息同步'> {}
+export interface GoodsSyncExecutor extends ExecutorBase<'商品信息同步'> { }
 
-export interface ThingsSyncExecutor extends ExecutorBase<'台账信息同步'> {}
+export interface ThingsSyncExecutor extends ExecutorBase<'台账信息同步'> { }
 
 // 执行器
 export type Executor =
@@ -2387,7 +2400,7 @@ export interface NoticeContent extends TaskContentBase<TaskContentType.Notice> {
   message: string;
 }
 
-export interface ClosingContent extends TaskContentBase<TaskContentType.Closing> {}
+export interface ClosingContent extends TaskContentBase<TaskContentType.Closing> { }
 
 export type TaskContent = ReportContent | NoticeContent | ClosingContent;
 
@@ -2426,7 +2439,7 @@ export interface ReportStatus extends ReceptionContentBase<TaskContentType.Repor
 }
 
 export interface FinancialContent
-  extends ReceptionContentBase<TaskContentType.Financial> {}
+  extends ReceptionContentBase<TaskContentType.Financial> { }
 
 export type ReceptionContent = ReportStatus | FinancialContent;
 
@@ -2590,7 +2603,7 @@ export interface BaseModel {
 }
 
 // 硅基流动模型结构
-export interface SiliconModel extends BaseModel {}
+export interface SiliconModel extends BaseModel { }
 
 // 奥集能模型结构
 export interface OrginoneModel extends BaseModel {

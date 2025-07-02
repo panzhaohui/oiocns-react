@@ -313,6 +313,8 @@ const TypeIcon = (info: TypeIconInfo) => {
         return renderImage('operate/setHomeTop', config);
       case 'delHomeTop':
         return renderImage('operate/delHomeTop', config);
+      case 'help':
+        return renderImage('operate/help', config);
       default:
         return loadFileIcon();
     }

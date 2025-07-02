@@ -9,6 +9,7 @@ import { entityOperates, PageAll, targetOperates } from '../../public';
 import { IFile } from '../../thing/fileinfo';
 import { IStorage, Storage } from '../outTeam/storage';
 import { CustomerDirectory } from './customer';
+import { RelationType } from '@/ts/base/enum';
 
 /** 智能体类型接口 */
 export interface IAgent extends IBelong {
@@ -84,6 +85,7 @@ export class Agent extends Belong implements IAgent {
     const part = await kernel.queryJoinedTargetById({
       id: this.id,
       typeNames: this._customerTypes,
+      relationType: RelationType.CUSTOMER,
       page: {
         offset: this.customers.length,
         limit: 30,
@@ -102,6 +104,7 @@ export class Agent extends Belong implements IAgent {
       const res = await kernel.queryJoinedTargetById({
         id: this.id,
         typeNames: [TargetType.Storage],
+        relationType: RelationType.MEMBER,
         page: PageAll,
       });
       if (res.success) {
@@ -134,6 +137,7 @@ export class Agent extends Belong implements IAgent {
         const res = await kernel.removeOrExitOfTeam({
           id: customer.id,
           subId: this.id,
+          relationType: RelationType.CUSTOMER,
         });
         if (!res.success) return false;
         this.customers = this.customers.filter((i) => i.id != customer.id);
@@ -162,6 +166,7 @@ export class Agent extends Belong implements IAgent {
       await kernel.applyJoinTeam({
         id: member.id,
         subId: this.id,
+        relationType: RelationType.MEMBER,
       });
     }
     return true;

@@ -373,14 +373,14 @@ const convertBranch = (resource: any, validation: ValidationInfo) => {
   return {
     conditions: resource.conditions
       ? resource.conditions.map((item: any) => {
-          return {
-            paramKey: item.paramKey,
-            key: item.key,
-            type: item.type,
-            val: item.val != undefined ? String(item.val) : undefined,
-            display: item.display,
-          };
-        })
+        return {
+          paramKey: item.paramKey,
+          key: item.key,
+          type: item.type,
+          val: item.val != undefined ? String(item.val) : undefined,
+          display: item.display,
+        };
+      })
       : [],
     children: convertNode(resource.children, validation),
   };
@@ -396,20 +396,21 @@ const loadBranch = (resource: any, parentCode: string, parentType: string) => {
       type: parentType as AddNodeType,
       conditions: resource.conditions
         ? resource.conditions.map((item: any, index: number) => {
-            return {
-              paramKey: item.paramKey,
-              key: item.key,
-              type: item.type,
-              val: item.val != undefined ? String(item.val) : undefined,
-              pos: index,
-              display: item.display,
-            };
-          })
+          return {
+            paramKey: item.paramKey,
+            key: item.key,
+            type: item.type,
+            val: item.val != undefined ? String(item.val) : undefined,
+            pos: index,
+            display: item.display,
+          };
+        })
         : [],
       children: loadResource(resource.children, code),
     };
   }
 };
+
 const loadResource = (resource: any, parentCode: string = ''): any => {
   let code = createNodeCode();
   if (resource) {
@@ -455,11 +456,11 @@ const loadResource = (resource: any, parentCode: string = ''): any => {
         }) || [],
       children: isBranchNode(resource.type)
         ? {
-            code: code,
-            parentCode: parentCode,
-            type: AddNodeType.EMPTY,
-            children: loadResource(resource.children, code),
-          }
+          code: code,
+          parentCode: parentCode,
+          type: AddNodeType.EMPTY,
+          children: loadResource(resource.children, code),
+        }
         : loadResource(resource.children, resource.code),
     };
   }
@@ -882,6 +883,40 @@ const loadMembers = async (identityIds: string[]) => {
   }
   return [];
 };
+// 获取变更字段
+const getChangedFields = (instance: string) => {
+  try {
+    let data: model.InstanceDataModel | undefined = JSON.parse(instance);
+    if (!data || typeof data !== 'object') return instance;
+    const { data: formData } = data;
+    if (!formData || typeof formData !== 'object') return instance;
+
+    for (const id in formData) {
+      for (const element of formData[id]) {
+        const { before = [], after = [] } = element;
+        for (let i = 0; i < after.length; i++) {
+          const beforeObj = before[i] || {};
+          const afterObj = after[i];
+          if (!afterObj) continue;
+          const changes = Object.keys(afterObj).filter((field) => {
+            const afterValue = afterObj[field];
+            const beforeValue = beforeObj[field];
+            return (
+              !isNaN(parseInt(field)) &&
+              JSON.stringify(afterValue) !== JSON.stringify(beforeValue)
+            );
+          });
+          if(changes.length > 0){
+            after[i].changes = changes;
+          }
+        }
+      }
+    }
+    return JSON.stringify(data);
+  } catch (error) {
+    return instance;
+  }
+}
 
 export {
   AddNodeType,
@@ -902,4 +937,5 @@ export {
   loadResource,
   loadWorkStatus,
   searchChildNodes,
+  getChangedFields,
 };

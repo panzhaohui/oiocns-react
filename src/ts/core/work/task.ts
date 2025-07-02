@@ -18,7 +18,7 @@ import { AcquireExecutor } from '@/ts/base/model';
 import { ReceptionChange } from './executor/reception';
 import { getPlatFormName } from '@/utils/tools';
 import { IApplication } from '../thing/standard/application';
-import { getNodeByNodeId } from '@/utils/work';
+import { getNodeByNodeId, getChangedFields } from '@/utils/work';
 import { PageAll } from '@/ts/core/public/consts';
 import { ITarget } from '../target/base/target';
 import { Instance } from './instance';
@@ -101,8 +101,7 @@ export interface IWorkTask extends IFile {
   loadFormTempData(): Promise<void>;
   /** 清除临时数据 */
   clearFormTempData(): Promise<void>;
-  /** 获取变更字段 */
-  getChangedFields(taskId: string): string;
+  loadWorkNew(workId: string, shareId: string): Promise<IWork | undefined>;
 }
 
 export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
@@ -365,7 +364,9 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
                 beforeTempId: '',
               },
             ];
-            this.instanceData = JSON.parse(this.getChangedFields(JSON.stringify(this.instanceData)))
+            this.instanceData = JSON.parse(
+              getChangedFields(JSON.stringify(this.instanceData)),
+            );
           }
         }
       }
@@ -491,7 +492,7 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
           id: this.taskdata.id,
           status: status,
           comment: this.approvalRemark,
-          data: this.getChangedFields(json),
+          data: getChangedFields(json),
           gateways: JSON.stringify(gatewayInfos),
         });
         return res.data === true;
@@ -607,7 +608,8 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
       shareId,
     });
     if (res.success && res.data && res.data.instance) {
-      var target = orgCtrl.user.targets.find((a) => a.id == shareId) ?? orgCtrl.user;
+      var target =
+        orgCtrl.targets.find((a) => a.id == res.data.instance.shareId) ?? orgCtrl.user;
       var ins = new Instance(res.data.instance, target);
       return { ...res.data, data: await ins.loadData() };
     }
@@ -687,6 +689,7 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
                 return {
                   ...task,
                   instance: res.instance,
+                  data: res.data,
                 };
               }) || [];
             if (childrenTasks?.length) {
@@ -697,6 +700,7 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
                 ...task,
                 tasks: childrenTasks,
                 instance: res.instance,
+                data: res.data,
               };
             }
             return task;
@@ -817,37 +821,44 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
       });
     }
   }
-  getChangedFields(instance: string): string {
-    try {
-      let data: model.InstanceDataModel | undefined = JSON.parse(instance);
-      if (!data || typeof data !== 'object') return instance;
-      const { data: formData } = data;
-      if (!formData || typeof formData !== 'object') return instance;
-
-      for (const id in formData) {
-        for (const element of formData[id]) {
-          const { before = [], after = [] } = element;
-          for (let i = 0; i < after.length; i++) {
-            const beforeObj = before[i] || {};
-            const afterObj = after[i];
-            if (!afterObj) continue;
-            const changes = Object.keys(afterObj).filter((field) => {
-              const afterValue = afterObj[field];
-              const beforeValue = beforeObj[field];
-              return (
-                !isNaN(parseInt(field)) &&
-                JSON.stringify(afterValue) !== JSON.stringify(beforeValue)
-              );
-            });
-            if(changes.length > 0){
-              after[i].changes = changes;
-            }
-          }
-        }
+  async loadWorkNew(id: string, shareId: string): Promise<IWork | undefined> {
+    console.log(this.metadata.typeName);
+    switch (this.metadata.typeName) {
+      default:
+        console.log(this.metadata.typeName);
+        return await this.findWorkNew(id, shareId);
+    }
+  }
+  async findWorkNew(id: string, shareId: string): Promise<IWork | undefined> {
+    var target = this.target;
+    if (target) {
+      var res1 = await target.resource.workDefineColl.loadResult({
+        options: {
+          match: {
+            id: id,
+            isDeleted: false,
+          },
+        },
+      });
+      console.log(res1);
+      var res2 = await target.resource.workDefineColl.loadResult({
+        options: {
+          match: {
+            primaryId: res1.data[0].primaryId,
+            isDeleted: false,
+          },
+        },
+      });
+      console.log(res2);
+      if (res2.data.length > 0) {
+        return new Work(res2.data[res2.data.length - 1], {
+          directory: target.directory,
+        } as IApplication);
+      } else {
+        message.warn('未找到办事相关的定义!');
       }
-      return JSON.stringify(data);
-    } catch (error) {
-      return instance;
+    } else {
+      message.warn('未找到办事!');
     }
   }
 }
