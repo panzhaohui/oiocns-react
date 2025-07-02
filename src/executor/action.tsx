@@ -34,11 +34,7 @@ import MemberBox from '@/components/DataStandard/WorkForm/Viewer/customItem/memb
 import { IVersion } from '@/ts/core/thing/standard/version';
 import { $confirm } from '@/utils/react/antd';
 import { IReception } from '@/ts/core/work/assign/reception';
-<<<<<<< HEAD
-import { IAgentManager } from '@/ts/core/chat/agent';
 import { ISpace } from '@/ts/core/abstractSpace/abstractSpaceInfo';
-=======
->>>>>>> bf53968fb5208062f5bc18676a8811305bd942a4
 /** 执行非页面命令 */
 export const executeCmd = (cmd: string, entity: any) => {
   console.log(cmd);
