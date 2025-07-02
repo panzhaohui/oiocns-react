@@ -634,6 +634,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
   if (!loaded) {
     return <LoadingView text="信息加载中..." top={100} />;
   }
+  console.log('current------', current)
   if (current.instance && current.instanceData?.node && selectItem) {
     return (
       <div className={cls['work-content']}>

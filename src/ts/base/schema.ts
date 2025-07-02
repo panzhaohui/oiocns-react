@@ -1088,8 +1088,6 @@ export type XWorkDefine = {
   primaryId: string;
   // 折旧计提后是否锁住不允许发起
   isDepreciationLock: boolean;
-  // 帮助文档地址
-  helpDoc: string[];
 } & XStandard;
 
 //节点网关
