@@ -18,7 +18,7 @@ import { AcquireExecutor } from '@/ts/base/model';
 import { ReceptionChange } from './executor/reception';
 import { getPlatFormName } from '@/utils/tools';
 import { IApplication } from '../thing/standard/application';
-import { getNodeByNodeId, getChangedFields } from '@/utils/work';
+import { getNodeByNodeId, FillChangedFields } from '@/utils/work';
 import { PageAll } from '@/ts/core/public/consts';
 import { ITarget } from '../target/base/target';
 import { Instance } from './instance';
@@ -364,9 +364,7 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
                 beforeTempId: '',
               },
             ];
-            this.instanceData = JSON.parse(
-              getChangedFields(JSON.stringify(this.instanceData)),
-            );
+            FillChangedFields(this.instanceData);
           }
         }
       }
@@ -481,10 +479,13 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
           });
         });
         var json = '';
-        if (this.instanceData && this.instanceData.isNew) {
-          json = JSON.stringify({ ...this.instanceData, node: undefined, fields: {} });
-        } else {
-          json = JSON.stringify(this.instanceData);
+        if (this.instanceData) {
+          FillChangedFields(this.instanceData);
+          if (this.instanceData.isNew) {
+            json = JSON.stringify({ ...this.instanceData, node: undefined, fields: {} });
+          } else {
+            json = JSON.stringify(this.instanceData);
+          }
         }
         const res = await kernel.approvalTask({
           backId,
@@ -492,7 +493,7 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
           id: this.taskdata.id,
           status: status,
           comment: this.approvalRemark,
-          data: getChangedFields(json),
+          data: json,
           gateways: JSON.stringify(gatewayInfos),
         });
         return res.data === true;
