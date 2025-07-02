@@ -9,6 +9,8 @@ import React, { useState } from 'react';
 import { AssignTask, IAssignTask } from '@/ts/core/work/assign';
 import { IAssignTaskTree } from '@/ts/core/work/assignTree';
 import { deepClone } from '@/ts/base/common';
+import orgCtrl from '@/ts/controller';
+import { Instance } from '@/ts/core/work/instance';
 
 interface Props {
   assignTask: IAssignTask;
@@ -105,12 +107,17 @@ export function AssignFillData(props: Props) {
     const assignTask = new AssignTask(node, taskTree.directory.target);
     if (node.instanceId && !skipSubmitted) {
       setMsg(`正在保存 ${node.name} ${node.nodeTypeName}`);
-      const detail = await assignTask.loadInstanceDetail(node.instanceId);
+      const detail = await orgCtrl.work.loadInstanceDetail(
+        node.instanceId,
+        assignTask.belongId,
+        assignTask.belongId,
+      );
       if (!detail) {
         err.push(nodeInfo + `加载流程实例失败`);
         return [node.id, false];
       }
-      const data: InstanceDataModel = JSON.parse(detail.data || '{}');
+      var ins = new Instance(detail, assignTask.target);
+      const data: InstanceDataModel = await ins.loadData();
       const thingId: Dictionary<string[]> = {};
       for (const [formId, value] of Object.entries(data.data)) {
         const rows = value.at(-1)!.after;

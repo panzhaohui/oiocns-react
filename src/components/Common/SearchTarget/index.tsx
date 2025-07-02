@@ -33,6 +33,9 @@ const SearchTarget: React.FC<CompanySearchTableProps> = (props) => {
 
   useEffect(() => {
     switch (tableProps.searchType) {
+      case TargetType.Agent:
+        setSearchPlace('请输入智能体的账号');
+        break;
       case TargetType.Person:
         setSearchPlace('请输入用户的账号');
         break;

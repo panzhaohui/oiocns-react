@@ -61,6 +61,7 @@ type SegmentedTypes = 'timeline' | 'default';
 interface AllTask extends schema.XWorkTask {
   tasks?: AllTask[];
   private?: string;
+  data: model.InstanceDataModel;
 }
 
 let isSendInfo = false;
@@ -74,7 +75,6 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
   const [loaded] = useAsyncLoad(async () => {
     await current.loadInstance();
     if (current.taskdata.taskType == '事项') {
-      await current.loadWorkNode();
       const work = await current.loadWork(
         current.taskdata.defineId,
         current.taskdata.shareId,
@@ -167,8 +167,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
     const LoadTimeline = () => {
       if (!instance || !current) return <></>;
       const loadTaskRecordInfo = (task: AllTask, node?: model.WorkNodeModel) => {
-        const data = task.instance?.data ?? instance.data;
-        var recordData = eval(`(${data})`);
+        var recordData = task.data;
         return (
           <>
             <Collapse>
@@ -640,6 +639,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
       <div className={cls['work-content']}>
         <div style={{ height: '100%' }}>
           <PreviewLayout
+            helpDoc={current.instanceData.helpDoc}
             entity={current}
             actions={actions}
             selectKey={selectItem.key}

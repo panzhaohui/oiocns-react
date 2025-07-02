@@ -67,6 +67,7 @@ const Executor: React.FC = () => {
                   fields={form.fields}
                   printConfig={form.metadata.print?.config}
                   qrcodeConfig={form.metadata.print?.qrcodeConfig}
+                  attributes={form.attributes}
                   finished={() => setPreview(<></>)}
                 />,
               );
@@ -77,8 +78,13 @@ const Executor: React.FC = () => {
               const [form, type, datas] = args;
               switch (type) {
                 case 'Das':
+                  console.log(datas);
                   setPreview(
-                    <DasPrint things={datas} finished={() => setPreview(<></>)} />,
+                    <DasPrint
+                      things={datas.printData}
+                      configData={datas.printField}
+                      finished={() => setPreview(<></>)}
+                    />,
                   );
                   break;
                 case 'POSTEK':

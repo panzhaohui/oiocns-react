@@ -1,13 +1,16 @@
 import React, { useState } from 'react';
-import { Divider, Modal, ModalProps, Space, Typography, Button } from 'antd';
+import { Divider, Modal, ModalProps, Space, Typography, Button, Popover } from 'antd';
+import { QuestionCircleFilled } from '@ant-design/icons';
 import { AiOutlineSave } from 'react-icons/ai';
 import TypeIcon from '@/components/Common/GlobalComps/typeIcon';
 import Confirm from '@/executor/open/reconfirm';
-
+import SelectFilesItem from '@/components/DataStandard/WorkForm/Viewer/customItem/fileItem';
+import { FileItemShare } from '@/ts/base/model';
 interface IFullModalProps extends ModalProps {
   hideMaxed?: boolean;
   fullScreen?: boolean;
   onSave?: () => void;
+  onSaveAsync?: () => Promise<void>;
   onSaveModal?: () => void;
   modal?: boolean;
   icon?: React.ReactNode;
@@ -15,9 +18,17 @@ interface IFullModalProps extends ModalProps {
   slot?: React.ReactNode;
   bodyHeight?: number | string;
   isCusClsNames?: boolean;
+  helpDoc?: FileItemShare[];
 }
-
 const FullScreenModal: React.FC<IFullModalProps> = (props) => {
+  const content = (
+    <div>
+      <SelectFilesItem
+        value={JSON.stringify(props.helpDoc)}
+        height={30}
+        readOnly={true}></SelectFilesItem>
+    </div>
+  );
   const [open, setOpen] = useState(false);
   const [modalState, setModalState] = useState(!props.fullScreen);
 
@@ -73,7 +84,7 @@ const FullScreenModal: React.FC<IFullModalProps> = (props) => {
           size={2}
           style={{ lineHeight: '16px' }}>
           {props.slot}
-          {props.onSave && !props.modal && (
+          {(props.onSave || props.onSaveAsync) && !props.modal && (
             <Button
               size="small"
               type="primary"
@@ -91,6 +102,17 @@ const FullScreenModal: React.FC<IFullModalProps> = (props) => {
                 存储
               </span>
             </Button>
+          )}
+          {(props.helpDoc && props.helpDoc.length != 0 &&
+            <Popover
+              content={content}
+              title="文件预览"
+            >
+              <span style={{ cursor: 'pointer' }}>
+                {/* <TypeIcon iconType={'help'} size={20} /> */}
+                <QuestionCircleFilled size={20} />
+              </span>
+            </Popover>
           )}
           {props.onSave && props.modal && (
             <Typography.Link
@@ -120,6 +142,7 @@ const FullScreenModal: React.FC<IFullModalProps> = (props) => {
               )}
             </Typography.Link>
           )}
+
           <Typography.Link
             title={'关闭'}
             style={{ fontSize: 18 }}
@@ -135,16 +158,19 @@ const FullScreenModal: React.FC<IFullModalProps> = (props) => {
 
   return (
     <>
-      <Confirm
-        open={open}
-        onOk={() => {
-          setOpen(false);
-          props.onSave?.apply(this, []);
-        }}
-        onCancel={() => {
-          setOpen(false);
-        }}
-      />
+      {(props.onSave || props.onSaveAsync) && (
+        <Confirm
+          open={open}
+          onOk={async () => {
+            props.onSave && props.onSave();
+            props.onSaveAsync && (await props.onSaveAsync());
+            setOpen(false);
+          }}
+          onCancel={() => {
+            setOpen(false);
+          }}
+        />
+      )}
       <Modal
         {...loadModalProps()}
         title={readerTitle()}

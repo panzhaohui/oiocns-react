@@ -1,5 +1,5 @@
 import { schema } from '@/ts/base';
-import { IBelong, IDirectory } from '@/ts/core';
+import { IDirectory, ITarget } from '@/ts/core';
 import * as i from './impl';
 export { Node, Tree } from '@/ts/base/common';
 
@@ -130,7 +130,7 @@ export interface ISheetHandler<S extends i.BaseSheet<any>> {
  */
 export interface IExcel {
   // 当前空间
-  space: IBelong;
+  space: ITarget;
   // 表格处理
   handlers: ISheetHandler<i.BaseSheet<any>>[];
   // 回调
@@ -155,7 +155,7 @@ export { generateUuid } from '@/ts/base/common';
 export { orgAuth, TargetType, ValueType } from '@/ts/core';
 
 // 类型
-export type { IBelong, IDirectory, XCollection } from '@/ts/core';
+export type { IBelong, IDirectory, ITarget, XCollection } from '@/ts/core';
 
 // 文件模型
 export { assignment } from '../index';

@@ -19,6 +19,7 @@ import saveAs from 'file-saver';
 import { isUndefined } from 'lodash';
 import { formatDate } from '@/utils';
 import { tryParseJson } from '@/utils/tools';
+import { XThing } from '@/ts/base/schema';
 
 interface IProps extends IDataGridOptions {
   form?: schema.XForm | schema.XView;
@@ -36,6 +37,8 @@ interface IProps extends IDataGridOptions {
   metadata?: schema.XForm;
   selectToOrigin?: boolean;
   onLockCell?: (params: any) => ReactNode;
+  onRevertValue?: (id: string, field: string, value: any) => void;
+  localization?:XThing[]
 }
 
 /** 使用form生成表单 */
@@ -177,7 +180,11 @@ const GenerateThingTable = (props: IProps) => {
                       }
                     }
                     // 处理数值型数据，保留小数点后两位
-                    if (column.dataType === 'number' && column.dataField && item[column.dataField] !== null && item[column.dataField] !== undefined) {
+                    if (
+                      column.dataType === 'number' &&
+                      column.dataField &&
+                      item[column.dataField] != null
+                    ) {
                       const numValue = parseFloat(item[column.dataField]);
                       if (!isNaN(numValue)) {
                         item[column.dataField] = numValue.toFixed(2);
@@ -203,7 +210,9 @@ const GenerateThingTable = (props: IProps) => {
                       item[type.code] = findTextWithParent(item[type.code], type.lookups);
                     }
                     //处理引用型 导出时 未展示具体名称问题
-                    const linkField = linkTypeList.find((its) => its.code === column.dataField);
+                    const linkField = linkTypeList.find(
+                      (its) => its.code === column.dataField,
+                    );
                     if (
                       linkField &&
                       column.dataField &&
@@ -278,8 +287,8 @@ const GenerateThingTable = (props: IProps) => {
         search: {
           enabled: true,
         },
-        selection:{
-          allowSelectAll:true
+        selection: {
+          allowSelectAll: true,
         },
       }}
       paging={{ enabled: true }}
@@ -345,10 +354,10 @@ const GenerateThingTable = (props: IProps) => {
       {fields.map((field) => {
         if (props.differences && props.differences.length > 0) {
           if (props.differences.includes(field.id) || field.id === 'id') {
-            return GenerateColumn(field, props.beforeSource, props.dataIndex);
+            return GenerateColumn(field, props.beforeSource, props.dataIndex, props.onRevertValue, props.localization);
           }
         } else {
-          return GenerateColumn(field, props.beforeSource, props.dataIndex);
+          return GenerateColumn(field, props.beforeSource, props.dataIndex, props.onRevertValue, props.localization);
         }
       })}
       {props.onLockCell && (

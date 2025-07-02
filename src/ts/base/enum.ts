@@ -122,3 +122,14 @@ export enum OrderStatus {
 export const orderStatusMap: { [key: string]: string } = Object.fromEntries(
     Object.entries(OrderStatus).map(([key, value]) => [value, key])
 );
+
+
+/** 关系类型 */
+export enum RelationType {
+  // 成员关系
+  MEMBER = 'member',
+  // 客户关系   
+  CUSTOMER = 'customer',
+  // 不区分关系
+  ALL = 'all',
+}

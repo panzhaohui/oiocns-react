@@ -15,12 +15,10 @@ import { MemberDirectory } from './member';
 import { ISpecies, Species } from '../../thing/standard/species';
 import { IRecorder, Recorder } from '../../thing/recorder';
 import { XObject } from '../../public/object';
-import { AgentManager, IAgentManager } from '../../chat/agent';
-import { IModelManager, ModelManager } from '../../chat/agent/aiModel';
 import { WebSiteProvider } from '../../provider/website';
 import { DomainProvider } from '../../provider/domain';
+import { RelationType } from '@/ts/base/enum';
 import { AbstractSpace, IAbstractSpace } from '@/ts/core/abstractSpace/abstractSpace';
-
 /** 用户抽象接口类 */
 export interface ITarget extends ITeam, IFileInfo<schema.XTarget> {
   /** 会话 */
@@ -49,10 +47,6 @@ export interface ITarget extends ITeam, IFileInfo<schema.XTarget> {
   deepLoaded: boolean;
   /** 成员目录 */
   memberDirectory: IDirectory;
-  /** 智能体 */
-  agentManager: IAgentManager;
-  /** 模型管理 */
-  modelManager: IModelManager;
   /** 加载网站数据 */
   webSiteProvider: WebSiteProvider;
   /** 网站域名与主题配置 */
@@ -114,8 +108,6 @@ export abstract class Target extends Team implements ITarget {
     this.memberDirectory = new MemberDirectory(this);
     this.session = new Session(this.id, this, _metadata);
     this.recorder = new Recorder(this);
-    this.agentManager = new AgentManager(this);
-    this.modelManager = new ModelManager(this);
     this.webSiteProvider = new WebSiteProvider(this, this.user);
     this.domain = new DomainProvider(this);
     this.path = [..._relations];
@@ -131,8 +123,6 @@ export abstract class Target extends Team implements ITarget {
   sourceId?: string | undefined;
   path: string[];
   recorder: IRecorder<schema.XTarget>;
-  agentManager: IAgentManager;
-  modelManager: IModelManager;
   webSiteProvider: WebSiteProvider;
   domain: DomainProvider;
   user: IPerson;
@@ -145,7 +135,7 @@ export abstract class Target extends Team implements ITarget {
   identitys: IIdentity[] = [];
   memberDirectory: IDirectory;
   canDesign: boolean = false;
-  accepts: string[] = ['人员'];
+  accepts: string[] = ['人员','智能体'];
   get spaceId(): string {
     return this.space.id;
   }
@@ -238,6 +228,7 @@ export abstract class Target extends Team implements ITarget {
     const res = await kernel.pullAnyToTeam({
       id: this.id,
       subIds: [team.id],
+      relationType: RelationType.MEMBER,
     });
     if (res.success) {
       await this.sendTargetNotity(OperateType.Add, team.metadata);

@@ -12,7 +12,7 @@ import FormSettting from './formRule/setting/formSettting';
 import { Button, Popconfirm } from 'antd';
 import { EditOutlined, DeleteOutlined } from '@ant-design/icons';
 import CalcRuleModal from './formRule/modal/calcRule';
-import { model } from '@/ts/base';
+import { model, command } from '@/ts/base';
 import { FieldInfo } from 'typings/globelType';
 import useAsyncLoad from '@/hooks/useAsyncLoad';
 import AttrAutoGenerateVal from './formRule/setting/attrAutoGenerateVal';
@@ -21,6 +21,10 @@ import { MemberFilter } from '@/ts/core/public/consts';
 import { ValueChangedEvent } from 'devextreme/ui/text_box';
 import { DisplayType, DistplayTypeItems } from '@/utils/work';
 import SearchTargetItem from '../../Viewer/customItem/searchTarget';
+import { OnlineEditType, OnlineEditTypeItems } from '@/components/DataPreview/onlineEdit/editApi';
+import SelectFilesItem from '@/components/DataStandard/WorkForm/Viewer/customItem/fileItem';
+import JoinTarget from '@/executor/operate/joinTarget';
+import orgCtrl from '@/ts/controller';
 
 interface IAttributeProps {
   index: number;
@@ -121,6 +125,7 @@ const AttributeConfig: React.FC<IAttributeProps> = ({
     ]);
   }, [current]);
   const [openDialog, setOpenDialog] = useState(false);
+  const [openJoinCohort, setOpenJoinCohort] = useState(false);
   const [attribute, setAttribute] = useState(current.metadata.attributes[index]);
   const [items, setItems] = useState<schema.XSpeciesItem[]>([]);
   const [refForm, setRefForm] = useState<schema.XForm | null>(null);
@@ -1014,6 +1019,75 @@ const AttributeConfig: React.FC<IAttributeProps> = ({
           label={{ text: '标记为受代码规则影响' }}
         />
       </GroupItem>
+      
+      {attribute.widget === '在线编辑选择框' && (
+        <GroupItem caption="在线编辑设置">
+          <SimpleItem
+            dataField="options.onlineEditType"
+            editorType="dxSelectBox"
+            label={{ text: '类型' }}
+            editorOptions={{
+              dataSource: OnlineEditTypeItems,
+              displayExpr: 'text',
+              valueExpr: 'key',
+              value: attribute.options?.onlineEditType || 'markdown',
+              onValueChanged: (e: ValueChangedEvent) => {
+                updateAttribute(e.value, 'onlineEditType');
+              },
+            }}
+          />
+          {attribute.options?.onlineEditType == OnlineEditType.yozoKey && (
+            <SimpleItem
+              dataField="options.onlineEditDomain"
+              editorType="dxTextBox"
+              label={{ text: '授权地址' }}
+            />
+          )}
+          {attribute.options?.onlineEditType == OnlineEditType.yozoKey && (
+            <SimpleItem
+              dataField="options.onlineFileTemplate"
+              label={{ text: '文件模版' }}
+              render={() =>
+                <SelectFilesItem 
+                  height = '30'
+                  width= '100%'
+                  name = '文件模版'
+                  label = '文件模版'
+                  showClearButton = {true}
+                  maxLength = '1'
+                  showMaskMode = 'always'
+                  labelMode = 'floating'
+                  value = {attribute.options!['onlineFileTemplate']}
+                  onValueChanged = {(e) => {
+                    updateAttribute(e.value, 'onlineFileTemplate');
+                  }}
+                />
+              }
+            />
+          )}
+          {attribute.options?.onlineEditType == OnlineEditType.yozoKey && (
+            <SimpleItem
+              dataField="options.onlineAuthorizationCluster"
+              editorType="dxTextBox"
+              label={{ text: '授权群组编码' }}
+            />
+          )}
+          {attribute.options?.onlineEditType == OnlineEditType.yozoKey && (
+            <SimpleItem
+              render={() =>
+                <Button
+                  type="link"
+                  onClick={() => {
+                    setOpenJoinCohort(true);
+                  }}>
+                  申请授权群组
+                </Button>
+              }
+            />
+          )}
+        </GroupItem>
+      )}
+
       <GroupItem caption="查看设置">
         <SimpleItem
           dataField="options.fixed"
@@ -1070,6 +1144,11 @@ const AttributeConfig: React.FC<IAttributeProps> = ({
             setOpenType(0);
           }}
         />
+      )}
+      {openJoinCohort && (
+        <JoinTarget cmd='joinCohort' current={orgCtrl.user} finished={()=> {
+          setOpenJoinCohort(false);
+        }} />
       )}
     </Form>
   );

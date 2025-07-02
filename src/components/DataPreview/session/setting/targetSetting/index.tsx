@@ -5,7 +5,6 @@ import PublicInfo from '../unitSetting/publicInfo';
 import WebSite from './webSite';
 import PageInfo from './page';
 import PlatformSetting from './platform';
-import ModelSetting from '../common/modelSetting';
 import AccoutSetting from '../../info/accoutSetting';
 
 interface IProps {
@@ -43,8 +42,6 @@ const TargetSetting: React.FC<IProps> = ({ target, ...other }) => {
         return <WebSite id={item.id} target={target} {...other} />;
       case '页面设置':
         return <PageInfo id={item.id} target={target} {...other} />;
-      case '模型设置':
-        return <ModelSetting id={item.id} target={target} />;
       case '账号和安全':
         return <AccoutSetting {...target} />;
       default:

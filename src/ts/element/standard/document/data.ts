@@ -21,6 +21,7 @@ import { WorkTaskInfo } from './model';
 import { taskFields } from './fields';
 import { getAllNodes } from '@/utils/work';
 import { IWorkTask } from '@/ts/core';
+import { kernel } from '@/ts/base';
 
 interface AttrMapping extends DocumentPropertyMapping {
   attr: FieldModel;
@@ -107,7 +108,7 @@ export class DocumentDataset {
     await this.loadTaskData();
   }
 
-  private loadPrimaryData() {
+  private async loadPrimaryData() {
     for (const p of this.propertyRefs) {
       const thing = this.service.formData.primary[p.formId] || {};
       if (!p.attr) {
@@ -116,14 +117,14 @@ export class DocumentDataset {
         continue;
       }
       this.data[p.propId] = thing[p.attr.id];
-      const [name, hasName] = this.getFieldName(this.data[p.propId], p.attr);
+      const [name, hasName] = await this.getFieldName(this.data[p.propId], p.attr);
       if (hasName) {
         this.data[p.propId + 'Name'] = name;
       }
     }
   }
 
-  private loadDetailData() {
+  private async loadDetailData() {
     for (const form of this.formRefs) {
       const things = this.service.formData.detail[form.id] || {};
       this.data[form.id] = Object.values(things);
@@ -133,7 +134,7 @@ export class DocumentDataset {
       for (const field of fields) {
         for (const row of this.data[form.id]) {
           let value = row[field.id];
-          const [name, hasName] = this.getFieldName(value, field);
+          const [name, hasName] = await this.getFieldName(value, field);
           if (hasName) {
             row[field.id + 'Name'] = name;
           }
@@ -290,7 +291,7 @@ export class DocumentDataset {
     for (const field of taskFields) {
       for (const row of this.taskData) {
         let value = (row as any)[field.id];
-        const [name, hasName] = this.getFieldName(value, field);
+        const [name, hasName] = await this.getFieldName(value, field);
         if (hasName) {
           (row as any)[field.id + 'Name'] = name;
         }
@@ -304,7 +305,7 @@ export class DocumentDataset {
     return field.options?.accuracy != null ? round(sum, field.options.accuracy) : sum;
   }
 
-  getFieldName(value: any, field: FieldModel): [string, boolean] {
+  async getFieldName(value: any, field: FieldModel): Promise<[string, boolean]> {
     if (value == null || value == '') {
       return ['', false];
     }
@@ -316,6 +317,12 @@ export class DocumentDataset {
         return [item?.text || value, true];
       case '用户型':
         const target = ShareIdSet.get(value);
+        if(!target){
+          const result = await kernel.queryEntityById(value);
+          if(result.data && result.data.name){
+            return [result.data.name, true];
+          }
+        }
         return [target?.name || value, true];
       case '附件型':
       case '引用型':
@@ -350,33 +357,44 @@ export class DocumentDataset {
     if (v === null || v === '') {
       return '';
     }
-    if (!attr) {
+    let options;
+    if (!attr && !extraOptions) {
       return v;
     }
-
-    let options = attr.options || {};
+    if (!attr && extraOptions) {
+      options = {};
+    } else {
+      options = attr.options || {};
+    }
     for (const [key, value] of Object.entries(extraOptions)) {
       if (value != null && value != '') {
         (options as any)[key] = value;
       }
     }
+    if (attr) {
+      switch (attr.valueType) {
+        case '数值型':
+        case '货币型':
+          if (options.accuracy != null) {
+            v = formatNumber(v, options.accuracy);
+          }
+          break;
 
-    switch (attr.valueType) {
-      case '数值型':
-      case '货币型':
-        if (options.accuracy != null) {
-          v = formatNumber(v, options.accuracy);
-        }
-        break;
-
-      case '日期型':
-      case '时间型':
-        if (options.displayFormat && !!v) {
-          v = formatDate(v, options.displayFormat);
-        }
-        break;
-      default:
-        break;
+        case '日期型':
+        case '时间型':
+          if (options.displayFormat && !!v) {
+            v = formatDate(v, options.displayFormat);
+          }
+          break;
+        default:
+          break;
+      }
+    } else {
+      if (extraOptions.accuracy) {
+        v = formatNumber(v, options.accuracy);
+      } else if (extraOptions.displayFormat) {
+        v = formatDate(v, options.displayFormat);
+      }
     }
     return v;
   }

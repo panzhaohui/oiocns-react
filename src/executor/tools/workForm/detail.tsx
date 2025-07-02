@@ -34,6 +34,7 @@ import {
 } from '../uploadTemplate';
 import SplitHandler from '@/ts/scripting/core/rule/SplitHandler';
 import Decimal from 'decimal.js';
+import { Instance } from '@/ts/core/work/instance';
 
 const pattern = /^T\d+$/;
 interface FormProps {
@@ -64,6 +65,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
   };
   const formData = useRef(props.service.getFormData(props.form, props.node.id, '子表'));
   const [data, setData] = useState(formData.current);
+  const [localization, setLocalization] = useState<XThing[]>([]);
   const [selectKeys, setSelectKeys] = useState<string[]>([]);
   const [differences, setDifferences] = useState<any[]>([]);
   const [center, setCenter] = useState(<></>);
@@ -762,15 +764,18 @@ const DetailTable: React.FC<FormProps> = (props) => {
           archives.shareId,
           archives.belongId,
         );
-        const data = detail?.data ? JSON.parse(detail.data) : {};
-        const billsField = instance[detailToDetailRule.detailToDetail!.billsField!.id];
-        const newDetails = data.node.detailForms.flatMap((detailForm: schema.XForm) =>
-          data.data[detailForm.id][0].after.map((item: any) => ({
-            [detailToDetailRule.detailToDetail!.detailField!.id]: billsField,
-            ...item,
-          })),
-        );
-        details.push(...newDetails);
+        if (detail) {
+          var ins = new Instance(detail, props.service.belong);
+          const billsField = instance[detailToDetailRule.detailToDetail!.billsField!.id];
+          const data = await ins.loadData();
+          const newDetails = data.node.detailForms.flatMap((detailForm: schema.XForm) =>
+            data.data[detailForm.id][0].after.map((item: any) => ({
+              [detailToDetailRule.detailToDetail!.detailField!.id]: billsField,
+              ...item,
+            })),
+          );
+          details.push(...newDetails);
+        }
       });
       await Promise.all(instanceDetails);
     }
@@ -1073,6 +1078,54 @@ const DetailTable: React.FC<FormProps> = (props) => {
     }
     return data.afterTempId != undefined && data.afterTempId.length > 0;
   };
+  const handleRevertValue = (id: string, field: string, value: any) => {
+    setData((prevData) => {
+      const newAfter = [...prevData.after];
+      const itemIndex = newAfter.findIndex((item) => item.id === id);
+      if (itemIndex > -1) {
+        // 还原字段值
+        newAfter[itemIndex] = {
+          ...newAfter[itemIndex],
+          [field]: value,
+        };
+      }
+      formData.current = {
+        ...formData.current,
+        after: newAfter,
+      };
+      return {
+        ...prevData,
+        after: newAfter,
+      };
+    });
+  };
+  const loadRawData = async (data:XThing[])=>{
+    if(data.length == 0){
+      message.warning('请选择数据');
+      return false;
+    }
+    let form = new Form(props.form, props.service.target.directory);
+    let loadOptions:any = {};
+    loadOptions.userData = [];
+    loadOptions.options = loadOptions.options || {};
+    loadOptions.options.match = {
+      ...loadOptions.options.match,
+      isDeleted: false,
+      id: {
+        _in_: data.map((item) => item.id),
+      },
+    };
+    let result = await kernel.collectionLoad<XThing[]>(
+      props.service.target.id,
+      props.service.target.belongId,
+      props.service.target.relations,
+      form.thingColl.collName,
+      loadOptions,
+    );
+    formData.current.localization = result?.data || []
+    setLocalization(formData.current.localization)
+    return result
+  };
   return (
     <>
       <GenerateThingTable
@@ -1103,6 +1156,18 @@ const DetailTable: React.FC<FormProps> = (props) => {
               location: 'after',
               widget: 'dxButton',
               options: {
+                text: '加载原始数据',
+                onClick: () => {
+                  loadRawData(data.after);
+                },
+              },
+              visible: true,
+            },
+            {
+              name: 'add',
+              location: 'after',
+              widget: 'dxButton',
+              options: {
                 text: '新增',
                 icon: 'add',
                 onClick: () => {
@@ -1128,7 +1193,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
                     remark: '唯一标识',
                   } as model.FieldModel);
                   const excel = new el.Excel(
-                    props.service.belong,
+                    props.service.target,
                     el.getAnythingSheets(
                       form,
                       values.filter((i) => i.name === form.matchImport || ''),
@@ -1154,7 +1219,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
                             return;
                           }
                           matching(
-                            props.service.belong,
+                            props.service.target,
                             form,
                             excel.handlers[0].sheet.data,
                             formData.current,
@@ -1189,7 +1254,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
                     remark: '唯一标识',
                   } as model.FieldModel);
                   const excel = new el.Excel(
-                    props.service.belong,
+                    props.service.target,
                     el.getAnythingSheets(form, values, 'code'),
                   );
                   const modal = Modal.info({
@@ -1212,7 +1277,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
                             return;
                           }
                           matching(
-                            props.service.belong,
+                            props.service.target,
                             form,
                             excel.handlers[0].sheet.data,
                             formData.current,
@@ -1541,6 +1606,8 @@ const DetailTable: React.FC<FormProps> = (props) => {
         dataMenus={loadMenus()}
         dataSource={loadFormData(data.after, data.afterTempId)}
         beforeSource={data.before}
+        localization={localization}
+        onRevertValue={handleRevertValue}
       />
       {center}
     </>

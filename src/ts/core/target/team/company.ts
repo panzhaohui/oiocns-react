@@ -16,7 +16,7 @@ import { IFile } from '../../thing/fileinfo';
 import { IActivity } from '../../chat/activity';
 import { IReception } from '@/ts/core/work/assign/reception';
 import { IAssignTask } from '@/ts/core/work/assign';
-import { PeriodType } from '@/ts/base/enum';
+import { PeriodType, RelationType } from '@/ts/base/enum';
 
 /** 单位类型接口 */
 export interface ICompany extends IBelong {
@@ -31,9 +31,6 @@ export interface ICompany extends IBelong {
   assignTask: IAssignTask[];
   orderList: schema.XOrder[];
   paddingTask: IAssignTask[];
-
-  /** 退出单位 */
-  exit(): Promise<boolean>;
 
   /** 加载组织集群 */
   loadGroups(reload?: boolean): Promise<IGroup[]>;
@@ -71,7 +68,7 @@ export interface ICompany extends IBelong {
   /** 加载集群任务 */
   loadTasksByPeriodType(
     periodType: '月' | '年' | '清查盘点' | '房产清查' | '盘活报表',
-    reload?: boolean
+    reload?: boolean,
   ): Promise<IAssignTask[]>;
 }
 
@@ -96,6 +93,7 @@ export class Company extends Belong implements ICompany {
       const res = await kernel.queryJoinedTargetById({
         id: this.id,
         typeNames: [TargetType.Group, TargetType.Storage],
+        relationType: RelationType.MEMBER,
         page: PageAll,
       });
       if (res.success) {
@@ -122,6 +120,7 @@ export class Company extends Belong implements ICompany {
       const res = await kernel.querySubTargetById({
         id: this.id,
         subTypeNames: [...departmentTypes, TargetType.Cohort, TargetType.Station],
+        relationType: RelationType.MEMBER,
         page: PageAll,
       });
       if (res.success) {
@@ -209,12 +208,14 @@ export class Company extends Belong implements ICompany {
         await kernel.applyJoinTeam({
           id: member.id,
           subId: this.id,
+          relationType: RelationType.MEMBER,
         });
       }
       if (departmentTypes.includes(member.typeName as TargetType)) {
         await kernel.applyJoinTeam({
           id: member.id,
           subId: this.user.id,
+          relationType: RelationType.MEMBER,
         });
       }
     }
@@ -549,7 +550,7 @@ export class Company extends Belong implements ICompany {
               receiveUserId: this.userId,
               'assignContent.sessionId': group.id,
               typeName: '任务',
-              periodType: '月',
+              periodType: PeriodType.Month,
             },
           },
         });

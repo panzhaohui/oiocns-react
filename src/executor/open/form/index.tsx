@@ -10,7 +10,7 @@ import useMenuUpdate from '@/hooks/useMenuUpdate';
 import { command, kernel, model, schema } from '@/ts/base';
 import { Controller } from '@/ts/controller';
 import { IBelong, IForm } from '@/ts/core';
-import { InputNumber, Modal, Radio, message } from 'antd';
+import { Modal, Radio, Transfer, message } from 'antd';
 import { Form as FormAntd } from 'antd';
 import CustomStore from 'devextreme/data/custom_store';
 import React, { useState, useEffect, useRef } from 'react';
@@ -50,22 +50,14 @@ let configData = [
     itemName: '资产名称',
   },
   {
-    itemKey: '527635600648577024',
-    itemName: '数量/面积',
-  },
-  {
     itemKey: 'belongId',
     itemName: '归属',
   },
-  {
-    itemKey: '538358614394548224',
-    itemName: '使用人',
-  },
-  {
-    itemKey: '527635715408928768',
-    itemName: '资产原值',
-  },
 ];
+let fieldData: {
+  itemKey: string;
+  itemName: string;
+}[] = [];
 interface FormattedRow {
   [key: string]: any;
 }
@@ -90,10 +82,7 @@ const FormView: React.FC<IProps> = ({ form, finished }) => {
   }, []);
   const editData: { rows: schema.XThing[] } = { rows: [] };
   const [loaded] = useAsyncLoad(async () => {
-    form.loadContent();
-    await form.load();
-    const metaForm: IForm = new Form(form.metadata, form.directory);
-    setFields(await metaForm.loadFields());
+    setFields(await form.loadFields());
   });
   const [visibleDataAnalysisModal, setVisibleDataAnalysisModal] =
     useState<boolean>(false);
@@ -117,6 +106,11 @@ const FormView: React.FC<IProps> = ({ form, finished }) => {
 
     const [doc, setDoc] = useState<IDocumentTemplate | null>(null);
     const [service, setService] = useState<WorkFormService>(null!);
+    const [fieldModalVisible, setFieldModalVisible] = useState(false);
+    const [selectedFields, setSelectedFields] = useState(
+      // 字段选择状态
+      configData.map((configData) => configData.itemKey),
+    );
     async function showDocumentConfig(row: schema.XThing, config: WorkDocumentConfig) {
       let data = { ...row };
       for (const field of form.fields) {
@@ -138,6 +132,8 @@ const FormView: React.FC<IProps> = ({ form, finished }) => {
             createTime: '',
             creator: '',
             rules: [],
+            afterTempId: '',
+            beforeTempId: '',
           },
         ],
       );
@@ -396,29 +392,23 @@ const FormView: React.FC<IProps> = ({ form, finished }) => {
                       onOk: async () => {
                         switch (SelectedBrand) {
                           case 'Das':
-                            const formattedData = await Promise.all(
-                              editData.rows.map(async (row) => {
-                                const formattedRow: FormattedRow = {};
-                                for (const config of configData) {
-                                  if (config.itemKey === 'belongId') {
-                                    const result = await kernel.queryEntityById({
-                                      id: row[config.itemKey],
-                                    });
-                                    formattedRow[config.itemKey] = result.data.name;
-                                  } else {
-                                    formattedRow[config.itemKey] = row[config.itemKey];
-                                  }
-                                }
-                                return formattedRow;
-                              }),
-                            );
-                            command.emitter(
-                              'executor',
-                              'RFIDPrint',
-                              form,
-                              'Das',
-                              formattedData,
-                            );
+                            console.log(form.fields);
+                            fieldData = [];
+                            fieldData.push(...configData);
+                            for (const item of form.fields) {
+                              let isExists = configData.find(
+                                (part) => part.itemKey == item.id,
+                              );
+                              if (isExists) {
+                                continue;
+                              } else {
+                                fieldData.push({
+                                  itemKey: item.id,
+                                  itemName: item.name,
+                                });
+                              }
+                            }
+                            setFieldModalVisible(true); // 显示字段选择弹窗
                             break;
                           case 'POSTEK':
                             if (!form.metadata.print)
@@ -582,6 +572,46 @@ const FormView: React.FC<IProps> = ({ form, finished }) => {
         />
       );
     };
+    const handleDasPrint = async () => {
+      console.log(selectedFields);
+      const formattedData = await Promise.all(
+        editData.rows.map(async (row) => {
+          const formattedRow: FormattedRow = {};
+          for (const item of selectedFields) {
+            if (item === 'belongId') {
+              const result = await kernel.queryEntityById({
+                id: row[item],
+              });
+              formattedRow[item] = result.data.name;
+            } else {
+              formattedRow[item] = row[item];
+            }
+          }
+          return formattedRow;
+        }),
+      );
+      console.log(formattedData);
+      let printFields = [];
+      for (const item of selectedFields) {
+        let target = form.fields.find((part) => part.id == item);
+        if (target) {
+          printFields.push({ itemKey: target.id, itemName: target.name });
+        } else {
+          if (item == 'id') {
+            printFields.push({ itemKey: item, itemName: '资产唯一标识' });
+          } else if (item == 'belongId') {
+            printFields.push({ itemKey: item, itemName: '归属' });
+          }
+        }
+      }
+      let datas = {
+        printData: formattedData,
+        printField: printFields,
+      };
+      command.emitter('executor', 'RFIDPrint', form, 'Das', datas);
+      setFieldModalVisible(false);
+    };
+
     return (
       <React.Fragment>
         <MinLayout
@@ -592,6 +622,31 @@ const FormView: React.FC<IProps> = ({ form, finished }) => {
           siderMenuData={rootMenu}>
           {loadContent()}
         </MinLayout>
+        <Modal
+          title="选择打印字段"
+          visible={fieldModalVisible}
+          width={800}
+          okText="确认打印"
+          cancelText="取消"
+          onOk={handleDasPrint}
+          onCancel={() => setFieldModalVisible(false)}>
+          <p>请勾选需要打印的字段（可拖动调整顺序）：</p>
+          <Transfer
+            dataSource={fieldData.map((config) => ({
+              key: config.itemKey,
+              title: config.itemName || config.itemKey,
+            }))}
+            targetKeys={selectedFields}
+            render={(item) => item.title}
+            onChange={setSelectedFields}
+            listStyle={{
+              width: 350,
+              height: 400,
+            }}
+            operations={['添加', '移除']}
+            showSearch
+          />
+        </Modal>
         {center}
         {doc && (
           <DocumentViewerModal

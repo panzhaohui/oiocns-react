@@ -68,21 +68,10 @@ const HeaderBar: React.FC = () => {
     {
       text: '待办',
       path: '/work',
-      icon: <OrgIcons type={'navbar/work'} />,
+      icon: <OrgIcons type={'navbar/todo'} />,
       count: workCount + orderCount,
       onClick: () => {
         history.push('/work');
-        orgCtrl.currentKey = '';
-        orgCtrl.changCallback();
-      },
-    },
-    {
-      text: '数据',
-      path: '/store',
-      icon: <OrgIcons type={'navbar/store'} />,
-      count: 0,
-      onClick: () => {
-        history.push('/store');
         orgCtrl.currentKey = '';
         orgCtrl.changCallback();
       },
@@ -117,14 +106,6 @@ const HeaderBar: React.FC = () => {
       onClick: () => {
         orgCtrl.exit();
         window.location.reload();
-      },
-    },
-    {
-      text: '',
-      count: 0,
-      icon: <OrgIcons size={28} type={'navbar/more'} />,
-      onClick: () => {
-        orgCtrl.toolbarLayout = toolBar === 'top' ? 'left' : 'top';
       },
     },
   ];
@@ -165,16 +146,29 @@ const HeaderBar: React.FC = () => {
           : { borderTop: '#f00', borderWidth: 2, borderTopStyle: 'dotted' }
       }>
       <div className={styles.topHeader}>
-        <div
-          className={styles.budget}
-          onClick={() => {
-            history.push('/home');
-            orgCtrl.currentKey = '';
-            orgCtrl.changCallback();
-          }}>
-          <img src={resources.favicon} width={28} height={28} />
-          <div style={{ fontSize: 22, marginLeft: 10, fontWeight: 'bold' }}>
-            {resources.platName}
+        <div style={{display: 'flex', gap: 10}}>
+          <div
+            className={styles.barItem}
+            onClick={() => {
+              orgCtrl.toolbarLayout = toolBar === 'top' ? 'left' : 'top';
+            }}>
+            <div className={styles.title}>
+              <span style={{ padding: 2 }}>
+                <OrgIcons size={28} type={'navbar/more'} />
+              </span>
+            </div>
+          </div>
+          <div
+            className={styles.budget}
+            onClick={() => {
+              history.push('/home');
+              orgCtrl.currentKey = '';
+              orgCtrl.changCallback();
+            }}>
+            <img src={resources.favicon} width={28} height={28} />
+            <div style={{ fontSize: 22, marginLeft: 10, fontWeight: 'bold' }}>
+              {resources.platName}
+            </div>
           </div>
         </div>
         <Space

@@ -22,8 +22,7 @@ import ExcelFormulaContext from '../../excel/formula';
 
 export default abstract class FormServiceBase
   extends ScriptEnv
-  implements IFormDataHost, IService
-{
+  implements IFormDataHost, IService {
   readonly belong: IBelong;
   readonly target: ITarget;
   readonly model: model.InstanceDataModel;
@@ -207,7 +206,15 @@ export default abstract class FormServiceBase
   initSpecies(fields: FieldModel[]) {
     for (const field of fields) {
       if (field.speciesId && field.lookups) {
-        this.speciesMap[field.speciesId] = field.lookups;
+        if (this.speciesMap[field.speciesId]) {
+          if (this.speciesMap[field.speciesId].length > 0 && field.lookups.length > 0) {
+            this.speciesMap[field.speciesId] = field.lookups;
+          } else {
+            continue;
+          }
+        } else {
+          this.speciesMap[field.speciesId] = field.lookups;
+        }
       }
     }
   }

@@ -30,9 +30,8 @@ export class WebSiteProvider {
         { text: '消息', bodyType: 'chat', status: 1 },
         { text: '待办', bodyType: 'work', status: 1 },
         { text: '动态', bodyType: 'activity', status: 1 },
-        { text: '文件', bodyType: 'store', status: 1 },
+        { text: '文档', bodyType: 'store', status: 1 },
         { text: '成员', bodyType: 'relation', status: 1 },
-        { text: '智能体', bodyType: 'smart', status: 1 },
       ],
     };
 
@@ -60,14 +59,14 @@ export class WebSiteProvider {
   }
 
   async loadTabs(reload: boolean = false) {
-    if (this.tabs.length > 0 && !reload) {
-      return this.tabs;
+    if (this.tabs.length < 1 || reload) {
+      this.loaded = false;
+      const options = { match: { isDeleted: false } };
+      this.tabs = await this.publicTemplateColl.loadSpace({ options });
+      this.tabs = await this.searchFiles(this.tabs);
+      this.loaded = true;
     }
-    this.loaded = false;
-    const options = { match: { isDeleted: false } };
-    this.tabs = await this.publicTemplateColl.loadSpace({ options });
-    this.loaded = true;
-    return await this.searchFiles(this.tabs);
+    return this.tabs;
   }
 
   async updateTabs(data: schema.XWebsite) {

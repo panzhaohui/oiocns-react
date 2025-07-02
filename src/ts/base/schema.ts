@@ -92,6 +92,7 @@ export type XContainer = {
 export type XCommon = {
   // 唯一标识
   id: string;
+  name: string;
   // 空间ID
   spaceId: string;
   // 用户ID
@@ -159,6 +160,8 @@ export type XAttrLinkProp = {
 
 //度量特性定义
 export type XAttribute = {
+  // 主Id
+  primaryId: string;
   // 名称
   name: string;
   // 编号
@@ -273,6 +276,14 @@ export type XAttributeProps = {
   bindNode?: string;
   /** 引用型展示字段 */
   nameAttribute?: string;
+  /** 在线编辑类型 */
+  onlineEditType?: string;
+  /** 在线编辑授权地址 */
+  onlineEditDomain?: string;
+  /** 在线编辑文件模版 */
+  onlineFileTemplate?: string;
+  /** 在线编辑授权群组 */
+  onlineAuthorizationCluster?: string;
 };
 
 //权限定义
@@ -292,60 +303,6 @@ export type XAuthority = {
   // 权限可操作的度量
   autAttrs: XAttribute[] | undefined;
 } & XEntity;
-
-export type XAbstractSpaceStandard = {
-  //空间id
-  abstractSpaceId: string;
-  //是否删除
-  isDeleted: boolean;
-  //二维平面长宽
-  length: number;
-  width: number;
-  height?: number;
-  address?: string;
-  //位置
-  position?: [number, number];
-} & XEntity;
-
-//抽象空间
-export type XAbstractSpace = {
-  //权限ids
-  applyAuths: string[];
-} & XAbstractSpaceStandard;
-//仓储空间
-export type XWareHousingSpace = {
-  [key: string]: any;
-  //货架信息
-  goodsShelves: XGoodsShelves[];
-} & XAbstractSpaceStandard;
-//货架
-export type XGoodsShelves = {
-  //货架id
-  id: string;
-  //货架名称
-  name: string;
-  //货架编号
-  code: string;
-  //二维平面长宽
-  length: number;
-  width: number;
-  height?: number;
-  //货架行数列数
-  rows: number;
-  cols: number;
-  //货架坐标位置
-  position: [number, number];
-};
-
-//库位
-export type XGoodsShelvesSlot = {
-  [key: string]: any;
-  wareHousingId: string;
-  //归属货架
-  goodsShelveId: string;
-  //容量
-  capacity: number;
-} & XAbstractSpaceStandard;
 
 //目录定义
 export type XDirectory = {
@@ -373,6 +330,8 @@ export interface XGroups {
 }
 //表单定义
 export type XForm = {
+  // 主Id
+  primaryId: string;
   [key: string]: any;
   // 表单布局
   rule: model.Rule[];
@@ -399,6 +358,8 @@ export type XForm = {
 
 //报表定义
 export type XReport = {
+  // 主Id
+  primaryId: string;
   // 表单布局
   rule: model.Rule[];
   // 配置参数
@@ -1117,12 +1078,18 @@ export type XWorkDefine = {
   applyType: string;
   // 是否允许直接办事
   allowInitiate: boolean;
+  // 上传的文件
+  helpDoc: FileItemShare[];
   // 是否私有，不允许跨流程查看
   isPrivate: boolean;
   // 是否允许短信催办
   canUrge: boolean;
   // 主Id
   primaryId: string;
+  // 折旧计提后是否锁住不允许发起
+  isDepreciationLock: boolean;
+  // 帮助文档地址
+  helpDoc: string[];
 } & XStandard;
 
 //节点网关
@@ -1311,7 +1278,7 @@ export interface XPageTemplate<T = any> extends XStandard {
   applyAuths: string[];
 }
 // 商城模板
-export interface XMallTemplate extends XPageTemplate<MallContent> {}
+export interface XMallTemplate extends XPageTemplate<MallContent> { }
 
 // 绑定信息
 export type Binding = {
@@ -1862,30 +1829,13 @@ export interface XValidation extends XThing, ValidateErrorInfo {
   files?: FileItemShare[];
 }
 
-/**
- * 智能体
- */
-export interface XAgent extends XTarget {
-  /** 所在群组 */
-  targetId: string;
-}
-
-// 大模型结构
-export interface XModel extends XEntity {
-  // 请求地址
-  protocol: 'Silicon' | 'Orginone';
-  // 请求签名
-  apiKey: string;
-}
-
-
 export interface XDomain extends XEntity, model.PlatformDomainSetting {
   /** 是否是当前启用的网站设置 */
   isEnabled?: boolean;
 }
 
-export interface viewEntity{
-  entity?: XEntity,
+export interface viewEntity {
+  entity?: XEntity;
   share?: {
     /** 名称 */
     name: string;
@@ -1893,5 +1843,58 @@ export interface viewEntity{
     typeName: string;
     /** 头像 */
     avatar?: FileItemShare;
-  }
+  };
 }
+export type XAbstractSpaceStandard = {
+  //空间id
+  abstractSpaceId: string;
+  //是否删除
+  isDeleted: boolean;
+  //二维平面长宽
+  length: number;
+  width: number;
+  height?: number;
+  address?: string;
+  //位置
+  position?: [number, number];
+} & XEntity;
+
+//抽象空间
+export type XAbstractSpace = {
+  //权限ids
+  applyAuths: string[];
+} & XAbstractSpaceStandard;
+//仓储空间
+export type XWareHousingSpace = {
+  [key: string]: any;
+  //货架信息
+  goodsShelves: XGoodsShelves[];
+} & XAbstractSpaceStandard;
+//货架
+export type XGoodsShelves = {
+  //货架id
+  id: string;
+  //货架名称
+  name: string;
+  //货架编号
+  code: string;
+  //二维平面长宽
+  length: number;
+  width: number;
+  height?: number;
+  //货架行数列数
+  rows: number;
+  cols: number;
+  //货架坐标位置
+  position: [number, number];
+};
+
+//库位
+export type XGoodsShelvesSlot = {
+  [key: string]: any;
+  wareHousingId: string;
+  //归属货架
+  goodsShelveId: string;
+  //容量
+  capacity: number;
+} & XAbstractSpaceStandard;

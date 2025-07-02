@@ -14,7 +14,7 @@ import { TotalView } from '@/ts/core/thing/standard/view/totalView';
 import LedgerForm from '@/executor/open/view/ledger/LedgerForm';
 import { ICompany, IView } from '@/ts/core';
 import { command, kernel } from '@/ts/base';
-import HomeChat from './components/HomeChat';
+import ChatViewer from './components/ChatViewer';
 import RelationBrowser from './components/RelationBrowser';
 import TargetsActivity from './components/TargetsActivity';
 import TaskViewer from './components/TaskViewer';
@@ -24,9 +24,10 @@ const defaultActions = [
   { text: '首页', icon: 'homebar/home', count: 0, bodyType: 'home' },
   { text: '工作台', icon: 'homebar/bench', count: 0, bodyType: 'bench' },
   { text: '消息', icon: 'homebar/chat', count: 0, bodyType: 'chat' },
-  { text: '任务', icon: 'homebar/work', count: 0, bodyType: 'task' },
+  { text: '任务', icon: 'homebar/task', count: 0, bodyType: 'task' },
   { text: '动态', icon: 'homebar/activity', count: 0, bodyType: 'activity' },
-  { text: '文件', icon: 'homebar/store', count: 0, bodyType: 'file' },
+  { text: '文档', icon: 'homebar/store', count: 0, bodyType: 'file' },
+  { text: '应用', icon: 'homebar/store', count: 0, bodyType: 'data' },
   { text: '关系', icon: 'homebar/relation', count: 0, bodyType: 'relation' },
   { text: '空间', icon: 'homebar/relation', count: 0, bodyType: 'abstractSpace' },
 ];
@@ -214,9 +215,9 @@ const Home: React.FC = () => {
   const loadBody = (bodyType: string) => {
     switch (bodyType) {
       case 'chat':
-        return <HomeChat session={orgCtrl.home.current.session} bodyType={bodyType} />;
+        return <ChatViewer space={orgCtrl.home.current}/>;
       case 'task':
-        return <TaskViewer space={orgCtrl.home.current as ICompany}  />;
+        return <TaskViewer space={orgCtrl.home.current as ICompany} />;
       case 'relation':
         return <RelationBrowser space={orgCtrl.home.current} />;
       case 'activity':
@@ -304,12 +305,6 @@ const Home: React.FC = () => {
                     count: 0,
                     visible: orgCtrl.home.isUser,
                     bodyType: 'online',
-                  },
-                  {
-                    text: '智能体',
-                    icon: 'homebar/smartAuto',
-                    count: 0,
-                    bodyType: 'smart',
                   },
                   {
                     text: '设置',

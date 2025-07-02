@@ -16,6 +16,7 @@ import { setDefaultField } from '@/ts/scripting/core/services/FormService';
 import { Version, IVersion } from '../thing/standard/version';
 import { IReport, Report } from '../thing/standard/report';
 import { XForm, XReport } from '@/ts/base/schema';
+import { message } from 'antd';
 
 export interface IWork extends IVersion<schema.XWorkDefine, IWork> {
   /** 我的办事 */
@@ -72,6 +73,7 @@ export interface IWork extends IVersion<schema.XWorkDefine, IWork> {
     node: model.WorkNodeModel,
     items: schema.XProduct[],
   ): Promise<model.InstanceDataModel>;
+   loadWorkNew(workId: string, shareId: string): Promise<IWork | undefined>;
 }
 
 export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
@@ -92,15 +94,15 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
   detailForms: IForm[] = [];
   application: IApplication;
   node: model.WorkNodeModel | undefined;
+  formInfos: FormInfo[] = [];
   gatewayInfo: schema.XWorkGateway[] = [];
   extraParams: schema.XWorkExtraParams = {};
   get locationKey(): string {
     return this.application.key;
   }
   get name(): string {
-    return `${this._metadata.name} ${
-      this.flag === '版本' ? 'v' + this.metadata.version : ''
-    }`;
+    return `${this._metadata.name} ${this.flag === '版本' ? 'v' + this.metadata.version : ''
+      }`;
   }
   get isUsed(): boolean {
     return !!this._metadata.applicationId;
@@ -278,7 +280,6 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
         resource: '{}',
         children: entNode,
         branches: undefined,
-        primaryPrints: [],
         primaryForms: [],
         detailForms: [],
         formRules: [],
@@ -450,29 +451,41 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
   ): Promise<IWorkApply | undefined> {
     await this.loadNode(_reload);
     if (this.node && this.forms.length > 0) {
+      //todo 测试发起
       const data: model.InstanceDataModel = {
         data: {},
         fields: {},
         primary: {},
         node: this.node,
         rules: [],
+        forms: [],
         reception: pdata?.reception,
         assignTask: pdata?.assignTask,
+        isNew: true,
+        helpDoc: this.node.helpDoc,
       };
       if (pdata?.primary) {
         Object.keys(pdata.primary).forEach((k) => {
           data.primary[k] = pdata.primary[k];
         });
       }
-      this.forms.forEach((form) => {
-        data.fields[form.id] = form.fields;
+      for (var form of this.forms) {
+        data.fields[form.id] = await form.loadFields();
         if (pdata && pdata.data[form.id]) {
           const after = pdata.data[form.id]?.at(-1);
           if (after) {
             data.data[form.id] = [{ ...after, nodeId: this.node!.id }];
           }
         }
-      });
+        data.forms.push({
+          id: form.id,
+          code: form.code,
+          typeName: form.typeName,
+          dataCollName: form.metadata.collName ?? '_system-things',
+          formCollName: form.typeName == '表格' ? 'standard-report' : 'standard-form',
+          closeLock: this.formInfos.find((a) => a.id == form.id)?.closeLock ?? false,
+        });
+      }
       await this.createThing(data);
       return new WorkApply(
         {
@@ -531,6 +544,7 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
       fields: {},
       primary: {},
       rules: [],
+      forms: [],
     };
     const fields = [
       'id',
@@ -627,6 +641,7 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
     node.executors = [];
     node.buttons = [];
     node.forms = [];
+    node.helpDoc = [];
     if (node.resource) {
       const resource = JSON.parse(node.resource);
       if (Array.isArray(resource)) {
@@ -636,6 +651,7 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
       } else {
         node.primaryForms = resource.primaryForms ?? [];
         node.detailForms = resource.detailForms ?? [];
+        node.helpDoc = resource.helpDoc ?? [];
         node.forms = resource.forms ?? [];
         node.print = resource.print;
         node.formRules = resource.formRules;
@@ -669,6 +685,7 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
         }
       }
     }
+    this.formInfos.push(...node.forms);
     const formMap =
       node.forms.reduce<Dictionary<FormInfo>>((a, v) => {
         if (!a[v.id]) {
@@ -693,15 +710,18 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
         const form = new Form({ ...(a as XForm), id: a.id + '_' }, this.directory);
         await form.loadFields();
         this.primaryForms.push(form);
+        a.attributes = form.metadata.attributes;
       } else if (a.typeName === '表格') {
         const report = new Report({ ...(a as XReport), id: a.id + '_' }, this.directory);
         await report.loadFields();
+        a.attributes = report.metadata.attributes;
         this.primaryForms.push(report);
       }
     }
     for (const a of node.detailForms) {
       const form = new Form({ ...a, id: a.id + '_' }, this.directory);
       await form.loadFields();
+      a.attributes = form.metadata.attributes;
       this.detailForms.push(form);
     }
     if (node.children) {
@@ -756,5 +776,46 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
       }
     }
     return true;
+  }
+
+  async loadWorkNew(id: string, shareId: string): Promise<IWork | undefined> {
+    console.log(this.metadata.typeName);
+    switch (this.metadata.typeName) {
+      default:
+        console.log(this.metadata.typeName);
+        return await this.findWorkNew(id, shareId);
+    }
+  }
+  async findWorkNew(id: string, shareId: string): Promise<IWork | undefined> {
+    var target = this.target;
+    if (target) {
+      var res1 = await target.resource.workDefineColl.loadResult({
+        options: {
+          match: {
+            id: id,
+            isDeleted: false,
+          },
+        },
+      });
+      console.log(res1);
+      var res2 = await target.resource.workDefineColl.loadResult({
+        options: {
+          match: {
+            primaryId: res1.data[0].primaryId,
+            isDeleted: false,
+          },
+        },
+      });
+      console.log(res2);
+      if (res2.data.length > 0) {
+        return new Work(res2.data[res2.data.length - 1], {
+          directory: target.directory,
+        } as IApplication);
+      } else {
+        message.warn('未找到办事相关的定义!');
+      }
+    } else {
+      message.warn('未找到办事!');
+    }
   }
 }

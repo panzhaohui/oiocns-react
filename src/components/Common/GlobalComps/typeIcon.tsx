@@ -147,6 +147,8 @@ const TypeIcon = (info: TypeIconInfo) => {
       case '子流程':
       case 'setCluster':
         return renderImage('types/workSend', config);
+      case TargetType.Agent:
+        return renderImage('types/agent', config);
       case TargetType.Group:
         return renderImage('types/group', config);
       case TargetType.Company:
@@ -224,6 +226,8 @@ const TypeIcon = (info: TypeIconInfo) => {
         return renderImage('operate/joinGroup', config);
       case 'qrcode':
         return renderImage('operate/qrcode', config);
+      case 'newAgent':
+        return renderImage('operate/newAgent', config);
       case 'newCohort':
         return renderImage('operate/newCohort', config);
       case 'newCompany':
@@ -309,6 +313,8 @@ const TypeIcon = (info: TypeIconInfo) => {
         return renderImage('operate/setHomeTop', config);
       case 'delHomeTop':
         return renderImage('operate/delHomeTop', config);
+      case 'help':
+        return renderImage('operate/help', config);
       default:
         return loadFileIcon();
     }

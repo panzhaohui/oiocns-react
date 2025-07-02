@@ -122,7 +122,7 @@ const SelectFilesItem: React.FC<ITextBoxOptions> = (props) => {
           <Space size={8} direction="vertical" style={{ width: '100%' }}>
             {fileList.map((i, x) => {
               return (
-                <div className={cls.file}>
+                <div className={cls.file} key={x}>
                   <div>
                     {i.name} &nbsp;
                     <span style={{ color: '#366EF4' }}>
@@ -159,7 +159,7 @@ const SelectFilesItem: React.FC<ITextBoxOptions> = (props) => {
                         setFileList(fileList.filter((_, i) => i !== x));
                         props.onValueChanged?.({
                           value: JSON.stringify([
-                          ...fileList.filter((_, i) => i !== x),
+                            ...fileList.filter((_, i) => i !== x),
                           ]),
                         } as any);
                       }}

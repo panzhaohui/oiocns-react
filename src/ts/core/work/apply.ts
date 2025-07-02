@@ -3,6 +3,7 @@ import { XCollection } from '../public/collection';
 import { IForm } from '../thing/standard/form';
 import { IPrint, IReport, ITarget } from '..';
 import { XWorkInstance } from '@/ts/base/schema';
+import { getChangedFields } from '@/utils/work';
 
 export type InvalidItem = {
   id: string;
@@ -153,7 +154,7 @@ export class WorkApply implements IWorkApply {
       applyId: applyId,
       content: mark,
       contentType: 'Text',
-      data: JSON.stringify(this.instanceData),
+      data: JSON.stringify({ ...this.instanceData, node: undefined, fields: {} }),
       gateways: JSON.stringify(this.gatewayData),
     });
     res.success && (await this.dealInstanceChangeData(res.data.id));
@@ -274,6 +275,9 @@ export class WorkApply implements IWorkApply {
       if (formDatas.length > 0) {
         totalLength += formDatas[0].after.length;
         totalLength += formDatas[0].before.length;
+        this.instanceData = JSON.parse(
+          getChangedFields(JSON.stringify(this.instanceData)),
+        );
         if (totalLength > 500) {
           formDatas[0].afterTempId = await _stagFormData(formDatas[0].after);
           tempIds.push(formDatas[0].afterTempId);

@@ -16,6 +16,7 @@ interface Iprops {
   qrcodeConfig: { label: string; value: string; type: string }[]; // 二维码配置
   fields: model.FieldModel[];
   type: 'multiple' | 'single';
+  attributes: schema.XAttribute[];
   finished: () => void;
 }
 
@@ -38,6 +39,7 @@ const ThingPrint: React.FC<Iprops> = ({
   fields,
   finished,
   type,
+  attributes,
 }) => {
   /** 打印之前 */
   const handleBefore = () => {
@@ -46,7 +48,10 @@ const ThingPrint: React.FC<Iprops> = ({
     let card = [];
     card = things.map((thing) => {
       return qrcodeConfig.map((i) => {
-        let res = type === 'multiple' ? thing[i.value] : thing['T' + i.value];
+        let res =
+          type === 'multiple'
+            ? thing[attributes.find((cur) => cur.primaryId === i.value)!.id]
+            : thing['T' + attributes.find((cur) => cur.primaryId === i.value)!.id];
         let data = '';
         if (res) {
           data = fieldMapping(i, res);
@@ -151,7 +156,10 @@ const ThingPrint: React.FC<Iprops> = ({
         return dayjs(item).format('HH:mm:ss') || '--';
       case ValueType.Species:
       case ValueType.Select:
-        const curField = fields.find((field) => field.id === config.value);
+        const curField = fields.find(
+          (field) =>
+            field.id === attributes.find((cur) => cur.primaryId === config.value)!.id,
+        );
         if (curField) {
           return curField.lookups?.find((itea) => itea.value === item)?.text || '--';
         } else {

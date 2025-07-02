@@ -14,9 +14,10 @@ const { Content, Sider } = Layout;
 
 interface IProps {
   session: ISession;
+  height:string
 }
 // 数据
-const StoreDirectory: React.FC<IProps> = ({ session }) => {
+const StoreDirectory: React.FC<IProps> = ({ session, height = '100%' }) => {
   const [mainWidth, setMainWidth] = useStorage<string | number>('mainWidth', '40%');
   const [current, setCurrent] = useState<ITarget | 'disk'>('disk');
   const [currentTag, setCurrentTag] = useState('全部');
@@ -93,7 +94,7 @@ const StoreDirectory: React.FC<IProps> = ({ session }) => {
     );
   };
   return (
-    <Layout className={'main_layout'}>
+    <Layout className={'main_layout'} style={{ height: height }}>
       <Layout className={'body'}>
         <Resizable
           handles={'right'}

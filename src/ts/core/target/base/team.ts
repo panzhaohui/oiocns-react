@@ -8,6 +8,7 @@ import { IPerson } from '../person';
 import { logger, sleep } from '@/ts/base/common';
 import TargetResources from './resource';
 import { IFile } from '../..';
+import { RelationType } from '@/ts/base/enum';
 
 /** 团队抽象接口类 */
 export interface ITeam extends IEntity<schema.XTarget> {
@@ -80,7 +81,7 @@ export abstract class Team extends Entity<schema.XTarget> implements ITeam {
     _memberTypes: TargetType[] = [TargetType.Person],
   ) {
     super(_metadata, [_metadata.typeName]);
-    this.memberTypes = _memberTypes;
+    this.memberTypes = [..._memberTypes, TargetType.Agent];
     this.relations = _relations;
     kernel.subscribe(
       `${_metadata.belongId}-${_metadata.id}-target`,
@@ -152,6 +153,7 @@ export abstract class Team extends Entity<schema.XTarget> implements ITeam {
         const res = await kernel.pullAnyToTeam({
           id: this.id,
           subIds: members.map((i) => i.id),
+          relationType: RelationType.MEMBER,
         });
         if (!res.success) return false;
         members = members.filter((a) => a.id in res.data);
@@ -180,6 +182,7 @@ export abstract class Team extends Entity<schema.XTarget> implements ITeam {
           const res = await kernel.removeOrExitOfTeam({
             id: this.id,
             subId: member.id,
+            relationType: RelationType.MEMBER,
           });
           if (!res.success) return false;
           this.sendTargetNotity(OperateType.Remove, member, member.id);
@@ -370,6 +373,7 @@ export abstract class Team extends Entity<schema.XTarget> implements ITeam {
     const res = await kernel.querySubTargetById({
       id: this.id,
       subTypeNames: memberTypes,
+      relationType: RelationType.ALL,
       page: {
         offset: offset,
         limit: limit,

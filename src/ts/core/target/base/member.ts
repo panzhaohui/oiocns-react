@@ -107,6 +107,7 @@ export class MemberDirectory extends Directory {
       if (this.target.user.copyFiles.size > 0) {
         operates.push(fileOperates.Parse);
       }
+      operates.push(teamOperates.PullAgent);
       if (this.target.id === this.target.userId) {
         operates.push(targetOperates.JoinFriend);
       } else {

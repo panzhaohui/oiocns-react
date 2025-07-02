@@ -17,12 +17,16 @@ import { statusMap } from '@/ts/core/work/assign/assignTask/status';
  * 办事-事项清单
  */
 const WorkContent: React.FC<{ space: ICompany }> = ({ space }) => {
-  const [tasks, setTasks] = useState<IAssignTask[]>([]);
+  const [content, setContent] = useState<IAssignTask[]>([]);
   const [focusFile, setFocusFile] = useState<IAssignTask>();
   const [loading, setLoading] = useState(false);
   const [currentTag, setCurrentTag] = useState('全部');
   const [currentDropTag, setCurrentDropTag] = useState('全部');
   const [submitHanlder, clearHanlder] = useTimeoutHanlder();
+
+  useEffect(() => {
+    refresh();
+  }, [space, currentTag]);
 
   useEffect(() => {
     if (!focusFile) {
@@ -32,9 +36,9 @@ const WorkContent: React.FC<{ space: ICompany }> = ({ space }) => {
   }, [focusFile]);
 
   const refresh = useFixedCallback(async () => {
-    const tasks = await loadTasks(true);
+    const content = await loadTasks(true);
     if (focusFile) {
-      const newFile = tasks.find((t) => t.id == focusFile.id);
+      const newFile = content.find((t) => t.id == focusFile.id);
       if (newFile) {
         clickHanlder(newFile, false);
         return;
@@ -57,15 +61,18 @@ const WorkContent: React.FC<{ space: ICompany }> = ({ space }) => {
 
   async function loadTasks(reload = false) {
     setLoading(true);
-    setTasks([]);
-    const tasks = await space.loadAssignTasks(reload);
+    setContent([]);
+    const tasks =
+      currentTag === '集群任务'
+        ? await space.loadPaddingTasks()
+        : await space.loadAssignTasks(reload);
     const uniqueTasks = tasks.sort((a, b) => {
       return (
         new Date(b.metadata.updateTime).getTime() -
         new Date(a.metadata.updateTime).getTime()
       );
     });
-    setTasks(uniqueTasks);
+    setContent(uniqueTasks);
     setLoading(false);
     return uniqueTasks;
   }
@@ -133,10 +140,23 @@ const WorkContent: React.FC<{ space: ICompany }> = ({ space }) => {
           <DirectoryViewer
             extraTags
             height={'calc(100% - 80px)'}
-            initTags={['全部', '汇总表', '单户表']}
-            dropTags={['全部', '未接收', '已分发', '已接收', '已上报', '已变更', '已退回', '已完结']}
+            initTags={['全部', '集群任务']}
+            dropTags={[
+              '全部',
+              '未接收',
+              '已分发',
+              '已接收',
+              '已上报',
+              '已变更',
+              '已退回',
+              '已完结',
+            ]}
             selectFiles={[]}
-            content={tasks.filter((task) => currentDropTag === '全部' || statusMap[task.taskStatus]?.label === currentDropTag)}
+            content={content.filter(
+              (task) =>
+                currentDropTag === '全部' ||
+                statusMap[task.taskStatus]?.label === currentDropTag,
+            )}
             currentTag={currentTag}
             currentDropTag={currentDropTag}
             dropTagChanged={(t) => setCurrentDropTag(t)}

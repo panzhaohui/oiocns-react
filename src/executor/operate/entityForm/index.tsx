@@ -22,9 +22,8 @@ import DocumentTemplateForm from './DocumentTemplateForm';
 import ReportForm from './reportForm';
 import AssignTaskModelForm from '@/executor/operate/entityForm/assignTaskModelForm';
 import ReportTaskForm from './reportTaskForm';
-import ModelForm from './modelForm';
-import SpaceForm from './spaceForm';
-import WareHousingForm from './warehousingSpaceForm';
+import SpaceForm from '@/executor/operate/entityForm/spaceForm';
+import WareHousingForm from '@/executor/operate/entityForm/warehousingSpaceForm';
 interface IProps {
   cmd: string;
   entity: IEntity<schema.XEntity>;
@@ -38,10 +37,16 @@ const EntityForm: React.FC<IProps> = ({ cmd, entity, finished }) => {
       orgCtrl.changCallback();
     }
   };
-  console.log(cmd);
   switch (cmd) {
     case 'rename':
       return <RenameForm file={entity as any} finished={reloadFinish} />;
+    case 'newDir':
+    case 'updateDir':
+    case 'remarkDir': {
+      return (
+        <DirectoryForm formType={cmd} current={entity as any} finished={reloadFinish} />
+      );
+    }
     case 'newSpace':
     case 'updateSpace':
       return <SpaceForm formType={cmd} current={entity as any} finished={reloadFinish} />;
@@ -50,13 +55,6 @@ const EntityForm: React.FC<IProps> = ({ cmd, entity, finished }) => {
       return (
         <WareHousingForm formType={cmd} current={entity as any} finished={reloadFinish} />
       );
-    case 'newDir':
-    case 'updateDir':
-    case 'remarkDir': {
-      return (
-        <DirectoryForm formType={cmd} current={entity as any} finished={reloadFinish} />
-      );
-    }
     case 'newApp':
     case 'newModule':
     case 'updateApp':
@@ -167,17 +165,6 @@ const EntityForm: React.FC<IProps> = ({ cmd, entity, finished }) => {
       return (
         <AssignTaskModelForm
           formType={cmd}
-          current={entity as any}
-          finished={reloadFinish}
-        />
-      );
-    case 'newModel':
-    case 'updateModel':
-    case 'copyModel':
-      return (
-        <ModelForm
-          formType={cmd}
-          typeName={'大语言模型'}
           current={entity as any}
           finished={reloadFinish}
         />

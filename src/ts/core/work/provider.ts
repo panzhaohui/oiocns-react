@@ -241,6 +241,7 @@ export class WorkProvider implements IWorkProvider {
     }
     return instance;
   }
+
   async loadDraft(reload: boolean = false, spaceId?: string): Promise<IWorkDarft[]> {
     if (!this._draftsLoaded || reload) {
       const params = {

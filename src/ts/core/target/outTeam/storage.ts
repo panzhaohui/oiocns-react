@@ -5,6 +5,7 @@ import { IBelong } from '../base/belong';
 import { ITarget, Target } from '../base/target';
 import { ISession } from '../../chat/session';
 import { DataManager, IDataManager } from '../../thing/dba';
+import { RelationType } from '@/ts/base/enum';
 
 /** 存储资源接口 */
 export interface IStorage extends ITarget {
@@ -30,7 +31,7 @@ export class Storage extends Target implements IStorage {
     return ['存储群'];
   }
   get isMyTeam(): boolean {
-    return this.space.hasDataAuth() || this.space.hasRelationAuth(); 
+    return this.space.hasDataAuth() || this.space.hasRelationAuth();
   }
   async exit(): Promise<boolean> {
     if (this.metadata.belongId !== this.space.id) {
@@ -77,6 +78,7 @@ export class Storage extends Target implements IStorage {
       const res = await kernel.activateStorage({
         id: this.id,
         subId: this.space.id,
+        relationType: RelationType.MEMBER,
       });
       if (res.success) {
         this.space.updateMetadata(res.data);
@@ -90,7 +92,7 @@ export class Storage extends Target implements IStorage {
     if (this.hasRelationAuth()) {
       await this.loadIdentitys(reload);
       await this.directory.loadDirectoryResource(reload);
-    } 
+    }
   }
   override async pullMembers(
     members: schema.XTarget[],

@@ -19,6 +19,7 @@ export enum TargetType {
   'Company' = '单位',
   'Storage' = '存储资源',
   'Colleague' = '同事',
+  'Agent' = '智能体',
 }
 
 /** 分类基础类型 */
@@ -97,6 +98,7 @@ export enum ValueType {
   'Select' = '选择型',
   'Species' = '分类型',
   'File' = '附件型',
+  'OnlineEdit' = '在线编辑型',
   'Time' = '时间型',
   'Date' = '日期型',
   'Target' = '用户型',

@@ -11,6 +11,7 @@ import PullMember from './pullMember';
 import JoinTarget from './joinTarget';
 import FileTaskList from './fileTaskList';
 import ReportTreeForm from './entityForm/ReportTreeForm';
+import PullAgent from './pullAgent';
 
 const entityMap: any = {
   目录: 'Dir',
@@ -46,6 +47,8 @@ interface IProps {
 const ConfigExecutor: React.FC<IProps> = ({ cmd, args, finished }) => {
   if (Array.isArray(args) && args.length > 0) {
     switch (cmd) {
+      case 'pullAgent':
+        return <PullAgent finished={finished} current={args[0]} />;
       case 'pull':
         return <PullMember finished={finished} current={args[0]} />;
       case 'taskList':
