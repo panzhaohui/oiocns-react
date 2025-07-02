@@ -117,7 +117,7 @@ export function DocumentContent({ current, service, isDraft }: Props) {
           </Dropdown>
         </>
       )}
-      {currentDocument && isDraft==false && (
+      {currentDocument && isDraft !=true && (
         <DocumentViewerModal
           current={currentDocument}
           service={service}
