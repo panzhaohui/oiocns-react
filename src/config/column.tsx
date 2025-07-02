@@ -806,8 +806,8 @@ export const ProductProperties = () => {
       remark: '商品价格',
     },
     {
-      id: 'belongId',
-      code: 'belongId',
+      id: 'supplier',
+      code: 'supplier',
       name: '供给方',
       valueType: '用户型',
       remark: '供给方',

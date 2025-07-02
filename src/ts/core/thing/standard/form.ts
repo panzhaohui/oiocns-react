@@ -384,7 +384,7 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
             name: attr.name,
             widget: attr.widget,
             options: attr.options,
-            code: attr.options?.isNative ? attr.propId : `T${attr.propId}`,
+            code: `T${attr.propId}`,
             info: attr.code,
             remark: attr.remark,
             speciesId: attr.property?.speciesId,
