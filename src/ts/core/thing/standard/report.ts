@@ -748,8 +748,8 @@ export class Report extends StandardFileInfo<schema.XReport> implements IReport 
     for (let sheetsKey in sheets) {
       for (let cellsKey in sheets[sheetsKey].cells) {
         if (sheets[sheetsKey].cells[cellsKey].rule.isSummary) {
-          group['R' + sheets[sheetsKey].attributeId + '_' + cellsKey] = {
-            _sum_: '$' + 'R' + sheets[sheetsKey].attributeId + '.' + cellsKey,
+          group['T' + sheets[sheetsKey].attributeId + '_' + cellsKey] = {
+            _sum_: '$' + 'T' + sheets[sheetsKey].attributeId + '.' + cellsKey,
           };
         }
       }
@@ -814,14 +814,15 @@ export class Report extends StandardFileInfo<schema.XReport> implements IReport 
         Object.keys(item).forEach((key) => {
           if (key === 'id') return;
           const [attrId, field] = key.split('_');
-          if (!objectResult[attrId]) {
-            objectResult[attrId] = {};
+          let newAttrId = attrId.replace('T', 'R');
+          if (!objectResult[newAttrId]) {
+            objectResult[newAttrId] = {};
           }
           if (item[key] !== undefined) {
-            if (objectResult[attrId][field]) {
-              objectResult[attrId][field] += item[key];
+            if (objectResult[newAttrId][field]) {
+              objectResult[newAttrId][field] += item[key];
             } else {
-              objectResult[attrId][field] = item[key];
+              objectResult[newAttrId][field] = item[key];
             }
           }
         });
