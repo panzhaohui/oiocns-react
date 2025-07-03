@@ -48,10 +48,10 @@ const ThingPrint: React.FC<Iprops> = ({
     let card = [];
     card = things.map((thing) => {
       return qrcodeConfig.map((i) => {
+        //对应多种表单情况
         let res =
-          type === 'multiple'
-            ? thing[attributes.find((cur) => cur.primaryId === i.value)!.id]
-            : thing['T' + attributes.find((cur) => cur.primaryId === i.value)!.id];
+             (thing[attributes.find((cur) => cur.propId === i.value)!.id]??thing[attributes.find((cur) => cur.propId === i.value)!.propId]??thing[fields.find((cur) => cur.propId === i.value)!.id])??
+             (thing['T' + attributes.find((cur) => cur.propId === i.value)!.id]??thing['T' + attributes.find((cur) => cur.propId === i.value)!.propId]??thing[fields.find((cur) => cur.propId === i.value)!.id]);
         let data = '';
         if (res) {
           data = fieldMapping(i, res);
@@ -158,7 +158,7 @@ const ThingPrint: React.FC<Iprops> = ({
       case ValueType.Select:
         const curField = fields.find(
           (field) =>
-            field.id === attributes.find((cur) => cur.primaryId === config.value)!.id,
+            field.propId === config.value
         );
         if (curField) {
           return curField.lookups?.find((itea) => itea.value === item)?.text || '--';
