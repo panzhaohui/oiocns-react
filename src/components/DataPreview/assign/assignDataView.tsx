@@ -29,14 +29,14 @@ export function AssignDataView({ assignTask }: IProps) {
 
     let data: Dictionary<FormEditData[]> = {};
 
-    for (const [formId, thingId] of Object.entries(assignTask.metadata.thingId || {})) {
-      data[formId] ||= [];
-
-      const form = work.forms.find((f) => f.id == formId);
+    for (let [formId, thingId] of Object.entries(assignTask.metadata.thingId || {})) {
+      let form = work.forms.find((f) => f.id == formId);
       if (!form) {
         console.warn(`报表 ${formId} 不存在`);
-        continue;
+        form = work.forms[0];
+        formId = form.id;
       }
+      data[formId] ||= [];
 
       const things = await form.thingColl.loadSpace({
         options: {
