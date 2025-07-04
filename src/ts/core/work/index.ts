@@ -17,6 +17,7 @@ import { Version, IVersion } from '../thing/standard/version';
 import { IReport, Report } from '../thing/standard/report';
 import { XForm, XReport } from '@/ts/base/schema';
 import { message } from 'antd';
+import { IPerson } from '../target/person';
 
 export interface IWork extends IVersion<schema.XWorkDefine, IWork> {
   /** 我的办事 */
@@ -787,6 +788,15 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
   }
   async findWorkNew(id: string, shareId: string): Promise<IWork | undefined> {
     var target = this.target;
+    if(target.typeName == '人员'){
+      await (target as IPerson).loadMembers();
+      let targetUnit = (target as IPerson).companys.find( item => item.id =shareId)
+      if(targetUnit){
+        target = targetUnit;
+      } else {
+        message.error('未找到对应空间');
+      }
+    }
     if (target) {
       var res1 = await target.resource.workDefineColl.loadResult({
         options: {

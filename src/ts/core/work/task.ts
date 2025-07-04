@@ -831,7 +831,7 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
     }
   }
   async findWorkNew(id: string, shareId: string): Promise<IWork | undefined> {
-    var target = this.target;
+    var target = this.user.targets.find((i) => i.id === shareId);
     if (target) {
       var res1 = await target.resource.workDefineColl.loadResult({
         options: {
