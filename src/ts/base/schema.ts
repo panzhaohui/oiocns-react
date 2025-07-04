@@ -18,6 +18,7 @@ import { FileItemShare, ReceptionStatusModel, ValidateErrorInfo } from './model'
 export type Xbase = {
   // 雪花ID
   id: string;
+  _id?: string;
   // 状态
   status: number;
   // 创建人员ID

@@ -37,7 +37,7 @@ export class Instance implements IInstance {
       this.instance.tasks = await kernel.LoadInstanceTask(
         this.instance.shareId,
         this.instance.belongId,
-        this.instance.id,
+        this.instance.id ?? this.instance._id,
       );
       this._taskLoaded = true;
     }
@@ -49,7 +49,7 @@ export class Instance implements IInstance {
         var instance = await kernel.findInstance(
           this.instance.shareId,
           this.instance.belongId,
-          this.instance.id,
+          this.instance.id ?? this.instance._id,
         );
         if (instance) {
           this.data = eval(`(${instance.data})`);
