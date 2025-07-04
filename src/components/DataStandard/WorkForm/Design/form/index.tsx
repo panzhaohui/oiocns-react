@@ -162,7 +162,7 @@ const FormRender: React.FC<{
                   ),
                   onOk: () => {
                     if (value) {
-                      FullProperties(value)
+                      FullProperties(value, current.metadata)
                         .filter((item) => {
                           return !current.attributes
                             .map((item) => item.propId)

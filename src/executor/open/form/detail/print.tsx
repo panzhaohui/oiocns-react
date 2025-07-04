@@ -48,13 +48,23 @@ const ThingPrint: React.FC<Iprops> = ({
     let card = [];
     card = things.map((thing) => {
       return qrcodeConfig.map((i) => {
-        //对应多种表单情况
-        let res =
-             (thing[attributes.find((cur) => cur.propId === i.value)!.id]??thing[attributes.find((cur) => cur.propId === i.value)!.propId]??thing[fields.find((cur) => cur.propId === i.value)!.id])??
-             (thing['T' + attributes.find((cur) => cur.propId === i.value)!.id]??thing['T' + attributes.find((cur) => cur.propId === i.value)!.propId]??thing[fields.find((cur) => cur.propId === i.value)!.id]);
         let data = '';
-        if (res) {
-          data = fieldMapping(i, res);
+        var value: any;
+        var attr = attributes.find((a) =>
+          [a.propId, a.id, a.primaryId].includes(i.value),
+        );
+        if (attr) {
+          value =
+            thing[attr!.id] ??
+            thing[attr!.propId] ??
+            thing[fields.find((cur) => cur.propId === i.value)!.id] ??
+            thing['T' + attr!.id] ??
+            thing['T' + attr!.propId];
+        } else {
+          value = thing[fields.find((cur) => cur.propId === i.value)!.id];
+        }
+        if (value) {
+          data = fieldMapping(i, value);
         }
         return { field: i.label, value: data, id: qrcodeValue(thing) };
       });
@@ -156,10 +166,7 @@ const ThingPrint: React.FC<Iprops> = ({
         return dayjs(item).format('HH:mm:ss') || '--';
       case ValueType.Species:
       case ValueType.Select:
-        const curField = fields.find(
-          (field) =>
-            field.propId === config.value
-        );
+        const curField = fields.find((field) => field.propId === config.value);
         if (curField) {
           return curField.lookups?.find((itea) => itea.value === item)?.text || '--';
         } else {

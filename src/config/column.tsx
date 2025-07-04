@@ -279,27 +279,47 @@ export const FullEntityColumns = (fields: model.FieldModel[], typeName?: string)
   return result;
 };
 
-export const FullProperties = (typeName: string) => {
+export const FullProperties = (typeName: string, form: schema.XForm) => {
+  var propertys: schema.XProperty[] = [];
   switch (typeName) {
     case '虚拟商品':
-      return ProductProperties();
+      propertys = ProductProperties();
+      break;
     case '实体商品':
-      return PhysicalProperties(ProductProperties());
+      propertys = PhysicalProperties(ProductProperties());
+      break;
     case '报表数据':
-      return ReportProperties();
+      propertys = ReportProperties();
+      break;
     case '办事数据':
-      return WorkProperties();
+      propertys = WorkProperties();
+      break;
     case '空间场地数据':
-      return SpeacProperties();
+      propertys = SpeacProperties();
+      break;
     case '空间上架数据':
-      return SpeacTimeProperties();
+      propertys = SpeacTimeProperties();
+      break;
     case '虚拟列':
-      return VirtualColumn();
+      propertys = VirtualColumn();
+      break;
     case '订单同步':
-      return OrderSyncProperties();
+      propertys = OrderSyncProperties();
+      break;
     default:
-      return [];
+      propertys = [];
+      break;
   }
+  return propertys.map((a) => {
+    return {
+      ...a,
+      createTime: form.createTime,
+      updateTime: form.updateTime,
+      createUser: form.createUser,
+      updateUser: form.updateUser,
+      version: form.version,
+    };
+  });
 };
 
 /** 订单同步属性 */
@@ -734,7 +754,7 @@ export const PhysicalProperties = (props: schema.XProperty[]) => {
 };
 
 /** 商品属性 */
-export const ProductProperties = () => {
+const ProductProperties = () => {
   return [
     {
       id: 'icons',
@@ -857,9 +877,8 @@ export const ProductProperties = () => {
     },
   ] as schema.XProperty[];
 };
-
 /** 报表属性 */
-export const ReportProperties = () => {
+const ReportProperties = () => {
   return [
     {
       id: 'period',
@@ -871,7 +890,7 @@ export const ReportProperties = () => {
   ] as schema.XProperty[];
 };
 /** 办事属性 */
-export const WorkProperties = () => {
+const WorkProperties = () => {
   return [
     {
       id: 'title',
@@ -963,8 +982,7 @@ export const WorkProperties = () => {
     },
   ] as schema.XProperty[];
 };
-
-export const SpeacProperties = () => {
+const SpeacProperties = () => {
   return [
     {
       id: 'title',
@@ -1031,7 +1049,7 @@ export const SpeacProperties = () => {
     },
   ] as schema.XProperty[];
 };
-export const SpeacTimeProperties = () => {
+const SpeacTimeProperties = () => {
   return [
     {
       id: 'price',
@@ -1084,7 +1102,7 @@ export const SpeacTimeProperties = () => {
     },
   ] as schema.XProperty[];
 };
-export const VirtualColumn = () => {
+const VirtualColumn = () => {
   return [
     {
       id: 'virtualColumn' + getUuid(),
@@ -1093,5 +1111,5 @@ export const VirtualColumn = () => {
       valueType: '描述型',
       remark: '虚拟列',
     },
-  ];
+  ] as schema.XProperty[];
 };
