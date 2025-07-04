@@ -73,7 +73,7 @@ export interface IWork extends IVersion<schema.XWorkDefine, IWork> {
     node: model.WorkNodeModel,
     items: schema.XProduct[],
   ): Promise<model.InstanceDataModel>;
-   loadWorkNew(workId: string, shareId: string): Promise<IWork | undefined>;
+  loadWorkNew(workId: string, shareId: string): Promise<IWork | undefined>;
 }
 
 export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
@@ -101,8 +101,9 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
     return this.application.key;
   }
   get name(): string {
-    return `${this._metadata.name} ${this.flag === '版本' ? 'v' + this.metadata.version : ''
-      }`;
+    return `${this._metadata.name} ${
+      this.flag === '版本' ? 'v' + this.metadata.version : ''
+    }`;
   }
   get isUsed(): boolean {
     return !!this._metadata.applicationId;
@@ -461,6 +462,7 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
         reception: pdata?.reception,
         assignTask: pdata?.assignTask,
         isNew: true,
+        helpDoc: [],
       };
       if (pdata?.primary) {
         Object.keys(pdata.primary).forEach((k) => {
@@ -468,6 +470,7 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
         });
       }
       for (var form of this.forms) {
+        await form.correctAttributes();
         data.fields[form.id] = await form.loadFields();
         if (pdata && pdata.data[form.id]) {
           const after = pdata.data[form.id]?.at(-1);

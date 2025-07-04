@@ -100,6 +100,8 @@ export interface IForm extends IStandardFileInfo<schema.XForm> {
   unlock(things: schema.XThing[]): Promise<schema.XThing[]>;
   /** 加载图表统计 */
   loadChartSummary(loadOptions: LoadOptions<XThing>): Promise<LoadResult<any>>;
+  /** 校准表单属性信息 */
+  correctAttributes(): Promise<void>;
 }
 
 const getString = (datas: any[]) => {
@@ -343,7 +345,6 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
           this.setMetadata({ ...this._metadata, attributes: this.metadata.attributes });
         }
       }
-      await this._correctAttributes();
       this._attributeLoad = true;
     }
     return this.metadata;
@@ -1230,46 +1231,55 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
       { _unset_: { locks: '' } },
     );
   }
-  private async _correctAttributes() {
+  async correctAttributes(): Promise<void> {
     var failAttrs = this.metadata.attributes.filter(
       (a) =>
         a.property &&
-        a.property.speciesId &&
-        a.property.speciesId.length > 0 &&
-        ['选择型', '分类型'].includes(a.property.valueType) &&
-        (a.property.species == undefined || a.property.species.speciesItems?.length == 0),
+        (a.property.createTime == undefined ||
+          a.property.updateTime == undefined ||
+          a.property.createUser == undefined ||
+          a.property.version == undefined ||
+          a.property.updateUser == undefined),
     );
-    if (this.metadata.primaryId && this.metadata.primaryId.length > 0) {
-      let speciesItems = await this.loadItems(
-        failAttrs.map((a) => a.property!.speciesId),
-      );
-      var successIds: string[] = [];
-      for (var attribute of failAttrs) {
-        var specItems = speciesItems.filter(
-          (a) => a.speciesId == attribute.property!.speciesId,
-        );
-        if (specItems.length > 0) {
-          successIds.push(attribute.id);
+
+    if (failAttrs.length > 0) {
+      if (this.metadata.primaryId && this.metadata.primaryId.length > 0) {
+        for (var attribute of failAttrs) {
+          await this.attributeColl.updateMatch(
+            {
+              primaryId: attribute.primaryId,
+            },
+            {
+              _set_: {
+                property: {
+                  ...attribute.property,
+                  createTime: attribute.createTime ?? this.metadata.createTime,
+                  updateTime: attribute.updateTime ?? this.metadata.updateTime,
+                  createUser: attribute.createUser ?? this.metadata.createUser,
+                  updateUser: attribute.updateUser ?? this.metadata.updateUser,
+                  version: attribute.version ?? this.metadata.version,
+                },
+              },
+            },
+          );
+        }
+      } else {
+        for (var attribute of failAttrs) {
           attribute.property = {
             ...attribute.property,
-            species: {
-              ...attribute.property!.species,
-              speciesItems: speciesItems.filter(
-                (a) => a.speciesId == attribute.property!.speciesId,
-              ),
-            } as schema.XSpecies,
+            createTime: attribute.createTime ?? this.metadata.createTime,
+            updateTime: attribute.updateTime ?? this.metadata.updateTime,
+            createUser: attribute.createUser ?? this.metadata.createUser,
+            updateUser: attribute.updateUser ?? this.metadata.updateUser,
+            version: attribute.version ?? this.metadata.version,
           } as schema.XProperty;
-          await this.attributeColl.replace(attribute);
         }
+        await this.coll.update(this.metadata.id.replace('_', ''), {
+          _set_: {
+            attributes: this.metadata.attributes,
+          },
+        });
       }
-      failAttrs = failAttrs.filter((a) => !successIds.includes(a.id));
-    }
-    if (failAttrs.length > 0) {
-      logger.error(
-        `表单:${this.name} [${failAttrs
-          .map((a) => a.name)
-          .join(',')}] 选择项丢失 ！请进行维护!`,
-      );
     }
   }
 }
