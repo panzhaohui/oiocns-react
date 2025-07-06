@@ -129,7 +129,12 @@ export class Person extends Belong implements IPerson {
     if (!this._cohortLoaded || reload) {
       const res = await kernel.queryJoinedTargetById({
         id: this.id,
-        typeNames: [TargetType.Cohort, TargetType.Agent, TargetType.Storage, ...departmentTypes],
+        typeNames: [
+          TargetType.Cohort,
+          TargetType.Agent,
+          TargetType.Storage,
+          ...departmentTypes,
+        ],
         relationType: RelationType.MEMBER,
         page: PageAll,
       });
@@ -189,7 +194,7 @@ export class Person extends Belong implements IPerson {
 
   async createAgent(data: model.TargetModel): Promise<IAgent | undefined> {
     data.typeName = TargetType.Agent;
-    const metadata = await this.create(data);
+    const metadata = await this.create(data, true);
     if (metadata) {
       const agent = new Agent(metadata, this);
       this.agents.push(agent);
