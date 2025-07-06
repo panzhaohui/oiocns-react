@@ -58,10 +58,12 @@ const SessionBody = ({
         setBodyType('chat');
       }
     }
-    newActions.push({
-      key: 'setting',
-      label: '设置',
-    });
+    if (session.typeName !== TargetType.Agent) {
+      newActions.push({
+        key: 'setting',
+        label: '设置',
+      });
+    }
     setBodyType((pre) => (pre === '' ? 'activity' : pre));
     if (setting) {
       setBodyType('setting');
@@ -78,7 +80,7 @@ const SessionBody = ({
       onActionChanged={(key) => {
         setBodyType(key as string);
       }}
-      number={session.target.memberCount}>
+      number={session.memberCount}>
       <SessionItem bodyType={bodyType} session={session} />
     </PreviewLayout>
   );

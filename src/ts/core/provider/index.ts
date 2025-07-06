@@ -13,13 +13,19 @@ export class DataProvider {
   private _user: IPerson | undefined;
   private _work: IWorkProvider | undefined;
   private _home: HomeProvider | undefined;
+  private _autoLogging: boolean = true;
   constructor(emiter: common.Emitter) {
     this._emiter = emiter;
     this._auth = new AuthProvider(async (data) => {
-      //@ts-ignore
-      sensors_sw.login(data.id);
-      await this._loadUser(data);
+      if (data) {
+        await this._loadUser(data);
+      }
+      this._autoLogging = false;
     });
+  }
+  // 自动登录中
+  get autoLogging(): boolean {
+    return this._autoLogging;
   }
   /** 授权方法 */
   get auth(): AuthProvider {

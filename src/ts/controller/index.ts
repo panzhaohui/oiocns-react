@@ -34,10 +34,6 @@ class IndexController extends Controller {
   constructor() {
     super('');
   }
-  /** 是否已登录 */
-  get logined(): boolean {
-    return this.data.user != undefined;
-  }
   /** 数据提供者 */
   get data(): DataProvider {
     if (IndexController._data === undefined) {

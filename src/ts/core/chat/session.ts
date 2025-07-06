@@ -169,6 +169,7 @@ export class Session extends Entity<schema.XEntity> implements ISession {
     }
     return (
       this.metadata.typeName === TargetType.Person ||
+      this.metadata.typeName === TargetType.Agent ||
       this.metadata.typeName === TargetType.Storage ||
       this.target.user.hasJoinedTeam(this.target.id) ||
       (this.metadata.typeName == TargetType.Group && hasAuth) ||

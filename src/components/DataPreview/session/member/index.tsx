@@ -18,6 +18,7 @@ export const RenderMemberDirectory: React.FC<{ target: ITarget; height?: string 
   const [loaded] = useAsyncLoad(async () => {
     if (target.members.length < 30) {
       await target.loadMembers(false);
+      setContent(target.memberDirectory.content());
     }
   }, [target]);
   useEffect(() => {
