@@ -62,7 +62,7 @@ function ListTableView(props: Props) {
 
   useEffect(() => {
     loadForm();
-  }, [props.form]);
+  }, [props.form,summaryFields]);
 
   async function loadForm() {
     if (!props.form) {
