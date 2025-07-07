@@ -1,5 +1,5 @@
 import React, { memo, useCallback, useEffect, useState } from 'react';
-import { Modal, Image, Tabs, Carousel, Skeleton,Select } from 'antd';
+import { Modal, Image, Tabs, Carousel, Skeleton, Select } from 'antd';
 import type { schema, model } from '@/ts/base';
 import { IMallTemplate } from '@/ts/core/thing/standard/page/mallTemplate';
 import cls from './index.module.less';
@@ -29,7 +29,7 @@ const InstrumentDataDetails = ({
   const [selectedTimes, setSelectedTimes] = useState<string[]>([]);
   const getImage = useCallback((type: string, num?: number) => {
     let images: model.FileItemShare[] = [];
-    images = JSON.parse(data[type] || '[]');
+    images = JSON.parse((data['T' + type] ?? data[type]) || '[]');
     if (!images.length && form) {
       const species = form.fields.flatMap((item) =>
         item.options?.species ? item ?? [] : [],
@@ -40,10 +40,12 @@ const InstrumentDataDetails = ({
     }
     return num ? images.splice(0, num) : images;
   }, []);
-  useEffect(()=>{
-    const thisSelectedTimes =data.timeArray?.filter(item=>item.thisSelected)?.map(item=>item.startTime)
-    setSelectedTimes(thisSelectedTimes)
-  },[])
+  useEffect(() => {
+    const thisSelectedTimes = (data.TtimeArray ?? data.timeArray)
+      ?.filter((item) => item.thisSelected)
+      ?.map((item) => item.startTime);
+    setSelectedTimes(thisSelectedTimes);
+  }, []);
   const tabs = [
     {
       key: '1',
@@ -52,7 +54,7 @@ const InstrumentDataDetails = ({
         <>
           <div className={cls.productFormData}>
             {form?.fields.map((field) => {
-              if(field.valueType=='时间段型')return false
+              if (field.valueType == '时间段型') return false;
               return (
                 <FormItem
                   key={field.id}
@@ -113,32 +115,44 @@ const InstrumentDataDetails = ({
             style={{ width: '100%' }}
             placeholder="请选择预约时间"
             value={selectedTimes}
-            onChange={(values)=>{
-              data.timeArray?.forEach(item=>{
-                item.thisSelected=values.includes(item.startTime)
-              })
-              setSelectedTimes(values)
+            onChange={(values) => {
+              (data.TtimeArray ?? data.timeArray)?.forEach((item) => {
+                item.thisSelected = values.includes(item.startTime);
+              });
+              setSelectedTimes(values);
             }}
-            options={data.timeArray?.map((time) => ({
-              label: `${time.startTime.substring(0, 19)} - ${time.endTime.substring(0, 19)}`,
+            options={(data.TtimeArray ?? data.timeArray)?.map((time) => ({
+              label: `${time.startTime.substring(0, 19)} - ${time.endTime.substring(
+                0,
+                19,
+              )}`,
               value: time.startTime,
-              disabled: time.isSelected
+              disabled: time.isSelected,
             }))}
           />
           <div>已选择列表:</div>
-          {selectedTimes&&selectedTimes.map((time) => (
-            <div style={{marginTop:'10px'}} key={time}>{data.timeArray?.find(item=>item.startTime==time)?.startTime.substring(0, 19)}-{data.timeArray?.find(item=>item.startTime==time)?.endTime.substring(0, 19)}</div>
-          ))}
+          {selectedTimes &&
+            selectedTimes.map((time) => (
+              <div style={{ marginTop: '10px' }} key={time}>
+                {(data.TtimeArray ?? data.timeArray)
+                  ?.find((item) => item.startTime == time)
+                  ?.startTime.substring(0, 19)}
+                -
+                {(data.TtimeArray ?? data.timeArray)
+                  ?.find((item) => item.startTime == time)
+                  ?.endTime.substring(0, 19)}
+              </div>
+            ))}
         </>
       ),
-    }
+    },
   ];
   const onChange = useCallback(() => {}, []);
   return (
     <Modal
       width={800}
       open={true}
-      title={data.title || '[未设置名称]'}
+      title={(data.Ttitle ?? data.title) || '[未设置名称]'}
       footer={null}
       onCancel={onCancel}>
       <div className={cls.header}>
@@ -172,19 +186,21 @@ const InstrumentDataDetails = ({
               current.metadata.template === 'dataTemplate' ? 'row' : 'column',
           }}>
           <div className={cls.info}>
-            <div className={cls.title}>{data.title || '[未设置名称]'}</div>
-            <div className={cls.introduce}>{data.remark}</div>
+            <div className={cls.title}>
+              {(data.Ttitle ?? data.title) || '[未设置名称]'}
+            </div>
+            <div className={cls.introduce}>{data.Tremark ?? data.remark}</div>
             {data.mode !== '共享' && (
               <div className={cls.buyerFooter}>
-                <div className={cls.price}>￥{data.price || 0}</div>
+                <div className={cls.price}>￥{(data.Tprice ?? data.price) || 0}</div>
                 <div>{0}人申领</div>
               </div>
             )}
           </div>
-          <div>品牌：{data.brand}</div>
-          <div>规格型号：{data.specModel}</div>
+          <div>品牌：{data.Tbrand ?? data.brand}</div>
+          <div>规格型号：{data.TspecModel ?? data.specModel}</div>
           <div className={cls.controls}>
-            {(works && works.length>0) ? (
+            {works && works.length > 0 ? (
               <div className={cls.purchaseNow}>
                 <span onClick={onPurchase.bind(this, [data], works[0])}>
                   {works[0].name}
@@ -194,22 +210,25 @@ const InstrumentDataDetails = ({
               <></>
             )}
             <Select
-            mode="multiple"
-            style={{ width: '50%' }}
-            placeholder="请选择预约时间"
-            value={selectedTimes}
-            onChange={(values)=>{
-              data.timeArray?.forEach(item=>{
-                item.thisSelected=values.includes(item.startTime)
-              })
-              setSelectedTimes(values)
-            }}
-            options={data.timeArray?.map((time) => ({
-              label: `${time.startTime.substring(0, 19)} - ${time.endTime.substring(0, 19)}`,
-              value: time.startTime,
-              disabled: time.isSelected
-            }))}
-          />
+              mode="multiple"
+              style={{ width: '50%' }}
+              placeholder="请选择预约时间"
+              value={selectedTimes}
+              onChange={(values) => {
+                (data.TtimeArray ?? data.timeArray)?.forEach((item) => {
+                  item.thisSelected = values.includes(item.startTime);
+                });
+                setSelectedTimes(values);
+              }}
+              options={(data.TtimeArray ?? data.timeArray)?.map((time) => ({
+                label: `${time.startTime.substring(0, 19)} - ${time.endTime.substring(
+                  0,
+                  19,
+                )}`,
+                value: time.startTime,
+                disabled: time.isSelected,
+              }))}
+            />
             <div className={cls.purchaseCar} onClick={onAddCar}>
               <span>加入购物车</span>
             </div>

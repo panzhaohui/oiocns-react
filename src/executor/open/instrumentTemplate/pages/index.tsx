@@ -43,18 +43,22 @@ export const InstrumentTemplate: React.FC<IProps> = ({ current }) => {
   const [form, setForm] = useState<IForm>();
   const [loading, setLoading] = useState(true);
   // 加入购物车
-  const onAddCar = async (product: schema.XProduct, staging: boolean) => {
-    if (product.isMultiple) {
+  const onAddCar = async (
+    product: schema.XProduct,
+    newProduct: schema.XProduct,
+    staging: boolean,
+  ) => {
+    if (product.TisMultiple ?? product.isMultiple) {
       let num =
         current.shoppingCar.products.find((i) => i.id === product.id)?.carCount || 0;
       num++;
       if (!num) return;
-      if (num > (product.count || 0)) {
+      if (num > ((newProduct.Tcount ?? newProduct.count) || 0)) {
         message.error('库存不足');
         return;
       }
       const res = await current.shoppingCar.create({
-        ...product,
+        ...newProduct,
         carCount: num,
       });
       if (res) {
@@ -64,14 +68,14 @@ export const InstrumentTemplate: React.FC<IProps> = ({ current }) => {
       }
     } else {
       if (staging) {
-        const res = await current.shoppingCar.remove(product);
+        const res = await current.shoppingCar.remove(newProduct);
         if (res) {
           message.success('已删除购物车商品');
         } else {
           message.error('删除购物车商品失败');
         }
       } else {
-        const res = await current.shoppingCar.create(product);
+        const res = await current.shoppingCar.create(newProduct);
         if (res) {
           message.success('已加入购物车');
         } else {
@@ -214,7 +218,11 @@ interface IHotGroup {
   current: IMallTemplate;
   form: IForm;
   works?: IWork[];
-  onAddCar: (product: schema.XProduct, staging: boolean) => void;
+  onAddCar: (
+    product: schema.XProduct,
+    newProduct: schema.XProduct,
+    staging: boolean,
+  ) => void;
   onPurchase: (selectedRows: schema.XProduct[], work: IWork) => void;
 }
 
@@ -244,7 +252,7 @@ const HotBody: React.FC<IHotGroup> = ({ current, form, works, onPurchase, onAddC
       <HotProvider
         current={current}
         form={hot}
-        renderBody={(products) => {
+        renderBody={(products, newProducts) => {
           return (
             <ScrollView
               direction="horizontal"
@@ -258,7 +266,8 @@ const HotBody: React.FC<IHotGroup> = ({ current, form, works, onPurchase, onAddC
                       current={current}
                       form={form}
                       works={works}
-                      product={item}
+                      product={newProducts.find((p) => p.id === item.id) || item}
+                      newProduct={item}
                       onAddCar={onAddCar}
                       onPurchase={onPurchase}
                     />
@@ -280,7 +289,11 @@ interface IContentBody extends IProps {
   works?: IWork[];
   form: IForm;
   onPurchase: (selectedRows: schema.XProduct[], work: IWork) => void;
-  onAddCar: (product: schema.XProduct, staging: boolean) => void;
+  onAddCar: (
+    product: schema.XProduct,
+    newProduct: schema.XProduct,
+    staging: boolean,
+  ) => void;
   onBatchAddCar: (products: schema.XProduct[]) => void;
 }
 
@@ -310,7 +323,10 @@ const ContentBody: React.FC<IContentBody> = ({
       </Empty>
     );
   }
-  const renderProducts = (products: schema.XProduct[]) => {
+  const renderProducts = (
+    products: schema.XProduct[],
+    newProducts: schema.XProduct[],
+  ) => {
     let el = <></>;
     switch (openMode) {
       case 'horiz':
@@ -320,10 +336,12 @@ const ContentBody: React.FC<IContentBody> = ({
               return (
                 <Col key={item.id} span={6}>
                   <Col key={item.id} span={6} style={{ maxWidth: 'unset' }}></Col>
-                  {current.template === TemplateType.realTemplate||current.template === TemplateType.instrumentTemplate ? (
+                  {current.template === TemplateType.realTemplate ||
+                  current.template === TemplateType.instrumentTemplate ? (
                     <Product
                       current={current}
-                      product={item}
+                      product={newProducts.find((p) => p.id === item.id) || item}
+                      newProduct={item}
                       form={form}
                       works={works}
                       onAddCar={onAddCar}
@@ -332,7 +350,8 @@ const ContentBody: React.FC<IContentBody> = ({
                   ) : (
                     <Virtually
                       current={current}
-                      product={item}
+                      product={newProducts.find((p) => p.id === item.id) || item}
+                      newProduct={item}
                       works={works}
                       onAddCar={onAddCar}
                       onPurchase={onPurchase}
@@ -349,6 +368,7 @@ const ContentBody: React.FC<IContentBody> = ({
           <MapMall
             current={current}
             products={products}
+            newProducts={newProducts}
             onAddCar={onAddCar}
             onPurchase={onPurchase}
           />
@@ -372,11 +392,11 @@ const ContentBody: React.FC<IContentBody> = ({
           <Provider
             current={current}
             form={form}
-            renderBody={(products, loader) => {
+            renderBody={(products, newProducts, loader) => {
               return (
                 <Space direction="vertical" align="center" className={cls.space}>
                   {openMode !== 'vertical' ? (
-                    renderProducts(products)
+                    renderProducts(products, newProducts)
                   ) : (
                     <Row gutter={[16, 24]}>
                       <List
@@ -466,7 +486,14 @@ const Group: React.FC<IGroup> = ({
                 const searchFields = fields.filter(
                   (item) =>
                     item.valueType === '描述型' &&
-                    ['belongId', 'title'].includes(item.code),
+                    [
+                      'TbelongId',
+                      'belongId',
+                      'Tsupplier',
+                      'Ttitle',
+                      'Ttitle',
+                      'title',
+                    ].includes(item.code),
                 );
                 if (!searchFields.length) return;
                 const filters: any = searchFields.flatMap((item, index) =>
@@ -574,7 +601,11 @@ interface FilterProps {
 }
 
 interface ProviderProps extends DataProps {
-  renderBody: (products: schema.XProduct[], loader: PageLoader) => ReactNode;
+  renderBody: (
+    products: schema.XProduct[],
+    newProducts: schema.XProduct[],
+    loader: PageLoader,
+  ) => ReactNode;
 }
 
 interface PageLoader {
@@ -593,6 +624,7 @@ interface PageLoader {
 const HotProvider: React.FC<ProviderProps> = ({ current, form, renderBody }) => {
   const [loading, setLoading] = useState(false);
   const [products, setProducts] = useState<schema.XProduct[]>([]);
+  const [newProducts, setNewProducts] = useState<schema.XProduct[]>([]);
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(24);
   const [total, setTotal] = useState(0);
@@ -613,7 +645,26 @@ const HotProvider: React.FC<ProviderProps> = ({ current, form, renderBody }) => 
         },
       },
     });
-
+    const nData = result.data.map((item: any) => {
+      const newItem: any = {};
+      for (const key in item) {
+        if (Object.prototype.hasOwnProperty.call(item, key)) {
+          // 检查字段名是否以 'T' 开头且后面是数字
+          if (key.startsWith('T')) {
+            const newKey = key.substring(1); // 去除 'T'
+            newItem[newKey] = item[key]; // 优先使用带 'T' 的值
+          } else {
+            // 如果新对象中没有这个键，或者这个键是带T的，则赋值
+            if (!newItem.hasOwnProperty(key)) {
+              newItem[key] = item[key];
+            }
+          }
+        }
+      }
+      return newItem;
+    });
+    setProducts(result.data as schema.XProduct[]);
+    setNewProducts(nData);
     setProducts(result.data as schema.XProduct[]);
     setTotal(result.totalCount);
     setLoading(false);
@@ -625,13 +676,21 @@ const HotProvider: React.FC<ProviderProps> = ({ current, form, renderBody }) => 
 
   return (
     <Spin spinning={loading}>
-      {renderBody(products, { page, setPage, size, setSize, total, loadData })}
+      {renderBody(products, newProducts, {
+        page,
+        setPage,
+        size,
+        setSize,
+        total,
+        loadData,
+      })}
     </Spin>
   );
 };
 
 const Provider: React.FC<ProviderProps> = ({ current, form, renderBody }) => {
   const [loading, setLoading] = useState(false);
+  const [newProducts, setNewProducts] = useState<schema.XProduct[]>([]);
   const [products, setProducts] = useState<schema.XProduct[]>([]);
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(24);
@@ -694,7 +753,26 @@ const Provider: React.FC<ProviderProps> = ({ current, form, renderBody }) => {
         }
       }
     }
+    const nData = result.data.map((item: any) => {
+      const newItem: any = {};
+      for (const key in item) {
+        if (Object.prototype.hasOwnProperty.call(item, key)) {
+          // 检查字段名是否以 'T' 开头且后面是数字
+          if (key.startsWith('T')) {
+            const newKey = key.substring(1); // 去除 'T'
+            newItem[newKey] = item[key]; // 优先使用带 'T' 的值
+          } else {
+            // 如果新对象中没有这个键，或者这个键是带T的，则赋值
+            if (!newItem.hasOwnProperty(key)) {
+              newItem[key] = item[key];
+            }
+          }
+        }
+      }
+      return newItem;
+    });
     setProducts(result.data as schema.XProduct[]);
+    setNewProducts(nData);
     setTotal(result.totalCount);
     setLoading(false);
   };
@@ -727,7 +805,14 @@ const Provider: React.FC<ProviderProps> = ({ current, form, renderBody }) => {
   }, [current]);
   return (
     <Spin spinning={loading}>
-      {renderBody(products, { page, setPage, size, setSize, total, loadData })}
+      {renderBody(products, newProducts, {
+        page,
+        setPage,
+        size,
+        setSize,
+        total,
+        loadData,
+      })}
     </Spin>
   );
 };
@@ -735,11 +820,22 @@ const Provider: React.FC<ProviderProps> = ({ current, form, renderBody }) => {
 interface MapProps {
   current: IMallTemplate;
   products: schema.XProduct[];
-  onAddCar: (product: schema.XProduct, staging: boolean) => void;
+  newProducts: schema.XProduct[];
+  onAddCar: (
+    product: schema.XProduct,
+    newProduct: schema.XProduct,
+    staging: boolean,
+  ) => void;
   onPurchase: (selectedRows: schema.XProduct[], work: IWork) => void;
 }
 
-const MapMall: React.FC<MapProps> = ({ current, products, onAddCar, onPurchase }) => {
+const MapMall: React.FC<MapProps> = ({
+  current,
+  newProducts,
+  products,
+  onAddCar,
+  onPurchase,
+}) => {
   let map: any = null;
   const [center, setCenter] = useState(<></>);
   const product = products[0];
@@ -759,20 +855,20 @@ const MapMall: React.FC<MapProps> = ({ current, products, onAddCar, onPurchase }
 
   const initMap = () => {
     map = new AMap.Map('map', {
-      center: product?.latitudeAndLongitude
+      center: product?.TlatitudeAndLongitude
         ? [
-            product.latitudeAndLongitude.split(',')[0],
-            product.latitudeAndLongitude.split(',')[1],
+            product.TlatitudeAndLongitude.split(',')[0],
+            product.TlatitudeAndLongitude.split(',')[1],
           ]
         : [120.139327, 30.28718],
       zoom: 15,
     });
     products.forEach((item) => {
-      if (!item.latitudeAndLongitude) return;
+      if (!item.TlatitudeAndLongitude) return;
       const marker = new AMap.Marker({
         position: [
-          item.latitudeAndLongitude.split(',')[0],
-          item.latitudeAndLongitude.split(',')[1],
+          item.TlatitudeAndLongitude.split(',')[0],
+          item.TlatitudeAndLongitude.split(',')[1],
         ],
       });
       marker.setMap(map);
@@ -782,7 +878,12 @@ const MapMall: React.FC<MapProps> = ({ current, products, onAddCar, onPurchase }
             current={current}
             data={item}
             onCancel={() => setCenter(<></>)}
-            onAddCar={onAddCar.bind(this, product, staging)}
+            onAddCar={onAddCar.bind(
+              this,
+              newProducts.find((p) => p.id === item.id) || item,
+              product,
+              staging,
+            )}
             onPurchase={onPurchase}
           />,
         ),

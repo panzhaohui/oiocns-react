@@ -1,5 +1,5 @@
 import { model, schema } from '@/ts/base';
-import { Carousel, Image, Skeleton, Tag, Select } from 'antd';
+import { Carousel, Image, Skeleton, Tag, InputNumber, Select } from 'antd';
 import React, { useEffect, useState } from 'react';
 import cls from './../index.module.less';
 
@@ -11,7 +11,11 @@ interface IProps {
 export const ItemProduct: React.FC<IProps> = ({ product, images }) => {
   const [selectedTimes, setSelectedTimes] = useState<string[]>([]);
   useEffect(() => {
-    setSelectedTimes(product.timeArray.filter(item=>item.thisSelected)?.map(item=>item.startTime)|| []);
+    setSelectedTimes(
+      (product.TtimeArray ?? product.timeArray)
+        .filter((item) => item.thisSelected)
+        ?.map((item) => item.startTime) || [],
+    );
   }, []);
   return (
     <div key={product.id} className={cls.carItem}>
@@ -31,31 +35,34 @@ export const ItemProduct: React.FC<IProps> = ({ product, images }) => {
         </Carousel>
         <div className={cls.content}>
           <div className={cls.title}>
-            <div>{product.title ?? '[未设置名称]'}</div>
+            <div>{product.Ttitle ?? product.title ?? '[未设置名称]'}</div>
             <Tag color="blue" className={cls.tag}>
-              {product.typeName ?? '商品'}
+              {product.TtypeName ?? product.typeName ?? '商品'}
             </Tag>
           </div>
-          <div className={cls.remark}>{product.remark}</div>
-          <div className={cls.amount}>{product.price ?? 0}¥</div>
+          <div className={cls.remark}>{product.Tremark ?? product.remark}</div>
+          <div className={cls.amount}>{product.Tprice ?? product.price ?? 0}¥</div>
         </div>
         <Select
-            mode="multiple"
-            style={{ width: '60%' }}
-            placeholder="请选择预约时间"
-            value={selectedTimes}
-            onChange={(values)=>{
-              setSelectedTimes(values);
-              product.timeArray?.forEach(item=>{
-                item.thisSelected=values.includes(item.startTime)
-              })
-            }}
-            options={product.timeArray?.map((time) => ({
-              label: `${time.startTime.substring(0, 19)} - ${time.endTime.substring(0, 19)}`,
-              value: time.startTime,
-              disabled: time.isSelected
-            }))}
-          />
+          mode="multiple"
+          style={{ width: '60%' }}
+          placeholder="请选择预约时间"
+          value={selectedTimes}
+          onChange={(values) => {
+            setSelectedTimes(values);
+            (product.TtimeArray ?? product.timeArray)?.forEach((item) => {
+              item.thisSelected = values.includes(item.startTime);
+            });
+          }}
+          options={(product.TtimeArray ?? product.timeArray)?.map((time) => ({
+            label: `${time.startTime.substring(0, 19)} - ${time.endTime.substring(
+              0,
+              19,
+            )}`,
+            value: time.startTime,
+            disabled: time.isSelected,
+          }))}
+        />
       </div>
     </div>
   );

@@ -14,15 +14,21 @@ import { getDefaultImg } from '@/utils/tools';
 interface IProps {
   current: IMallTemplate;
   product: schema.XProduct;
+  newProduct: schema.XProduct;
   form: IForm;
-  works?: IWork[]
-  onAddCar: (product: schema.XProduct, staging: boolean) => void;
+  works?: IWork[];
+  onAddCar: (
+    product: schema.XProduct,
+    newProduct: schema.XProduct,
+    staging: boolean,
+  ) => void;
   onPurchase: (selectedRows: schema.XProduct[], work: IWork) => void;
 }
 
 export const Product: React.FC<IProps> = ({
   current,
   product,
+  newProduct,
   works,
   onAddCar,
   onPurchase,
@@ -77,11 +83,11 @@ export const Product: React.FC<IProps> = ({
                 setClicksCount(newCount);
                 setCenter(
                   <InstrumentDataDetails
-                    data={product}
+                    data={newProduct}
                     form={form}
                     current={current}
                     works={works}
-                    onAddCar={onAddCar.bind(this, product, staging)}
+                    onAddCar={onAddCar.bind(this, product, newProduct, staging)}
                     onPurchase={onPurchase}
                     onCancel={() => setCenter(<></>)}
                   />,
@@ -141,7 +147,7 @@ export const Product: React.FC<IProps> = ({
                 )}
                 <div
                   className={cls.purchaseCar}
-                  onClick={onAddCar.bind(this, product, staging)}>
+                  onClick={onAddCar.bind(this, product, newProduct, staging)}>
                   <ShoppingCartOutlined
                     style={{
                       fontSize: 20,
@@ -171,11 +177,11 @@ export const Product: React.FC<IProps> = ({
                 setClicksCount(newCount);
                 setCenter(
                   <InstrumentDataDetails
-                    data={product}
+                    data={newProduct}
                     form={form}
                     current={current}
                     works={works}
-                    onAddCar={onAddCar.bind(this, product, staging)}
+                    onAddCar={onAddCar.bind(this, product, newProduct, staging)}
                     onPurchase={onPurchase}
                     onCancel={() => setCenter(<></>)}
                   />,
@@ -246,7 +252,7 @@ export const Product: React.FC<IProps> = ({
                 )}
                 <div className={cls.purchaseCar}>
                   <ShoppingCartOutlined
-                    onClick={onAddCar.bind(this, product, staging)}
+                    onClick={onAddCar.bind(this, product, newProduct, staging)}
                     style={{
                       fontSize: 20,
                       color: staging ? 'red' : undefined,

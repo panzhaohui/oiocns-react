@@ -13,8 +13,13 @@ import { IWork } from '@/ts/core';
 interface IProps {
   current: IMallTemplate;
   product: schema.XProduct;
+  newProduct: schema.XProduct;
   works?: IWork[];
-  onAddCar: (product: schema.XProduct, staging: boolean) => void;
+  onAddCar: (
+    product: schema.XProduct,
+    newProduct: schema.XProduct,
+    staging: boolean,
+  ) => void;
   onPurchase: (selectedRows: schema.XProduct[], work: IWork) => void;
 }
 
@@ -22,6 +27,7 @@ export const Virtually: React.FC<IProps> = ({
   product,
   current,
   works,
+  newProduct,
   onAddCar,
   onPurchase,
 }) => {
@@ -51,7 +57,7 @@ export const Virtually: React.FC<IProps> = ({
               <InstrumentDataDetails
                 current={current}
                 data={product}
-                onAddCar={onAddCar.bind(this, product, staging)}
+                onAddCar={onAddCar.bind(this, product, newProduct, staging)}
                 onCancel={() => setCenter(<></>)}
                 onPurchase={onPurchase}
               />,
@@ -110,7 +116,7 @@ export const Virtually: React.FC<IProps> = ({
             )}
             <div
               className={cls.purchaseCar}
-              onClick={onAddCar.bind(this, product, staging)}>
+              onClick={onAddCar.bind(this, product, newProduct, staging)}>
               <ShoppingCartOutlined
                 style={{
                   fontSize: 20,

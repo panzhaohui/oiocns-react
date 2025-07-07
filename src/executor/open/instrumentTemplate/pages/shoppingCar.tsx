@@ -156,7 +156,9 @@ export const RightCar: React.FC<IProps> = ({ page, form, works, onPurchase }) =>
                     product={item}
                     images={(product) => {
                       const getImages = (key: string) => {
-                        const images = JSON.parse(product[key] || '[]');
+                        const images = JSON.parse(
+                          (product['T' + key] ?? product[key]) || '[]',
+                        );
                         if (images.length == 0) {
                           const species = form.fields.flatMap((item) =>
                             item.options?.species ? item ?? [] : [],
@@ -203,13 +205,13 @@ export const RightCar: React.FC<IProps> = ({ page, form, works, onPurchase }) =>
               }}>
               批量删除
             </Button>
-              <Button
-                type="primary"
-                disabled={!selectedRows.length}
-                loading={isOrdering}
-                onClick={debouncedCreateOrder}>
-                {isOrdering ? '订单处理中...' : '下单'}
-              </Button>
+            <Button
+              type="primary"
+              disabled={!selectedRows.length}
+              loading={isOrdering}
+              onClick={debouncedCreateOrder}>
+              {isOrdering ? '订单处理中...' : '下单'}
+            </Button>
             {works &&
               isShowWork &&
               works.map((work) => {
