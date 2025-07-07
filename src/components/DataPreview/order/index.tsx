@@ -91,10 +91,19 @@ const OrderViewer: React.FC<IProps> = ({ current }) => {
   };
 
   const setExtraParams = (instance: Work) => {
-    instance.setExtraParams({
-      id: current.id,
-      type: 'orderHandler',
-    });
+    const isTime = JSON.parse(current.itemList[0].resource).timeArray?.length > 0;
+    if (isTime) {
+      instance.setExtraParams({
+        id: current.id,
+        type: 'orderHandler',
+        orderInfoId: current.orderNumber,
+      });
+    } else {
+      instance.setExtraParams({
+        id: current.id,
+        type: 'orderHandler',
+      });
+    }
   };
 
   return (
