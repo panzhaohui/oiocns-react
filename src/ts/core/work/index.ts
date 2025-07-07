@@ -788,10 +788,10 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
   }
   async findWorkNew(id: string, shareId: string): Promise<IWork | undefined> {
     var target = this.target;
-    if(target.typeName == '人员'){
+    if (target.typeName == '人员') {
       await (target as IPerson).loadMembers();
-      let targetUnit = (target as IPerson).companys.find( item => item.id =shareId)
-      if(targetUnit){
+      let targetUnit = (target as IPerson).companys.find((item) => (item.id = shareId));
+      if (targetUnit) {
         target = targetUnit;
       } else {
         message.error('未找到对应空间');

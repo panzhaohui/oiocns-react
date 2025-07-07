@@ -46,6 +46,8 @@ export interface ITeam extends IEntity<schema.XTarget> {
   hardDelete(notity?: boolean): Promise<boolean>;
   /** 用户拉入新成员 */
   pullMembers(members: schema.XTarget[], notity?: boolean): Promise<boolean>;
+  /** 用户拉入客户 */
+  pullCustomer(members: schema.XTarget[], notity?: boolean): Promise<boolean>;
   /** 用户移除成员 */
   removeMembers(members: schema.XTarget[], notity?: boolean): Promise<boolean>;
   /** 被拉入组织 */
@@ -114,6 +116,9 @@ export abstract class Team extends Entity<schema.XTarget> implements ITeam {
   get members(): schema.XTarget[] {
     return TargetResources.members(this.id);
   }
+  get _customers(): schema.XTarget[] {
+    return TargetResources.customers(this.id);
+  }
   get groupTags(): string[] {
     if (this.id === this.userId) {
       return ['本人'];
@@ -127,7 +132,7 @@ export abstract class Team extends Entity<schema.XTarget> implements ITeam {
   async loadMembers(reload: boolean = false, filter?: string): Promise<schema.XTarget[]> {
     if (this.isMyTeam) {
       if (reload || (filter ?? '') != this.memberFilter) {
-        TargetResources.clear(this.id);
+        TargetResources.memberClear(this.id);
         this.memberFilter = filter ?? '';
       }
       const part = await this.getPartMembers(this.members.length, 30);
@@ -166,6 +171,33 @@ export abstract class Team extends Entity<schema.XTarget> implements ITeam {
       }
       TargetResources.pullMembers(this.id, members);
       this.loadMemberChats(members, true);
+    }
+    return true;
+  }
+  async pullCustomer(
+    customers: schema.XTarget[],
+    notity: boolean = false,
+  ): Promise<boolean> {
+    customers = customers
+      .filter((i) => this.memberTypes.includes(i.typeName as TargetType))
+      .filter((i) => this._customers.every((a) => a.id != i.id));
+    if (customers.length > 0) {
+      if (!notity) {
+        const res = await kernel.pullAnyToTeam({
+          id: this.id,
+          subIds: customers.map((i) => i.id),
+          relationType: RelationType.CUSTOMER,
+        });
+        if (!res.success) return false;
+        customers = customers.filter((a) => a.id in res.data);
+        customers
+          .filter((a) => a.id in res.data)
+          .forEach((a) => {
+            this.sendTargetNotity(OperateType.Add, a, a.id);
+          });
+        this.notifySession(true, customers);
+      }
+      TargetResources.pullCustomer(this.id, customers);
     }
     return true;
   }
