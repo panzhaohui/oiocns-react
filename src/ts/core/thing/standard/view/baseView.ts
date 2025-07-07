@@ -76,7 +76,8 @@ export class BaseView extends StandardFileInfo<schema.XView> implements IBaseVie
   }
 
   get isAuth(): boolean {
-    if (!this._metadata.applyAuths?.length || this._metadata.applyAuths[0] === '0') return true;
+    if (!this._metadata.applyAuths?.length || this._metadata.applyAuths[0] === '0')
+      return true;
     return this.target.hasAuthoritys(this._metadata.applyAuths);
   }
 
