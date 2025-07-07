@@ -1095,6 +1095,7 @@ const HotTableView: React.FC<{
               columns={summaryColumns}
               dataSource={[summaryData]}
               expandable={{ defaultExpandAllRows: false }}
+              rowKey={(record) => record.id ?? record.uuid ?? record.key}
             />
           </div>
         </>

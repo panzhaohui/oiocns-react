@@ -678,7 +678,7 @@ export class AssignTask extends FileInfo<schema.XAssignTask> implements IAssignT
       const childrenWithValues: SummaryAssignTaskView[] = [];
       for (const child of children) {
         const childData = detailMap[child.id] || {};
-        const value = childData['R' + sheet.attributeId]?.[cellRef] ?? '';
+        const value = childData['T' + sheet.attributeId]?.[cellRef] ?? '';
 
         let subChildren: SummaryAssignTaskView[] = [];
         if (child.nodeTypeName === '汇总表') {
