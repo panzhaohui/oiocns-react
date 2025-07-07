@@ -10,6 +10,7 @@ import { IFile } from '../../thing/fileinfo';
 import { IStorage, Storage } from '../outTeam/storage';
 import { CustomerDirectory } from './customer';
 import { RelationType } from '@/ts/base/enum';
+import { otherOperates } from '../../public/operates';
 
 /** 智能体类型接口 */
 export interface IAgent extends IBelong {
@@ -73,6 +74,9 @@ export class Agent extends Belong implements IAgent {
         entityOperates.Update,
         entityOperates.HardDelete,
       );
+    }
+    if (this.metadata.createUser == this.user.id) {
+      operates.unshift(otherOperates.GetAuthKey);
     }
     return operates;
   }

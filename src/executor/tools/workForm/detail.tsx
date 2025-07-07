@@ -1238,18 +1238,18 @@ const DetailTable: React.FC<FormProps> = (props) => {
           visible: true,
           items: [
             ...showBtn(),
-            {
-              name: 'add',
-              location: 'after',
-              widget: 'dxButton',
-              options: {
-                text: '加载原始数据',
-                onClick: () => {
-                  loadRawData(data.after);
-                },
-              },
-              visible: true,
-            },
+            // {
+            //   name: 'add',
+            //   location: 'after',
+            //   widget: 'dxButton',
+            //   options: {
+            //     text: '加载原始数据',
+            //     onClick: () => {
+            //       loadRawData(data.after);
+            //     },
+            //   },
+            //   visible: true,
+            // },
             {
               name: 'add',
               location: 'after',

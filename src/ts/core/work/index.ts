@@ -17,6 +17,7 @@ import { Version, IVersion } from '../thing/standard/version';
 import { IReport, Report } from '../thing/standard/report';
 import { XForm, XReport } from '@/ts/base/schema';
 import { message } from 'antd';
+import { IPerson } from '../target/person';
 
 export interface IWork extends IVersion<schema.XWorkDefine, IWork> {
   /** 我的办事 */
@@ -73,7 +74,7 @@ export interface IWork extends IVersion<schema.XWorkDefine, IWork> {
     node: model.WorkNodeModel,
     items: schema.XProduct[],
   ): Promise<model.InstanceDataModel>;
-   loadWorkNew(workId: string, shareId: string): Promise<IWork | undefined>;
+  loadWorkNew(workId: string, shareId: string): Promise<IWork | undefined>;
 }
 
 export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
@@ -101,8 +102,9 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
     return this.application.key;
   }
   get name(): string {
-    return `${this._metadata.name} ${this.flag === '版本' ? 'v' + this.metadata.version : ''
-      }`;
+    return `${this._metadata.name} ${
+      this.flag === '版本' ? 'v' + this.metadata.version : ''
+    }`;
   }
   get isUsed(): boolean {
     return !!this._metadata.applicationId;
@@ -451,7 +453,6 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
   ): Promise<IWorkApply | undefined> {
     await this.loadNode(_reload);
     if (this.node && this.forms.length > 0) {
-      //todo 测试发起
       const data: model.InstanceDataModel = {
         data: {},
         fields: {},
@@ -462,7 +463,7 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
         reception: pdata?.reception,
         assignTask: pdata?.assignTask,
         isNew: true,
-        helpDoc: this.node.helpDoc,
+        helpDoc: [],
       };
       if (pdata?.primary) {
         Object.keys(pdata.primary).forEach((k) => {
@@ -470,6 +471,7 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
         });
       }
       for (var form of this.forms) {
+        await form.correctAttributes();
         data.fields[form.id] = await form.loadFields();
         if (pdata && pdata.data[form.id]) {
           const after = pdata.data[form.id]?.at(-1);
@@ -641,7 +643,6 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
     node.executors = [];
     node.buttons = [];
     node.forms = [];
-    node.helpDoc = [];
     if (node.resource) {
       const resource = JSON.parse(node.resource);
       if (Array.isArray(resource)) {
@@ -651,7 +652,6 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
       } else {
         node.primaryForms = resource.primaryForms ?? [];
         node.detailForms = resource.detailForms ?? [];
-        node.helpDoc = resource.helpDoc ?? [];
         node.forms = resource.forms ?? [];
         node.print = resource.print;
         node.formRules = resource.formRules;
@@ -788,6 +788,15 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
   }
   async findWorkNew(id: string, shareId: string): Promise<IWork | undefined> {
     var target = this.target;
+    if(target.typeName == '人员'){
+      await (target as IPerson).loadMembers();
+      let targetUnit = (target as IPerson).companys.find( item => item.id =shareId)
+      if(targetUnit){
+        target = targetUnit;
+      } else {
+        message.error('未找到对应空间');
+      }
+    }
     if (target) {
       var res1 = await target.resource.workDefineColl.loadResult({
         options: {

@@ -37,7 +37,6 @@ const Design: React.FC<IProps> = ({ current, isEdit = true, finished }) => {
     const node = await current.loadNode();
     if (node && node.code) {
       var _resource = loadResource(correctWorkNode(node));
-      current.metadata.helpDoc = _resource.helpDoc;
       return _resource;
     }
     return loadNilResouce();
@@ -75,7 +74,6 @@ const Design: React.FC<IProps> = ({ current, isEdit = true, finished }) => {
       isPass: true,
       hasGateway: false,
     };
-    resource.helpDoc = ['sssss', 'dddddd'];
     //数据结构转化
     const resource_ = convertNode(resource, validation);
     if (validation.isPass) {
