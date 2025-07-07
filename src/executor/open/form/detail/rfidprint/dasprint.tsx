@@ -1,9 +1,11 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { schema } from '@/ts/base';
 import FullScreenModal from '@/components/Common/fullScreen';
 import { Button, Form as FormAntd, InputNumber, Radio, message } from 'antd';
+import { IForm } from '@/ts/core';
 interface Iprops {
   things: schema.XThing[];
+  form: IForm;
   configData: {
     itemKey: string;
     itemName: string;
@@ -28,7 +30,13 @@ let printForm = {
 };
 let dsChoose: string = 'yes';
 let port;
-export const DasPrint: React.FC<Iprops> = ({ things, configData, finished }) => {
+export const DasPrint: React.FC<Iprops> = ({form, things, configData, finished }) => {
+  // 读取配置
+  useEffect(()=>{
+    if(form.metadata.DSRFIDConfig){
+      printForm = form.metadata.DSRFIDConfig
+    }
+  },[])
   // 得实打印
   // 启动打印服务
   const getDSInitService = () => {
@@ -204,6 +212,11 @@ export const DasPrint: React.FC<Iprops> = ({ things, configData, finished }) => 
           <Radio value="yes">已安装得实打印助手并启动</Radio>
           <Radio value="no">未安装得实打印助手并启动</Radio>
         </Radio.Group>
+        <Button onClick={async ()=>{
+          form.metadata.DSRFIDConfig = printForm;
+          await form.save();
+          message.success('保存成功')
+        }}>保存DSRFID配置模板</Button>
         <FormAntd layout="vertical">
           <FormAntd.Item label="二维码横坐标">
             <InputNumber
