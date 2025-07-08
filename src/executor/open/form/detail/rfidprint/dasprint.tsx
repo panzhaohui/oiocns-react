@@ -35,6 +35,7 @@ export const DasPrint: React.FC<Iprops> = ({form, things, configData, finished }
   useEffect(()=>{
     if(form.metadata.DSRFIDConfig){
       printForm = form.metadata.DSRFIDConfig
+      console.log(printForm);
     }
   },[])
   // 得实打印
@@ -220,7 +221,7 @@ export const DasPrint: React.FC<Iprops> = ({form, things, configData, finished }
         <FormAntd layout="vertical">
           <FormAntd.Item label="二维码横坐标">
             <InputNumber
-              defaultValue={0}
+              defaultValue={printForm.RFIDErweima.dXPos}
               onChange={(e) => {
                 const value = e;
                 if (value) {
@@ -231,7 +232,7 @@ export const DasPrint: React.FC<Iprops> = ({form, things, configData, finished }
           </FormAntd.Item>
           <FormAntd.Item label="二维码纵坐标">
             <InputNumber
-              defaultValue={10}
+              defaultValue={printForm.RFIDErweima.dYPos}
               onChange={(e) => {
                 const value = e;
                 if (value) {
@@ -242,7 +243,7 @@ export const DasPrint: React.FC<Iprops> = ({form, things, configData, finished }
           </FormAntd.Item>
           <FormAntd.Item label="二维码大小">
             <InputNumber
-              defaultValue={25}
+              defaultValue={printForm.RFIDErweima.QrSize}
               onChange={(e) => {
                 const value = e;
                 if (value) {
@@ -253,7 +254,7 @@ export const DasPrint: React.FC<Iprops> = ({form, things, configData, finished }
           </FormAntd.Item>
           <FormAntd.Item label="文本横坐标">
             <InputNumber
-              defaultValue={26}
+              defaultValue={printForm.RFIDText.dXPos}
               onChange={(e) => {
                 const value = e;
                 if (value) {
@@ -264,7 +265,7 @@ export const DasPrint: React.FC<Iprops> = ({form, things, configData, finished }
           </FormAntd.Item>
           <FormAntd.Item label="文本纵坐标">
             <InputNumber
-              defaultValue={10}
+              defaultValue={printForm.RFIDText.dYPos}
               onChange={(e) => {
                 const value = e;
                 if (value) {
@@ -275,7 +276,7 @@ export const DasPrint: React.FC<Iprops> = ({form, things, configData, finished }
           </FormAntd.Item>
           <FormAntd.Item label="文字大小">
             <InputNumber
-              defaultValue={14}
+              defaultValue={printForm.RFIDText.size}
               onChange={(e) => {
                 const value = e;
                 if (value) {
@@ -286,7 +287,7 @@ export const DasPrint: React.FC<Iprops> = ({form, things, configData, finished }
           </FormAntd.Item>
           <FormAntd.Item label="单位名称横坐标">
             <InputNumber
-              defaultValue={15}
+              defaultValue={printForm.RFIDText.unitXPos}
               onChange={(e) => {
                 const value = e;
                 if (value) {
@@ -297,7 +298,7 @@ export const DasPrint: React.FC<Iprops> = ({form, things, configData, finished }
           </FormAntd.Item>
           <FormAntd.Item label="单位名称纵坐标">
             <InputNumber
-              defaultValue={31}
+              defaultValue={printForm.RFIDText.unitYPos}
               onChange={(e) => {
                 const value = e;
                 if (value) {
