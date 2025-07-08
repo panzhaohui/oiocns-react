@@ -265,7 +265,7 @@ export const GenerateColumn = (
                   flexDirection: 'row',
                   gap: 2,
                 }}>
-                <span style={{ color: '#080', marginRight: 6 }}>{localizationText}</span>
+                {/* <span style={{ color: '#080', marginRight: 6 }}>{localizationText}</span> */}
                 <span style={{ marginRight: 6 }}>{beforeText}</span>
                 <a>{!data.text ? '（置空）' : text}
                   <CloseCircleOutlined
