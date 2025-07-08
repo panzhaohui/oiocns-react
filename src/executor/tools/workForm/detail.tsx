@@ -155,7 +155,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
                 break;
               case 'assignment':
                 formData.current.after = args.data;
-                formData.current.before = args.data;
+                formData.current.before = args.before
                 break;
             }
             break;
