@@ -662,7 +662,7 @@ const FormView: React.FC<IProps> = ({ form, finished }) => {
             onClick={async ()=>{
               if(selectedFields.includes('id') && selectedFields.includes('belongId')){
                 form.metadata.DSRFIDFields = selectedFields;
-                await form.save();
+                await form.update(form.metadata)
                 message.success('保存成功');
               } else {
                 message.warning('必须包含资产唯一标识，归属这两个字段')

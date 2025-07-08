@@ -215,7 +215,7 @@ export const DasPrint: React.FC<Iprops> = ({form, things, configData, finished }
         </Radio.Group>
         <Button onClick={async ()=>{
           form.metadata.DSRFIDConfig = printForm;
-          await form.save();
+          await form.update(form.metadata)
           message.success('保存成功')
         }}>保存DSRFID配置模板</Button>
         <FormAntd layout="vertical">
