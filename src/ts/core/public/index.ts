@@ -16,9 +16,9 @@ export {
   entityOperates,
   fileOperates,
   memberOperates,
-  newWarehouse,
   personJoins,
   spaceOperates,
+  wareHousingOperates,
   targetOperates,
   teamOperates,
 } from './operates';

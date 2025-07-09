@@ -30,6 +30,9 @@ const SpaceBrowser: React.FC<IProps> = ({ root }) => {
     }
   }, [focusFile, loaded]);
   useEffect(() => {
+    setDirectory(root);
+  }, [root]);
+  useEffect(() => {
     if (content.length > 0) {
       setFocusFile(content[0]);
     }

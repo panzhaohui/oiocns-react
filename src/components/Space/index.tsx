@@ -144,6 +144,8 @@ const WareHousing: React.FC<IProps> = ({ root }) => {
         });
     }
   };
+
+  // 更新库位信息
   const updateSlots = (shelfId: string, updates: Partial<XGoodsShelves>) => {
     if (selectedShelf && selectedShelf.id === shelfId) {
       // 计算新的行列数
@@ -189,7 +191,8 @@ const WareHousing: React.FC<IProps> = ({ root }) => {
               width: 1.0,
               height: 0.8,
               capacity: 100,
-            } as XGoodsShelvesSlot);
+              inventory: [],
+            } as unknown as XGoodsShelvesSlot);
           }
         }
       }
@@ -326,7 +329,24 @@ const WareHousing: React.FC<IProps> = ({ root }) => {
     const shelfY = shelf.position[1] * PIXELS_PER_METER * scale;
     const shelfWidth = shelf.width * PIXELS_PER_METER * scale;
     const shelfLength = shelf.length * PIXELS_PER_METER * scale;
-
+    const slots = getSlots(shelf.id);
+    const totalSlotsCapacity = slots.reduce(
+      (acc, slot) => acc + slot.metadata.capacity,
+      0,
+    );
+    const usedSlotsCapacity = slots.reduce(
+      (acc, slot) => acc + (slot.metadata?.inventory?.length ?? 0),
+      0,
+    );
+    const utilization =
+      totalSlotsCapacity > 0
+        ? Number(((usedSlotsCapacity / totalSlotsCapacity) * 100).toFixed(2))
+        : 0;
+    // 根据利用率设置背景颜色
+    let bgColor = '#e8f5e9'; // 空闲 (默认)
+    if (utilization > 90) bgColor = '#ffcdd2'; // 已满 (红色)
+    else if (utilization > 70) bgColor = '#ffe0b2'; // 警告 (橙色)
+    else if (utilization > 0) bgColor = '#c8e6c9'; // 使用中 (绿色)
     let borderColor = '#888';
     if (isSelected) borderColor = '#2196f3';
     else borderColor = '#4caf50';
@@ -343,6 +363,7 @@ const WareHousing: React.FC<IProps> = ({ root }) => {
           width: `${shelfWidth}px`,
           height: `${shelfLength}px`,
           borderColor,
+          backgroundColor: bgColor,
           zIndex: isDragging ? 100 : isSelected ? 10 : 1,
           opacity: isDragging ? 0.8 : 1,
         }}

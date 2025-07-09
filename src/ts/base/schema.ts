@@ -1897,4 +1897,19 @@ export type XGoodsShelvesSlot = {
   goodsShelveId: string;
   //容量
   capacity: number;
+  //库存
+  inventory: string[];
 } & XAbstractSpaceStandard;
+
+// 变更历史
+export interface XShelvesSlotRecord extends XEntity {
+  // 操作
+  operate: string;
+  wareHousingId: string;
+  //归属货架
+  goodsShelveId: string;
+  //库位
+  goodsShelvesSlotId: string;
+  //物资
+  goodsId: string;
+}

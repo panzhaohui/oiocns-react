@@ -462,6 +462,27 @@ export const applicationNew = {
   ],
 };
 
+export const wareHousingOperates = {
+  InBound: {
+    sort: 4,
+    cmd: 'addToInventory',
+    label: '入库',
+    iconType: '',
+  },
+  Outbound: {
+    sort: 5,
+    cmd: 'removeFromInventory',
+    label: '出库',
+    iconType: '',
+  },
+  Inventory: {
+    sort: 6,
+    cmd: 'inventory',
+    label: '盘点',
+    iconType: '',
+  },
+};
+
 export const spaceOperates = {
   Refesh: {
     sort: 2,
@@ -483,36 +504,12 @@ export const spaceOperates = {
   },
 };
 
-export const spaceNew = {
-  sort: 0,
-  cmd: 'new',
-  label: '新建更多',
-  iconType: 'new',
-  menus: [spaceOperates.NewSpace],
-};
-
 export const areaNew = {
   sort: 0,
   cmd: 'new',
   label: '新建更多',
   iconType: 'new',
   menus: [spaceOperates.NewSpace, spaceOperates.NewWareHousingSpace],
-};
-
-/** 新建仓库 */
-export const newWarehouse = {
-  sort: 0,
-  cmd: 'newWarehouses',
-  label: '仓库管理',
-  iconType: 'newWarehouses',
-  menus: [
-    {
-      sort: -1,
-      cmd: 'newWarehouse',
-      label: '新建仓库',
-      iconType: 'newWarehouse',
-    },
-  ],
 };
 
 /** 团队的操作 */

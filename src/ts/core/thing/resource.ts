@@ -34,7 +34,7 @@ import {
   XOrder,
   XAbstractSpace,
   XWareHousingSpace,
-  XGoodsShelvesSlot,
+  XGoodsShelvesSlot, XShelvesSlotRecord,
 } from '../../base/schema';
 import { BucketOpreates, ChatMessageType, Transfer } from '@/ts/base/model';
 import { kernel, model } from '@/ts/base';
@@ -66,6 +66,9 @@ export class DataResource {
     );
     this.goodsShelvesSlotColl = this.genTargetColl<XGoodsShelvesSlot>(
       'standard-space-shelves-slot',
+    );
+    this.shelvesSlotRecordColl = this.genTargetColl<XShelvesSlotRecord>(
+      'standard-inventory-record',
     );
     this.fileDirectoryColl = this.genTargetColl<XDirectory>('resource-directory-temp');
     this.applicationColl = this.genTargetColl<XApplication>('standard-application');
@@ -125,8 +128,9 @@ export class DataResource {
   abstractSpaceColl: XCollection<XAbstractSpace>;
   /** 仓储空间集合 */
   wareHousingSpaceColl: XCollection<XWareHousingSpace>;
-  /** 货架槽位集合 */
+  /** 货架库位集合 */
   goodsShelvesSlotColl: XCollection<XGoodsShelvesSlot>;
+  shelvesSlotRecordColl: XCollection<XShelvesSlotRecord>;
   /** 迁移附件目录集合 */
   fileDirectoryColl: XCollection<XDirectory>;
   /** 群消息集合 */

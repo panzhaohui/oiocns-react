@@ -6,12 +6,17 @@ import {
 } from '@/ts/core/abstractSpace/abstractSpaceInfo';
 import { IAbstractSpace, ITarget } from '@/ts/core';
 import { DataResource } from '@/ts/core/thing/resource';
-import { spaceOperates } from '@/ts/core/public';
+import { spaceOperates, wareHousingOperates } from '@/ts/core/public';
 import {
   GoodsShelvesSlot,
   IGoodsShelvesSlot,
 } from '@/ts/core/abstractSpace/standard/goodsShelvesSlot';
-import { XGoodsShelves } from '@/ts/base/schema';
+import { XGoodsShelves, XShelvesSlotRecord } from '@/ts/base/schema';
+interface Option {
+  value: string;
+  label: string;
+  children?: Option[];
+}
 //仓库
 export interface IWareHousing extends IStandardSpaceInfo<schema.XWareHousingSpace> {
   /** 当前的用户 */
@@ -20,6 +25,7 @@ export interface IWareHousing extends IStandardSpaceInfo<schema.XWareHousingSpac
   resource: DataResource;
   abstractSpace: IAbstractSpace;
   shelves: XGoodsShelves[];
+  /** 库位信息 */
   shelvesSlots: IGoodsShelvesSlot[];
   /** 新增货架信息 */
   addGoodsShelves(data: schema.XGoodsShelves): Promise<boolean>;
@@ -29,16 +35,13 @@ export interface IWareHousing extends IStandardSpaceInfo<schema.XWareHousingSpac
   deleteGoodsShelves(data: schema.XGoodsShelves): Promise<boolean>;
   /** 新增货架库位信息 */
   addGoodsShelvesSlot(data: schema.XGoodsShelvesSlot[]): Promise<boolean>;
-  loadGoodsShelvesSlots(reload?: boolean): Promise<IGoodsShelvesSlot[]>;
-  //出入库
-  //inslot(formid, thingid){
-  //    绑定库位
-  //    记录
-  // }
-  //outslot(formid, thingid){
-  //    解绑库位
-  //    记录
-  // }
+  loadThing(slotId: string, code?: string): Promise<schema.XThing[]>;
+  /** 上架 */
+  AddToInventory(slotId: string, thingId: string[]): Promise<boolean>;
+  /** 下架 */
+  RemoveFromInventory(slotId: string, thingId: string[]): Promise<boolean>;
+  ///** 加载货架库位信息 */
+  //loadGoodsShelvesSlots(reload?: boolean): Promise<IGoodsShelvesSlot[]>;
   //记录
   //record(formid, thingid)
 }
@@ -54,14 +57,25 @@ export class WareHousing
     this.target = _space.target;
     this.resource = _space.resource;
   }
-
   abstractSpace: IAbstractSpace;
   resource: DataResource;
   target: ITarget;
   shelves: XGoodsShelves[] = [];
   shelvesSlots: IGoodsShelvesSlot[] = [];
   private _slotsLoaded: boolean = false;
-
+  get selectOpt(): Option[] {
+    return this.shelves.map((shelf) => ({
+      value: shelf.id,
+      label: shelf.name,
+      children:
+        this.shelvesSlots
+          .filter((item: IGoodsShelvesSlot) => item.metadata?.goodsShelveId === shelf.id)
+          ?.map((slot) => ({
+            value: slot.id,
+            label: slot.name,
+          })) || [], // 如果没有库位则返回空数组
+    }));
+  }
   async addGoodsShelves(data: schema.XGoodsShelves): Promise<boolean> {
     if (!this._metadata.goodsShelves) {
       this._metadata.goodsShelves = [];
@@ -100,10 +114,19 @@ export class WareHousing
       ...this.metadata,
     });
     if (result) {
+      await this.deleteSolts(data.id);
       this.notify('replace', result);
       return true;
     }
     return false;
+  }
+
+  async deleteSolts(shelfId: string) {
+    this.shelvesSlots
+      .filter((slot) => slot.metadata.goodsShelveId === shelfId)
+      .map((slot) => {
+        slot.delete();
+      });
   }
 
   async addGoodsShelvesSlot(data: schema.XGoodsShelvesSlot[]): Promise<boolean> {
@@ -124,6 +147,83 @@ export class WareHousing
     return false;
   }
 
+  async AddToInventory(slotId: string, thingId: string[]): Promise<boolean> {
+    const slot = this.shelvesSlots.find((slot) => slot.id === slotId);
+    if (slot) {
+      const result = await slot.AddToInventory(thingId);
+      if (result) {
+        console.log(await this.record(slot, 'add', thingId));
+      }
+      return result;
+    }
+    return false;
+  }
+
+  async RemoveFromInventory(slotId: string, thingId: string[]): Promise<boolean> {
+    const slot = this.shelvesSlots.find((slot) => slot.id === slotId);
+    if (slot) {
+      const result = await slot.RemoveFromInventory(thingId);
+      if (result) {
+        console.log(await this.record(slot, 'remove', thingId));
+        // await this.record(slot, 'remove', thingId);
+      }
+      return result;
+    }
+    return false;
+  }
+
+  async loadThing(slotId: string, code?: string): Promise<schema.XThing[]> {
+    const slot = this.shelvesSlots.find((slot) => slot.id === slotId);
+    if (code) {
+      const res = await this.resource.thingColl.loadResult({
+        options: {
+          match: {
+            id: code,
+            isDeleted: false,
+          },
+          project: {
+            archives: 0,
+          },
+        },
+      });
+      return res.data ?? [];
+    }
+    const res = await this.resource.thingColl.loadResult({
+      options: {
+        match: {
+          id: { _in_: slot?.metadata?.inventory },
+          isDeleted: false,
+        },
+        project: {
+          archives: 0,
+        },
+      },
+    });
+    return res.data ?? [];
+  }
+
+  async record(
+    slot: IGoodsShelvesSlot,
+    operate: string,
+    thingId: string[],
+  ): Promise<XShelvesSlotRecord[] | undefined> {
+    return await this.resource.shelvesSlotRecordColl.insertMany(
+      thingId.map(
+        (p) =>
+          ({
+            operate: operate,
+            wareHousingId: slot.metadata.wareHousingId,
+            //归属货架
+            goodsShelveId: slot.metadata.goodsShelveId,
+            //库位
+            goodsShelvesSlotId: slot.metadata.id,
+            //物资
+            goodsId: p,
+          } as XShelvesSlotRecord),
+      ),
+    );
+  }
+
   get id(): string {
     return this._metadata.id;
   }
@@ -140,6 +240,24 @@ export class WareHousing
     return false;
   }
 
+  /** 库位总容量 */
+  get totalSlotsCapacity(): number {
+    return this.shelvesSlots.reduce((acc, slot) => acc + slot.metadata.capacity, 0);
+  }
+  /** 库位使用容量 */
+  get usedSlotsCapacity(): number {
+    return this.shelvesSlots.reduce(
+      (acc, slot) => acc + (slot.metadata?.inventory?.length ?? 0),
+      0,
+    );
+  }
+  /** 库位利用率 */
+  get utilization(): number {
+    return this.totalSlotsCapacity > 0
+      ? Number(((this.usedSlotsCapacity / this.totalSlotsCapacity) * 100).toFixed(2))
+      : 0;
+  }
+
   content(): ISpace[] {
     const cnt = [...this.shelvesSlots];
     return cnt.sort((a, b) => (a.metadata.updateTime < b.metadata.updateTime ? 1 : -1));
@@ -147,6 +265,11 @@ export class WareHousing
 
   override operates(): model.OperateModel[] {
     const operates: model.OperateModel[] = [];
+    operates.push(
+      wareHousingOperates.InBound,
+      wareHousingOperates.Outbound,
+      wareHousingOperates.Inventory,
+    );
     operates.push(spaceOperates.Refesh, ...super.operates());
     return operates;
   }
@@ -157,9 +280,9 @@ export class WareHousing
     return true;
   }
 
-  async loadGoodsShelvesSlots(reload?: boolean): Promise<IGoodsShelvesSlot[]> {
+  private async loadGoodsShelvesSlots(reload?: boolean): Promise<IGoodsShelvesSlot[]> {
     if (!this._slotsLoaded || reload) {
-      var res = await this.resource.goodsShelvesSlotColl.loadResult({
+      const res = await this.resource.goodsShelvesSlotColl.loadResult({
         options: {
           match: {
             abstractSpaceId: this.abstractSpace.id,

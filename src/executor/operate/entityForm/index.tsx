@@ -24,6 +24,8 @@ import AssignTaskModelForm from '@/executor/operate/entityForm/assignTaskModelFo
 import ReportTaskForm from './reportTaskForm';
 import SpaceForm from '@/executor/operate/entityForm/spaceForm';
 import WareHousingForm from '@/executor/operate/entityForm/warehousingSpaceForm';
+import InventoryForm from '@/components/Space/search/InventoryForm';
+
 interface IProps {
   cmd: string;
   entity: IEntity<schema.XEntity>;
@@ -54,6 +56,11 @@ const EntityForm: React.FC<IProps> = ({ cmd, entity, finished }) => {
     case 'updateWareHousing':
       return (
         <WareHousingForm formType={cmd} current={entity as any} finished={reloadFinish} />
+      );
+    case 'addToInventory':
+    case 'removeFromInventory':
+      return (
+        <InventoryForm formType={cmd} current={entity as any} finished={reloadFinish} />
       );
     case 'newApp':
     case 'newModule':

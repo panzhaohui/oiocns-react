@@ -63,7 +63,10 @@ const SlotGridView: React.FC<IProps> = ({ shelf, slots, onSlotClick }) => {
           {row.map((slot) => {
             const utilization =
               slot.metadata.capacity > 0
-                ? Math.round((slot.metadata.currentStock / slot.metadata.capacity) * 100)
+                ? Math.round(
+                    ((slot.metadata?.inventory?.length ?? 0) / slot.metadata.capacity) *
+                      100,
+                  )
                 : 0;
 
             let bgColor = '#e8f5e9'; // 空闲
