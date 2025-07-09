@@ -7,6 +7,7 @@ import cls from '../../index.module.less';
 import HomeWork from '../../work';
 import HomeChat from '../../chat';
 import { IReception } from '@/ts/core/work/assign/reception';
+import { IAssignTask } from '@/ts/core/work/assign';
 
 interface IProps {
   company: ICompany;
@@ -15,7 +16,7 @@ interface IWorkList {
   cmd: number;
   title: string;
   count: number;
-  content?: IReception[];
+  content?: IAssignTask[];
 }
 // 事项详情
 const MatterInfo: React.FC<IProps> = (props) => {
@@ -83,7 +84,7 @@ const MatterInfo: React.FC<IProps> = (props) => {
 
   const loadReceptions = async () => {
     const _workList = [...workList];
-    const tasks = await orgCtrl.home.current.loadTasks();
+    const tasks = await props.company.loadAssignTasks(true);
     _workList[3].content = tasks;
     _workList[3].count = tasks.length;
     setWorkList(_workList);

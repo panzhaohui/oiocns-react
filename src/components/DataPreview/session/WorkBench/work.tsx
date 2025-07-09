@@ -10,10 +10,11 @@ import OrgIcons from '@/components/Common/GlobalComps/orgIcons';
 import AppLayout from '@/components/MainLayout/appLayout';
 import useTimeoutHanlder from '@/hooks/useTimeoutHanlder';
 import { IReception } from '@/ts/core/work/assign/reception';
+import { IAssignTask } from '@/ts/core/work/assign';
 interface IProps {
   item: IFile;
   openType: number;
-  reception?: IReception[];
+  reception?: IAssignTask[];
 }
 // 工作台
 const HomeWork: React.FC<IProps> = ({ item, openType, reception }) => {
