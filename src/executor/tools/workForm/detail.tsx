@@ -1271,6 +1271,10 @@ const DetailTable: React.FC<FormProps> = (props) => {
                 text: '导入匹配',
                 icon: 'add',
                 onClick: async () => {
+                  let space: ITarget = props.service.belong;
+                  if (props.info.selectBelong) {
+                    space = props.service.target;
+                  }
                   const values = deepClone(fields);
                   values.unshift({
                     id: 'id',
@@ -1280,7 +1284,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
                     remark: '唯一标识',
                   } as model.FieldModel);
                   const excel = new el.Excel(
-                    props.service.target,
+                    space,
                     el.getAnythingSheets(
                       form,
                       values.filter((i) => i.name === form.matchImport || ''),
@@ -1306,7 +1310,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
                             return;
                           }
                           matching(
-                            props.service.target,
+                            space,
                             form,
                             excel.handlers[0].sheet.data,
                             formData.current,
@@ -1333,6 +1337,10 @@ const DetailTable: React.FC<FormProps> = (props) => {
                 icon: 'add',
                 onClick: async () => {
                   const values = deepClone(fields);
+                  let space: ITarget = props.service.belong;
+                  if (props.info.selectBelong) {
+                    space = props.service.target;
+                  }
                   values.unshift({
                     id: 'id',
                     name: '唯一标识',
@@ -1341,7 +1349,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
                     remark: '唯一标识',
                   } as model.FieldModel);
                   const excel = new el.Excel(
-                    props.service.target,
+                    space,
                     el.getAnythingSheets(form, values, 'code'),
                   );
                   const modal = Modal.info({
@@ -1364,7 +1372,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
                             return;
                           }
                           matching(
-                            props.service.target,
+                            space,
                             form,
                             excel.handlers[0].sheet.data,
                             formData.current,
