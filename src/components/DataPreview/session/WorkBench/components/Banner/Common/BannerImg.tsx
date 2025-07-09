@@ -8,6 +8,7 @@ interface IProps {
   bannerImg: any[];
   target: ITarget;
   bannerkey: string;
+  allowEdit?: boolean;
 }
 interface IUploadFile extends model.FileItemShare {
   uid: string;
@@ -91,8 +92,11 @@ const Banner: React.FC<IProps> = (props) => {
                     operateBanner(allFileData);
                   }
                 }
-              }}
-            />
+              }}>
+              {props.target.hasRelationAuth() && props.allowEdit && (
+                <div className={cls['bannerImg-edit']}>编辑封面</div>
+              )}
+            </Upload>
           </div>
         ))}
       </Carousel>

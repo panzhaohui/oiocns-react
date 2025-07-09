@@ -27,7 +27,6 @@ import { createRoot } from 'react-dom/client';
 import PrintTemplate from './printTemplate';
 import { WorkDocumentConfig } from '@/ts/base/model';
 import { userFormatFilter } from '@/utils/tools';
-import { Form } from '@/ts/core/thing/standard/form';
 import { DataGrid } from 'devextreme-react';
 import WorkFormService from '@/ts/scripting/core/services/WorkFormService';
 import { DocumentTemplate, IDocumentTemplate } from '@/ts/core/thing/standard/document';

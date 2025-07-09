@@ -32,6 +32,7 @@ import {
   XAssignTask,
   XAssignTaskTree, XAssignTaskTreeNode,
   XOrder,
+  XAttribute,
   XAbstractSpace,
   XWareHousingSpace,
   XGoodsShelvesSlot, XShelvesSlotRecord,
@@ -60,16 +61,6 @@ export class DataResource {
     this.messageColl = this.genTargetColl<ChatMessageType>('chat-messages');
     this.propertyColl = this.genTargetColl<XProperty>('standard-property');
     this.directoryColl = this.genTargetColl<XDirectory>('resource-directory');
-    this.abstractSpaceColl = this.genTargetColl<XAbstractSpace>('resource-space');
-    this.wareHousingSpaceColl = this.genTargetColl<XWareHousingSpace>(
-      'standard-space-warehousing',
-    );
-    this.goodsShelvesSlotColl = this.genTargetColl<XGoodsShelvesSlot>(
-      'standard-space-shelves-slot',
-    );
-    this.shelvesSlotRecordColl = this.genTargetColl<XShelvesSlotRecord>(
-      'standard-inventory-record',
-    );
     this.fileDirectoryColl = this.genTargetColl<XDirectory>('resource-directory-temp');
     this.applicationColl = this.genTargetColl<XApplication>('standard-application');
     this.speciesItemColl = this.genTargetColl<XSpeciesItem>('standard-species-item');
@@ -105,6 +96,17 @@ export class DataResource {
     this.orderColl = this.genTargetColl<XOrder>('mall-order');
     this.assignTaskTreePublicColl =
       this.genTargetColl<XAssignTaskTree>('-assign-task-tree');
+    this.attributeColl = this.genTargetColl<XAttribute>('standard-form-attribute');
+    this.abstractSpaceColl = this.genTargetColl<XAbstractSpace>('resource-space');
+    this.wareHousingSpaceColl = this.genTargetColl<XWareHousingSpace>(
+      'standard-space-warehousing',
+    );
+    this.goodsShelvesSlotColl = this.genTargetColl<XGoodsShelvesSlot>(
+      'standard-space-shelves-slot',
+    );
+    this.shelvesSlotRecordColl = this.genTargetColl<XShelvesSlotRecord>(
+      'standard-inventory-record',
+    );
   }
   /** 表单集合 */
   formColl: XCollection<XForm>;
@@ -124,13 +126,6 @@ export class DataResource {
   applicationColl: XCollection<XApplication>;
   /** 资源目录集合 */
   directoryColl: XCollection<XDirectory>;
-  /** 抽象空间集合 */
-  abstractSpaceColl: XCollection<XAbstractSpace>;
-  /** 仓储空间集合 */
-  wareHousingSpaceColl: XCollection<XWareHousingSpace>;
-  /** 货架库位集合 */
-  goodsShelvesSlotColl: XCollection<XGoodsShelvesSlot>;
-  shelvesSlotRecordColl: XCollection<XShelvesSlotRecord>;
   /** 迁移附件目录集合 */
   fileDirectoryColl: XCollection<XDirectory>;
   /** 群消息集合 */
@@ -187,6 +182,15 @@ export class DataResource {
   orderColl: XCollection<XOrder>;
   /** 任务树公共集合 */
   assignTaskTreePublicColl: XCollection<XAssignTaskTree>;
+  /** 属性集合 */
+  attributeColl: XCollection<XAttribute>;
+  /** 抽象空间集合 */
+  abstractSpaceColl: XCollection<XAbstractSpace>;
+  /** 仓储空间集合 */
+  wareHousingSpaceColl: XCollection<XWareHousingSpace>;
+  /** 货架库位集合 */
+  goodsShelvesSlotColl: XCollection<XGoodsShelvesSlot>;
+  shelvesSlotRecordColl: XCollection<XShelvesSlotRecord>;
   /** 资源对应的用户信息 */
   get targetMetadata() {
     return this.target;
@@ -314,6 +318,7 @@ export class DataResource {
         break;
       case '模板':
       case '商城模板':
+      case '商城模板-大仪':
       case '空间模板':
         res = await this.templateColl.find([id]);
         break;

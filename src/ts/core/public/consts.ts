@@ -40,6 +40,7 @@ export const valueTypes = [
   ValueType.Reference,
   ValueType.Map,
   ValueType.Object,
+  ValueType.TimeArray,
   ValueType.Space,
 ];
 /** 表单弹框支持的类型 */

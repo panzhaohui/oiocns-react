@@ -37,7 +37,7 @@ export class Instance implements IInstance {
       this.instance.tasks = await kernel.LoadInstanceTask(
         this.instance.shareId,
         this.instance.belongId,
-        this.instance.id,
+        this.instance.id ?? this.instance._id,
       );
       this._taskLoaded = true;
     }
@@ -49,7 +49,7 @@ export class Instance implements IInstance {
         var instance = await kernel.findInstance(
           this.instance.shareId,
           this.instance.belongId,
-          this.instance.id,
+          this.instance.id ?? this.instance._id,
         );
         if (instance) {
           this.data = eval(`(${instance.data})`);
@@ -72,14 +72,12 @@ export class Instance implements IInstance {
   }
 
   private async ParseWorkNode(node: model.WorkNodeModel) {
-    console.log('node-----', node)
     node.primaryForms = [];
     node.detailForms = [];
     node.print = [];
     node.formRules = [];
     node.executors = [];
     node.buttons = [];
-    node.helpDoc = []
     node.forms = [];
     if (node.resource) {
       const resource = JSON.parse(node.resource);
@@ -95,7 +93,6 @@ export class Instance implements IInstance {
         node.formRules = resource.formRules;
         node.executors = resource.executors;
         node.buttons = resource.buttons;
-        node.helpDoc = resource.helpDoc ?? [];
         node.documentConfig = resource.documentConfig || {
           propMapping: {},
           nodeMapping: {},

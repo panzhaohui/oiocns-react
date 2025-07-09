@@ -4,7 +4,6 @@ import { XTarget } from '@/ts/base/schema';
 import { IDirectory, ITarget, TargetType } from '@/ts/core';
 import SearchTarget from '@/components/Common/SearchTarget';
 import { Modal } from 'antd';
-import SelectMember from '@/components/Common/SelectMember';
 
 type IProps = {
   current: ITarget | IDirectory;
@@ -27,7 +26,7 @@ const PullAgent: React.FC<IProps> = ({ current, finished }) => {
       onCancel={() => finished()}
       okButtonProps={{ disabled: selectMember.length < 1 }}
       onOk={async () => {
-        await target.pullMembers(selectMember);
+        await target.pullCustomer(selectMember);
         finished();
       }}>
       <SearchTarget

@@ -106,6 +106,7 @@ export enum ValueType {
   'Map' = '地图型',
   'Object' = '对象型',
   'Currency' = '货币型',
+  'TimeArray' = '时间段型',
   'Space' = '空间型',
 }
 
@@ -139,6 +140,8 @@ export enum TemplateType {
   dataTemplate = 'dataTemplate',
   // 实体商品模板
   realTemplate = 'realTemplate',
+  //商城模板大仪
+  instrumentTemplate = 'instrumentTemplate',
   // 数据看板模板
   dashboardTemplate = 'dashboardTemplate',
 }

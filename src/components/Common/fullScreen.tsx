@@ -21,6 +21,7 @@ interface IFullModalProps extends ModalProps {
   helpDoc?: FileItemShare[];
 }
 const FullScreenModal: React.FC<IFullModalProps> = (props) => {
+  console.log('props', props)
   const content = (
     <div>
       <SelectFilesItem
@@ -31,7 +32,6 @@ const FullScreenModal: React.FC<IFullModalProps> = (props) => {
   );
   const [open, setOpen] = useState(false);
   const [modalState, setModalState] = useState(!props.fullScreen);
-
   const loadModalProps = () => {
     if (modalState)
       return {

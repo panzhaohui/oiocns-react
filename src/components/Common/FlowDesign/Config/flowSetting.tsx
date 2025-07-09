@@ -19,7 +19,7 @@ const FlowSetting: React.FC<FlowSettingType> = ({ current }) => {
   const [readonly, setReadonly] = useState(true);
   const [treeData, setTreeData] = useState<any[]>([]);
   const [applyAuths, setApplyAuths] = useState<any[]>([]);
-  const [files, setFiles] = useState<any[]>([]);
+  const [helpDoc, setHelpDoc] = useState<any[]>([]);
   const [loaded] = useAsyncLoad(async () => {
     const getTreeData = (targets: IAuthority[]): DefaultOptionType[] => {
       return targets.map((item: IAuthority) => {
@@ -48,8 +48,8 @@ const FlowSetting: React.FC<FlowSettingType> = ({ current }) => {
       return applyAuths;
     };
     let tree = await current.directory.target.space.loadSuperAuth(false);
-    if (current.node.helpDoc && current.node.helpDoc.length) {
-      setFiles(current.node.helpDoc)
+    if (current.metadata.helpDoc && current.metadata.helpDoc.length) {
+      setHelpDoc(current.metadata.helpDoc)
     }
     if (tree) {
       setApplyAuths(getTreeValue(initialValue.applyAuth ?? '0', [tree]));
@@ -201,14 +201,14 @@ const FlowSetting: React.FC<FlowSettingType> = ({ current }) => {
             title: '上传帮助文档',
             dataIndex: 'helpDoc',
             valueType: 'text',
+            initialValue: helpDoc,
             colProps: { span: 24 },
             renderFormItem: () => {
               return <SelectFilesItem
-                value={JSON.stringify(files)}
+                value={JSON.stringify(helpDoc)}
                 onValueChanged={(v: any) => {
-                  console.log(v.value)
                   current.metadata.helpDoc = JSON.parse(v.value)
-                  setFiles(JSON.parse(v.value))
+                  setHelpDoc(JSON.parse(v.value))
                 }}
                 height={36}
                 readOnly={readonly}></SelectFilesItem>

@@ -18,6 +18,7 @@ import { FileItemShare, ReceptionStatusModel, ValidateErrorInfo } from './model'
 export type Xbase = {
   // 雪花ID
   id: string;
+  _id?: string;
   // 状态
   status: number;
   // 创建人员ID
@@ -1088,8 +1089,6 @@ export type XWorkDefine = {
   primaryId: string;
   // 折旧计提后是否锁住不允许发起
   isDepreciationLock: boolean;
-  // 帮助文档地址
-  helpDoc: string[];
 } & XStandard;
 
 //节点网关

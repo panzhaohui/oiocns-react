@@ -20,6 +20,7 @@ interface IWorkFormProps {
   tabBarExtraContent?: TabBarExtraContent;
   instanceData?: model.InstanceDataModel;
   showSelecteButton?: boolean;
+  orderInfo?: any;
 }
 
 /** 流程节点表单 */
@@ -51,6 +52,7 @@ const WorkForm: React.FC<IWorkFormProps> = (props) => {
             node={node}
             tabBarExtraContent={props.tabBarExtraContent}
             instanceData={props.instanceData}
+            orderInfo={props.orderInfo}
           />
         )}
         {node.detailForms && node.detailForms.length > 0 && (

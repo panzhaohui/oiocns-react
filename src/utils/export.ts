@@ -25,18 +25,56 @@ const exportToExcel = async (e: any, form: any) => {
 
       const workbook = new Workbook();
       const worksheet = workbook.addWorksheet(form.name);
-
+      // 获取所有时间段型字段
+      const timePeriodFields = form.attributes.filter((f) => f.valueType === '时间段型');
+      let maxTimePeriodCount = 0; // 存储最大已选用时间段数量
       // 获取可见列并过滤掉“操作”列
       const columns = e.component
         .getVisibleColumns()
         .filter((col: any) => col.name !== '操作');
-      worksheet.columns = columns.map((column: any) => ({
-        header: column.caption,
-        key: column.dataField,
-      }));
-
+      // 定义基础列（非时间段型）
+      const baseColumns = columns.filter(
+        (col) => !timePeriodFields.some((f) => f.code === col.dataField),
+      );
       // 获取数据源
       const result: any = await e.component.getDataSource().store().load();
+      if (timePeriodFields.length > 0) {
+        // 获取所有数据（用于计算最大时间段数量）
+        const allData = e.selectedRowsOnly ? e.component.getSelectedRowsData() : result;
+
+        if (allData.data && Array.isArray(allData.data)) {
+          allData.data.forEach((item: any) => {
+            timePeriodFields.forEach((field) => {
+              const periods = item[field.id];
+              if (Array.isArray(periods)) {
+                // 计算已选用的时间段数量
+                const selectedCount = periods.filter(
+                  (p) => p.isSelected && p.source === item.orderNumber,
+                ).length;
+                if (selectedCount > maxTimePeriodCount) {
+                  maxTimePeriodCount = selectedCount;
+                }
+              }
+            });
+          });
+        }
+      }
+      const dynamicColumns = [];
+      // 添加时间段扩展列 (开始时间1, 结束时间1, 开始时间2, 结束时间2...)
+      for (let i = 1; i <= maxTimePeriodCount; i++) {
+        dynamicColumns.push(
+          { header: `开始时间${i}`, key: `start_time_${i}` },
+          { header: `结束时间${i}`, key: `end_time_${i}` },
+        );
+      }
+      worksheet.columns = [
+        ...baseColumns.map((col) => ({
+          header: col.caption,
+          key: col.dataField,
+        })),
+        ...dynamicColumns,
+      ];
+
       let data: any[] = Array.isArray(result)
         ? deepClone(result)
         : deepClone(result.data);
@@ -56,6 +94,29 @@ const exportToExcel = async (e: any, form: any) => {
 
       // 数据处理：映射字段值
       data.forEach((item: any) => {
+        timePeriodFields.forEach((field) => {
+          const periods = item[field.id];
+          if (Array.isArray(periods)) {
+            // 获取已选用的时间段
+            const selectedPeriods = periods.filter(
+              (p) => p.isSelected && p.source === item.orderNumber,
+            );
+
+            // 填充动态列数据
+            for (let i = 0; i < maxTimePeriodCount; i++) {
+              if (i < selectedPeriods.length) {
+                const period = selectedPeriods[i];
+                // 添加到动态属性
+                item[`start_time_${i + 1}`] = period.startTime;
+                item[`end_time_${i + 1}`] = period.endTime;
+              } else {
+                // 多余的位置留空
+                item[`start_time_${i + 1}`] = '';
+                item[`end_time_${i + 1}`] = '';
+              }
+            }
+          }
+        });
         for (const column of columns) {
           const categorical = categoricalList.find((i: any) => i.id === column.dataField);
           const valueMap = (column.lookup as any)?.valueMap;

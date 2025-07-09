@@ -37,7 +37,6 @@ const PreviewLayout: React.FC<IProps> = (props) => {
         readOnly={true}></SelectFilesItem>
     </div>
   );
-  console.log('props', props);
   const [actions, setActions] = useState<ActionItemType[]>([]);
   const nameNumber = props.number ?? 0;
   const extraName = ['办事', '集群模板'].includes(props.entity.typeName)

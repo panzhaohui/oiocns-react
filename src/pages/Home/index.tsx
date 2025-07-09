@@ -8,6 +8,7 @@ import SessionBody from '@/components/DataPreview/session/content';
 import FormView from '@/executor/open/view/form/formView';
 import AssetModule from '@/components/DataPreview/session/WorkBench/AssetModule';
 import { MallTemplate } from '@/executor/open/mallTemplate/pages';
+import { InstrumentTemplate } from '@/executor/open/instrumentTemplate/pages';
 import { DashboardTemplateHomeView } from '@/executor/open/dashboardTemplate';
 import { IMallTemplate } from '@/ts/core/thing/standard/page/mallTemplate';
 import { TotalView } from '@/ts/core/thing/standard/view/totalView';
@@ -177,6 +178,9 @@ const Home: React.FC = () => {
         break;
       case '商城模板':
         data = <MallTemplate current={entity as IMallTemplate} />;
+        break;
+      case '商城模板-大仪':
+        data = <InstrumentTemplate current={entity as IMallTemplate} />;
         break;
       case '视图':
         if (entity.groupTags.includes('图表视图')) {

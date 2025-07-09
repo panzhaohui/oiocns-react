@@ -57,6 +57,25 @@ export class FieldsChange extends Executor<FieldsChangeExecutor> {
                         }
                       } else if (fieldChange.options?.defaultType === 'currentPeriod') {
                         item[fieldChange.id] = this.task.belong.financial.current;
+                      } else if (fieldChange.valueType === '时间段型') {
+                        const timeId = instance.fields[change.id].filter(
+                          (f) => f.valueType === '时间段型' && f.code === 'timeArray',
+                        )[0].id;
+                        const orderNumber = instance.fields[change.id].filter(
+                          (f) => f.name === '订单编号' && f.code === 'orderNumber',
+                        )[0].id;
+                        const timeArray = item[timeId];
+                        const orderNumberInfo = item[orderNumber];
+                        timeArray.forEach((time) => {
+                          if (time.source === orderNumberInfo && time.isSelected) {
+                            delete time.source;
+                            time.isSelected = false;
+                            if (time.thisSelected) {
+                              delete time.thisSelected;
+                            }
+                          }
+                        });
+                        item[timeId] = timeArray;
                       } else {
                         item[fieldChange.id] = fieldChange.after ?? '';
                       }

@@ -6,6 +6,7 @@ import { ITarget, Target } from '../base/target';
 import { ISession } from '../../chat/session';
 import { DataManager, IDataManager } from '../../thing/dba';
 import { RelationType } from '@/ts/base/enum';
+import { otherOperates } from '../../public/operates';
 
 /** 存储资源接口 */
 export interface IStorage extends ITarget {
@@ -55,9 +56,12 @@ export class Storage extends Target implements IStorage {
     const operates = [entityOperates.Remark, entityOperates.QrCode];
     if (this.hasRelationAuth()) {
       operates.unshift(entityOperates.Update, entityOperates.HardDelete);
+      if (!this.isActivate) {
+        operates.push(targetOperates.Activate);
+      }
     }
-    if (!this.isActivate) {
-      operates.push(targetOperates.Activate);
+    if (this.metadata.createUser == this.user.id) {
+      operates.unshift(otherOperates.GetAuthKey);
     }
     return operates;
   }

@@ -8,6 +8,7 @@ import { useHistory } from 'react-router-dom';
 import OpenFileDialog from '@/components/OpenFileDialog';
 import { Subscription } from './tools/revision';
 import { IFile } from '@/ts/core';
+import GetAuthKeyModal from './getAuthKey';
 import ThingPrint from './open/form/detail/print';
 import { DasPrint } from '@/executor/open/form/detail/rfidprint/dasprint';
 import { PoskPrint } from '@/executor/open/form/detail/rfidprint/postekprint';
@@ -43,6 +44,9 @@ const Executor: React.FC = () => {
             } else {
               setContent(<OpenExecutor cmd={cmd} entity={args[0]} finished={resetCtx} />);
             }
+            return;
+          case 'getAuthKey':
+            setContent(<GetAuthKeyModal entity={args[0]} finished={resetCtx} />);
             return;
           case 'design':
           case 'fillWork':
