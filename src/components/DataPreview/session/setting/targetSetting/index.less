@@ -1,37 +1,53 @@
 .setting-container {
   height: calc(100vh - 50px);
   display: flex;
-  flex-direction: row;
+  flex-direction: column; // 改为垂直布局
   overflow: hidden;
   padding: 10px;
 
-  .setting-aside {
-    width: clamp(160px, 20%, 260px);
-    margin-right: 10px;
-
-    .setting-aside-list {
-      padding: 10px 0;
+  .setting-top-nav {
+    width: 100%;
+    margin-bottom: 10px;
+    
+    .setting-top-nav-list {
+      display: flex;
+      padding: 0;
       background-color: #fff;
       border-radius: 8px;
-      &-item {
-        padding: 10px 0;
-        cursor: pointer;
-        padding-left: 10px;
-        &.active {
-          color: #366ef4;
-          background-color: #edefff;
-        }
-        &:hover {
-          color: #366ef4;
-          background-color: #edefff;
-        }
+      overflow-x: auto; // 允许水平滚动
+      scrollbar-width: none; // Firefox隐藏滚动条
+      &::-webkit-scrollbar {
+        display: none; // Chrome/Safari隐藏滚动条
+      }
+    }
+    
+    .setting-top-nav-item {
+      padding: 10px 16px;
+      cursor: pointer;
+      white-space: nowrap; // 防止文字换行
+      transition: all 0.2s ease;
+      border-bottom: 2px solid transparent;
+      
+      &.active {
+        color: #366ef4;
+        border-bottom-color: #366ef4;
+        font-weight: 500;
+      }
+      
+      &:hover {
+        color: #366ef4;
+        background-color: #f5f7ff;
       }
     }
   }
+
   .setting-content {
     flex: 1;
     overflow-x: hidden;
     overflow-y: auto;
+    background-color: #fff;
+    border-radius: 8px;
+    padding: 16px;
   }
   .setting-card.ogo-card-small {
     .ogo-card-head {

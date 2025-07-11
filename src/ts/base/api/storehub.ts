@@ -167,13 +167,28 @@ export default class StoreHub implements IDisposable {
    */
   public invoke(methodName: string, ...args: any[]): Promise<ResultType<any>> {
     return new Promise((resolve) => {
+
+      // 添加请求开始日志
+      console.debug(`[StoreHub] 发起请求: ${methodName}`, {
+        args: JSON.stringify(args), 
+        time: new Date().toISOString()
+      });
+
       const success = (res: ResultType<any>) => {
         if (!res.success) {
           if (res.code === 401) {
             logger.unauth();
           } else if (res.msg != '' && !res.msg.includes('不在线') && !res.msg.includes('超时')) {
             if (methodName !== 'HttpForward') {
-              logger.warn("请求出错:" + res.msg);
+              // 增强错误日志
+              console.error(`[StoreHub] 请求出错: ${methodName}`, {
+                code: res.code,
+                msg: res.msg,
+                args: JSON.stringify(args),
+                stack: new Error().stack,  
+                time: new Date().toISOString()
+              });
+              logger.warn(`请求[${methodName}]出错: ${res.msg}`);
             }
           }
         }
