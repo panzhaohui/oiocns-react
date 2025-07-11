@@ -107,8 +107,9 @@ const FormView: React.FC<IProps> = ({ form, finished }) => {
     const [service, setService] = useState<WorkFormService>(null!);
     const [fieldModalVisible, setFieldModalVisible] = useState(false);
     const [selectedFields, setSelectedFields] = useState(
-      // 字段选择状态
-      configData.map((configData) => configData.itemKey),
+      form.metadata?.DSRFIDFields?.length > 0
+        ? form.metadata.DSRFIDFields  
+        : configData.map((configData) => configData.itemKey)  
     );
     async function showDocumentConfig(row: schema.XThing, config: WorkDocumentConfig) {
       let data = { ...row };
@@ -393,16 +394,31 @@ const FormView: React.FC<IProps> = ({ form, finished }) => {
                           case 'Das':
                             console.log(form.fields);
                             fieldData = [];
-                            fieldData.push(...configData);
+                            if(form.metadata.DSRFIDFields && form.metadata.DSRFIDFields.length > 0){
+                              for(const item of form.metadata.DSRFIDFields){
+                                let target = form.fields.find(part => part.propId == item)
+                                if(target){
+                                    fieldData.push({itemKey: target.propId,itemName: target.name})
+                                } else {
+                                  if (item == 'id') {
+                                    fieldData.push({ itemKey: item, itemName: '资产唯一标识' });
+                                  } else if (item == 'belongId') {
+                                    fieldData.push({ itemKey: item, itemName: '归属' });
+                                  }
+                                }
+                              }
+                            } else {
+                              fieldData.push(...configData);
+                            }
                             for (const item of form.fields) {
-                              let isExists = configData.find(
-                                (part) => part.itemKey == item.id,
+                              let isExists = fieldData.find(
+                                (part) => part.itemKey == item.propId,
                               );
                               if (isExists) {
                                 continue;
                               } else {
                                 fieldData.push({
-                                  itemKey: item.id,
+                                  itemKey: item.propId,
                                   itemName: item.name,
                                 });
                               }
@@ -575,6 +591,7 @@ const FormView: React.FC<IProps> = ({ form, finished }) => {
       console.log(selectedFields);
       const formattedData = await Promise.all(
         editData.rows.map(async (row) => {
+          console.log(row);
           const formattedRow: FormattedRow = {};
           for (const item of selectedFields) {
             if (item === 'belongId') {
@@ -582,6 +599,8 @@ const FormView: React.FC<IProps> = ({ form, finished }) => {
                 id: row[item],
               });
               formattedRow[item] = result.data.name;
+            } else if(item == 'id') {
+              formattedRow[item] = row[item];
             } else {
               formattedRow[item] = row[item];
             }
@@ -592,9 +611,17 @@ const FormView: React.FC<IProps> = ({ form, finished }) => {
       console.log(formattedData);
       let printFields = [];
       for (const item of selectedFields) {
-        let target = form.fields.find((part) => part.id == item);
+        let target = form.fields.find((part) => part.propId == item);
         if (target) {
-          printFields.push({ itemKey: target.id, itemName: target.name });
+          printFields.push({ itemKey: target.propId, itemName: target.name });
+          if(target.lookups && target.lookups.length > 0){
+            for(const item of formattedData){
+              let findres = target.lookups.find(part => part.value == item[target.propId])
+              if(findres){
+                item[target.propId] = findres.text;
+              }
+            }
+          }
         } else {
           if (item == 'id') {
             printFields.push({ itemKey: item, itemName: '资产唯一标识' });
@@ -607,6 +634,7 @@ const FormView: React.FC<IProps> = ({ form, finished }) => {
         printData: formattedData,
         printField: printFields,
       };
+      console.log(datas);
       command.emitter('executor', 'RFIDPrint', form, 'Das', datas);
       setFieldModalVisible(false);
     };
@@ -629,7 +657,19 @@ const FormView: React.FC<IProps> = ({ form, finished }) => {
           cancelText="取消"
           onOk={handleDasPrint}
           onCancel={() => setFieldModalVisible(false)}>
-          <p>请勾选需要打印的字段（可拖动调整顺序）：</p>
+          <p>请勾选需要打印的字段：</p>
+          <Button 
+            onClick={async ()=>{
+              if(selectedFields.includes('id') && selectedFields.includes('belongId')){
+                form.metadata.DSRFIDFields = selectedFields;
+                await form.update(form.metadata)
+                message.success('保存成功');
+              } else {
+                message.warning('必须包含资产唯一标识，归属这两个字段')
+              }
+            }}>
+              保存为RFID模板
+          </Button>
           <Transfer
             dataSource={fieldData.map((config) => ({
               key: config.itemKey,
