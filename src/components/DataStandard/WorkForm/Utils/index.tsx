@@ -18,6 +18,8 @@ export const getWidget = (valueType?: string, widget?: string) => {
         return '日期选择框';
       case '时间型':
         return '时间选择框';
+      case '时间段型':
+        return '时间段选择框';
       case '用户型':
         return '人员搜索框';
       case '附件型':
@@ -47,6 +49,8 @@ export const loadwidgetOptions = (attribute: schema.XAttribute) => {
       return ['日期选择框'];
     case '时间型':
       return ['时间选择框'];
+    case '时间段型':
+      return ['时间段选择框'];
     case '用户型':
       return [
         '操作人',

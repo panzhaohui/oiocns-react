@@ -83,7 +83,7 @@ export const RenderCustomerDirectory: React.FC<{ agent: IAgent; height?: string 
   }, [agent]);
 
   useEffect(() => {
-    agent.subscribe(() => setContent(agent.memberDirectory.content()));
+    agent.subscribe(() => setContent(agent.customerDirectory.content()));
     return () => {
       if (filter && filter.length > 0) {
         agent.loadCustomer(false);

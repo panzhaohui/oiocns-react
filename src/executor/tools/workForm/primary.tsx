@@ -4,7 +4,7 @@ import WorkFormViewer from '@/components/DataStandard/WorkForm/Viewer';
 import FormService from '@/ts/scripting/core/services/FormService';
 import WorkFormService from '@/ts/scripting/core/services/WorkFormService';
 import { Empty, Tabs } from 'antd';
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { model, schema } from '../../../ts/base';
 import { useRefInit } from '@/hooks/useRefInit';
 import type { TabBarExtraContent } from 'rc-tabs/lib/interface';
@@ -16,11 +16,16 @@ interface PrimaryFormType {
   service: WorkFormService;
   node: model.WorkNodeModel;
   instanceData?: model.InstanceDataModel;
+  orderInfo?: any;
 }
 
 export const PrimaryForm: React.FC<PrimaryFormType> = (props) => {
   const service = useRefInit(() => new FormService(props.form, props.service));
-
+  useEffect(() => {
+    if (props.service.extraParams && props.service.extraParams.orderInfoId && service) {
+      service.current.setFieldsValue(props.orderInfo);
+    }
+  }, [props.orderInfo]);
   function findDifferentValues(obj1: schema.XThing, obj2: schema.XThing) {
     const result: any[] = [];
     const numericKeysObj1 = Object.keys(obj1).filter((key) => !isNaN(parseInt(key, 10)));
@@ -124,6 +129,7 @@ interface IProps {
   node: model.WorkNodeModel;
   tabBarExtraContent?: TabBarExtraContent;
   instanceData?: model.InstanceDataModel;
+  orderInfo?: any;
 }
 
 const PrimaryForms: React.FC<IProps> = (props) => {
@@ -153,6 +159,7 @@ const PrimaryForms: React.FC<IProps> = (props) => {
             service={props.service}
             node={props.node}
             instanceData={props.instanceData}
+            orderInfo={props.orderInfo}
           />
         ),
       });
@@ -174,6 +181,7 @@ const PrimaryForms: React.FC<IProps> = (props) => {
         service={props.service}
         node={props.node}
         instanceData={props.instanceData}
+        orderInfo={props.orderInfo}
       />
     );
   }

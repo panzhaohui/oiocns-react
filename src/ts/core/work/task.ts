@@ -176,10 +176,14 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
   }
   get comment(): string {
     if (this.targets.length === 2) {
-      if (this.taskdata.title.startsWith('申请加')) {
-        return `${this.targets[0].name}[${this.targets[0].typeName}]申请加入${this.targets[1].name}[${this.targets[1].typeName}]`;
+      var relationType = '';
+      if (this.taskdata.remark.length > 0) {
+        relationType = `[关系类型:${this.taskdata.remark}]`;
+      }
+      if (this.taskdata.applyId == this.targets[0].id) {
+        return `${relationType}${this.targets[0].name}[${this.targets[0].typeName}]申请加入${this.targets[1].name}[${this.targets[1].typeName}]`;
       } else {
-        return `${this.targets[1].name}[${this.targets[1].typeName}]请求${this.targets[0].name}[${this.targets[0].typeName}]加入`;
+        return `${relationType}${this.targets[1].name}[${this.targets[1].typeName}]请求${this.targets[0].name}[${this.targets[0].typeName}]加入`;
       }
     }
     return this.taskdata.content;
@@ -564,7 +568,7 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
       });
       if (res.success && status < TaskStatus.RefuseStart) {
         var target: ITarget | undefined;
-        if (this.taskdata.title.startsWith('申请加')) {
+        if (this.taskdata.applyId == this.targets[0].id) {
           target = this.user.targets.find((a) => a.id == this.targets[1].id);
         } else {
           const subTarget = this.user.targets.find((a) => a.id == this.targets[0].id);

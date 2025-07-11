@@ -24,6 +24,7 @@ import React, { useEffect, useState, createRef, useCallback } from 'react';
 import { DropDownBoxTypes } from 'devextreme-react/drop-down-box';
 import styles from './index.module.less';
 import MapEditItem from "@/components/DataStandard/WorkForm/Design/form/customItem/mapItem";
+import { RangePickerMultiple } from '@/components/Common/StringDatePickers/RangePickerMultiple';
 
 export const FormItem: React.FC<{
   current: IForm;
@@ -177,6 +178,16 @@ export const FormItem: React.FC<{
         return <DateBox {...mixOptions} type={'date'} />;
       case '时间选择框':
         return <DateBox {...mixOptions} type={'datetime'} />;
+      case '时间段选择框':
+        return (
+          <RangePickerMultiple
+            {...mixOptions}
+            format={mixOptions.displayFormat || 'YYYY-MM-DD HH:mm:ss'}
+            onChange={(value) => {
+              mixOptions.onValueChanged?.({ value });
+            }}
+          />
+        );
       case '文件选择框':
         return <SelectFilesItem {...mixOptions} />;
       case '在线编辑选择框':

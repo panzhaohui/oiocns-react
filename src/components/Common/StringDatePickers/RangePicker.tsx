@@ -3,7 +3,7 @@ import { DatePicker } from 'antd';
 import moment, { Moment } from 'moment';
 import { RangePickerProps as AntdRangePickerProps } from 'antd/lib/date-picker/generatePicker';
 import { omit } from 'lodash';
-
+import './styles.less';
 type ValueType = [Moment | null, Moment | null];
 type StringValueType = [string, string];
 
@@ -14,6 +14,7 @@ export type RangePickerProps = Omit<
   format?: string;
   value?: StringValueType;
   onChange?: (value: StringValueType) => void;
+  showTime?: boolean;
 };
 
 /**
@@ -49,6 +50,7 @@ export function RangePicker(props: RangePickerProps) {
       {...omit(props, ['value', 'onChange'])}
       value={dateRange}
       onChange={valueChange}
+      dropdownClassName="custom-date-picker-dropdown"
     />
   );
 }

@@ -176,10 +176,15 @@ export default class SplitHandler implements IService {
       /** 保留原数据的部分内容不被更改 */
       if (i === splitNum - 1 && !id) {
         newAsset['id'] = this.curSplitAsset.id;
+        newAsset['changes'] = Object.keys(newAsset);
       }
       newThing.push({ ...newAsset });
     }
-    this.commandDetailForm([...this.changeData, ...newThing]);
+    const beforeList = [...newThing];
+    if (beforeList.length > 0) {
+      beforeList.pop();
+    }
+    this.commandDetailForm([...this.changeData, ...newThing],[...beforeList,deepClone(this.curSplitAsset)]);
   }
 
   // 计算每个单位的数值字段值（静态方法）
@@ -297,11 +302,12 @@ export default class SplitHandler implements IService {
   }
 
   /** 通知子表变更 */
-  commandDetailForm(data: XThing[]) {
+  commandDetailForm(data: XThing[],before: XThing[]) {
     this.service.command.emitter('change', 'assignment', {
       formId: this.splitDetailFormId,
       value: this.curFieldId,
       data: data,
+      before: before,
     });
   }
 

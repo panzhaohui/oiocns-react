@@ -33,6 +33,8 @@ export interface IOrder extends common.Emitter {
   createOrderDiscussionChat(sellerId: string, buyerId: string): Promise<any>;
   /** 两者订单讨论群是否存在 */
   hasDiscussionChat(sellerId: string, buyerId: string): Promise<boolean>;
+  /** 更新状态 */
+  updateThing(id: string, update: any): Promise<void>;
 }
 export class Order extends common.Emitter implements IOrder {
   constructor(mall: IMallTemplate) {
@@ -80,8 +82,23 @@ export class Order extends common.Emitter implements IOrder {
             const count = item.carCount || 1;
             const coll = this.mall.directory.resource.genColl('goods-sync');
             const asset = await coll.find([item.id]);
+            item.timeArray?.forEach(cur=>{
+              if(!cur.isSelected){
+                cur.isSelected=cur.thisSelected
+                if(cur.isSelected){
+                  cur.source = orderNumber//来源绑定这次的商品订单号
+                }
+              }
+              cur.thisSelected=false
+            })
             const newItem: any =
               Array.isArray(asset) && asset.length > 0 ? asset[0] : item;
+              if(newItem.timeArray){
+                newItem.timeArray=item.timeArray
+              }
+              if(newItem.TtimeArray){
+                newItem.TtimeArray=item.TtimeArray
+              }
             return {
               orderNumber, // 订单编号
               purchaseQuantity: count, // 购买数量
@@ -140,8 +157,7 @@ export class Order extends common.Emitter implements IOrder {
           updateUser: buyerUserId, // 更新用户
           createdTime: now, // 创建时间
           updatedTime: now, // 更新时间
-        } as schema.XOrder;
-
+        } as schema.XOrder; 
         this.convertToDouble(orderItem, [
           'actualPaidPrice',
           'originalPrice',
@@ -181,6 +197,11 @@ export class Order extends common.Emitter implements IOrder {
             }
           }
           if (result.success) {
+            if(value.some(item=>'timeArray' in item)){
+              value.forEach(item2=>{
+                this.updateThing(item2.id,{timeArray:item2.timeArray})
+              })
+            }
             this.mall.shoppingCar.batchRemove(orderItem.itemList);
             await this.mall.directory.resource.templateColl.notity({
               operate: 'mall-change',
@@ -209,6 +230,19 @@ export class Order extends common.Emitter implements IOrder {
       message.info(`下单成功${successCount}个，失败${errorCount}个`);
     }, 1500);
     return results.filter((item) => item !== undefined);
+  }
+  async updateThing(id:string,update: any): Promise<void> {
+    const succees = await kernel.collectionSetFields(
+      this.platform.id,
+      this.platform.belongId,
+      this.platform.relations,
+      'goods-sync',
+      {
+        id,
+        update:{_set_: update}
+      }
+    );
+    
   }
   async saveOrder(orderItem: schema.XOrder): Promise<void> {
     const result = await kernel.collectionInsert(

@@ -32,6 +32,7 @@ import {
   XAssignTask,
   XAssignTaskTree, XAssignTaskTreeNode,
   XOrder,
+  XAttribute,
 } from '../../base/schema';
 import { BucketOpreates, ChatMessageType, Transfer } from '@/ts/base/model';
 import { kernel, model } from '@/ts/base';
@@ -91,6 +92,7 @@ export class DataResource {
     this.orderColl = this.genTargetColl<XOrder>('mall-order');
     this.assignTaskTreePublicColl =
       this.genTargetColl<XAssignTaskTree>('-assign-task-tree');
+    this.attributeColl = this.genTargetColl<XAttribute>('standard-form-attribute');
   }
   /** 表单集合 */
   formColl: XCollection<XForm>;
@@ -166,6 +168,8 @@ export class DataResource {
   orderColl: XCollection<XOrder>;
   /** 任务树公共集合 */
   assignTaskTreePublicColl: XCollection<XAssignTaskTree>;
+  /** 属性集合 */
+  attributeColl: XCollection<XAttribute>;
   /** 资源对应的用户信息 */
   get targetMetadata() {
     return this.target;
@@ -284,6 +288,7 @@ export class DataResource {
         break;
       case '模板':
       case '商城模板':
+      case '商城模板-大仪':
       case '空间模板':
         res = await this.templateColl.find([id]);
         break;
