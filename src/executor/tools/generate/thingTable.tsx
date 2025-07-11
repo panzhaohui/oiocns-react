@@ -38,7 +38,7 @@ interface IProps extends IDataGridOptions {
   selectToOrigin?: boolean;
   onLockCell?: (params: any) => ReactNode;
   onRevertValue?: (id: string, field: string, value: any) => void;
-  localization?:XThing[]
+  localization?: XThing[];
 }
 
 /** 使用form生成表单 */
@@ -324,7 +324,8 @@ const GenerateThingTable = (props: IProps) => {
           if (props.metadata && props.metadata.combination?.applyType === '拆分') {
             return { ...oldData, ...newData };
           } else {
-            return newData;
+            // return newData;
+            return { ...oldData, ...newData };
           }
         });
         props.onSelectionChanged?.apply(this, [info]);
@@ -354,10 +355,22 @@ const GenerateThingTable = (props: IProps) => {
       {fields.map((field) => {
         if (props.differences && props.differences.length > 0) {
           if (props.differences.includes(field.id) || field.id === 'id') {
-            return GenerateColumn(field, props.beforeSource, props.dataIndex, props.onRevertValue, props.localization);
+            return GenerateColumn(
+              field,
+              props.beforeSource,
+              props.dataIndex,
+              props.onRevertValue,
+              props.localization,
+            );
           }
         } else {
-          return GenerateColumn(field, props.beforeSource, props.dataIndex, props.onRevertValue, props.localization);
+          return GenerateColumn(
+            field,
+            props.beforeSource,
+            props.dataIndex,
+            props.onRevertValue,
+            props.localization,
+          );
         }
       })}
       {props.onLockCell && (
