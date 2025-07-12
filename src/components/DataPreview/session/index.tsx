@@ -5,11 +5,13 @@ import SessionItem from './content';
 const SessionBody = ({
   session,
   relation,
+  setting,
   height,
 }: {
   height?: string;
   session: ISession;
   relation?: boolean;
+  setting?: boolean;
 }) => {
   const [actions, setActions] = useState<{ key: string; label: string }[]>([]);
   const [bodyType, setBodyType] = useState('');
@@ -63,6 +65,9 @@ const SessionBody = ({
       },
     );
     setBodyType((pre) => (pre === '' ? 'activity' : pre));
+    if (setting) {
+      setBodyType('setting');
+    }
     setActions(newActions);
   }, [session]);
 

@@ -334,7 +334,7 @@ const Home: React.FC = () => {
                     text: '设置',
                     icon: 'homebar/setting',
                     count: 0,
-                    bodyType: 'setting',
+                    bodyType: 'selectsetting',
                   },
                 ]
                   .filter((i) => i.visible !== false)
