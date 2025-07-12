@@ -64,10 +64,10 @@ const SessionBody = ({
         label: '设置',
       },
     );
+    setBodyType((pre) => (pre === '' ? 'activity' : pre));
     if (setting) {
       setBodyType('setting');
     }
-    setBodyType((pre) => (pre === '' ? 'setting' : pre));
     setActions(newActions);
   }, [session]);
 

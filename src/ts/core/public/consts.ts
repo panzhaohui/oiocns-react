@@ -51,7 +51,7 @@ export const formModalType = {
 /** 用于获取全部的分页模型 */
 export const PageAll: PageModel = {
   offset: 0,
-  limit: 100, //ushort.max
+  limit: (2 << 15) - 1, //ushort.max
   filter: '',
 };
 
