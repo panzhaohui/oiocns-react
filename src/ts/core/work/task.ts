@@ -177,7 +177,7 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
   get comment(): string {
     if (this.targets.length === 2) {
       var relationType = '';
-      if (this.taskdata.remark.length > 0) {
+      if (this.taskdata.remark && this.taskdata.remark.length > 0) {
         relationType = `[关系类型:${this.taskdata.remark}]`;
       }
       if (this.taskdata.applyId == this.targets[0].id) {
