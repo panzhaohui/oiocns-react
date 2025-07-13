@@ -248,7 +248,7 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
         this.instance = data;
         var ins = new Instance(
           data,
-          this.user.targets.find((a) => a.id == data.shareId) ?? this.belong,
+          this.user.targets.find((a) => a.id == data.defineShareId) ?? this.belong,
         );
         await ins.loadTasks();
         this.instanceData = await ins.loadData();
@@ -383,6 +383,9 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
     await this.loadInstance();
     switch (this.metadata.typeName) {
       case '子流程':
+        if (this.instance && this.instance.typeName == '集群模板') {
+          return await this.findWorkById(id, shareId, getNew);
+        }
         return await this.findWorkByPrimaryId(id, shareId);
       case '起始':
         return await this.findWorkById(id, shareId, getNew);
@@ -614,7 +617,8 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
     });
     if (res.success && res.data && res.data.instance) {
       var target =
-        orgCtrl.targets.find((a) => a.id == res.data.instance.shareId) ?? orgCtrl.user;
+        orgCtrl.targets.find((a) => a.id == res.data.instance.defineShareId) ??
+        orgCtrl.user;
       var ins = new Instance(res.data.instance, target);
       return { ...res.data, data: await ins.loadData() };
     }

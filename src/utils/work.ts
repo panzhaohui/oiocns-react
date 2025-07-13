@@ -511,31 +511,24 @@ const DealGatewayFields = (apply: IWorkApply): model.FieldModel[] => {
     apply.typeName == '集群模板' &&
     (apply.metadata.taskId == '0' || apply.metadata.id != '0')
   ) {
-    var groups = apply.target.targets.filter((a) =>
-      (apply.target.space as ICompany).groups.some((s) => s.id == a.id),
-    );
-    if (groups.length == 1) {
-      apply.metadata.groupId = groups[0].id;
-    } else {
-      result.push({
-        id: '1',
-        propId: '1',
-        code: 'groupId',
-        name: '选择发起集群',
-        valueType: '选择型',
-        widget: '单选框',
-        remark: '',
-        lookups: groups.map((a) => {
-          return {
-            id: a.id,
-            text: a.name,
-            code: a.code,
-            info: a.remark,
-            value: a.id,
-          };
-        }),
-      });
-    }
+    result.push({
+      id: '1',
+      propId: '1',
+      code: 'groupId',
+      name: '选择发起集群',
+      valueType: '选择型',
+      widget: '单选框',
+      remark: '',
+      lookups: (apply.target.space as ICompany).groups.map((a) => {
+        return {
+          id: a.id,
+          text: a.name,
+          code: a.code,
+          info: a.remark,
+          value: a.id,
+        };
+      }),
+    });
   }
   apply.gatewayData = [];
   for (const node of nodes) {
