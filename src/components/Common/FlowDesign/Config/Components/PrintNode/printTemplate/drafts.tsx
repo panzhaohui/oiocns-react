@@ -258,7 +258,7 @@ const Template1: FC<IProps> = ({
     const attrXfieldId: string = attrsObj['xfield']?.name.split('-')[0];
     let fieldAfter = [];
     if (curData[attrXfieldId]) {
-      if (attrXfieldId == instanceData?.node.primaryForms[0].id) {
+      if (instanceData?.node.primaryForms && instanceData?.node.primaryForms.length>0 && attrXfieldId == instanceData?.node.primaryForms[0].id) {
         //主表
         fieldAfter = curData[attrXfieldId][0]?.after;
       } else {

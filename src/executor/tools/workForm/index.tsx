@@ -38,7 +38,7 @@ const WorkForm: React.FC<IWorkFormProps> = (props) => {
     setNode(node);
   }, [props.data]);
   if (!node || !service.current) return <></>;
-  const tabBarExtraContent = !node.primaryForms
+  const tabBarExtraContent = !node.primaryForms || !node.primaryForms.length
     ? {
         tabBarExtraContent: props.tabBarExtraContent,
       }
