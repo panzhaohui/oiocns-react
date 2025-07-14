@@ -219,7 +219,7 @@ const Home: React.FC = () => {
   const loadBody = (bodyType: string) => {
     switch (bodyType) {
       case 'chat':
-        return <ChatViewer space={orgCtrl.home.current}/>;
+        return <ChatViewer space={orgCtrl.home.current} />;
       case 'task':
         return <TaskViewer space={orgCtrl.home.current as ICompany} />;
       case 'relation':

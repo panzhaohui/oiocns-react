@@ -5,7 +5,7 @@ import { IForm, IWork, IWorkApply } from '@/ts/core';
 import { Badge, Button, Empty, Tabs } from 'antd';
 import { DataGrid } from 'devextreme-react';
 import CustomStore from 'devextreme/data/custom_store';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import GenerateThingTable from '../../../generate/thingTable';
 import DefaultWayStart from '../default';
 
@@ -17,17 +17,26 @@ interface IProps {
 
 const WorkSelection: React.FC<IProps> = ({ apply, work, finished }) => {
   const [selected, setSelected] = useState(false);
+  const [isTaskMode, setTaskMode] = useState(false);
   const [command] = useState(new Command());
-  const [hasData, setHasData] = useState(false);
+  // const [hasData, setHasData] = useState(false);
+  const originData = useRef([]);
+  const storageData = useRef([]);
   useEffect(() => {
     const id = command.subscribe((type, cmd, args) => {
-      if (type == '暂存' && cmd == 'select') {
+      // #CHANGE 目前原始和暂存数据都可以直接发起办事
+      if (cmd == 'select') {
         const { form, data } = args;
+        if (type == '暂存') {
+          storageData.current = data;
+        } else if (type === '原始') {
+          originData.current = data;
+        }
         if (apply.instanceData.node) {
           apply.instanceData.data[form.id] = [
             {
               before: [],
-              after: data,
+              after: [...originData.current, ...storageData.current],
               nodeId: apply.instanceData.node.id,
               rules: [],
               formName: form.name,
@@ -35,11 +44,6 @@ const WorkSelection: React.FC<IProps> = ({ apply, work, finished }) => {
               createTime: formatDate(new Date(), 'yyyy-MM-dd HH:mm:ss.S'),
             },
           ];
-          setHasData(
-            Object.keys(apply.instanceData.data).some(
-              (key) => apply.instanceData.data[key].length > 0,
-            ),
-          );
         }
       }
     });
@@ -48,26 +52,34 @@ const WorkSelection: React.FC<IProps> = ({ apply, work, finished }) => {
     };
   }, []);
   const loadTitle = () => {
-    if (selected) {
+    if (isTaskMode) {
       return '发起办事';
     }
     return '数据选择';
   };
+  const allForms = apply.detailForms.flatMap((item) => [
+    { form: item, type: '原始' },
+    { form: item.storage.form, type: '暂存' },
+  ]);
+  // #info 这里useMemo固定渲染，可能后面会有问题
+  const items = useMemo(() => {
+    return allForms.map((formType) => ({
+      key: formType.form.key + formType.type,
+      label: <Label {...formType} command={command} />,
+      children: <Table {...formType} command={command} setSelected={setSelected} />,
+    }));
+  }, []);
   const loadCenter = () => {
     if (!apply.instanceData.node) {
       return <Empty></Empty>;
     }
-    if (selected) {
+    if (isTaskMode) {
       return <DefaultWayStart apply={apply} work={work} finished={finished} />;
     }
-    const allForms = apply.detailForms.flatMap((item) => [
-      { form: item, type: '原始' },
-      { form: item.storage.form, type: '暂存' },
-    ]);
     return (
       <Tabs
         tabBarExtraContent={
-          hasData && (
+          selected && (
             <Button
               type="primary"
               ghost
@@ -77,19 +89,16 @@ const WorkSelection: React.FC<IProps> = ({ apply, work, finished }) => {
                     item.after = await form.storage.genInstanceData(item.after);
                   }
                 }
-                setSelected(true);
+                setTaskMode(true);
               }}>
               发起办事
             </Button>
           )
         }
-        items={allForms.map((formType) => {
-          return {
-            key: formType.form.key + formType.type,
-            label: <Label {...formType} command={command} />,
-            children: <Table {...formType} command={command} />,
-          };
-        })}
+        items={items}
+        onChange={() => {
+          // setSelected(false)
+        }}
       />
     );
   };
@@ -113,6 +122,7 @@ interface FormType {
   form: IForm;
   type: string;
   command: Command;
+  setSelected: (val: boolean) => void;
 }
 
 const Label: React.FC<FormType> = ({ form, type, command }) => {
@@ -148,7 +158,7 @@ const Label: React.FC<FormType> = ({ form, type, command }) => {
   );
 };
 
-const Table: React.FC<FormType> = ({ form, type, command }) => {
+const Table: React.FC<FormType> = ({ form, type, command, setSelected }) => {
   let ref = useRef<DataGrid<schema.XThing, string>>(null);
   const selected = useRef<schema.XThing[]>([]);
   useEffect(() => {
@@ -185,6 +195,7 @@ const Table: React.FC<FormType> = ({ form, type, command }) => {
             options: {
               text: '放入暂存箱',
               onClick: async () => {
+                console.log('form', form);
                 await form.storage.create(selected.current);
                 command.emitter('暂存', 'refresh');
               },
@@ -218,9 +229,8 @@ const Table: React.FC<FormType> = ({ form, type, command }) => {
       }}
       onSelectionChanged={async (e) => {
         selected.current = e.selectedRowsData;
-        if (type == '暂存') {
-          command.emitter('暂存', 'select', { form, data: selected.current });
-        }
+        setSelected(Boolean(e.selectedRowsData?.length));
+        command.emitter(type, 'select', { form, data: selected.current });
       }}
       dataSource={
         new CustomStore({

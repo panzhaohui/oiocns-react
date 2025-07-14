@@ -32,6 +32,7 @@ import { is } from '@/ts/base/common/lang/type';
 import { AssignStatusType } from '@/ts/base/enum';
 import AssignLayout from './assign/assignLayout';
 import OrderViewer from './order';
+import SettingInfo from './session/settingInfo';
 import WareHousing from '@/components/Space';
 import { IWareHousing } from '@/ts/core/abstractSpace/standard/warehousing';
 
@@ -50,7 +51,6 @@ type EntityType =
   | IReception
   | IWorkDarft
   | IAssignTask
-  | IWareHousing
   | undefined;
 
 type ArgsType = {
@@ -152,6 +152,15 @@ const DataPreview: React.FC<{
               height={height}
             />
           );
+        case 'setting':
+          return (
+            <SessionBody
+              key={entity.key}
+              setting
+              session={entity.session}
+              height={height}
+            />
+          )
       }
     }
     if ('score' in entity) {

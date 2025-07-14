@@ -10,6 +10,7 @@ import Directory from '@/components/Directory';
 import Data from './store';
 import FileIndex from './File';
 import { RenderMemberDirectory, RenderCustomerDirectory } from './member';
+import SelectSetting from './selectSetting';
 
 const SessionItem = ({
   session,
@@ -45,6 +46,8 @@ const SessionItem = ({
       return <RenderMemberDirectory target={session.target} height={height} />;
     case 'setting':
       return <Setting target={session.target} session={session} />;
+    case 'selectsetting':
+      return <SelectSetting space={session.target.space} />;
     case 'bench':
       return <WorkBench space={session.target as IBelong} />;
     case 'home':

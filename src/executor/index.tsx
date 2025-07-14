@@ -87,6 +87,7 @@ const Executor: React.FC = () => {
                     <DasPrint
                       things={datas.printData}
                       configData={datas.printField}
+                      form= {form}
                       finished={() => setPreview(<></>)}
                     />,
                   );
