@@ -1866,6 +1866,7 @@ export type XAbstractSpace = {
 //仓储空间
 export type XWareHousingSpace = {
   [key: string]: any;
+  formId: string;
   //货架信息
   goodsShelves: XGoodsShelves[];
 } & XAbstractSpaceStandard;

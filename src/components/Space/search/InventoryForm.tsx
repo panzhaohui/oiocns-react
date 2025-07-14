@@ -1,12 +1,14 @@
 import { IWareHousing } from '@/ts/core/abstractSpace/standard/warehousing';
-import React, { useEffect, useState } from 'react';
-import { XThing } from '@/ts/base/schema';
-import { Cascader, Col, Modal, Result, Row, Space } from 'antd';
+import React, { useEffect, useRef, useState } from 'react';
+import { Cascader, Input, Modal, Select } from 'antd';
 import { logger } from '@/ts/base/common';
-import { CheckCard } from '@ant-design/pro-components';
-import styles from '@/components/Space/search/index.module.less';
-import SearchInput from '@/components/SearchInput';
-import { AiOutlineSmile } from 'react-icons/ai';
+import GenerateThingTable from '@/executor/tools/generate/thingTable';
+import CustomStore from 'devextreme/data/custom_store';
+import { userFormatFilter } from '@/utils/tools';
+import { model, schema } from '@/ts/base';
+import { DataGrid } from 'devextreme-react';
+import useAsyncLoad from '@/hooks/useAsyncLoad';
+import { IGoodsShelvesSlot } from '@/ts/core/abstractSpace/standard/goodsShelvesSlot';
 
 interface IProps {
   formType: string;
@@ -14,27 +16,31 @@ interface IProps {
   finished: () => void;
 }
 const InventoryFrom: React.FC<IProps> = (props: IProps) => {
-  const [select, setSelect] = useState<XThing[]>([]);
   const tableProps: IProps = props;
-  const [checked, setChecked] = useState<string[]>([]);
   const [searchKey, setSearchKey] = useState<string>();
-  const [dataSource, setDataSource] = useState<XThing[]>([]);
-  const [searchPlace, setSearchPlace] = useState<string>();
-  const [slot, setSlot] = useState<string | undefined>(undefined);
-  useEffect(() => {
-    setSearchPlace('请输入物资代码');
-  }, [props]);
-
-  useEffect(() => {
-    if (searchKey) {
-      searchList(searchKey);
-    }
-  }, [searchKey]);
+  const [searchCode, setSearchCode] = useState<string>();
+  const [slot, setSlot] = useState<IGoodsShelvesSlot | undefined>(undefined);
+  const [fields, setFields] = useState<model.FieldModel[]>([]);
+  const [dataSource, setDataSource] = useState<any>();
+  let ref = useRef<DataGrid<schema.XThing, string>>(null);
+  const editData: { rows: schema.XThing[] } = { rows: [] };
   useEffect(() => {
     if (tableProps.formType === 'removeFromInventory') {
-      loadThings().then(() => {});
+      loadThings().then((res) => {
+        setDataSource(res);
+      });
     }
   }, [slot]);
+  useEffect(() => {
+    if (tableProps.formType === 'addToInventory') {
+      loadThings().then((res) => {
+        setDataSource(res);
+      });
+    }
+  }, [searchKey, searchCode]);
+  useAsyncLoad(async () => {
+    setFields((await props.current.form?.loadFields()) || []);
+  });
   let modalTitle = '';
   switch (tableProps.formType) {
     case 'addToInventory':
@@ -46,69 +52,72 @@ const InventoryFrom: React.FC<IProps> = (props: IProps) => {
     default:
       return <></>;
   }
-  const searchList = async (searchCode: string) => {
-    if (searchCode) {
-      let res: XThing[] = [];
-      if (slot) {
-        res = await tableProps.current.loadThing(slot, searchCode);
-      }
-      setDataSource(res);
-    }
-  };
+
   const loadThings = async () => {
-    if (!slot) return;
-    try {
-      const things = await tableProps.current.loadThing(slot);
-      setDataSource(things);
-    } catch (error) {
-      setDataSource([]);
-    }
+    return new CustomStore({
+      key: 'id',
+      async load(loadOptions: any) {
+        loadOptions.filter = await userFormatFilter(
+          loadOptions.filter,
+          props.current.form,
+        );
+        const filter = loadOptions.filter;
+        loadOptions.filter = props.current.form?.parseFilter(filter);
+        const classify = props.current.form?.parseClassify();
+        if (loadOptions.filter.length == 0 && Object.keys(classify).length == 0) {
+          return { data: [], totalCount: 0 };
+        }
+        loadOptions.userData = [];
+        loadOptions.options = loadOptions.options || {};
+        loadOptions.options.match = loadOptions.options.match || {};
+        if (props.formType === 'removeFromInventory' && slot) {
+          console.log(slot.metadata.inventory)
+          loadOptions.options.match['id'] = { _in_: slot.metadata.inventory };
+          return props.current.form?.loadThing(loadOptions);
+        } else if (props.formType === 'addToInventory' && searchCode && searchKey) {
+          loadOptions.options.match[searchCode] = searchKey;
+          console.log(loadOptions);
+          return props.current.form?.loadThing(loadOptions);
+        }
+        return {
+          // 数据体
+          data: [],
+          // 分组数量
+          groupCount: 0,
+          // 聚合运算结果
+          summary: [],
+          // 总数
+          totalCount: 0,
+          // 消息
+          msg: '',
+          // 结果
+          success: false,
+          // http代码
+          code: 0,
+        };
+      },
+    });
   };
-  // 单位卡片渲染
   const infoList = () => {
     return (
-      <CheckCard.Group
-        bordered={false}
-        multiple
-        value={checked}
-        style={{ width: '100%' }}
-        onChange={(value: any) => {
-          setChecked(value);
-          let checkObjs: XThing[] = [];
-          for (const thing of dataSource) {
-            if (value.includes(thing.id)) {
-              checkObjs.push(thing);
-            }
-          }
-          setSelect(checkObjs);
-        }}>
-        <Row gutter={16} style={{ width: '100%' }}>
-          {dataSource.map((thing) => (
-            <Col span={24} key={thing.id}>
-              <CheckCard
-                bordered
-                style={{ width: '100%' }}
-                className={`${styles.card}`}
-                title={
-                  <Space>
-                    {thing.id}
-                    {/*<Tag color="blue">物资名称：{thing.id}</Tag>*/}
-                  </Space>
-                }
-                value={thing.id}
-                key={thing.id}
-                // description={
-                //   <Descriptions column={2} size="small" style={{ marginTop: 16 }}>
-                //     <Descriptions.Item label="物资编号" span={2}>
-                //       {thing.code}
-                //     </Descriptions.Item>
-                //   </Descriptions>
-                // }
-              />
-            </Col>
-          ))}
-        </Row>
-      </CheckCard.Group>
+      <GenerateThingTable
+        key={props.current.form?.key}
+        reference={ref}
+        height={'100%'}
+        selection={{
+          mode: 'multiple',
+          allowSelectAll: true,
+          selectAllMode: 'page',
+          showCheckBoxesMode: 'always',
+        }}
+        form={props.current.form?.metadata}
+        fields={fields}
+        onSelectionChanged={(e) => {
+          editData.rows = e.selectedRowsData;
+        }}
+        dataSource={dataSource}
+        remoteOperations={true}
+      />
     );
   };
   return (
@@ -117,20 +126,17 @@ const InventoryFrom: React.FC<IProps> = (props: IProps) => {
       title={modalTitle}
       open={true}
       onOk={async () => {
-        if (slot) {
+        if (slot && editData.rows.length > 0) {
           let result: boolean = false;
           switch (tableProps.formType) {
             case 'addToInventory':
-              result = await tableProps.current.AddToInventory(
-                slot,
-                select.map((item) => item.id),
-              );
+              result = await tableProps.current.AddToInventory(slot.id, editData.rows);
               break;
             case 'removeFromInventory':
               modalTitle = '下架';
               result = await tableProps.current.RemoveFromInventory(
-                slot,
-                select.map((item) => item.id),
+                slot.id,
+                editData.rows.map((item) => item.id),
               );
               break;
             default:
@@ -139,7 +145,8 @@ const InventoryFrom: React.FC<IProps> = (props: IProps) => {
           if (result) {
             logger.info(`${modalTitle}成功`);
             if (tableProps.formType === 'removeFromInventory') {
-              await loadThings();
+              const res = await loadThings();
+              setDataSource(res);
             }
           } else {
             //logger.error(`${modalTitle}失败`);
@@ -147,11 +154,12 @@ const InventoryFrom: React.FC<IProps> = (props: IProps) => {
         }
       }}
       onCancel={props.finished}
-      okButtonProps={{ disabled: select?.length < 1 }}
-      width={670}>
-      <div className={styles[`search-card`]}>
+      okButtonProps={{ disabled: editData.rows.length > 0 }}
+      width={'80vw'}>
+      <div>
         <Cascader
-          style={{ width: '50%', marginBottom: '24px' }}
+          style={{ width: '25%', marginBottom: '24px' }}
+          placeholder="请选择库位"
           options={tableProps.current.selectOpt}
           onChange={(value) => {
             if (!value || !Array.isArray(value) || !value[1]) {
@@ -166,27 +174,43 @@ const InventoryFrom: React.FC<IProps> = (props: IProps) => {
                 setSlot(undefined);
                 return;
               }
-              setSlot(slot.id);
+              setSlot(slot);
             } catch (error) {
               setSlot(undefined);
             }
           }}
         />
         {modalTitle === '上架' ? (
-          <SearchInput
-            value={searchKey}
-            placeholder={searchPlace}
-            onChange={async (event) => {
-              setSearchKey(event.target.value);
-            }}
-          />
+          <div
+            style={{
+              marginBottom: '24px',
+              display: 'flex',
+              flexDirection: 'row',
+            }}>
+            <Select
+              style={{ width: '25%' }}
+              placeholder="请选择查询关键字"
+              optionFilterProp="label"
+              options={fields.map((item) => {
+                return { value: item.code, label: item.name };
+              })}
+              onChange={(value) => {
+                setSearchCode(value);
+              }}
+            />
+            <Input
+              style={{ width: '25%', marginLeft: '24px' }}
+              placeholder="请输入查询数据"
+              allowClear
+              onChange={(value) => {
+                setSearchKey(value.target.value);
+              }}
+            />
+          </div>
         ) : (
           <></>
         )}
-        {dataSource.length > 0 && infoList()}
-        {searchKey && dataSource.length == 0 && (
-          <Result icon={<AiOutlineSmile />} title={`抱歉，没有查询到相关的结果`} />
-        )}
+        {infoList()}
       </div>
     </Modal>
   );

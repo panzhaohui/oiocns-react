@@ -4,14 +4,15 @@ import {
   IStandardSpaceInfo,
   StandardSpaceInfo,
 } from '@/ts/core/abstractSpace/abstractSpaceInfo';
-import { IAbstractSpace, ITarget } from '@/ts/core';
+import { IAbstractSpace, IForm, ITarget } from '@/ts/core';
 import { DataResource } from '@/ts/core/thing/resource';
 import { spaceOperates, wareHousingOperates } from '@/ts/core/public';
 import {
   GoodsShelvesSlot,
   IGoodsShelvesSlot,
 } from '@/ts/core/abstractSpace/standard/goodsShelvesSlot';
-import { XGoodsShelves, XShelvesSlotRecord } from '@/ts/base/schema';
+import { XGoodsShelves, XShelvesSlotRecord, XThing } from '@/ts/base/schema';
+import { Form } from '@/ts/core/thing/standard/form';
 interface Option {
   value: string;
   label: string;
@@ -27,6 +28,7 @@ export interface IWareHousing extends IStandardSpaceInfo<schema.XWareHousingSpac
   shelves: XGoodsShelves[];
   /** 库位信息 */
   shelvesSlots: IGoodsShelvesSlot[];
+  form: IForm | undefined;
   /** 新增货架信息 */
   addGoodsShelves(data: schema.XGoodsShelves): Promise<boolean>;
   /** 更新货架信息 */
@@ -37,7 +39,7 @@ export interface IWareHousing extends IStandardSpaceInfo<schema.XWareHousingSpac
   addGoodsShelvesSlot(data: schema.XGoodsShelvesSlot[]): Promise<boolean>;
   loadThing(slotId: string, code?: string): Promise<schema.XThing[]>;
   /** 上架 */
-  AddToInventory(slotId: string, thingId: string[]): Promise<boolean>;
+  AddToInventory(slotId: string, things: XThing[]): Promise<boolean>;
   /** 下架 */
   RemoveFromInventory(slotId: string, thingId: string[]): Promise<boolean>;
   ///** 加载货架库位信息 */
@@ -62,6 +64,7 @@ export class WareHousing
   target: ITarget;
   shelves: XGoodsShelves[] = [];
   shelvesSlots: IGoodsShelvesSlot[] = [];
+  form: IForm | undefined;
   private _slotsLoaded: boolean = false;
   get selectOpt(): Option[] {
     return this.shelves.map((shelf) => ({
@@ -147,12 +150,16 @@ export class WareHousing
     return false;
   }
 
-  async AddToInventory(slotId: string, thingId: string[]): Promise<boolean> {
+  async AddToInventory(slotId: string, things: XThing[]): Promise<boolean> {
     const slot = this.shelvesSlots.find((slot) => slot.id === slotId);
     if (slot) {
-      const result = await slot.AddToInventory(thingId);
+      const result = await slot.AddToInventory(things);
       if (result) {
-        console.log(await this.record(slot, 'add', thingId));
+        await this.record(
+          slot,
+          'add',
+          things.map((thing) => thing.id),
+        );
       }
       return result;
     }
@@ -164,7 +171,7 @@ export class WareHousing
     if (slot) {
       const result = await slot.RemoveFromInventory(thingId);
       if (result) {
-        console.log(await this.record(slot, 'remove', thingId));
+        await this.record(slot, 'remove', thingId);
         // await this.record(slot, 'remove', thingId);
       }
       return result;
@@ -268,7 +275,7 @@ export class WareHousing
     operates.push(
       wareHousingOperates.InBound,
       wareHousingOperates.Outbound,
-      wareHousingOperates.Inventory,
+      // wareHousingOperates.Inventory,
     );
     operates.push(spaceOperates.Refesh, ...super.operates());
     return operates;
@@ -277,6 +284,7 @@ export class WareHousing
   async loadContent(reload: boolean = false): Promise<boolean> {
     this.shelves = this.metadata.goodsShelves;
     await this.loadGoodsShelvesSlots(reload);
+    await this.loadForms();
     return true;
   }
 
@@ -328,6 +336,16 @@ export class WareHousing
         break;
     }
     return true;
+  }
+
+  async loadForms(): Promise<IForm | undefined> {
+    const data = await this.resource.formColl.loadSpace({
+      options: { match: { id: this.metadata.formId } },
+    });
+    if (data.length > 0) {
+      this.form = new Form(data[0], this.abstractSpace.target.directory);
+    }
+    return this.form;
   }
 
   override receive(operate: string, data: schema.XWareHousingSpace): boolean {

@@ -7,6 +7,7 @@ import { IAbstractSpace, ITarget } from '@/ts/core';
 import { DataResource } from '@/ts/core/thing/resource';
 import { IWareHousing } from '@/ts/core/abstractSpace/standard/warehousing';
 import { logger } from '@/ts/base/common';
+import { XThing } from '@/ts/base/schema';
 //库位
 export interface IGoodsShelvesSlot extends IStandardSpaceInfo<schema.XGoodsShelvesSlot> {
   /** 当前的用户 */
@@ -15,13 +16,14 @@ export interface IGoodsShelvesSlot extends IStandardSpaceInfo<schema.XGoodsShelv
   resource: DataResource;
   abstractSpace: IAbstractSpace;
   wareHousing: IWareHousing;
-
   /** 上架 */
-  AddToInventory(thingId: string[]): Promise<boolean>;
+  AddToInventory(things: XThing[]): Promise<boolean>;
   /** 下架 */
   RemoveFromInventory(thingId: string[]): Promise<boolean>;
   /** 加载物品 */
   loadThing(code?: string): Promise<schema.XThing[]>;
+  // /** 库位下的内容 */
+  // goods(): Promise<string[]>;
 }
 
 export class GoodsShelvesSlot
@@ -55,18 +57,48 @@ export class GoodsShelvesSlot
   get cacheFlag(): string {
     return 'shelvesSlots';
   }
-  /** 上架 */
-  async AddToInventory(thingId: string[]): Promise<boolean> {
+  // goods(): string[] {
+  //   const res = this.loadThing().then((things) => {
+  //     return things.map((i) => i.id);
+  //   });
+  //   return res.;
+  // }
+  private judgeCapacity(things: XThing[]) {
     if (
       this._metadata.capacity <
-      (this._metadata.inventory?.length ?? 0) + thingId.length
+      (this._metadata.inventory?.length ?? 0) + things.length
     ) {
       logger.warn(`库位${this._metadata.name}已满。`);
+      return false;
+    }
+    return true;
+  }
+
+  private judgeSame(things: XThing[]): boolean {
+    const { inventory = [], name: locationName } = this._metadata;
+    const inventorySet = new Set(inventory);
+
+    for (const thing of things) {
+      if (inventorySet.has(thing.id)) {
+        logger.warn(`物品 ${thing.code} 已存在库位 ${locationName} 中`);
+        return false;
+      }
+    }
+    return true;
+  }
+  /** 上架 */
+  async AddToInventory(things: XThing[]): Promise<boolean> {
+    if (!this.judgeCapacity(things)) {
+      return false;
+    }
+    if (!this.judgeSame(things)) {
+      console.log('物品已存在库位中');
       return false;
     }
     if (!this._metadata.inventory) {
       this._metadata.inventory = [];
     }
+    const thingId = things.map((i) => i.id);
     this._metadata.inventory.push(...thingId);
     const result = await this.coll.update(this.id, {
       _set_: this._metadata,
@@ -93,7 +125,6 @@ export class GoodsShelvesSlot
     this._metadata.inventory = this._metadata.inventory.filter(
       (id) => !thingId.includes(id),
     );
-    console.log(this._metadata.inventory);
     const result = await this.coll.update(this.id, {
       _set_: this._metadata,
     });

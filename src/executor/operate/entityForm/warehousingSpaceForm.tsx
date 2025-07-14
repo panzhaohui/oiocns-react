@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ProFormColumnsType, ProFormInstance } from '@ant-design/pro-components';
 import SchemaForm from '@/components/SchemaForm';
 import { IAbstractSpace } from '@/ts/core';
@@ -6,6 +6,8 @@ import { EntityColumns } from './entityColumns';
 import { schema } from '@/ts/base';
 import { generateCodeByInitials } from '@/utils/tools';
 import { IWareHousing } from '@/ts/core/abstractSpace/standard/warehousing';
+import { Input } from 'antd';
+import OpenFileDialog from '@/components/OpenFileDialog';
 
 interface Iprops {
   formType: string;
@@ -22,6 +24,7 @@ const WareHousingForm = (props: Iprops) => {
   const readonly = props.formType === 'remarkWareHousing';
   let initialValue: any = props.current.metadata;
   const formRef = useRef<ProFormInstance>();
+  const [needType, setNeedType] = useState('');
   switch (props.formType) {
     case 'newWareHousing':
       title = '新建仓储空间';
@@ -41,6 +44,17 @@ const WareHousingForm = (props: Iprops) => {
     default:
       return <></>;
   }
+  const findForm = () => {
+    if (wareHousing?.metadata.formId) {
+      return abstractSpace.target.user.findMetadata<schema.XEntity>(
+        wareHousing?.metadata.formId,
+      );
+    }
+  };
+  const [form, setForm] = useState(findForm());
+  useEffect(() => {
+    formRef.current?.setFieldValue('formId', form?.id);
+  }, [form]);
   const columns: ProFormColumnsType<schema.XWareHousingSpace>[] = [
     {
       title: '名称',
@@ -91,6 +105,27 @@ const WareHousingForm = (props: Iprops) => {
         rules: [{ required: true, message: '地址信息为必填项' }],
       },
     },
+    {
+      title: `选择表单`,
+      dataIndex: 'formId',
+      valueType: 'select',
+      renderFormItem() {
+        if (readonly) {
+          return <div>{form?.name ?? ''}</div>;
+        }
+        return (
+          <Input
+            placeholder={`点击选择表单`}
+            readOnly
+            value={form?.name ?? ''}
+            style={{ cursor: 'pointer' }}
+            onClick={() => {
+              setNeedType('表单');
+            }}
+          />
+        );
+      },
+    },
   ];
   if (readonly) {
     columns.push(...EntityColumns(props.current.metadata));
@@ -106,38 +141,60 @@ const WareHousingForm = (props: Iprops) => {
     },
   });
   return (
-    <SchemaForm<schema.XWareHousingSpace>
-      formRef={formRef}
-      open
-      title={title}
-      width={640}
-      columns={columns}
-      initialValues={initialValue}
-      rowProps={{
-        gutter: [24, 0],
-      }}
-      layoutType="ModalForm"
-      onOpenChange={(open: boolean) => {
-        if (!open) {
+    <>
+      <SchemaForm<schema.XWareHousingSpace>
+        formRef={formRef}
+        open
+        title={title}
+        width={640}
+        columns={columns}
+        initialValues={initialValue}
+        rowProps={{
+          gutter: [24, 0],
+        }}
+        layoutType="ModalForm"
+        onOpenChange={(open: boolean) => {
+          if (!open) {
+            props.finished();
+          }
+        }}
+        onValuesChange={async (values: any) => {
+          if (Object.keys(values)[0] === 'name') {
+            formRef.current?.setFieldValue(
+              'code',
+              generateCodeByInitials(values['name']),
+            );
+          }
+        }}
+        onFinish={async (values) => {
+          switch (props.formType) {
+            case 'updateWareHousing':
+              await wareHousing!.update(values);
+              break;
+            case 'newWareHousing':
+              await abstractSpace.standard.createWareHousing(values);
+              break;
+          }
           props.finished();
-        }
-      }}
-      onValuesChange={async (values: any) => {
-        if (Object.keys(values)[0] === 'name') {
-          formRef.current?.setFieldValue('code', generateCodeByInitials(values['name']));
-        }
-      }}
-      onFinish={async (values) => {
-        switch (props.formType) {
-          case 'updateWareHousing':
-            await wareHousing!.update(values);
-            break;
-          case 'newWareHousing':
-            await abstractSpace.standard.createWareHousing(values);
-            break;
-        }
-        props.finished();
-      }}></SchemaForm>
+        }}
+      />
+      {needType !== '' && (
+        <OpenFileDialog
+          title={`选择${needType}`}
+          rootKey={abstractSpace.target.directory.spaceKey}
+          accepts={[needType]}
+          onCancel={() => setNeedType('')}
+          onOk={(files) => {
+            if (files.length > 0) {
+              setForm(files[0].metadata);
+            } else {
+              setForm(undefined);
+            }
+            setNeedType('');
+          }}
+        />
+      )}
+    </>
   );
 };
 
