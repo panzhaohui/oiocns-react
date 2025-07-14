@@ -54,7 +54,7 @@ export class Storage extends Target implements IStorage {
   }
   override operates(): OperateModel[] {
     const operates = [entityOperates.Remark, entityOperates.QrCode];
-    if (this.hasRelationAuth()) {
+    if (this.space.hasRelationAuth()) {
       operates.unshift(entityOperates.Update, entityOperates.HardDelete);
       if (!this.isActivate) {
         operates.push(targetOperates.Activate);
