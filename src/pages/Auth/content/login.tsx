@@ -5,8 +5,8 @@ import {
   AiOutlineQq,
   AiOutlineUser,
 } from 'react-icons/ai';
-import { Button, Checkbox, Form, Input, message, Modal, Space, Tabs } from 'antd';
-import React, { useState } from 'react';
+import { Button, Checkbox, Form, Input, message, Modal, Space, Spin, Tabs } from 'antd';
+import React, { useCallback, useEffect, useState } from 'react';
 import QrCode from 'qrcode.react';
 import { useHistory } from 'react-router-dom';
 import orgCtrl from '@/ts/controller';
@@ -258,25 +258,44 @@ const PassportLogin: React.FC<{ to: (flag: string) => void }> = ({ to }) => {
     );
   };
   const QrCodeLogin: React.FC = () => {
+    const [connected, setConnected] = useState<boolean>();
+    const [connectionId, setConnectionId] = useState<string>();
+
+    useEffect(() => {
+      kernel.onConnectedIdChanged((res: boolean, id: string) => {
+        setConnected(res);
+        setConnectionId(id);
+      });
+    }, []);
+    const loadQrCode = useCallback(() => {
+      return (
+        <>
+          <Spin spinning={!connected}>
+            <QrCode
+              level="H"
+              size={250}
+              fgColor={'#204040'}
+              key={connectionId}
+              value={JSON.stringify({
+                location: resources.location,
+                platName: resources.platName,
+                connectionId: connectionId,
+              })}
+              imageSettings={{
+                width: 60,
+                height: 60,
+                excavate: true,
+                src: resources.favicon,
+              }}
+            />
+          </Spin>
+        </>
+      );
+    }, [connected, connectionId]);
     return (
       <Space direction="vertical" size={32}>
         <div style={{ textAlign: 'center', marginLeft: 50 }}>
-          <QrCode
-            level="H"
-            size={250}
-            fgColor={'#204040'}
-            value={JSON.stringify({
-              location: resources.location,
-              platName: resources.platName,
-              connectionId: kernel.connectionId,
-            })}
-            imageSettings={{
-              width: 60,
-              height: 60,
-              excavate: true,
-              src: resources.favicon,
-            }}
-          />
+          {loadQrCode()}
           <div
             style={{
               fontSize: 18,

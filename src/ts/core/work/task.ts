@@ -18,7 +18,7 @@ import { AcquireExecutor } from '@/ts/base/model';
 import { ReceptionChange } from './executor/reception';
 import { getPlatFormName } from '@/utils/tools';
 import { IApplication } from '../thing/standard/application';
-import { getNodeByNodeId } from '@/utils/work';
+import { getNodeByNodeId, FillChangedFields } from '@/utils/work';
 import { PageAll } from '@/ts/core/public/consts';
 import { ITarget } from '../target/base/target';
 import { Instance } from './instance';
@@ -101,8 +101,7 @@ export interface IWorkTask extends IFile {
   loadFormTempData(): Promise<void>;
   /** 清除临时数据 */
   clearFormTempData(): Promise<void>;
-  /** 获取变更字段 */
-  getChangedFields(taskId: string): string;
+  loadWorkNew(workId: string, shareId: string): Promise<IWork | undefined>;
 }
 
 export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
@@ -177,10 +176,14 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
   }
   get comment(): string {
     if (this.targets.length === 2) {
-      if (this.taskdata.title.startsWith('申请加')) {
-        return `${this.targets[0].name}[${this.targets[0].typeName}]申请加入${this.targets[1].name}[${this.targets[1].typeName}]`;
+      var relationType = '';
+      if (this.taskdata.remark && this.taskdata.remark.length > 0) {
+        relationType = `[关系类型:${this.taskdata.remark}]`;
+      }
+      if (this.taskdata.applyId == this.targets[0].id) {
+        return `${relationType}${this.targets[0].name}[${this.targets[0].typeName}]申请加入${this.targets[1].name}[${this.targets[1].typeName}]`;
       } else {
-        return `${this.targets[1].name}[${this.targets[1].typeName}]请求${this.targets[0].name}[${this.targets[0].typeName}]加入`;
+        return `${relationType}${this.targets[1].name}[${this.targets[1].typeName}]请求${this.targets[0].name}[${this.targets[0].typeName}]加入`;
       }
     }
     return this.taskdata.content;
@@ -245,7 +248,7 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
         this.instance = data;
         var ins = new Instance(
           data,
-          this.user.targets.find((a) => a.id == data.shareId) ?? this.belong,
+          this.user.targets.find((a) => a.id == data.defineShareId) ?? this.belong,
         );
         await ins.loadTasks();
         this.instanceData = await ins.loadData();
@@ -365,9 +368,7 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
                 beforeTempId: '',
               },
             ];
-            this.instanceData = JSON.parse(
-              this.getChangedFields(JSON.stringify(this.instanceData)),
-            );
+            FillChangedFields(this.instanceData);
           }
         }
       }
@@ -382,6 +383,9 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
     await this.loadInstance();
     switch (this.metadata.typeName) {
       case '子流程':
+        if (this.instance && this.instance.typeName == '集群模板') {
+          return await this.findWorkById(id, shareId, getNew);
+        }
         return await this.findWorkByPrimaryId(id, shareId);
       case '起始':
         return await this.findWorkById(id, shareId, getNew);
@@ -482,10 +486,13 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
           });
         });
         var json = '';
-        if (this.instanceData && this.instanceData.isNew) {
-          json = JSON.stringify({ ...this.instanceData, node: undefined, fields: {} });
-        } else {
-          json = JSON.stringify(this.instanceData);
+        if (this.instanceData) {
+          FillChangedFields(this.instanceData);
+          if (this.instanceData.isNew) {
+            json = JSON.stringify({ ...this.instanceData, node: undefined, fields: {} });
+          } else {
+            json = JSON.stringify(this.instanceData);
+          }
         }
         const res = await kernel.approvalTask({
           backId,
@@ -493,7 +500,7 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
           id: this.taskdata.id,
           status: status,
           comment: this.approvalRemark,
-          data: this.getChangedFields(json),
+          data: json,
           gateways: JSON.stringify(gatewayInfos),
         });
         return res.data === true;
@@ -564,7 +571,7 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
       });
       if (res.success && status < TaskStatus.RefuseStart) {
         var target: ITarget | undefined;
-        if (this.taskdata.title.startsWith('申请加')) {
+        if (this.taskdata.applyId == this.targets[0].id) {
           target = this.user.targets.find((a) => a.id == this.targets[1].id);
         } else {
           const subTarget = this.user.targets.find((a) => a.id == this.targets[0].id);
@@ -610,7 +617,8 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
     });
     if (res.success && res.data && res.data.instance) {
       var target =
-        orgCtrl.targets.find((a) => a.id == res.data.instance.shareId) ?? orgCtrl.user;
+        orgCtrl.targets.find((a) => a.id == res.data.instance.defineShareId) ??
+        orgCtrl.user;
       var ins = new Instance(res.data.instance, target);
       return { ...res.data, data: await ins.loadData() };
     }
@@ -822,37 +830,44 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
       });
     }
   }
-  getChangedFields(instance: string): string {
-    try {
-      let data: model.InstanceDataModel | undefined = JSON.parse(instance);
-      if (!data || typeof data !== 'object') return instance;
-      const { data: formData } = data;
-      if (!formData || typeof formData !== 'object') return instance;
-
-      for (const id in formData) {
-        for (const element of formData[id]) {
-          const { before = [], after = [] } = element;
-          for (let i = 0; i < after.length; i++) {
-            const beforeObj = before[i] || {};
-            const afterObj = after[i];
-            if (!afterObj) continue;
-            const changes = Object.keys(afterObj).filter((field) => {
-              const afterValue = afterObj[field];
-              const beforeValue = beforeObj[field];
-              return (
-                !isNaN(parseInt(field)) &&
-                JSON.stringify(afterValue) !== JSON.stringify(beforeValue)
-              );
-            });
-            if (changes.length > 0) {
-              after[i].changes = changes;
-            }
-          }
-        }
+  async loadWorkNew(id: string, shareId: string): Promise<IWork | undefined> {
+    console.log(this.metadata.typeName);
+    switch (this.metadata.typeName) {
+      default:
+        console.log(this.metadata.typeName);
+        return await this.findWorkNew(id, shareId);
+    }
+  }
+  async findWorkNew(id: string, shareId: string): Promise<IWork | undefined> {
+    var target = this.user.targets.find((i) => i.id === shareId);
+    if (target) {
+      var res1 = await target.resource.workDefineColl.loadResult({
+        options: {
+          match: {
+            id: id,
+            isDeleted: false,
+          },
+        },
+      });
+      console.log(res1);
+      var res2 = await target.resource.workDefineColl.loadResult({
+        options: {
+          match: {
+            primaryId: res1.data[0].primaryId,
+            isDeleted: false,
+          },
+        },
+      });
+      console.log(res2);
+      if (res2.data.length > 0) {
+        return new Work(res2.data[res2.data.length - 1], {
+          directory: target.directory,
+        } as IApplication);
+      } else {
+        message.warn('未找到办事相关的定义!');
       }
-      return JSON.stringify(data);
-    } catch (error) {
-      return instance;
+    } else {
+      message.warn('未找到办事!');
     }
   }
 }

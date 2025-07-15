@@ -244,6 +244,8 @@ const TypeIcon = (info: TypeIconInfo) => {
         return renderImage('operate/newModule', config);
       case 'newProperty':
         return renderImage('operate/newProperty', config);
+      case 'getAuthKey':
+        return renderImage('operate/getAuthKey', config);
       case 'newForm':
       case 'newView':
         return renderImage('operate/newForm', config);

@@ -16,6 +16,8 @@ import { setDefaultField } from '@/ts/scripting/core/services/FormService';
 import { Version, IVersion } from '../thing/standard/version';
 import { IReport, Report } from '../thing/standard/report';
 import { XForm, XReport } from '@/ts/base/schema';
+import { message } from 'antd';
+import { IPerson } from '../target/person';
 
 export interface IWork extends IVersion<schema.XWorkDefine, IWork> {
   /** 我的办事 */
@@ -72,6 +74,7 @@ export interface IWork extends IVersion<schema.XWorkDefine, IWork> {
     node: model.WorkNodeModel,
     items: schema.XProduct[],
   ): Promise<model.InstanceDataModel>;
+  loadWorkNew(workId: string, shareId: string): Promise<IWork | undefined>;
 }
 
 export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
@@ -99,8 +102,9 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
     return this.application.key;
   }
   get name(): string {
-    return `${this._metadata.name} ${this.flag === '版本' ? 'v' + this.metadata.version : ''
-      }`;
+    return `${this._metadata.name} ${
+      this.flag === '版本' ? 'v' + this.metadata.version : ''
+    }`;
   }
   get isUsed(): boolean {
     return !!this._metadata.applicationId;
@@ -458,7 +462,8 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
         forms: [],
         reception: pdata?.reception,
         assignTask: pdata?.assignTask,
-        isNew: true,
+        isNew: this.metadata.typeName !== '集群模板', //TODO 数据核更新后去掉该判断 默认为true
+        helpDoc: [],
       };
       if (pdata?.primary) {
         Object.keys(pdata.primary).forEach((k) => {
@@ -467,6 +472,11 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
       }
       for (var form of this.forms) {
         data.fields[form.id] = await form.loadFields();
+        await form.correctAttributes();
+        //TODO:内置属性 暂时使用老版本，数据核更新后删除以下判断
+        if (form.attributes.find((a) => a.options && a.options.isNative) != undefined) {
+          data.isNew = false;
+        }
         if (pdata && pdata.data[form.id]) {
           const after = pdata.data[form.id]?.at(-1);
           if (after) {
@@ -541,6 +551,7 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
       primary: {},
       rules: [],
       forms: [],
+      helpDoc: [],
     };
     const fields = [
       'id',
@@ -770,5 +781,55 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
       }
     }
     return true;
+  }
+
+  async loadWorkNew(id: string, shareId: string): Promise<IWork | undefined> {
+    console.log(this.metadata.typeName);
+    switch (this.metadata.typeName) {
+      default:
+        console.log(this.metadata.typeName);
+        return await this.findWorkNew(id, shareId);
+    }
+  }
+  async findWorkNew(id: string, shareId: string): Promise<IWork | undefined> {
+    var target = this.target;
+    if (target.typeName == '人员') {
+      await (target as IPerson).loadMembers();
+      let targetUnit = (target as IPerson).companys.find((item) => (item.id = shareId));
+      if (targetUnit) {
+        target = targetUnit;
+      } else {
+        message.error('未找到对应空间');
+      }
+    }
+    if (target) {
+      var res1 = await target.resource.workDefineColl.loadResult({
+        options: {
+          match: {
+            id: id,
+            isDeleted: false,
+          },
+        },
+      });
+      console.log(res1);
+      var res2 = await target.resource.workDefineColl.loadResult({
+        options: {
+          match: {
+            primaryId: res1.data[0].primaryId,
+            isDeleted: false,
+          },
+        },
+      });
+      console.log(res2);
+      if (res2.data.length > 0) {
+        return new Work(res2.data[res2.data.length - 1], {
+          directory: target.directory,
+        } as IApplication);
+      } else {
+        message.warn('未找到办事相关的定义!');
+      }
+    } else {
+      message.warn('未找到办事!');
+    }
   }
 }

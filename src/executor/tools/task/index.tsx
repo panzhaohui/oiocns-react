@@ -74,10 +74,10 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
   const [canUrge, setCanUrge] = useState<boolean>(false);
   const [loaded] = useAsyncLoad(async () => {
     await current.loadInstance();
-    if (current.taskdata.taskType == '事项') {
+    if (current.taskdata.taskType == '事项' && current.instance) {
       const work = await current.loadWork(
-        current.taskdata.defineId,
-        current.taskdata.shareId,
+        current.instance.defineId,
+        current.instance.defineShareId,
         true,
       );
       setCanUrge(work?.metadata.canUrge ?? false);
@@ -634,7 +634,7 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
   if (!loaded) {
     return <LoadingView text="信息加载中..." top={100} />;
   }
-  console.log('current------', current)
+  console.log('current------', current);
   if (current.instance && current.instanceData?.node && selectItem) {
     return (
       <div className={cls['work-content']}>

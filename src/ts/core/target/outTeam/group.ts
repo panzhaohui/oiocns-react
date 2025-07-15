@@ -10,9 +10,12 @@ import { IFile } from '../../thing/fileinfo';
 import { IStorage } from './storage';
 import { IReception, Reception } from '../../work/assign/reception';
 import { ReportReception } from '../../work/assign/reception/report';
+import { RelationType } from '@/ts/base/enum';
 
 /** 组织集群接口 */
 export interface IGroup extends ITarget {
+  /** 集群深度 */
+  depth: number;
   /** 父级组织集群  */
   parent?: IGroup;
   /** 子组织集群 */
@@ -73,6 +76,9 @@ export class Group extends Target implements IGroup {
       this.space.hasRelationAuth()
     );
   }
+  get depth(): number {
+    return (this.parent?.depth ?? 0) + 1;
+  }
   async getRootGroup(reload: boolean = false): Promise<IGroup | undefined> {
     if (this.parent) {
       return await this.parent.getRootGroup();
@@ -80,6 +86,7 @@ export class Group extends Target implements IGroup {
       const res = await kernel.queryJoinedTargetById({
         id: this.id,
         typeNames: [TargetType.Group],
+        relationType: RelationType.MEMBER,
         page: {
           offset: 0,
           limit: 1,
@@ -115,10 +122,11 @@ export class Group extends Target implements IGroup {
     return this;
   }
   async loadChildren(reload?: boolean | undefined): Promise<IGroup[]> {
-    if (this.belongId == this.spaceId && (!this._childrenLoaded || reload)) {
+    if (!this._childrenLoaded || reload) {
       const res = await kernel.querySubTargetById({
         id: this.id,
         subTypeNames: [TargetType.Group],
+        relationType: RelationType.MEMBER,
         page: PageAll,
       });
       if (res.success) {

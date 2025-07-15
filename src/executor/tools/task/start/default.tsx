@@ -8,6 +8,7 @@ import {
   NodeCodeRule,
   NodeValidateRule,
   ReportTaskTreeNodeView,
+  WorkDocumentConfig,
   WorkNodeButton,
 } from '@/ts/base/model';
 import orgCtrl from '@/ts/controller';
@@ -78,6 +79,7 @@ const DefaultWayStart: React.FC<IProps> = ({
   splitDetailFormId,
   curTreeNode,
 }) => {
+  const [orderInfo, setOrderInfo] = useState<any>();
   const gatewayData = useRef(new Map<string, string[]>());
   const [openGatewayModal, setOpenGatewayModal] = useState<boolean>();
   const [gatewayFields, setGatewayFields] = useState<FieldModel[]>([]);
@@ -151,6 +153,8 @@ const DefaultWayStart: React.FC<IProps> = ({
       ),
     [apply.instanceData.node],
   );
+
+
   const loadAutoAllData = async () => {
     setBtnLoading(true);
     const loadForm = async (form: schema.XForm, metaForm: Form) => {
@@ -423,6 +427,12 @@ const DefaultWayStart: React.FC<IProps> = ({
       setResource(resource ? JSON.parse(resource) : {});
       setSer(ser);
       try {
+        if (ser.extraParams && ser.extraParams.orderInfoId) {
+          const res = await apply.primaryForms[0].loadThing({
+            filter: ['orderNumber', 'contains', ser.extraParams.orderInfoId as string],
+          });
+          setOrderInfo(res.data[0]);
+        }
         const resource = JSON.parse(apply.instanceData.node.resource);
         if (resource) {
           setVisiblePrint(resource.allowAllNodesPrint);
@@ -588,6 +598,7 @@ const DefaultWayStart: React.FC<IProps> = ({
             service={service.current}
             splitDetailFormId={splitDetailFormId}
             instanceData={instanceData}
+            orderInfo={orderInfo}
           />
         </div>
       </div>
@@ -867,7 +878,8 @@ const DefaultWayStart: React.FC<IProps> = ({
                 校验
               </Button>
             )}
-            {<DocumentContent current={work as WorkTask} service={service.current} />}
+            {onStagging &&<DocumentContent current={work as IWorkTask} service={service.current} isDraft={true}/>}
+            {<DocumentContent current={work as IWorkTask} service={service.current} isDraft={false}/>}
             {loadRecallApply()}
             <Button icon={<SendOutlined />} type="primary" onClick={handleSubmit}>
               提交

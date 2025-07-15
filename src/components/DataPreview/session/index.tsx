@@ -5,11 +5,13 @@ import SessionItem from './content';
 const SessionBody = ({
   session,
   relation,
+  setting,
   height,
 }: {
   height?: string;
   session: ISession;
   relation?: boolean;
+  setting?: boolean;
 }) => {
   const [actions, setActions] = useState<{ key: string; label: string }[]>([]);
   const [bodyType, setBodyType] = useState('');
@@ -38,6 +40,12 @@ const SessionBody = ({
         }
       }
     }
+    if (session.target.typeName === TargetType.Agent) {
+      newActions.push({
+        key: 'customer',
+        label: '客户',
+      });
+    }
     if (
       session.isMyChat &&
       (session.target.typeName !== TargetType.Storage || session.target.hasRelationAuth())
@@ -56,13 +64,10 @@ const SessionBody = ({
         label: '设置',
       },
     );
-    if (session.target.typeName === TargetType.Agent) {
-      newActions.push({
-        key: 'customer',
-        label: '客户',
-      });
-    }
     setBodyType((pre) => (pre === '' ? 'activity' : pre));
+    if (setting) {
+      setBodyType('setting');
+    }
     setActions(newActions);
   }, [session]);
 
@@ -74,8 +79,8 @@ const SessionBody = ({
       selectKey={bodyType}
       onActionChanged={(key) => {
         setBodyType(key as string);
-      }}
-      number={session.target.memberCount}>
+      } }
+      number={session.target.memberCount} helpDoc={[]}>
       <SessionItem bodyType={bodyType} session={session} />
     </PreviewLayout>
   );

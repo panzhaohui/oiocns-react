@@ -10,6 +10,7 @@ import {
   loadMembers,
   loadParentApprovalNode,
   WorkNodeDisplayModel,
+  FillChangedFields,
 } from '@/utils/work';
 import { CheckOutlined, CloseOutlined } from '@ant-design/icons';
 import ProTable from '@ant-design/pro-table';
@@ -869,6 +870,7 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
                     }
                   }
                 }
+                task.instanceData && FillChangedFields(task.instanceData);
                 await handleAfterData(true);
                 approving();
               },

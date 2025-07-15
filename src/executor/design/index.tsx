@@ -46,6 +46,8 @@ const OperateModal: React.FC<IProps> = ({ cmd, entity, finished }) => {
       return <TemplateModal finished={finished} current={entity as any} />;
     case '商城模板':
       return <MallTemplateModal finished={finished} current={entity as any} />;
+    case '商城模板-大仪':
+      return <MallTemplateModal finished={finished} current={entity as any} />;
     case '空间模板':
       return <SpaceTemplateModal finished={finished} current={entity as any} />;
     case '文档模板':

@@ -8,6 +8,7 @@ import { useHistory } from 'react-router-dom';
 import OpenFileDialog from '@/components/OpenFileDialog';
 import { Subscription } from './tools/revision';
 import { IFile } from '@/ts/core';
+import GetAuthKeyModal from './getAuthKey';
 import ThingPrint from './open/form/detail/print';
 import { DasPrint } from '@/executor/open/form/detail/rfidprint/dasprint';
 import { PoskPrint } from '@/executor/open/form/detail/rfidprint/postekprint';
@@ -44,6 +45,9 @@ const Executor: React.FC = () => {
               setContent(<OpenExecutor cmd={cmd} entity={args[0]} finished={resetCtx} />);
             }
             return;
+          case 'getAuthKey':
+            setContent(<GetAuthKeyModal entity={args[0]} finished={resetCtx} />);
+            return;
           case 'design':
           case 'fillWork':
           case 'dataAnalysis':
@@ -67,6 +71,7 @@ const Executor: React.FC = () => {
                   fields={form.fields}
                   printConfig={form.metadata.print?.config}
                   qrcodeConfig={form.metadata.print?.qrcodeConfig}
+                  attributes={form.attributes}
                   finished={() => setPreview(<></>)}
                 />,
               );
@@ -77,8 +82,14 @@ const Executor: React.FC = () => {
               const [form, type, datas] = args;
               switch (type) {
                 case 'Das':
+                  console.log(datas);
                   setPreview(
-                    <DasPrint things={datas} finished={() => setPreview(<></>)} />,
+                    <DasPrint
+                      things={datas.printData}
+                      configData={datas.printField}
+                      form= {form}
+                      finished={() => setPreview(<></>)}
+                    />,
                   );
                   break;
                 case 'POSTEK':

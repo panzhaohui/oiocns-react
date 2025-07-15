@@ -7,6 +7,7 @@ import { ITeam } from '../base/team';
 import { targetOperates } from '../../public';
 import { ISession } from '../../chat/session';
 import { IFile } from '../../thing/fileinfo';
+import { RelationType } from '@/ts/base/enum';
 
 /** 单位内部机构（部门）接口 */
 export interface IDepartment extends ITarget {
@@ -76,6 +77,7 @@ export class Department extends Target implements IDepartment {
       const res = await kernel.querySubTargetById({
         id: this.id,
         subTypeNames: this.childrenTypes,
+        relationType: RelationType.MEMBER,
         page: PageAll,
       });
       if (res.success) {
@@ -120,6 +122,7 @@ export class Department extends Target implements IDepartment {
         await kernel.applyJoinTeam({
           id: member.id,
           subId: this.user.id,
+          relationType: RelationType.MEMBER,
         });
       }
     }

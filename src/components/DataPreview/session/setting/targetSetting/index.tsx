@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useMemo } from 'react';
 import { ISession, ITarget } from '@/ts/core';
 import './index.less';
 import PublicInfo from '../unitSetting/publicInfo';
@@ -6,6 +6,7 @@ import WebSite from './webSite';
 import PageInfo from './page';
 import PlatformSetting from './platform';
 import AccoutSetting from '../../info/accoutSetting';
+
 
 interface IProps {
   target: ITarget;
@@ -49,37 +50,28 @@ const TargetSetting: React.FC<IProps> = ({ target, ...other }) => {
     }
   };
 
-  useEffect(() => {
-    scrollToElement(selected.id);
-  }, [selected]);
-
-  const scrollToElement = (elementId: string): void => {
-    const element = document.getElementById(elementId);
-    if (element) {
-      element.scrollIntoView({ behavior: 'smooth' });
-    } else {
-      console.warn(`Element with ID "${elementId}" not found.`);
-    }
-  };
-
-  //左右布局
-  return (
+   return (
     <div className="setting-container">
-      <aside className="setting-aside">
-        <ul className="setting-aside-list">
+      {/* 顶部水平导航 */}
+      <div className="setting-top-nav">
+        <div className="setting-top-nav-list">
           {list.map((item) => (
-            <li
+            <div
               key={item.id}
-              className={`setting-aside-list-item ${
+              className={`setting-top-nav-item ${
                 selected.id === item.id ? 'active' : ''
               }`}
               onClick={() => setSelected(item)}>
               {item.label}
-            </li>
+            </div>
           ))}
-        </ul>
-      </aside>
-      <main className="setting-content">{list.map((item) => renderContent(item))}</main>
+        </div>
+      </div>
+      
+      {/* 主要内容区域 */}
+      <div className="setting-content">
+        {renderContent(selected)}
+      </div>
     </div>
   );
 };

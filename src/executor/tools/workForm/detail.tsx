@@ -155,7 +155,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
                 break;
               case 'assignment':
                 formData.current.after = args.data;
-                formData.current.before = args.data;
+                formData.current.before = args.before;
                 break;
             }
             break;
@@ -200,7 +200,14 @@ const DetailTable: React.FC<FormProps> = (props) => {
         (i) => i.ruleType === 'detailToDetail',
       );
       if (detailToDetailRule) {
-        detailToDetail(values, detailToDetailRule, 'add');
+        const isTime = detailToDetailRule.detailToDetail?.forms?.some((item) =>
+          item.attributes.some((attr) => attr.valueType === '时间段型'),
+        );
+        if (isTime) {
+          updateTimeOrderList(values, detailToDetailRule);
+        } else {
+          detailToDetail(values, detailToDetailRule, 'add');
+        }
       }
       formData.current.after = values;
       setData({ ...formData.current });
@@ -430,7 +437,86 @@ const DetailTable: React.FC<FormProps> = (props) => {
       });
     }
   };
-
+  const updateTimeOrderList = async (
+    values: schema.XThing[],
+    rules: model.Rule<model.RuleType>,
+  ) => {
+    const isOrder = values.some((item: any) => item.orderNumber);
+    const isOrdeForm = values.some((item: any) => item.itemList);
+    let isTimeArray = false;
+    if (!isOrder) return false;
+    if (!isOrdeForm) return false;
+    if (isOrder) {
+      const detailFormFields =
+        props.service.model.fields[rules.detailToDetail!.forms![0].id];
+      if (Array.isArray(values) && isOrdeForm) {
+        const newValues = _.cloneDeep(values);
+        const promises = newValues.map((itm) => {
+          return Promise.all(
+            itm.itemList.map(async (itm1: any) => {
+              let resource: any = {};
+              try {
+                resource = itm1?.resource ? JSON.parse(itm1.resource) : {};
+              } catch (error) {
+                console.warn('Failed to parse resource:', itm1.resource, error);
+              }
+              const asset = Object.entries({
+                ...resource,
+                ...itm1,
+                count: resource?.count || itm1?.count,
+                belongId: itm.buyer,
+              }).reduce((acc, [_key, value]) => {
+                const newKey = _key.replace(/^T/, '');
+                const item = detailFormFields?.find((item) => item.propId === newKey);
+                if (item) {
+                  acc[item.id] = value;
+                } else {
+                  acc[newKey] = value;
+                }
+                return acc;
+              }, {} as Record<string, any>);
+              if (asset && asset.timeArray) {
+                isTimeArray = true;
+                asset.pendingCount = 0;
+                asset.orderStatus = 'COMPLETED';
+                asset.resource = JSON.stringify({
+                  ...JSON.parse(asset.resource),
+                  pendingCount: 0,
+                  TpendingCount: 0,
+                });
+                itm1.pendingCount = 0;
+                itm1.orderStatus = 'COMPLETED';
+                Object.assign(itm, asset);
+              }
+            }),
+          );
+        });
+        await Promise.all(promises);
+        if (isTimeArray) {
+          const arr = props.service.model.data[rules.detailToDetail!.forms![0].id];
+          arr.map((item: any) => {
+            item.before.map((item1: any) => {
+              item1.pendingCount = 0;
+              item1.orderStatus = 'COMPLETED';
+              item1.itemList.map((item2: any) => {
+                item2.pendingCount = 0;
+                item2.orderStatus = 'COMPLETED';
+                item2.resource = JSON.stringify({
+                  ...JSON.parse(item2.resource),
+                  pendingCount: 0,
+                  TpendingCount: 0,
+                });
+              });
+            });
+          });
+          props.service.command.emitter('change', 'combination', {
+            formId: rules.detailToDetail!.forms![0].id,
+            data: newValues,
+          });
+        }
+      }
+    }
+  };
   const detailToDetail = async (
     values: schema.XThing[],
     detailToDetailRule: model.Rule<model.RuleType>,
@@ -450,6 +536,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
       const isOrdeForm = mergeArr.some((item: any) => item.itemList);
       const detailFormFields =
         props.service.model.fields[detailToDetailRule.detailToDetail!.forms![0].id];
+
       if (Array.isArray(mergeArr) && isOrdeForm) {
         let pendingAssets: Record<string, any> = {};
         const promises = mergeArr.map((itm) => {
@@ -507,7 +594,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
                   belongId: itm.buyer,
                 }).reduce((acc, [_key, value]) => {
                   const newKey = _key.replace(/^T/, '');
-                  const item = detailFormFields.find((item) => item.propId === newKey);
+                  const item = detailFormFields?.find((item) => item.propId === newKey);
                   if (item) {
                     acc[item.id] = value;
                   } else {
@@ -515,7 +602,6 @@ const DetailTable: React.FC<FormProps> = (props) => {
                   }
                   return acc;
                 }, {} as Record<string, any>);
-
                 // 买家处理了一部分的情况
                 if (Array.isArray(result) && result.length > 0) {
                   const data1 = result.map((item: { [s: string]: any }) => {
@@ -786,6 +872,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
         data: [],
       });
     }
+
     props.service.command.emitter('change', 'combination', {
       formId: detailToDetailRule.detailToDetail!.forms![0].id,
       data: details,
@@ -1099,13 +1186,13 @@ const DetailTable: React.FC<FormProps> = (props) => {
       };
     });
   };
-  const loadRawData = async (data:XThing[])=>{
-    if(data.length == 0){
+  const loadRawData = async (data: XThing[]) => {
+    if (data.length == 0) {
       message.warning('请选择数据');
       return false;
     }
     let form = new Form(props.form, props.service.target.directory);
-    let loadOptions:any = {};
+    let loadOptions: any = {};
     loadOptions.userData = [];
     loadOptions.options = loadOptions.options || {};
     loadOptions.options.match = {
@@ -1122,10 +1209,14 @@ const DetailTable: React.FC<FormProps> = (props) => {
       form.thingColl.collName,
       loadOptions,
     );
-    formData.current.localization = result?.data || []
-    setLocalization(formData.current.localization)
-    return result
+    formData.current.localization = result?.data || [];
+    setLocalization(formData.current.localization);
+    return result;
   };
+
+  const getSpace = () =>
+    props.info.selectBelong ? props.service.target : props.service.belong;
+
   return (
     <>
       <GenerateThingTable
@@ -1151,18 +1242,18 @@ const DetailTable: React.FC<FormProps> = (props) => {
           visible: true,
           items: [
             ...showBtn(),
-            {
-              name: 'add',
-              location: 'after',
-              widget: 'dxButton',
-              options: {
-                text: '加载原始数据',
-                onClick: () => {
-                  loadRawData(data.after);
-                },
-              },
-              visible: true,
-            },
+            // {
+            //   name: 'add',
+            //   location: 'after',
+            //   widget: 'dxButton',
+            //   options: {
+            //     text: '加载原始数据',
+            //     onClick: () => {
+            //       loadRawData(data.after);
+            //     },
+            //   },
+            //   visible: true,
+            // },
             {
               name: 'add',
               location: 'after',
@@ -1184,6 +1275,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
                 text: '导入匹配',
                 icon: 'add',
                 onClick: async () => {
+                  const space: ITarget = getSpace();
                   const values = deepClone(fields);
                   values.unshift({
                     id: 'id',
@@ -1193,7 +1285,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
                     remark: '唯一标识',
                   } as model.FieldModel);
                   const excel = new el.Excel(
-                    props.service.target,
+                    space,
                     el.getAnythingSheets(
                       form,
                       values.filter((i) => i.name === form.matchImport || ''),
@@ -1219,7 +1311,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
                             return;
                           }
                           matching(
-                            props.service.target,
+                            space,
                             form,
                             excel.handlers[0].sheet.data,
                             formData.current,
@@ -1246,6 +1338,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
                 icon: 'add',
                 onClick: async () => {
                   const values = deepClone(fields);
+                  const space: ITarget = getSpace();
                   values.unshift({
                     id: 'id',
                     name: '唯一标识',
@@ -1254,7 +1347,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
                     remark: '唯一标识',
                   } as model.FieldModel);
                   const excel = new el.Excel(
-                    props.service.target,
+                    space,
                     el.getAnythingSheets(form, values, 'code'),
                   );
                   const modal = Modal.info({
@@ -1277,7 +1370,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
                             return;
                           }
                           matching(
-                            props.service.target,
+                            space,
                             form,
                             excel.handlers[0].sheet.data,
                             formData.current,
@@ -1487,10 +1580,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
                 text: '选择',
                 icon: 'bulletlist',
                 onClick: () => {
-                  let space: ITarget = props.service.belong;
-                  if (props.info.selectBelong) {
-                    space = props.service.target;
-                  }
+                  const space: ITarget = getSpace();
                   EditModal.showFormSelect({
                     form: form,
                     fields: fields,

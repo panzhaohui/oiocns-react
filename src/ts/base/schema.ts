@@ -18,6 +18,7 @@ import { FileItemShare, ReceptionStatusModel, ValidateErrorInfo } from './model'
 export type Xbase = {
   // 雪花ID
   id: string;
+  _id?: string;
   // 状态
   status: number;
   // 创建人员ID
@@ -1140,6 +1141,8 @@ export type XWorkInstance = {
   remark: string;
   // 网关信息
   gateways: string;
+  // 实例类型
+  typeName: string;
   // 办事定义的共享用户ID
   defineShareId: string;
   // 办事任务
@@ -1276,7 +1279,7 @@ export interface XPageTemplate<T = any> extends XStandard {
   applyAuths: string[];
 }
 // 商城模板
-export interface XMallTemplate extends XPageTemplate<MallContent> { }
+export interface XMallTemplate extends XPageTemplate<MallContent> {}
 
 // 绑定信息
 export type Binding = {

@@ -601,7 +601,6 @@ const HotTableView: React.FC<{
                     if (info.valueType !== '分类型') {
                       return item[key];
                     } else if (field?.lookups) {
-
                       const lookupItem = field.lookups.find((l) => l.value === item[key]);
                       return lookupItem ? lookupItem.text : '';
                     }
@@ -1031,7 +1030,19 @@ const HotTableView: React.FC<{
       return message.error(e instanceof Error ? e.message : String(e));
     }
     hideLoading();
+    const calcUnitLeafSum = (node: model.ReportSummaryTreeNodeView): number => {
+      if (!node.children || node.children.length === 0) {
+        return node.nodeTypeName === '汇总表'
+          ? 0
+          : typeof node.value === 'number'
+          ? node.value
+          : 0;
+      }
+      return node.children.reduce((sum, child) => sum + calcUnitLeafSum(child), 0);
+    };
 
+    summaryData.value = calcUnitLeafSum(summaryData);
+    summaryData.isRoot = true;
     const summaryColumns = [
       {
         title: '节点名称',
@@ -1095,6 +1106,7 @@ const HotTableView: React.FC<{
               columns={summaryColumns}
               dataSource={[summaryData]}
               expandable={{ defaultExpandAllRows: false }}
+              rowKey={(record) => record.id ?? record.uuid ?? record.key}
             />
           </div>
         </>

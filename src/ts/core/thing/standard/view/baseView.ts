@@ -76,7 +76,8 @@ export class BaseView extends StandardFileInfo<schema.XView> implements IBaseVie
   }
 
   get isAuth(): boolean {
-    if (!this._metadata.applyAuths?.length || this._metadata.applyAuths[0] === '0') return true;
+    if (!this._metadata.applyAuths?.length || this._metadata.applyAuths[0] === '0')
+      return true;
     return this.target.hasAuthoritys(this._metadata.applyAuths);
   }
 
@@ -128,7 +129,24 @@ export class BaseView extends StandardFileInfo<schema.XView> implements IBaseVie
     let data = await this.directory.resource.viewColl.find([this.id]);
     // 兼容历史 表单视图 查看
     if (data.length === 0) {
-      data = (await this.directory.resource.formColl.find([this.id])) as any;
+      if (this._metadata.primaryId && this._metadata.primaryId.length > 0) {
+        var attrs = await this.directory.resource.attributeColl.loadSpace({
+          options: {
+            match: {
+              formId: this.id,
+              isDeleted: false,
+            },
+          },
+        });
+        this.metadata.attributes = attrs.map((a) => {
+          return { ...a, id: a.primaryId ?? a.id };
+        });
+        if (this.metadata.attributes.length >= 0) {
+          data = { ...this._metadata, attributes: attrs } as any;
+        }
+      } else {
+        data = (await this.directory.resource.formColl.find([this.id])) as any;
+      }
     }
     if (data.length > 0) {
       this._metadata = data[0];

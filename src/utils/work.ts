@@ -2,7 +2,7 @@ import { kernel, model, schema } from '@/ts/base';
 import { getUuid } from './tools';
 import message from '@/utils/message';
 import { Executor, WorkNodeModel } from '@/ts/base/model';
-import { ICompany, ITarget, IWorkApply, TargetType } from '@/ts/core';
+import { ICompany, IGroup, ITarget, IWorkApply, TargetType } from '@/ts/core';
 import { TaskStatus } from '@/ts/core/public/enums';
 import { PageAll } from '@/ts/core/public/consts';
 export const executorNames: Executor['funcName'][] = [
@@ -373,14 +373,14 @@ const convertBranch = (resource: any, validation: ValidationInfo) => {
   return {
     conditions: resource.conditions
       ? resource.conditions.map((item: any) => {
-        return {
-          paramKey: item.paramKey,
-          key: item.key,
-          type: item.type,
-          val: item.val != undefined ? String(item.val) : undefined,
-          display: item.display,
-        };
-      })
+          return {
+            paramKey: item.paramKey,
+            key: item.key,
+            type: item.type,
+            val: item.val != undefined ? String(item.val) : undefined,
+            display: item.display,
+          };
+        })
       : [],
     children: convertNode(resource.children, validation),
   };
@@ -396,15 +396,15 @@ const loadBranch = (resource: any, parentCode: string, parentType: string) => {
       type: parentType as AddNodeType,
       conditions: resource.conditions
         ? resource.conditions.map((item: any, index: number) => {
-          return {
-            paramKey: item.paramKey,
-            key: item.key,
-            type: item.type,
-            val: item.val != undefined ? String(item.val) : undefined,
-            pos: index,
-            display: item.display,
-          };
-        })
+            return {
+              paramKey: item.paramKey,
+              key: item.key,
+              type: item.type,
+              val: item.val != undefined ? String(item.val) : undefined,
+              pos: index,
+              display: item.display,
+            };
+          })
         : [],
       children: loadResource(resource.children, code),
     };
@@ -455,11 +455,11 @@ const loadResource = (resource: any, parentCode: string = ''): any => {
         }) || [],
       children: isBranchNode(resource.type)
         ? {
-          code: code,
-          parentCode: parentCode,
-          type: AddNodeType.EMPTY,
-          children: loadResource(resource.children, code),
-        }
+            code: code,
+            parentCode: parentCode,
+            type: AddNodeType.EMPTY,
+            children: loadResource(resource.children, code),
+          }
         : loadResource(resource.children, resource.code),
     };
   }
@@ -512,10 +512,16 @@ const DealGatewayFields = (apply: IWorkApply): model.FieldModel[] => {
     apply.typeName == '集群模板' &&
     (apply.metadata.taskId == '0' || apply.metadata.id != '0')
   ) {
-    var groups = apply.target.targets.filter((a) =>
-      (apply.target.space as ICompany).groups.some((s) => s.id == a.id),
-    );
-    if (groups.length == 1) {
+    var groupIds = (apply.target.space as ICompany).groups.map((a) => a.id);
+    var groups = apply.target.targets
+      .filter((a) => groupIds.includes(a.id))
+      .map((a) => a as IGroup)
+      .sort((a, b) => (a.depth < b.depth ? 1 : -1));
+    var selectGroups = [apply.target];
+    if (groups.length > 0) {
+      selectGroups = groups.filter((a) => a.depth == groups[0].depth);
+    }
+    if (selectGroups.length == 1) {
       apply.metadata.groupId = groups[0].id;
     } else {
       result.push({
@@ -526,7 +532,7 @@ const DealGatewayFields = (apply: IWorkApply): model.FieldModel[] => {
         valueType: '选择型',
         widget: '单选框',
         remark: '',
-        lookups: groups.map((a) => {
+        lookups: selectGroups.map((a) => {
           return {
             id: a.id,
             text: a.name,
@@ -882,6 +888,30 @@ const loadMembers = async (identityIds: string[]) => {
   }
   return [];
 };
+// 获取变更字段
+const FillChangedFields = (instance: model.InstanceDataModel) => {
+  for (const id in instance.data) {
+    for (const element of instance.data[id]) {
+      const { before = [], after = [] } = element;
+      for (let i = 0; i < after.length; i++) {
+        const beforeObj = before[i] || {};
+        const afterObj = after[i];
+        if (!afterObj) continue;
+        const changes = Object.keys(afterObj).filter((field) => {
+          const afterValue = afterObj[field];
+          const beforeValue = beforeObj[field];
+          return (
+            !isNaN(parseInt(field)) &&
+            JSON.stringify(afterValue) !== JSON.stringify(beforeValue)
+          );
+        });
+        if (changes.length > 0) {
+          after[i].changes = changes;
+        }
+      }
+    }
+  }
+};
 
 export {
   AddNodeType,
@@ -902,4 +932,5 @@ export {
   loadResource,
   loadWorkStatus,
   searchChildNodes,
+  FillChangedFields,
 };

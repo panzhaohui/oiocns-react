@@ -68,6 +68,24 @@ export default class KernelApi {
     this._storeHub.onDisconnected(() => callback.apply(this, [false]));
     this._storeHub.onConnected(() => callback.apply(this, [true]));
   }
+
+  /**
+   * 实时获取连接状态
+   * @param callback
+   */
+  public async onConnectedIdChanged(
+    callback: (res: boolean, connectionId: string) => void,
+  ) {
+    callback.apply(this, [this._storeHub.isConnected, this.connectionId]);
+    this._storeHub.onDisconnected(() => callback.apply(this, [false, '']));
+    this._storeHub.onConnected(() => {
+      this._storeHub.send<string>('GetConnectionId').then((id) => {
+        if (id && id.length > 0) {
+          callback.apply(this, [true, id]);
+        }
+      });
+    });
+  }
   /**
    * 获取单例
    * @param {string} url 集线器地址，默认为 "/orginone/kernel/hub"

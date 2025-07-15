@@ -36,9 +36,10 @@ interface IProps extends IDataGridOptions {
   reference?: MutableRefObject<DataGrid<schema.XThing, string> | null>;
   metadata?: schema.XForm;
   selectToOrigin?: boolean;
+  orderNumber?: string;
   onLockCell?: (params: any) => ReactNode;
   onRevertValue?: (id: string, field: string, value: any) => void;
-  localization?:XThing[]
+  localization?: XThing[];
 }
 
 /** 使用form生成表单 */
@@ -107,14 +108,70 @@ const GenerateThingTable = (props: IProps) => {
             options.sort = [{ desc: false, selector: 'id' }];
             const workbook = new Workbook();
             const worksheet = workbook.addWorksheet(props.form?.name);
+            // 获取所有时间段型字段
+            const timePeriodFields = fields.filter((f) => f.valueType === '时间段型');
+            let maxTimePeriodCount = 0; // 存储最大已选用时间段数量
+            // 获取所有可见列（排除操作列）
+            const allColumns = e.component
+              .getVisibleColumns()
+              .filter((it) => it.name !== '操作');
+            // 定义基础列（非时间段型）
+            // const baseColumns = allColumns.filter(
+            //   col => !timePeriodFields.some(f => f.code === col.dataField)
+            // );
+            const baseColumns = allColumns; //包含时间段
+            if (timePeriodFields.length > 0) {
+              // 获取所有数据（用于计算最大时间段数量）
+              const allData = e.selectedRowsOnly
+                ? e.component.getSelectedRowsData()
+                : ((await e.component
+                    .getDataSource()
+                    .store()
+                    .load({
+                      skip: 0,
+                      take: 100000, // 足够大的数获取全部数据
+                      ...options,
+                      requireTotalCount: false,
+                      isExporting: true,
+                    })) as any);
+              if (allData && Array.isArray(allData)) {
+                allData.forEach((item: any) => {
+                  timePeriodFields.forEach((field) => {
+                    const periods = item[field.id];
+                    if (Array.isArray(periods)) {
+                      // 计算已选用的时间段数量
+                      const selectedCount = periods.filter(
+                        (p) => p.isSelected && p.source === item.orderNumber,
+                      ).length;
+                      if (selectedCount > maxTimePeriodCount) {
+                        maxTimePeriodCount = selectedCount;
+                      }
+                    }
+                  });
+                });
+              }
+            }
+
+            const dynamicColumns = [];
+
+            // 添加时间段扩展列 (开始时间1, 结束时间1, 开始时间2, 结束时间2...)
+            for (let i = 1; i <= maxTimePeriodCount; i++) {
+              dynamicColumns.push(
+                { header: `开始时间${i}`, key: `start_time_${i}` },
+                { header: `结束时间${i}`, key: `end_time_${i}` },
+              );
+            }
+
+            // 合并基础列和时间段扩展列
+            worksheet.columns = [
+              ...baseColumns.map((col) => ({
+                header: col.caption,
+                key: col.dataField,
+              })),
+              ...dynamicColumns,
+            ];
             const columns = e.component.getVisibleColumns();
             const filter = e.component.getCombinedFilter();
-            worksheet.columns = e.component
-              .getVisibleColumns()
-              .filter((it) => it.name !== '操作')
-              .map((column) => {
-                return { header: column.caption, key: column.dataField };
-              });
             let lastId = '';
             let totalCount = 0;
             let skip = 0;
@@ -168,6 +225,30 @@ const GenerateThingTable = (props: IProps) => {
 
                 for (let rowIndex = 0; rowIndex < data.length; rowIndex++) {
                   let item = data[rowIndex];
+                  //处理时间段型字段数据
+                  timePeriodFields.forEach((field) => {
+                    const periods = item[field.id];
+                    if (Array.isArray(periods)) {
+                      // 获取已选用的时间段
+                      const selectedPeriods = periods.filter(
+                        (p) => p.isSelected && p.source === item.orderNumber,
+                      );
+
+                      // 填充动态列数据
+                      for (let i = 0; i < maxTimePeriodCount; i++) {
+                        if (i < selectedPeriods.length) {
+                          const period = selectedPeriods[i];
+                          // 添加到动态属性
+                          item[`start_time_${i + 1}`] = formatDate(period.startTime);
+                          item[`end_time_${i + 1}`] = formatDate(period.endTime);
+                        } else {
+                          // 多余的位置留空
+                          item[`start_time_${i + 1}`] = '';
+                          item[`end_time_${i + 1}`] = '';
+                        }
+                      }
+                    }
+                  });
                   for (const column of columns) {
                     const valueMap = (column.lookup as any)?.valueMap;
                     if (valueMap && column.dataField) {
@@ -183,7 +264,8 @@ const GenerateThingTable = (props: IProps) => {
                     if (
                       column.dataType === 'number' &&
                       column.dataField &&
-                      item[column.dataField] != null
+                      item[column.dataField] !== null &&
+                      item[column.dataField] !== undefined
                     ) {
                       const numValue = parseFloat(item[column.dataField]);
                       if (!isNaN(numValue)) {
@@ -248,7 +330,8 @@ const GenerateThingTable = (props: IProps) => {
                   worksheet.addRow(item);
                   if (item.redRowFlag) {
                     // 在这里添加条件判断并设置字体颜色
-                    for (let colIndex = 0; colIndex < columns.length; colIndex++) {
+                    const totalColumns = baseColumns.length + dynamicColumns.length;
+                    for (let colIndex = 0; colIndex < totalColumns; colIndex++) {
                       const cell = worksheet.getCell(rowIndex + skip + 2, colIndex + 1);
                       cell.font = { color: { argb: 'FF0000' } };
                     }
@@ -324,7 +407,8 @@ const GenerateThingTable = (props: IProps) => {
           if (props.metadata && props.metadata.combination?.applyType === '拆分') {
             return { ...oldData, ...newData };
           } else {
-            return newData;
+            // return newData;
+            return { ...oldData, ...newData };
           }
         });
         props.onSelectionChanged?.apply(this, [info]);
@@ -354,10 +438,24 @@ const GenerateThingTable = (props: IProps) => {
       {fields.map((field) => {
         if (props.differences && props.differences.length > 0) {
           if (props.differences.includes(field.id) || field.id === 'id') {
-            return GenerateColumn(field, props.beforeSource, props.dataIndex, props.onRevertValue, props.localization);
+            return GenerateColumn(
+              field,
+              props.beforeSource,
+              props.dataIndex,
+              props.orderNumber,
+              props.onRevertValue,
+              props.localization,
+            );
           }
         } else {
-          return GenerateColumn(field, props.beforeSource, props.dataIndex, props.onRevertValue, props.localization);
+          return GenerateColumn(
+            field,
+            props.beforeSource,
+            props.dataIndex,
+            props.orderNumber,
+            props.onRevertValue,
+            props.localization,
+          );
         }
       })}
       {props.onLockCell && (

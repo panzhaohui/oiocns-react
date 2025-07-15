@@ -12,9 +12,10 @@ import { DocumentViewerModal } from '@/executor/open/document/DocumentViewerModa
 interface Props {
   current: IWorkTask;
   service: WorkFormService;
+  isDraft?: boolean;
 }
 
-export function DocumentContent({ current, service }: Props) {
+export function DocumentContent({ current, service, isDraft }: Props) {
   const [docConfig, setDocConfig] = useState<WorkDocumentConfig>({
     propMapping: {},
     nodeMapping: {},
@@ -27,21 +28,46 @@ export function DocumentContent({ current, service }: Props) {
 
   async function loadDocuments() {
     try {
-      if (!current.instanceData) {
-        return;
+      let config;
+      if(isDraft) {
+        // 如果是草稿状态，特殊处理
+        
+      } else {
+        if (!current.instanceData) {
+          return;
+        }
+        config = current.instanceData.node.documentConfig;
+        console.log(current, service);
       }
-
       // const work = (await current.findWorkById(
       //   current.taskdata.defineId,
       // )) as unknown as IWork;
-
-      const config = current.instanceData.node.documentConfig;
+      // let config = current.instanceData.node.documentConfig;
+      console.log(current, service);
+      const work = await current.loadWorkNew(
+        current.taskdata?.defineId || (current.metadata as any).primaryId,
+        current.taskdata?.defineShareId || current.taskdata?.shareId || current.metadata.shareId,
+      );
+      //强制读取办事中绑定的文档模板
+      if (work) {
+        const node = await work.loadNode();
+        if (node) {
+          config = node?.documentConfig;
+        }
+        console.log('办事节点',work, node);
+      }
       if (!config) {
         return;
       }
 
       setDocConfig(config);
-      const target = current.user.targets.find((t) => t.id == current.taskdata.shareId);
+      let target;
+      if(isDraft){
+        target = current.directory.target;
+      } else {
+        target = current.user.targets.find((t) => t.id == current.taskdata.shareId);
+      }
+      
       if (!target) {
         console.warn(`找不到发起单位或者集群 ${current.taskdata.shareId}，无法加载文档模板`);
         return;
@@ -63,7 +89,7 @@ export function DocumentContent({ current, service }: Props) {
     loadDocuments();
   }, [current.instanceData]);
 
-  if (!current.instance) {
+  if (!current.instance && isDraft==false) {
     return <></>;
   }
 
@@ -91,11 +117,18 @@ export function DocumentContent({ current, service }: Props) {
           </Dropdown>
         </>
       )}
-      {currentDocument && (
+      {currentDocument && isDraft !=true && (
         <DocumentViewerModal
           current={currentDocument}
           service={service}
           task={current}
+          onCancel={() => setCurrentDocument(null)}
+        />
+      )}
+      {currentDocument && isDraft && (
+        <DocumentViewerModal
+          current={currentDocument}
+          service={service}
           onCancel={() => setCurrentDocument(null)}
         />
       )}

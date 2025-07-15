@@ -7,6 +7,8 @@ import cls from '../../index.module.less';
 import HomeWork from '../../work';
 import HomeChat from '../../chat';
 import { IReception } from '@/ts/core/work/assign/reception';
+import { IAssignTask } from '@/ts/core/work/assign';
+import { statusMap } from '@/ts/core/work/assign/assignTask/status';
 
 interface IProps {
   company: ICompany;
@@ -15,7 +17,7 @@ interface IWorkList {
   cmd: number;
   title: string;
   count: number;
-  content?: IReception[];
+  content?: IAssignTask[];
 }
 // 事项详情
 const MatterInfo: React.FC<IProps> = (props) => {
@@ -83,9 +85,20 @@ const MatterInfo: React.FC<IProps> = (props) => {
 
   const loadReceptions = async () => {
     const _workList = [...workList];
-    const tasks = await orgCtrl.home.current.loadTasks();
-    _workList[3].content = tasks;
-    _workList[3].count = tasks.length;
+    const tasks = await props.company.loadAssignTasks(true);
+    const uniqueTasks = tasks.sort((a, b) => {
+      return (
+        new Date(b.metadata.updateTime).getTime() -
+        new Date(a.metadata.updateTime).getTime()
+      );
+    });
+    console.log("单位任务为：",uniqueTasks);
+    _workList[3].content = uniqueTasks;
+    _workList[3].count = uniqueTasks.filter(
+      (task) =>
+        statusMap[task.taskStatus]?.label === '已接收' || 
+        statusMap[task.taskStatus]?.label === '未接收'
+    ).length;
     setWorkList(_workList);
   };
 

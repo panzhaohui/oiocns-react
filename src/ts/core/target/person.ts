@@ -12,6 +12,7 @@ import { IFile } from '../thing/fileinfo';
 import { ISession } from '../chat/session';
 import { IActivity } from '../chat/activity';
 import { IAgent, Agent } from './team/agent';
+import { RelationType } from '@/ts/base/enum';
 
 /** 人员类型接口 */
 export interface IPerson extends IBelong {
@@ -111,6 +112,7 @@ export class Person extends Belong implements IPerson {
       const res = await kernel.queryJoinedTargetById({
         id: this.id,
         typeNames: [TargetType.Company],
+        relationType: RelationType.MEMBER,
         page: PageAll,
       });
       if (res.success) {
@@ -127,7 +129,13 @@ export class Person extends Belong implements IPerson {
     if (!this._cohortLoaded || reload) {
       const res = await kernel.queryJoinedTargetById({
         id: this.id,
-        typeNames: [TargetType.Cohort, TargetType.Agent, TargetType.Storage, ...departmentTypes],
+        typeNames: [
+          TargetType.Cohort,
+          TargetType.Agent,
+          TargetType.Storage,
+          ...departmentTypes,
+        ],
+        relationType: RelationType.MEMBER,
         page: PageAll,
       });
       if (res.success) {
@@ -186,7 +194,7 @@ export class Person extends Belong implements IPerson {
 
   async createAgent(data: model.TargetModel): Promise<IAgent | undefined> {
     data.typeName = TargetType.Agent;
-    const metadata = await this.create(data);
+    const metadata = await this.create(data, true);
     if (metadata) {
       const agent = new Agent(metadata, this);
       this.agents.push(agent);
@@ -237,6 +245,7 @@ export class Person extends Belong implements IPerson {
       await kernel.applyJoinTeam({
         id: member.id,
         subId: this.id,
+        relationType: RelationType.MEMBER,
       });
     }
     return true;

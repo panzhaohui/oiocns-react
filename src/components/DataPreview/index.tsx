@@ -32,6 +32,7 @@ import { is } from '@/ts/base/common/lang/type';
 import { AssignStatusType } from '@/ts/base/enum';
 import AssignLayout from './assign/assignLayout';
 import OrderViewer from './order';
+import SettingInfo from './session/settingInfo';
 
 const officeExt = ['.md', '.pdf', '.xls', '.xlsx', '.doc', '.docx', '.ppt', '.pptx'];
 const videoExt = ['.mp4', '.avi', '.mov', '.mpg', '.swf', '.flv', '.mpeg'];
@@ -149,6 +150,15 @@ const DataPreview: React.FC<{
               height={height}
             />
           );
+        case 'setting':
+          return (
+            <SessionBody
+              key={entity.key}
+              setting
+              session={entity.session}
+              height={height}
+            />
+          )
       }
     }
     if ('score' in entity) {
