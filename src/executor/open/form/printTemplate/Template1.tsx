@@ -10,11 +10,12 @@ interface IProps {
   printData: any;
   current: any;
   print: any;
+  att:schema.XAttribute[];
   loading: () => void;
   styleTemplate: string;
 }
 
-const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, print }) => {
+const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, print,att }) => {
   const [sameRenderType] = useState<string[]>(['货币型', '描述型', '时间型']);
   const [items, setItems] = useState<any[]>([]);
   const [attributes, setAttributes] = useState<{ [key: string]: any }>({});
@@ -65,38 +66,39 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
     }
     const [userDetail, setUserDetail] = useState<{ [key: string]: string }>({});
     const type = attrsObj['valueType'];
+    const valueId = current[index][attrsObj['id']]??current[index][att.find((item=>item.primaryId === attrsObj.xfield['primaryId']))?.id]??current[index][att.find((item=>item.propId === attrsObj.xfield['propId']))?.id]
     useEffect(() => {
       if (type === '用户型') {
         (async () => {
           const res = orgCtrl.user.findMetadata<schema.XEntity>(
             current[index][attrsObj['id']],
           );
-          setUserDetail({ ...userDetail, [current[index][attrsObj['id']]]: res?.name });
+          setUserDetail({ ...userDetail, [valueId]: res?.name });
         })();
       }
     }, []);
     if (type === '数值型') {
       return (
         <span>
-          {current[index][attrsObj['id']] !== undefined
-            ? formatNumber(current[index][attrsObj['id']])
+          {valueId !== undefined
+            ? formatNumber(valueId)
             : ''}
         </span>
       );
     }
     if (~sameRenderType.indexOf(type)) {
-      return <span>{current[index][attrsObj['id']]}</span>;
+      return <span>{valueId}</span>;
     }
     if (type == '日期型') {
       return (
         <span>
-          {current[index][attrsObj['id']]
-            ? formatZhDate(current[index][attrsObj['id']], 'YYYY年MM月DD日')
+          {valueId
+            ? formatZhDate(valueId, 'YYYY年MM月DD日')
             : ''}
         </span>
       );
     } else if (type === '引用型') {
-      const parentObj = JSON.parse(current[index][attrsObj['id']]);
+      const parentObj = JSON.parse(valueId);
       const newParentObj = parentObj.map((item: any) => {
         return item.name;
       });
@@ -104,13 +106,13 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
       return <span>{parentNodeText}</span>;
     } else if (type === '选择型') {
       if (attrsObj.widget === '多选框') {
-        const selectedValues = current[index][attrsObj['id']] || [];
+        const selectedValues = valueId || [];
         const selectedTexts = attrsObj.lookups
           .filter((item: any) => selectedValues.includes(item.value))
           .map((item: any) => item.text);
         return <span>{selectedTexts.join('、')}</span>;
       } else {
-        const selectedValue = current[index][attrsObj['id']];
+        const selectedValue = valueId;
         const selectedItem = attrsObj.lookups.find(
           (item: any) => item.value === selectedValue,
         );
@@ -119,13 +121,13 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
     } else if (type === '分类型') {
       let flText = '';
       attrsObj.lookups.forEach((item: any) => {
-        if (item.value == current[index][attrsObj['id']]) {
+        if (item.value == valueId) {
           flText = item.text;
         }
       });
       return <span>{flText}</span>;
     } else if (type === '用户型') {
-      return <span>{userDetail[current[index][attrsObj['id']]]}</span>;
+      return <span>{userDetail[valueId]}</span>;
     }
   };
   useEffect(() => {

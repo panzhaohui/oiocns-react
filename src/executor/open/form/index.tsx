@@ -290,6 +290,7 @@ const FormView: React.FC<IProps> = ({ form, finished }) => {
                           print={form.metadata.primaryPrints}
                           current={editData.rows}
                           loading={loading}
+                          att={form.attributes}
                         />,
                       );
                     };
@@ -580,6 +581,7 @@ const FormView: React.FC<IProps> = ({ form, finished }) => {
                         print={form.metadata.primaryPrints}
                         current={[obj]}
                         loading={loading}
+                        att={form.attributes}
                       />,
                     );
                   };

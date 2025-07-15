@@ -312,6 +312,7 @@ const DictFormView: React.FC<IProps> = ({ form, directory, finished }) => {
                           print={metaForm.metadata.primaryPrints}
                           current={editData.rows}
                           loading={loading}
+                          att={metaForm.attributes}
                         />,
                       );
                     };
@@ -536,6 +537,7 @@ const DictFormView: React.FC<IProps> = ({ form, directory, finished }) => {
                         print={metaForm.metadata.primaryPrints}
                         current={[obj]}
                         loading={loading}
+                        att={metaForm.attributes}
                       />,
                     );
                   };
