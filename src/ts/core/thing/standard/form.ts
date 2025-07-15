@@ -275,7 +275,12 @@ export class Form extends StandardFileInfo<schema.XForm> implements IForm {
         }
         await this.attributeColl.replaceMany(
           data.attributes.map((a) => {
-            return { ...a, id: 'snowId()', formId: result.id };
+            return {
+              ...a,
+              id: 'snowId()',
+              primaryId: a.primaryId ?? a.id,
+              formId: result.id,
+            };
           }),
         );
         await this.recorder.update({
