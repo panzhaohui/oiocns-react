@@ -19,7 +19,7 @@ const FlowSetting: React.FC<FlowSettingType> = ({ current }) => {
   const [readonly, setReadonly] = useState(true);
   const [treeData, setTreeData] = useState<any[]>([]);
   const [applyAuths, setApplyAuths] = useState<any[]>([]);
-  const [helpDoc, setHelpDoc] = useState<any[]>([]);
+  const [HelpDoc, setHelpDoc] = useState<any[]>([]);
   const [loaded] = useAsyncLoad(async () => {
     const getTreeData = (targets: IAuthority[]): DefaultOptionType[] => {
       return targets.map((item: IAuthority) => {
@@ -48,8 +48,13 @@ const FlowSetting: React.FC<FlowSettingType> = ({ current }) => {
       return applyAuths;
     };
     let tree = await current.directory.target.space.loadSuperAuth(false);
-    if (current.metadata.helpDoc && current.metadata.helpDoc.length) {
-      setHelpDoc(current.metadata.helpDoc)
+    console.log('current.metadata.HelpDoc---', current.metadata)
+    if (current.metadata.HelpDoc && current.metadata.HelpDoc.length) {
+      let arr: React.SetStateAction<any[]> = []
+      current.metadata.HelpDoc.forEach(item => {
+        arr.push(JSON.parse(item))
+      })
+      setHelpDoc(arr)
     }
     if (tree) {
       setApplyAuths(getTreeValue(initialValue.applyAuth ?? '0', [tree]));
@@ -199,15 +204,19 @@ const FlowSetting: React.FC<FlowSettingType> = ({ current }) => {
         return [
           {
             title: '上传帮助文档',
-            dataIndex: 'helpDoc',
+            dataIndex: 'HelpDoc',
             valueType: 'text',
-            initialValue: helpDoc,
+            initialValue: HelpDoc,
             colProps: { span: 24 },
             renderFormItem: () => {
               return <SelectFilesItem
-                value={JSON.stringify(helpDoc)}
+                value={JSON.stringify(HelpDoc)}
                 onValueChanged={(v: any) => {
-                  current.metadata.helpDoc = JSON.parse(v.value)
+                  let arr: string[] = []
+                  JSON.parse(v.value).forEach((item: any) => {
+                    arr.push(JSON.stringify(item))
+                  })
+                  current.metadata.HelpDoc = arr
                   setHelpDoc(JSON.parse(v.value))
                 }}
                 height={36}
