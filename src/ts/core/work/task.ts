@@ -176,10 +176,14 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
   }
   get comment(): string {
     if (this.targets.length === 2) {
-      if (this.taskdata.title.startsWith('申请加')) {
-        return `${this.targets[0].name}[${this.targets[0].typeName}]申请加入${this.targets[1].name}[${this.targets[1].typeName}]`;
+      var relationType = '';
+      if (this.taskdata.remark && this.taskdata.remark.length > 0) {
+        relationType = `[关系类型:${this.taskdata.remark}]`;
+      }
+      if (this.taskdata.applyId == this.targets[0].id) {
+        return `${relationType}${this.targets[0].name}[${this.targets[0].typeName}]申请加入${this.targets[1].name}[${this.targets[1].typeName}]`;
       } else {
-        return `${this.targets[1].name}[${this.targets[1].typeName}]请求${this.targets[0].name}[${this.targets[0].typeName}]加入`;
+        return `${relationType}${this.targets[1].name}[${this.targets[1].typeName}]请求${this.targets[0].name}[${this.targets[0].typeName}]加入`;
       }
     }
     return this.taskdata.content;
@@ -244,7 +248,7 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
         this.instance = data;
         var ins = new Instance(
           data,
-          this.user.targets.find((a) => a.id == data.shareId) ?? this.belong,
+          this.user.targets.find((a) => a.id == data.defineShareId) ?? this.belong,
         );
         await ins.loadTasks();
         this.instanceData = await ins.loadData();
@@ -379,6 +383,9 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
     await this.loadInstance();
     switch (this.metadata.typeName) {
       case '子流程':
+        if (this.instance && this.instance.typeName == '集群模板') {
+          return await this.findWorkById(id, shareId, getNew);
+        }
         return await this.findWorkByPrimaryId(id, shareId);
       case '起始':
         return await this.findWorkById(id, shareId, getNew);
@@ -564,7 +571,7 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
       });
       if (res.success && status < TaskStatus.RefuseStart) {
         var target: ITarget | undefined;
-        if (this.taskdata.title.startsWith('申请加')) {
+        if (this.taskdata.applyId == this.targets[0].id) {
           target = this.user.targets.find((a) => a.id == this.targets[1].id);
         } else {
           const subTarget = this.user.targets.find((a) => a.id == this.targets[0].id);
@@ -610,7 +617,8 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
     });
     if (res.success && res.data && res.data.instance) {
       var target =
-        orgCtrl.targets.find((a) => a.id == res.data.instance.shareId) ?? orgCtrl.user;
+        orgCtrl.targets.find((a) => a.id == res.data.instance.defineShareId) ??
+        orgCtrl.user;
       var ins = new Instance(res.data.instance, target);
       return { ...res.data, data: await ins.loadData() };
     }
@@ -831,7 +839,7 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
     }
   }
   async findWorkNew(id: string, shareId: string): Promise<IWork | undefined> {
-    var target = this.target;
+    var target = this.user.targets.find((i) => i.id === shareId);
     if (target) {
       var res1 = await target.resource.workDefineColl.loadResult({
         options: {

@@ -320,7 +320,7 @@ const ContentBody: React.FC<IContentBody> = ({
               return (
                 <Col key={item.id} span={6}>
                   <Col key={item.id} span={6} style={{ maxWidth: 'unset' }}></Col>
-                  {current.template === TemplateType.realTemplate ? (
+                  {current.template === TemplateType.realTemplate||current.template === TemplateType.instrumentTemplate ? (
                     <Product
                       current={current}
                       product={item}

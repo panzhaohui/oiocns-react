@@ -27,6 +27,7 @@ const FormRender: React.FC<{
   );
   const [options, setOptions] = useState([
     '实体商品',
+    '大仪商品',
     '虚拟商品',
     '报表数据',
     '办事数据',
@@ -162,7 +163,7 @@ const FormRender: React.FC<{
                   ),
                   onOk: () => {
                     if (value) {
-                      FullProperties(value)
+                      FullProperties(value, current.metadata)
                         .filter((item) => {
                           return !current.attributes
                             .map((item) => item.propId)

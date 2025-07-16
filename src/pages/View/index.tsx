@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import orgCtrl from '@/ts/controller';
 import { MallTemplate } from '@/executor/open/mallTemplate/pages';
+import { InstrumentTemplate } from '@/executor/open/instrumentTemplate/pages';
 import { DashboardTemplateHomeView } from '@/executor/open/dashboardTemplate';
 import { IMallTemplate } from '@/ts/core/thing/standard/page/mallTemplate';
 import { TotalView } from '@/ts/core/thing/standard/view/totalView';
 import LedgerForm from '@/executor/open/view/ledger/LedgerForm';
 import { IView, IEntity } from '@/ts/core';
-import Banner from '@/components/DataPreview/session/WorkBench/components/Banner';
 import cls from './index.module.less';
 import { Descriptions, Tooltip, Space, Empty } from 'antd';
 import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
@@ -77,7 +77,7 @@ const View: React.FC = () => {
   if (!orgCtrl.viewEntity?.entity) {
     history.push('/home');
   }
-  
+
   const [view, setView] = useState<ViewProvider | null>(null);
   const [entity] = useState<any>(orgCtrl?.viewEntity?.entity);
   const [selected, setSelected] = useState<any>();
@@ -93,7 +93,7 @@ const View: React.FC = () => {
     }
     loadTemps();
   }, [orgCtrl.viewEntity?.entity]);
-  
+
   const loadTemps = async () => {
     setTemplates([
       {
@@ -187,6 +187,8 @@ const View: React.FC = () => {
         }
       case '商城模板':
         return <MallTemplate current={entity as IMallTemplate} />;
+      case '商城模板-大仪':
+        return <InstrumentTemplate current={entity as IMallTemplate} />;
       default:
         return <>暂不支持</>;
     }

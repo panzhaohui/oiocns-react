@@ -221,13 +221,13 @@ export const RightCar: React.FC<IProps> = ({ page, form, works, onPurchase }) =>
               }}>
               批量删除
             </Button>
-            <Button
-              type="primary"
-              disabled={!selectedRows.length}
-              loading={isOrdering}
-              onClick={debouncedCreateOrder}>
-              {isOrdering ? '订单处理中...' : '下单'}
-            </Button>
+              <Button
+                type="primary"
+                disabled={!selectedRows.length}
+                loading={isOrdering}
+                onClick={debouncedCreateOrder}>
+                {isOrdering ? '订单处理中...' : '下单'}
+              </Button>
             <Button
               type="primary"
               loading={loading}
@@ -253,7 +253,7 @@ export const RightCar: React.FC<IProps> = ({ page, form, works, onPurchase }) =>
                 if (!borrow) {
                   return '借用（平台方未配置结算流程）';
                 }
-                return '借用';
+                return '借用' 
               })()}
             </Button>
             {works &&

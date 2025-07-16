@@ -23,7 +23,7 @@ const Templates: FC<IProps> = ({ primaryForms, printType, print, current }) => {
     );
     const xfields = await form.loadFields(false);
     fields.push(
-      ...xfields.map((a) => {
+      ...form.attributes.map((a) => {
         const name = `${a.name}`;
         switch (a.valueType) {
           case '数值型':
@@ -32,6 +32,8 @@ const Templates: FC<IProps> = ({ primaryForms, printType, print, current }) => {
               ...a,
               xfield: {
                 name: a.id,
+                primaryId:a.primaryId,
+                propId:a.propId,
                 caption: name,
                 formId: a.id,
                 dataField: a.code,
@@ -43,6 +45,8 @@ const Templates: FC<IProps> = ({ primaryForms, printType, print, current }) => {
               ...a,
               xfield: {
                 name: a.id,
+                primaryId:a.primaryId,
+                propId:a.propId,
                 caption: name,
                 dataField: a.code,
                 dataType: 'date',
@@ -53,6 +57,8 @@ const Templates: FC<IProps> = ({ primaryForms, printType, print, current }) => {
               ...a,
               xfield: {
                 name: a.id,
+                primaryId:a.primaryId,
+                propId:a.propId,
                 caption: name,
                 formId: a.id,
                 dataField: a.code,
@@ -65,6 +71,8 @@ const Templates: FC<IProps> = ({ primaryForms, printType, print, current }) => {
               ...a,
               xfield: {
                 name: a.id,
+                primaryId:a.primaryId,
+                propId:a.propId,
                 caption: name,
                 dataField: a.code,
                 dataType: 'string',
@@ -72,7 +80,7 @@ const Templates: FC<IProps> = ({ primaryForms, printType, print, current }) => {
                   displayExpr: 'text',
                   valueExpr: 'value',
                   allowClearing: true,
-                  dataSource: a.lookups,
+                  dataSource: xfields.find((item)=>item.id === a.id)!.lookups,
                 },
               },
             };
@@ -81,6 +89,8 @@ const Templates: FC<IProps> = ({ primaryForms, printType, print, current }) => {
               ...a,
               xfield: {
                 name: a.id,
+                primaryId:a.primaryId,
+                propId:a.propId,
                 caption: name,
                 dataField: a.id,
                 dataType: 'string',

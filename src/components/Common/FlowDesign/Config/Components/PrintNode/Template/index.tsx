@@ -54,13 +54,15 @@ const Templates: FC<IProps> = ({
         });
       });
       fields.push(
-        ...xfields
+        ...form.attributes
           .map((a) => {
             const name = `${form.name}--${a.name}`;
             const baseField = {
               ...a,
               xfield: {
                 name: xform.id + '-' + a.id,
+                primaryId:a.primaryId,
+                propId:a.propId,
                 caption: name,
                 formId: xform.id,
                 dataField: a.code,
@@ -84,7 +86,7 @@ const Templates: FC<IProps> = ({
                   displayExpr: 'text',
                   valueExpr: 'value',
                   allowClearing: true,
-                  dataSource: a.lookups,
+                  dataSource: xfields.find((item)=>item.id === a.id)!.lookups,
                 };
                 return baseField;
               default:

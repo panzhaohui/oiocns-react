@@ -49,6 +49,13 @@ export class AuthProvider {
     return res;
   }
   /**
+   * 获取长期授权key，支持存储资源、智能体
+   * @param {GetKeyModel} params 参数
+   */
+  public async getDataKey(params: model.GetKeyModel): Promise<model.ResultType<string>> {
+    return await kernel.auth<string>('GetDataKey', params);
+  }
+  /**
    * 校验密码
    * @param {RegisterType} params 参数
    */

@@ -2,7 +2,6 @@ import FullScreenModal from '@/components/Common/fullScreen';
 import { IMallTemplate } from '@/ts/core/thing/standard/page/mallTemplate';
 import React from 'react';
 import { MallTemplate } from './pages';
-
 interface IProps {
   current: IMallTemplate;
   finished: () => void;

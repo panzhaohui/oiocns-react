@@ -719,3 +719,13 @@ export const homeOperates = {
     iconType: 'delHomeTop',
   },
 };
+
+/** 其它操作 */
+export const otherOperates = {
+  GetAuthKey: {
+    sort: 100,
+    cmd: 'getAuthKey',
+    label: '获取认证码',
+    iconType: 'getAuthKey',
+  }
+};
