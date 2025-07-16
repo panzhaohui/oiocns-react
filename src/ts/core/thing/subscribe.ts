@@ -123,6 +123,7 @@ export abstract class Syncing<T extends XSyncing> implements ISyncing<T> {
   abstract update(metadata: T): Promise<T | undefined>;
   private async handlingWork(revision: XRevision<XWorkDefine>): Promise<void> {
     const define = revision.data;
+    console.log('define---', define)
     if (!this.worksCache[define.applicationId]) {
       const matched = await kernel.queryWorkDefine({
         id: define.applicationId,
@@ -175,7 +176,7 @@ export abstract class Syncing<T extends XSyncing> implements ISyncing<T> {
             canUrge: define.canUrge,
             allowInitiate: define.allowInitiate,
             belongId: define.belongId,
-            helpDoc: define.helpDoc,
+            HelpDoc: define.HelpDoc,
           });
         }
         break;

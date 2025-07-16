@@ -60,7 +60,7 @@ const WorkStartDo: React.FC<IProps> = ({ current, finished, data }) => {
       destroyOnClose
       title={current.name}
       footer={[]}
-      helpDoc={current.metadata && current.metadata.helpDoc}
+      HelpDoc={current.metadata && current.metadata.HelpDoc}
       onCancel={() => {
         finished && finished(false);
       }}>

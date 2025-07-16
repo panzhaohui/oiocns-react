@@ -345,6 +345,7 @@ const convertNode = (
       encodes: resource.encodes,
       formRules: resource.formRules,
       destName: resource.destName,
+      HelpDoc: resource.HelpDoc,
       children: convertNode(resource.children, validation),
       branches: resource.branches?.map((a) => convertBranch(a, validation)),
       resource: JSON.stringify({
