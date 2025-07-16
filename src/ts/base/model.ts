@@ -733,8 +733,8 @@ export type WorkDefineModel = {
   applyType: string;
   // 是否允许直接办事
   allowInitiate: boolean;
-  // 上传的文件
-  HelpDoc: string[];
+  //帮助文档
+  helpDoc: string;
   // 来源Id
   sourceId: string | undefined;
   // 流程节点
@@ -820,7 +820,7 @@ export type InstanceDataModel = {
   // 记录被更改数据
   changeItems?: string[];
   //帮助文档
-  HelpDoc: string[]
+  helpDoc: FileItemShare[];
 };
 
 export type InstanceFormInfo = {
@@ -1099,8 +1099,6 @@ export type WorkNodeModel = {
   children: WorkNodeModel | undefined;
   // 节点分支
   branches: Branche[] | undefined;
-  // 上传的文件
-  HelpDoc: string[];
   // 节点审核数量
   num: number;
   // 节点审核目标类型

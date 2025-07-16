@@ -49,7 +49,8 @@ export default ({ command, mode }: ConfigEnv): UserConfig => {
       },
       proxy: {
         '/orginone': {
-          target: 'https://assetcloud.zj.gov.cn', // 后台接口
+          //target: 'https://assetcloud.zj.gov.cn', // 后台接口
+          target: 'http://localhost:7000', // 后台接口
           changeOrigin: true, // 是否允许跨域
           ws: true,
         },

@@ -634,17 +634,16 @@ const TaskContent: React.FC<TaskDetailType> = ({ current, finished }) => {
   if (!loaded) {
     return <LoadingView text="信息加载中..." top={100} />;
   }
-  console.log('current------', current);
   if (current.instance && current.instanceData?.node && selectItem) {
     return (
       <div className={cls['work-content']}>
         <div style={{ height: '100%' }}>
           <PreviewLayout
-            HelpDoc={current.instanceData.HelpDoc}
+            helpDoc={current.instanceData.helpDoc}
             entity={current}
             actions={actions}
             selectKey={selectItem.key}
-            onActionChanged={(key: string) => {
+            onActionChanged={(key: any) => {
               setSelectItem(actions.find((i) => i.key == key));
             }}>
             {selectItem.children}

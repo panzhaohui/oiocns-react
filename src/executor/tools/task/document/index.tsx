@@ -25,28 +25,26 @@ export function DocumentContent({ current, service, isDraft }: Props) {
   const [currentDocument, setCurrentDocument] = useState<IDocumentTemplate | null>(null);
   const [loaded, setLoaded] = useState(false);
 
-
   async function loadDocuments() {
     try {
       let config;
-      if(isDraft) {
+      if (isDraft) {
         // 如果是草稿状态，特殊处理
-        
       } else {
         if (!current.instanceData) {
           return;
         }
         config = current.instanceData.node.documentConfig;
-        console.log(current, service);
       }
       // const work = (await current.findWorkById(
       //   current.taskdata.defineId,
       // )) as unknown as IWork;
       // let config = current.instanceData.node.documentConfig;
-      console.log(current, service);
       const work = await current.loadWorkNew(
         current.taskdata?.defineId || (current.metadata as any).primaryId,
-        current.taskdata?.defineShareId || current.taskdata?.shareId || current.metadata.shareId,
+        current.taskdata?.defineShareId ||
+          current.taskdata?.shareId ||
+          current.metadata.shareId,
       );
       //强制读取办事中绑定的文档模板
       if (work) {
@@ -54,7 +52,6 @@ export function DocumentContent({ current, service, isDraft }: Props) {
         if (node) {
           config = node?.documentConfig;
         }
-        console.log('办事节点',work, node);
       }
       if (!config) {
         return;
@@ -62,14 +59,16 @@ export function DocumentContent({ current, service, isDraft }: Props) {
 
       setDocConfig(config);
       let target;
-      if(isDraft){
+      if (isDraft) {
         target = current.directory.target;
       } else {
         target = current.user.targets.find((t) => t.id == current.taskdata.shareId);
       }
-      
+
       if (!target) {
-        console.warn(`找不到发起单位或者集群 ${current.taskdata.shareId}，无法加载文档模板`);
+        console.warn(
+          `找不到发起单位或者集群 ${current.taskdata.shareId}，无法加载文档模板`,
+        );
         return;
       }
 
@@ -89,7 +88,7 @@ export function DocumentContent({ current, service, isDraft }: Props) {
     loadDocuments();
   }, [current.instanceData]);
 
-  if (!current.instance && isDraft==false) {
+  if (!current.instance && isDraft == false) {
     return <></>;
   }
 
@@ -117,7 +116,7 @@ export function DocumentContent({ current, service, isDraft }: Props) {
           </Dropdown>
         </>
       )}
-      {currentDocument && isDraft !=true && (
+      {currentDocument && isDraft != true && (
         <DocumentViewerModal
           current={currentDocument}
           service={service}

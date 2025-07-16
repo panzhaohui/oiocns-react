@@ -1,16 +1,23 @@
 import React, { useState } from 'react';
-import { Divider, Modal, ModalProps, Space, Typography, Button, Popover, Drawer } from 'antd';
+import {
+  Divider,
+  Modal,
+  ModalProps,
+  Space,
+  Typography,
+  Button,
+  Popover,
+  Drawer,
+} from 'antd';
 import { QuestionCircleFilled } from '@ant-design/icons';
 import { AiOutlineSave } from 'react-icons/ai';
 import TypeIcon from '@/components/Common/GlobalComps/typeIcon';
 import Confirm from '@/executor/open/reconfirm';
 import SelectFilesItem from '@/components/DataStandard/WorkForm/Viewer/customItem/fileItem';
-// import { FileItemShare } from '@/ts/base/model';
 import OfficeView from '@/components/DataPreview/office/index';
-import {
-  shareOpenLink,
-} from '@/utils/tools';
+import { shareOpenLink } from '@/utils/tools';
 import ImageView from '@/components/DataPreview/image/index';
+import { FileItemShare } from '@/ts/base/model';
 interface IFullModalProps extends ModalProps {
   hideMaxed?: boolean;
   fullScreen?: boolean;
@@ -23,23 +30,9 @@ interface IFullModalProps extends ModalProps {
   slot?: React.ReactNode;
   bodyHeight?: number | string;
   isCusClsNames?: boolean;
-  HelpDoc?: string[];
+  helpDoc?: FileItemShare[];
 }
 const FullScreenModal: React.FC<IFullModalProps> = (props) => {
-  let arr: any[] = []
-  if (props.HelpDoc && props.HelpDoc.length) {
-    props.HelpDoc.forEach(item => {
-      arr.push(JSON.parse(item))
-    })
-  }
-  const content = (
-    <div>
-      <SelectFilesItem
-        value={JSON.stringify(arr)}
-        height={30}
-        readOnly={true}></SelectFilesItem>
-    </div>
-  );
   const [fileopen, setFileopen] = useState(false);
   const showDrawer = () => {
     setFileopen(true);
@@ -83,6 +76,51 @@ const FullScreenModal: React.FC<IFullModalProps> = (props) => {
     };
   };
 
+  var readerHelpDoc = () => {
+    if (props.helpDoc) {
+      var helpDoc = props.helpDoc;
+      if (helpDoc.length >= 2) {
+        return (
+          <Popover
+            content={
+              <SelectFilesItem
+                value={JSON.stringify(helpDoc)}
+                height={30}
+                readOnly={true}></SelectFilesItem>
+            }
+            title="文件预览">
+            <span style={{ cursor: 'pointer' }}>
+              {/* <TypeIcon iconType={'help'} size={20} /> */}
+              <QuestionCircleFilled size={20} />
+            </span>
+          </Popover>
+        );
+      } else if (helpDoc.length == 1) {
+        return (
+          <>
+            <QuestionCircleFilled onMouseEnter={showDrawer} size={20} />
+            <Drawer title="文件预览" onClose={onClose} open={fileopen} width={1000}>
+              <span
+                style={{ color: '#4984E4', cursor: 'pointer' }}
+                onClick={() => {
+                  window.open(shareOpenLink(helpDoc[0].shareLink, true));
+                }}>
+                点击下载
+              </span>
+              {helpDoc[0].contentType != 'image/png' && (
+                <OfficeView share={helpDoc[0]}></OfficeView>
+              )}
+              {helpDoc[0].contentType == 'image/png' && (
+                <ImageView share={helpDoc[0]}></ImageView>
+              )}
+            </Drawer>
+          </>
+        );
+      }
+    }
+    return <></>;
+  };
+
   const readerTitle = () => {
     return (
       <div
@@ -120,43 +158,7 @@ const FullScreenModal: React.FC<IFullModalProps> = (props) => {
               </span>
             </Button>
           )}
-          {(props.HelpDoc && props.HelpDoc.length >= 2 &&
-            <Popover
-              content={content}
-              title="文件预览"
-            >
-              <span style={{ cursor: 'pointer' }}>
-                {/* <TypeIcon iconType={'help'} size={20} /> */}
-                <QuestionCircleFilled size={20} />
-              </span>
-            </Popover>
-          )}
-          {(props.HelpDoc && props.HelpDoc.length == 1 &&
-            <QuestionCircleFilled onMouseEnter={showDrawer} size={20} />
-          )}
-          {(props.HelpDoc && props.HelpDoc.length == 1 &&
-            <Drawer
-              title="文件预览"
-              onClose={onClose}
-              open={fileopen}
-              width={1000}
-            >
-              <span
-                style={{ color: '#4984E4', cursor: 'pointer' }}
-                onClick={() => {
-                  window.open(shareOpenLink(JSON.parse(props.HelpDoc[0]).shareLink, true));
-                }}>
-                点击下载
-              </span>
-              {(props.HelpDoc && JSON.parse(props.HelpDoc[0]).contentType != 'image/png' &&
-                <OfficeView share={JSON.parse(props.HelpDoc[0])} ></OfficeView>
-              )}
-              {(props.HelpDoc && JSON.parse(props.HelpDoc[0]).contentType == 'image/png' &&
-                <ImageView share={JSON.parse(props.HelpDoc[0])} ></ImageView>
-              )}
-
-            </Drawer>
-          )}
+          {readerHelpDoc()}
           {props.onSave && props.modal && (
             <Typography.Link
               title={'保存'}
