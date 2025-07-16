@@ -7,19 +7,17 @@ import { model } from '@/ts/base';
 import { DefaultOptionType } from 'antd/lib/select';
 import useAsyncLoad from '@/hooks/useAsyncLoad';
 import { ProFormColumnsType, ProFormInstance } from '@ant-design/pro-form';
-import { WorkDefineModel, } from '@/ts/base/model';
+import { WorkDefineModel } from '@/ts/base/model';
 import SelectFilesItem from '@/components/DataStandard/WorkForm/Viewer/customItem/fileItem';
 interface FlowSettingType {
   current: IWork;
 }
 const FlowSetting: React.FC<FlowSettingType> = ({ current }) => {
-  // let fileList = current
   let initialValue: any = current.metadata;
   const formRef = useRef<ProFormInstance>();
   const [readonly, setReadonly] = useState(true);
   const [treeData, setTreeData] = useState<any[]>([]);
   const [applyAuths, setApplyAuths] = useState<any[]>([]);
-  const [HelpDoc, setHelpDoc] = useState<any[]>([]);
   const [loaded] = useAsyncLoad(async () => {
     const getTreeData = (targets: IAuthority[]): DefaultOptionType[] => {
       return targets.map((item: IAuthority) => {
@@ -48,14 +46,6 @@ const FlowSetting: React.FC<FlowSettingType> = ({ current }) => {
       return applyAuths;
     };
     let tree = await current.directory.target.space.loadSuperAuth(false);
-    console.log('current.metadata.HelpDoc---', current.metadata)
-    if (current.metadata.HelpDoc && current.metadata.HelpDoc.length) {
-      let arr: React.SetStateAction<any[]> = []
-      current.metadata.HelpDoc.forEach(item => {
-        arr.push(JSON.parse(item))
-      })
-      setHelpDoc(arr)
-    }
     if (tree) {
       setApplyAuths(getTreeValue(initialValue.applyAuth ?? '0', [tree]));
       setTreeData([
@@ -204,26 +194,23 @@ const FlowSetting: React.FC<FlowSettingType> = ({ current }) => {
         return [
           {
             title: '上传帮助文档',
-            dataIndex: 'HelpDoc',
+            dataIndex: 'helpDoc',
             valueType: 'text',
-            initialValue: HelpDoc,
+            initialValue: current.metadata.helpDoc,
             colProps: { span: 24 },
             renderFormItem: () => {
-              return <SelectFilesItem
-                value={JSON.stringify(HelpDoc)}
-                onValueChanged={(v: any) => {
-                  let arr: string[] = []
-                  JSON.parse(v.value).forEach((item: any) => {
-                    arr.push(JSON.stringify(item))
-                  })
-                  current.metadata.HelpDoc = arr
-                  setHelpDoc(JSON.parse(v.value))
-                }}
-                height={36}
-                readOnly={readonly}></SelectFilesItem>
+              return (
+                <SelectFilesItem
+                  value={current.metadata.helpDoc}
+                  onValueChanged={(v: any) => {
+                    current.metadata.helpDoc = v.value;
+                  }}
+                  height={36}
+                  readOnly={readonly}></SelectFilesItem>
+              );
             },
           },
-        ]
+        ];
       },
     },
     {
@@ -272,7 +259,7 @@ const FlowSetting: React.FC<FlowSettingType> = ({ current }) => {
             initialValue = Object.assign(initialValue, values);
           }}
           columns={columns}
-          onFinish={() => { }}
+          onFinish={() => {}}
         />
       </Card>
     </div>

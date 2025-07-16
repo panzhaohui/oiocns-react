@@ -2,7 +2,7 @@ import { kernel, model, schema } from '@/ts/base';
 import { getUuid } from './tools';
 import message from '@/utils/message';
 import { Executor, WorkNodeModel } from '@/ts/base/model';
-import { ICompany, IGroup, ITarget, IWorkApply, TargetType } from '@/ts/core';
+import { ICompany, ITarget, IWorkApply, TargetType } from '@/ts/core';
 import { TaskStatus } from '@/ts/core/public/enums';
 import { PageAll } from '@/ts/core/public/consts';
 export const executorNames: Executor['funcName'][] = [
@@ -345,7 +345,6 @@ const convertNode = (
       encodes: resource.encodes,
       formRules: resource.formRules,
       destName: resource.destName,
-      HelpDoc: resource.HelpDoc,
       children: convertNode(resource.children, validation),
       branches: resource.branches?.map((a) => convertBranch(a, validation)),
       resource: JSON.stringify({

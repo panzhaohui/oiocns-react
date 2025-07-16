@@ -14,7 +14,7 @@ import { CopyForm } from './executor/copyForm';
 import { MallGoodsSync } from './executor/mallGoodsSync';
 import { ThingsSync } from './executor/thingsSync';
 import message from '@/utils/message';
-import { AcquireExecutor } from '@/ts/base/model';
+import { AcquireExecutor, FileItemShare } from '@/ts/base/model';
 import { ReceptionChange } from './executor/reception';
 import { getPlatFormName } from '@/utils/tools';
 import { IApplication } from '../thing/standard/application';
@@ -35,6 +35,8 @@ export interface IPressedParams {
 }
 
 export interface IWorkTask extends IFile {
+  /** 帮助文档 */
+  helpDoc: FileItemShare[];
   /** 审核意见 */
   approvalRemark: string;
   /** 内容 */
@@ -120,6 +122,7 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
   cacheFlag: string = 'worktask';
   approvalRemark: string = '';
   taskdata: schema.XWorkTask;
+  helpDoc: FileItemShare[] = [];
   instance: schema.XWorkInstance | undefined;
   instanceData: model.InstanceDataModel | undefined;
   get isHistory(): boolean {
@@ -252,6 +255,7 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
         );
         await ins.loadTasks();
         this.instanceData = await ins.loadData();
+        this.helpDoc = this.instanceData?.helpDoc;
         return this.instanceData !== undefined;
       } catch (ex) {
         logger.error(ex as Error);
@@ -831,10 +835,8 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
     }
   }
   async loadWorkNew(id: string, shareId: string): Promise<IWork | undefined> {
-    console.log(this.metadata.typeName);
     switch (this.metadata.typeName) {
       default:
-        console.log(this.metadata.typeName);
         return await this.findWorkNew(id, shareId);
     }
   }
@@ -849,7 +851,6 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
           },
         },
       });
-      console.log(res1);
       var res2 = await target.resource.workDefineColl.loadResult({
         options: {
           match: {
@@ -858,7 +859,6 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
           },
         },
       });
-      console.log(res2);
       if (res2.data.length > 0) {
         return new Work(res2.data[res2.data.length - 1], {
           directory: target.directory,
