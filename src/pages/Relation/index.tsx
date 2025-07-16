@@ -86,10 +86,11 @@ const RelationBrowser: React.FC = () => {
     }
   };
 
-  const clickHanlder = (file: ITarget | undefined, dblclick: boolean) => {
+  const clickHanlder = async (file: ITarget | undefined, dblclick: boolean) => {
     if (dblclick) {
       clearHanlder();
       if (file) {
+        await file.loadContent();
         setCurrent(file);
       }
     } else {

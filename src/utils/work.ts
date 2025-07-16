@@ -511,14 +511,14 @@ const DealGatewayFields = (apply: IWorkApply): model.FieldModel[] => {
     apply.typeName == '集群模板' &&
     (apply.metadata.taskId == '0' || apply.metadata.id != '0')
   ) {
-    var groupIds = (apply.target.space as ICompany).groups.map((a) => a.id);
-    var groups = apply.target.targets
-      .filter((a) => groupIds.includes(a.id))
-      .map((a) => a as IGroup)
-      .sort((a, b) => (a.depth < b.depth ? 1 : -1));
+    var groups = (apply.target.space as ICompany).groups
+      .filter((a) => a.parentIds.includes(apply.target.id))
+      .sort((a, b) => (a.parentIds.length < b.parentIds.length ? 1 : -1));
     var selectGroups = [apply.target];
     if (groups.length > 0) {
-      selectGroups = groups.filter((a) => a.depth == groups[0].depth);
+      selectGroups = groups.filter(
+        (a) => a.parentIds.length == groups[0].parentIds.length,
+      );
     }
     if (selectGroups.length == 1) {
       apply.metadata.groupId = groups[0].id;
