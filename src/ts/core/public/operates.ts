@@ -548,6 +548,12 @@ export const teamOperates = {
 
 /** 用户的操作 */
 export const targetOperates = {
+  Reload: {
+    sort: 4,
+    cmd: 'reload',
+    label: '重新加载',
+    iconType: 'refresh',
+  },
   JoinFriend: {
     sort: 40,
     cmd: 'joinFriend',

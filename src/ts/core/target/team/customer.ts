@@ -92,16 +92,7 @@ export class CustomerDirectory extends Directory {
   override operates(): model.OperateModel[] {
     const operates: model.OperateModel[] = [];
     if (this.target.hasRelationAuth()) {
-      if (this.target.user.copyFiles.size > 0) {
-        operates.push(fileOperates.Parse);
-      }
-      operates.push(memberOperates.SettingIdentity);
-      if ('superAuth' in this.target) {
-        operates.unshift(memberOperates.SettingAuth);
-        if ('stations' in this.target) {
-          operates.unshift(memberOperates.SettingStation);
-        }
-      }
+      // 如果有关系权限，则可以添加客户
     }
     return operates;
   }

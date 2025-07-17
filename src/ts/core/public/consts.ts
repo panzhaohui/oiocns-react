@@ -14,7 +14,7 @@ export const orgAuth = {
 };
 /** 支持的单位类型 */
 export const companyTypes = [TargetType.Company];
-/** 支持的单位类型 */
+/** 支持的部门类型 */
 export const departmentTypes = [
   TargetType.Department,
   TargetType.College,

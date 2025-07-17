@@ -22,10 +22,8 @@ export interface IGroup extends ITarget {
   children: IGroup[];
   /** 激活的数据核 */
   activated: IStorage | undefined;
-  /** 获取根节点组织集群 */
-  getRootGroup(reload?: boolean): Promise<IGroup | undefined>;
   /** 加载上级组织集群Id */
-  loadParentIds(reload?: boolean): Promise<string[]>;
+  loadParent(reload?: boolean): Promise<IGroup | undefined>;
   /** 加载子组织集群 */
   loadChildren(reload?: boolean, index?: number): Promise<IGroup[]>;
   /** 设立子组织集群 */
@@ -54,13 +52,15 @@ export class Group extends Target implements IGroup {
   space: ICompany;
   parent?: IGroup | undefined;
   children: IGroup[] = [];
-  parentIds: string[] = [];
   keys: string[];
   relations: string[];
   accepts: string[] = ['单位', '智能体'];
   private _childrenLoaded: boolean = false;
   get filterTags(): string[] {
     return ['集群'];
+  }
+  get parentIds(): string[] {
+    return this.parent ? [this.parent.id, ...this.parent.parentIds] : [];
   }
   findChat(id: string): ISession | undefined {
     return this.user.companys.find((i) => i.id === id)?.session;
@@ -79,48 +79,7 @@ export class Group extends Target implements IGroup {
       this.space.hasRelationAuth()
     );
   }
-  async getRootGroup(reload: boolean = false): Promise<IGroup | undefined> {
-    if (this.parent) {
-      return await this.parent.getRootGroup();
-    } else if (reload) {
-      const res = await kernel.queryJoinedTargetById({
-        id: this.id,
-        typeNames: [TargetType.Group],
-        relationType: RelationType.MEMBER,
-        page: {
-          offset: 0,
-          limit: 1,
-          filter: '',
-        },
-      });
-      if (res.success && res.data.result?.length == 1) {
-        if (this.spaceId == res.data.result[0].belongId) {
-          return undefined;
-        }
-        var target = this.space.groups.find((s) =>
-          s.relations.includes(res.data.result[0].id),
-        );
-        if (target) {
-          this.parent = target.targets.find(
-            (a) => a.id == res.data.result[0].id,
-          ) as IGroup;
-          if (this.parent) {
-            this.parent.children.push(this);
-            return undefined;
-          }
-        }
-        this.parent = new Group(
-          this.keys,
-          res.data.result[0],
-          this.relations,
-          this.space,
-        );
-        this.parent.children.push(this);
-        return await this.parent.getRootGroup(true);
-      }
-    }
-    return this;
-  }
+
   async loadChildren(reload?: boolean | undefined, index: number = 0): Promise<IGroup[]> {
     if (!this._childrenLoaded || reload) {
       const res = await kernel.querySubTargetById({
@@ -146,29 +105,30 @@ export class Group extends Target implements IGroup {
     }
     return this.children;
   }
+
   /** 加载上级组织集群Id */
-  async _loadParentIds(id: string): Promise<string[]> {
-    var ids: string[] = [];
-    const res = await kernel.queryJoinedTargetById({
-      id: id,
-      typeNames: [TargetType.Group],
-      relationType: RelationType.MEMBER,
-      page: PageAll,
-    });
-    if (res.success && res.data && res.data.result && res.data.result.length == 1) {
-      ids.push(res.data.result[0].id);
-      ids.push(...(await this._loadParentIds(res.data.result[0].id)));
+  async loadParent(reload?: boolean): Promise<IGroup | undefined> {
+    if (reload || !this.parent) {
+      const res = await kernel.queryJoinedTargetById({
+        id: this.id,
+        typeNames: [TargetType.Group],
+        relationType: RelationType.MEMBER,
+        page: {
+          limit: 1,
+          offset: 0,
+          filter: "",
+        },
+      });
+      if (res.success && res.data?.result?.length === 1) {
+        var group: Group = new Group(this.keys, res.data.result[0], this.relations, this.space);
+        group.deepLoad();
+        group._childrenLoaded = true;
+        await group.loadParent();
+      }
     }
-    return ids;
+    return this.parent;
   }
-  /** 加载上级组织集群Id */
-  async loadParentIds(reload?: boolean): Promise<string[]> {
-    if (reload || this.parentIds.length == 0) {
-      this.parentIds = await this._loadParentIds(this.id);
-      this.parentIds.unshift(this.id);
-    }
-    return this.parentIds;
-  }
+
   async createChildren(data: model.TargetModel): Promise<IGroup | undefined> {
     data.typeName = TargetType.Group;
     const metadata = await this.create(data);
@@ -232,10 +192,12 @@ export class Group extends Target implements IGroup {
     await this.loadChildren(reload, 0);
     return true;
   }
+
   async deepLoad(reload: boolean = false): Promise<void> {
     await this.loadIdentitys(reload);
     await this.directory.loadDirectoryResource(reload);
   }
+
   override operates(): model.OperateModel[] {
     const operates = super.operates();
     if (this.hasRelationAuth()) {

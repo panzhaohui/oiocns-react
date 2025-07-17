@@ -130,6 +130,7 @@ export class Agent extends Belong implements IAgent {
   async deepLoad(reload?: boolean): Promise<void> {
     await this.loadStorages(reload);
     await this.loadMembers(reload);
+    await Promise.all([this.loadSuperAuth(reload), this.loadIdentitys(reload)]);
   }
 
   async removeCustomers(customers: schema.XTarget[]): Promise<boolean> {
@@ -183,5 +184,19 @@ export class Agent extends Belong implements IAgent {
       this.user.changCallback();
     }
     return success;
+  }
+
+  override async addJoinTarget(target: schema.XTarget): Promise<string> {
+    switch (target.typeName) {
+      case TargetType.Storage:
+        if (this.storages.every((i) => i.id != target.id)) {
+          const storage = new Storage(target, [], this);
+          await storage.deepLoad();
+          this.storages.push(storage);
+          return `${this.name}已成功加入到${target.name}.`;
+        }
+        break;
+    }
+    return '';
   }
 }

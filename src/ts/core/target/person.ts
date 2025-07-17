@@ -200,7 +200,7 @@ export class Person extends Belong implements IPerson {
       this.agents.push(agent);
       await agent.pullMembers([this.user.metadata]);
       await agent.deepLoad();
-      await this.pullMembers([metadata]);
+      await this.pullCustomer([metadata]);
       return agent;
     }
   }
@@ -347,6 +347,7 @@ export class Person extends Belong implements IPerson {
       await Promise.all(this.companys.map((company) => company.deepLoad(reload)));
       await Promise.all(this.cohorts.map((cohort) => cohort.deepLoad(reload)));
       await Promise.all(this.storages.map((storage) => storage.deepLoad(reload)));
+      await Promise.all(this.agents.map((agent) => agent.deepLoad(reload)));
       await this.manager.loadSubscriptions();
       await this.superAuth?.deepLoad(reload);
       this.deepLoaded = true;
