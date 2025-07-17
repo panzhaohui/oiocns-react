@@ -29,6 +29,8 @@ export interface IReportTree extends IStandardFileInfo<XReportTree> {
   createNode(data: XReportTreeNode): Promise<XReportTreeNode | undefined>;
   /** 删除节点 */
   deleteNode(node: XReportTreeNode): Promise<boolean>;
+  /** 软删除所有节点 */
+  reDeleteNode(node: XReportTreeNode, recursive?: boolean): Promise<boolean>
   /** 硬删除节点 */
   hardDeleteNode(node: XReportTreeNode, recursive?: boolean): Promise<boolean>;
   /** 清空所有节点 */
@@ -242,6 +244,38 @@ export abstract class ReportTreeBase<T extends XReportTree, N extends XReportTre
     }
     return success;
   }
+
+  //递归删除节点
+  async reDeleteNode(node: N, recursive = false): Promise<boolean> {
+  // 递归删除辅助函数
+  const recursiveDelete = async (nodes: WithChildren<N>[]) => {
+    let count = 0;
+    for (const node of nodes) {
+      // 删除当前节点
+      const success = await this.deleteNode(node);
+      if (success) {
+        count++;
+      }
+      // 递归删除子节点
+      if (node.children && node.children.length > 0) {
+        const childCount = await recursiveDelete(node.children);
+        count += childCount;
+      }
+    }
+    return count;
+  };
+
+  if (recursive) {
+    // 递归模式
+    const tree = await this.loadSubTree(node);
+    const count = await recursiveDelete(tree);
+    await this.loadNodes(true);
+    return count > 0;
+  } else {
+    // 单节点模式
+    return await this.deleteNode(node);
+  }
+}
   async hardDeleteNode(node: N, recursive = false): Promise<boolean> {
     const recursiveDelete = async (nodes: WithChildren<N>[]) => {
       let count = nodes.length;
