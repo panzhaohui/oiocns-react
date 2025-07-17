@@ -109,7 +109,7 @@ export function AssignFillData(props: Props) {
       setMsg(`正在保存 ${node.name} ${node.nodeTypeName}`);
       const detail = await orgCtrl.work.loadInstanceDetail(
         node.instanceId,
-        assignTask.belongId,
+        assignTask.target.id,
         assignTask.belongId,
       );
       if (!detail) {
