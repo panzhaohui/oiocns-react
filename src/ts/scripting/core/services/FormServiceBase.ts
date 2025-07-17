@@ -345,8 +345,8 @@ export default abstract class FormServiceBase
     const beforeSourceJson = JSON.stringify(beforeSource);
     return {
       rules: rule,
-      before: JSON.parse(beforeSourceJson),
-      after: JSON.parse(sourceJson),
+      before: beforeSourceJson && JSON.parse(beforeSourceJson),
+      after: sourceJson && JSON.parse(sourceJson),
       afterTempId: afterTempId,
       beforeTempId: beforeTempId,
       nodeId: nodeId,
