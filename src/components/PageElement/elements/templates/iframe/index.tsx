@@ -94,7 +94,7 @@ const IframeContent: React.FC<WithCommonProps<IIframe>> = (props) => {
           props.apiConnectionUrl,
           {
             belongId: props.getBelongId ? props.belongId : undefined,
-            token: props.getToken ? sessionStorage.getItem('accessToken') : undefined,
+            token: props.getToken ? localStorage.getItem('accessToken') : undefined,
           },
           {
             signal: abortController.signal,

@@ -75,7 +75,7 @@ class IndexController extends Controller {
   }
   /** 退出 */
   exit(): void {
-    sessionStorage.clear();
+    localStorage.clear();
     IndexController._data = new DataProvider(this);
   }
   async loadApplications(): Promise<IApplication[]> {

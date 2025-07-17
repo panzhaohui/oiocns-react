@@ -12,7 +12,7 @@ export default class YozoOnlineEditProps implements IOnlineEditProps {
         const res = await axios.request({
             headers: {
               'Content-Type': 'multipart/form-data',
-              'Authorization': sessionStorage.getItem('accessToken'),
+              'Authorization': localStorage.getItem('accessToken'),
             },
             url: `${this.baseDomain}/api/yozo/online/upload`,
             method: 'post',
@@ -25,7 +25,7 @@ export default class YozoOnlineEditProps implements IOnlineEditProps {
     async getEditUrl(params: getOnlineEditPriviewParam): Promise<OnlineEditResult> {
         const res = await axios.request({
             headers: {
-                'Authorization': sessionStorage.getItem('accessToken')
+                'Authorization': localStorage.getItem('accessToken')
             },
             url: `${this.baseDomain}/api/yozo/online/edit/url`,
             method: 'post',
@@ -37,7 +37,7 @@ export default class YozoOnlineEditProps implements IOnlineEditProps {
     async getPreviewUrl(params: getOnlineEditPriviewParam): Promise<OnlineEditResult> {
         const res = await axios.request({
             headers: {
-                'Authorization': sessionStorage.getItem('accessToken')
+                'Authorization': localStorage.getItem('accessToken')
             },
             url: `${this.baseDomain}/api/yozo/online/file/preview`,
             method: 'get',
@@ -50,7 +50,7 @@ export default class YozoOnlineEditProps implements IOnlineEditProps {
     async saveOfficeFile(data: saveOnlineOfficeFileData): Promise<OnlineEditResult> {
         const res = await axios.request({
             headers: {
-                'Authorization': sessionStorage.getItem('accessToken')
+                'Authorization': localStorage.getItem('accessToken')
             },
             url: `${this.baseDomain}/api/document/save`,
             method: 'post',
@@ -62,7 +62,7 @@ export default class YozoOnlineEditProps implements IOnlineEditProps {
     async getOfficeFile(params: getOnlineOfficeFileParam): Promise<OnlineEditResult> {
         const res = await axios.request({
             headers: {
-                'Authorization': sessionStorage.getItem('accessToken')
+                'Authorization': localStorage.getItem('accessToken')
             },
             url: `${this.baseDomain}/api/document/get`,
             method: 'get',

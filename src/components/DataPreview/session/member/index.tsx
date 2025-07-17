@@ -15,12 +15,6 @@ export const RenderMemberDirectory: React.FC<{ target: ITarget; height?: string 
   const [filter, setFilter] = useState('');
   const [content, setContent] = useState<IFile[]>(target.memberDirectory.content());
 
-  const [loaded] = useAsyncLoad(async () => {
-    if (target.members.length < 30) {
-      await target.loadMembers(false);
-      setContent(target.memberDirectory.content());
-    }
-  }, [target]);
   useEffect(() => {
     target.subscribe(() => setContent(target.memberDirectory.content()));
     return () => {
@@ -30,43 +24,39 @@ export const RenderMemberDirectory: React.FC<{ target: ITarget; height?: string 
     };
   }, [target, filter]);
   return (
-    <Spin spinning={!loaded}>
-      {loaded && (
-        <DirectoryViewer
-          extraTags={false}
-          currentTag={'成员'}
-          initTags={['成员']}
-          selectFiles={[]}
-          content={content}
-          height={height}
-          fileOpen={() => {}}
-          contextMenu={(entity) => {
-            const file = (entity as IFile) || target.memberDirectory;
-            return {
-              items: cleanMenus(loadFileMenus(file)) || [],
-              onClick: ({ key }: { key: string }) => {
-                if (key === 'joinFriend') {
-                  command.emitter('executor', key, target);
-                } else {
-                  command.emitter('executor', key, file);
-                }
-              },
-            };
-          }}
-          onScrollEnd={async () => {
-            if (target.memberFilterCount > target.members.length) {
-              await target.loadMembers(false, filter);
-              setContent([...target.memberDirectory.content()]);
+    <DirectoryViewer
+      extraTags={false}
+      currentTag={'成员'}
+      initTags={['成员']}
+      selectFiles={[]}
+      content={content}
+      height={height}
+      fileOpen={() => {}}
+      contextMenu={(entity) => {
+        const file = (entity as IFile) || target.memberDirectory;
+        return {
+          items: cleanMenus(loadFileMenus(file)) || [],
+          onClick: ({ key }: { key: string }) => {
+            if (key === 'joinFriend') {
+              command.emitter('executor', key, target);
+            } else {
+              command.emitter('executor', key, file);
             }
-          }}
-          onFilter={async (value) => {
-            setFilter(value);
-            await target.loadMembers(false, value);
-            setContent([...target.memberDirectory.content()]);
-          }}
-        />
-      )}
-    </Spin>
+          },
+        };
+      }}
+      onScrollEnd={async () => {
+        if (target.memberFilterCount > target.members.length) {
+          await target.loadMembers(false, filter);
+          setContent([...target.memberDirectory.content()]);
+        }
+      }}
+      onFilter={async (value) => {
+        setFilter(value);
+        await target.loadMembers(false, value);
+        setContent([...target.memberDirectory.content()]);
+      }}
+    />
   );
 };
 

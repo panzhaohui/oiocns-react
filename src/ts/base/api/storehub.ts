@@ -68,11 +68,11 @@ export default class StoreHub implements IDisposable {
   }
   // 获取accessToken
   public get accessToken(): string {
-    return sessionStorage.getItem('accessToken') || '';
+    return localStorage.getItem('accessToken') || '';
   }
   // 设置accessToken
   private set accessToken(val: string) {
-    sessionStorage.setItem('accessToken', val);
+    localStorage.setItem('accessToken', val);
   }
   /**
    * 销毁连接
