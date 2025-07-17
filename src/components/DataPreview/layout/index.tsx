@@ -92,7 +92,7 @@ const PreviewLayout: React.FC<IProps> = (props) => {
       var helpDoc = props.helpDoc;
       return (
         <>
-          <div style={{ marginRight: '-24px' }}>
+          <div style={{ marginLeft: '20px' }}>
             {helpDoc.length >= 2 && (
               <Popover
                 content={
@@ -103,12 +103,12 @@ const PreviewLayout: React.FC<IProps> = (props) => {
                       readOnly={true}></SelectFilesItem>
                   </div>
                 }
-                title="文件预览">
+                title="帮助文档">
                 <QuestionCircleFilled style={{ color: '#000000', fontSize: '26px' }} />
               </Popover>
             )}
           </div>
-          <div style={{ marginRight: '-24px' }}>
+          <div style={{ marginRight: '20px' }}>
             {helpDoc.length == 1 && (
               <QuestionCircleFilled
                 onMouseEnter={showDrawer}
@@ -116,7 +116,7 @@ const PreviewLayout: React.FC<IProps> = (props) => {
               />
             )}
             {helpDoc.length == 1 && (
-              <Drawer title="文件预览" onClose={onClose} open={open} width={1000}>
+              <Drawer title="帮助文档" onClose={onClose} open={open} width={1000} onMouseLeave={onClose}>
                 <span
                   style={{ color: '#4984E4', cursor: 'pointer' }}
                   onClick={() => {
@@ -163,7 +163,9 @@ const PreviewLayout: React.FC<IProps> = (props) => {
                 />
               </a>
             );
-          })}>
+          })}
+          extra={renderHelpDoc()}
+        >
           <List.Item.Meta
             title={
               <>
@@ -176,7 +178,6 @@ const PreviewLayout: React.FC<IProps> = (props) => {
             avatar={<EntityIcon entity={props.entity.metadata} size={42} />}
             description={renderDesc()}
           />
-          {renderHelpDoc()}
         </List.Item>
         <div
           style={{

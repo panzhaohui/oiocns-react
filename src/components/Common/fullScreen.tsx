@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Divider,
   Modal,
@@ -88,7 +88,7 @@ const FullScreenModal: React.FC<IFullModalProps> = (props) => {
                 height={30}
                 readOnly={true}></SelectFilesItem>
             }
-            title="文件预览">
+            title="帮助文档">
             <span style={{ cursor: 'pointer' }}>
               {/* <TypeIcon iconType={'help'} size={20} /> */}
               <QuestionCircleFilled size={20} />
@@ -97,9 +97,9 @@ const FullScreenModal: React.FC<IFullModalProps> = (props) => {
         );
       } else if (helpDoc.length == 1) {
         return (
-          <>
+          <div>
             <QuestionCircleFilled onMouseEnter={showDrawer} size={20} />
-            <Drawer title="文件预览" onClose={onClose} open={fileopen} width={1000}>
+            <Drawer title="帮助文档" onClose={onClose} open={fileopen} width={1000} onMouseLeave={onClose}>
               <span
                 style={{ color: '#4984E4', cursor: 'pointer' }}
                 onClick={() => {
@@ -114,7 +114,7 @@ const FullScreenModal: React.FC<IFullModalProps> = (props) => {
                 <ImageView share={helpDoc[0]}></ImageView>
               )}
             </Drawer>
-          </>
+          </div>
         );
       }
     }

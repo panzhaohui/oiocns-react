@@ -18,6 +18,7 @@ const FlowSetting: React.FC<FlowSettingType> = ({ current }) => {
   const [readonly, setReadonly] = useState(true);
   const [treeData, setTreeData] = useState<any[]>([]);
   const [applyAuths, setApplyAuths] = useState<any[]>([]);
+  const [helpDoc, setHelpDoc] = useState('[]')
   const [loaded] = useAsyncLoad(async () => {
     const getTreeData = (targets: IAuthority[]): DefaultOptionType[] => {
       return targets.map((item: IAuthority) => {
@@ -52,6 +53,9 @@ const FlowSetting: React.FC<FlowSettingType> = ({ current }) => {
         ...[{ label: '全员', value: '0', children: [] }],
         ...getTreeData([tree]),
       ]);
+    }
+    if (current.metadata.helpDoc) {
+      setHelpDoc(current.metadata.helpDoc)
     }
   }, [current.id]);
   const workTypes = ['办事'];
@@ -196,14 +200,15 @@ const FlowSetting: React.FC<FlowSettingType> = ({ current }) => {
             title: '上传帮助文档',
             dataIndex: 'helpDoc',
             valueType: 'text',
-            initialValue: current.metadata.helpDoc,
+            initialValue: helpDoc,
             colProps: { span: 24 },
             renderFormItem: () => {
               return (
                 <SelectFilesItem
-                  value={current.metadata.helpDoc}
+                  value={helpDoc}
                   onValueChanged={(v: any) => {
                     current.metadata.helpDoc = v.value;
+                    setHelpDoc(v.value)
                   }}
                   height={36}
                   readOnly={readonly}></SelectFilesItem>
@@ -259,7 +264,7 @@ const FlowSetting: React.FC<FlowSettingType> = ({ current }) => {
             initialValue = Object.assign(initialValue, values);
           }}
           columns={columns}
-          onFinish={() => {}}
+          onFinish={() => { }}
         />
       </Card>
     </div>
