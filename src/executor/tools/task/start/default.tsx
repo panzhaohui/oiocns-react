@@ -172,6 +172,7 @@ const DefaultWayStart: React.FC<IProps> = ({
           take: take,
           userData: [],
           filter: metaForm.parseFilter([]),
+          match: metaForm.parseClassify(),
           requireTotalCount: false,
           isCountQuery: false,
           sort: [{ desc: false, selector: 'id' }],
@@ -582,7 +583,10 @@ const DefaultWayStart: React.FC<IProps> = ({
     };
   }, []);
   return (
-    <div className="workstart-default">
+    <div className="workstart-default"
+    style={{ 
+      height: hasCheck ? 'calc(100% - 50px)' : 'auto' 
+    }}>
       <div className="workstart-content">
         <div className="workstart-content-right">
           {loading && (
