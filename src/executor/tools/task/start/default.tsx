@@ -585,7 +585,7 @@ const DefaultWayStart: React.FC<IProps> = ({
   return (
     <div className="workstart-default"
     style={{ 
-      height: hasCheck ? 'calc(100% - 50px)' : 'auto' 
+      height: hasCheck ? 'calc(100% - 50px)' : '100%' 
     }}>
       <div className="workstart-content">
         <div className="workstart-content-right">
