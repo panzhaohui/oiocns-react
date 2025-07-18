@@ -486,14 +486,17 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
         if (form.attributes.find((a) => a.options && a.options.isNative) != undefined) {
           data.isNew = false;
         }
-        if (pdata && pdata.data[form.id]) {
-          const after = pdata.data[form.id]?.at(-1);
+        const matchedForm = pdata?.forms?.find(f => f.primaryId === form.metadata?.primaryId);
+        const formId = matchedForm?.id || form.id;
+        if (pdata && pdata.data[formId]) {
+          const after = pdata.data[formId]?.at(-1);
           if (after) {
             data.data[form.id] = [{ ...after, nodeId: this.node!.id }];
           }
         }
         data.forms.push({
           id: form.id,
+          primaryId: form.metadata.primaryId,
           code: form.code,
           typeName: form.typeName,
           dataCollName: form.metadata.collName ?? '_system-things',
