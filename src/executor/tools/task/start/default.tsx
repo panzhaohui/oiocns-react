@@ -245,7 +245,7 @@ const DefaultWayStart: React.FC<IProps> = ({
       } else {
         for (const form of apply.instanceData!.node.detailForms) {
           let collName = form.collName;
-          form.collName = '_system-things';
+          form.collName = collName?.includes('_system-things-changed') ? '_system-things-changed' : '_system-things';
           const metaForm = new Form(form, service.current.belong.directory);
           await loadForm(form, metaForm);
           form.collName = collName;
