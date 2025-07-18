@@ -1,8 +1,8 @@
-import React, { memo, useEffect, useRef, useState } from 'react';
+import React, { memo, useRef, useState } from 'react';
 import { IMallTemplate } from '@/ts/core/thing/standard/page/mallTemplate';
-import { schema } from '@/ts/base';
+import { kernel, schema } from '@/ts/base';
 import { DataGrid } from 'devextreme-react';
-import { Button, Space } from 'antd';
+import { Button, Modal, Space } from 'antd';
 import cls from '../index.module.less';
 import DataDetails from '../components/dataDetails';
 import { IForm, IWork } from '@/ts/core';
@@ -10,22 +10,63 @@ import { FieldModel } from '@/ts/base/model';
 import { userFormatFilter } from '@/utils/tools';
 import CustomStore from 'devextreme/data/custom_store';
 import GenerateThingTable from '@/executor/tools/generate/thingTable';
+import { ArchiveItem } from '../../form/detail/archive';
 
 interface IMallList {
   current: IMallTemplate;
   fields: FieldModel[];
   form: IForm;
-  works?: IWork[]
+  works?: IWork[];
   onBatchAddCar: (products: schema.XProduct[], staging?: boolean) => void;
   onPurchase: (selectedRows: schema.XProduct[], work: IWork) => void;
 }
 
-const MallList = ({ current, onBatchAddCar, onPurchase, fields, form, works }: IMallList) => {
+const MallList = ({
+  current,
+  onBatchAddCar,
+  onPurchase,
+  fields,
+  form,
+  works,
+}: IMallList) => {
   const [selectedRows, setSelectedRows] = useState([]);
   const [center, setCenter] = useState(<></>);
   let ref = useRef<DataGrid<schema.XThing, string>>(null);
   const onSelectionChanged = (e: any) => {
     setSelectedRows(e.selectedRowsData);
+  };
+
+  const onLockCell = (row: any) => {
+    const [loading, setLoading] = useState(false);
+    if (row.data?.locks?.exclusion) {
+      return (
+        <Button
+          type="link"
+          loading={loading}
+          onClick={async () => {
+            setLoading(true);
+            const instance = await kernel.findInstance(
+              current.belongId,
+              current.belongId,
+              row.data.locks.exclusion.id,
+            );
+            if (instance) {
+              Modal.info({
+                icon: <></>,
+                title: '办事详情',
+                width: '80vw',
+                content: (
+                  <div style={{ height: '70vh', overflow: 'scroll' }}>
+                    <ArchiveItem instance={instance} />
+                  </div>
+                ),
+              });
+            }
+            setLoading(false);
+          }}>{`锁定 （${row.data.locks.exclusion.name}）`}</Button>
+      );
+    }
+    return <></>;
   };
   return (
     <div className={cls.mallList}>
@@ -68,6 +109,7 @@ const MallList = ({ current, onBatchAddCar, onPurchase, fields, form, works }: I
         showBorders={true}
         reference={ref}
         fields={fields}
+        onLockCell={onLockCell}
         remoteOperations={true}
         dataSource={
           new CustomStore({
