@@ -25,6 +25,12 @@ export const entityOperates = {
         label: '数据分析',
         iconType: 'open',
       },
+      {
+        sort: 3,
+        cmd: 'oldFormView',
+        label: '打开表单(另)',
+        iconType: 'open',
+      },
     ],
   },
   GroupOpen: {
