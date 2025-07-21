@@ -41,12 +41,28 @@ const PrintConfig: React.FC<Iprops> = ({ current }) => {
   );
   const values = deepClone(current?.attributes);
   values.unshift({
-    id: 'id',
+    id: 'id', 
     name: '唯一标识',
+    primaryId: 'id',
     code: 'id',
-    valueType: '描述型',
+    rule: '',
     remark: '唯一标识',
-  } as any);
+    authId: '',
+    propId: 'id',
+    formId: current.metadata.id,
+    queryRule: '',
+    belongId: '',
+    property: undefined,
+    options: undefined,
+    status: 0,
+    createUser: '',
+    updateUser: '',
+    version: '',
+    createTime: '',
+    updateTime: '',
+    shareId: '',
+  });
+
   const unitVerticalList = [
     { id: 1, name: '与二维码对齐', value: 1 },
     { id: 2, name: '与属性对齐', value: 2 },
@@ -79,7 +95,7 @@ const PrintConfig: React.FC<Iprops> = ({ current }) => {
   });
 
   const findItem = (title: string) => {
-    const attribute = current.attributes.find((i) => i.name === title);
+    const attribute = values.find((i) => i.name === title);
     if (attribute) return attribute;
     return '';
   };
@@ -332,11 +348,11 @@ const PrintConfig: React.FC<Iprops> = ({ current }) => {
                         searchMode="contains"
                         searchExpr={'name'}
                         value={item.value}
-                        dataSource={current.attributes}
+                        dataSource={values}
                         displayExpr={'name'}
                         valueExpr={'propId'}
                         onValueChanged={(value) => {
-                          var attr = current.attributes.find((a) =>
+                          var attr = values.find((a) =>
                             [a.propId, a.id, a.primaryId].includes(value.value),
                           );
                           setCount((prev) => {

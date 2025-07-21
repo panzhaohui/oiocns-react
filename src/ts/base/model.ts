@@ -826,6 +826,8 @@ export type InstanceDataModel = {
 export type InstanceFormInfo = {
   // 表单Id
   id: string;
+  // 表单主Id
+  primaryId:string;
   // 表单编号
   code: string;
   // 表单类型: 表单、表格
@@ -1191,6 +1193,8 @@ export interface WorkDocumentConfig {
 export type FormInfo = {
   // 表单Id
   id: string;
+  // 主Id
+  primaryId: string;
   // 类型
   typeName: string;
   // 允许新增
