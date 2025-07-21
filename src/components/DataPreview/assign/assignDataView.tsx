@@ -53,8 +53,16 @@ export function AssignDataView({ assignTask }: IProps) {
 
       for (const d of things) {
         for (const attr of form.attributes) {
-          d[attr.id] = d[`R${attr.propId}`];
-          delete d[`R${attr.propId}`];
+          if (d[`R${attr.propId}`]) {
+            d[attr.id] = d[`R${attr.propId}`];
+          } else {
+            d[attr.id] = d[`T${attr.propId}`];
+          }
+          if (delete d[`R${attr.propId}`]) {
+            delete d[`R${attr.propId}`];
+          } else {
+            delete d[`T${attr.propId}`];
+          }
         }
       }
 
