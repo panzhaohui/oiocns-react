@@ -98,7 +98,10 @@ const FullScreenModal: React.FC<IFullModalProps> = (props) => {
       } else if (helpDoc.length == 1) {
         return (
           <div>
-            <QuestionCircleFilled onMouseEnter={showDrawer} size={20} />
+            <div style={{ display: 'flex', alignItems: 'center' }} onMouseEnter={showDrawer}>
+              <img src={`/svg/home/helpDoc.svg`} />
+              <span style={{ marginLeft: '5px' }}>帮助文档</span>
+            </div>
             <Drawer title="帮助文档" onClose={onClose} open={fileopen} width={1000} onMouseLeave={onClose}>
               <span
                 style={{ color: '#4984E4', cursor: 'pointer' }}
