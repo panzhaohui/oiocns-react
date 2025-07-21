@@ -16,7 +16,6 @@ interface IProps {
 /** 办事-业务流程--发起 */
 const WorkStartDo: React.FC<IProps> = ({ current, finished, data }) => {
   const [loaded, success] = useAsyncLoad(async () => {
-    await current.loadNode()
     if ('isAuth' in current && (!current.isAuth || !current.metadata.allowInitiate)) {
       if (finished) {
         finished.apply(this, [false]);
@@ -60,7 +59,7 @@ const WorkStartDo: React.FC<IProps> = ({ current, finished, data }) => {
       destroyOnClose
       title={current.name}
       footer={[]}
-      helpDoc={current.metadata && current.metadata.helpDoc}
+      helpDoc={current.metadata && current.helpDoc}
       onCancel={() => {
         finished && finished(false);
       }}>

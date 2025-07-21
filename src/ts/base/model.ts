@@ -733,8 +733,8 @@ export type WorkDefineModel = {
   applyType: string;
   // 是否允许直接办事
   allowInitiate: boolean;
-  // 上传的文件
-  helpDoc: FileItemShare[];
+  //帮助文档
+  helpDoc: string;
   // 来源Id
   sourceId: string | undefined;
   // 流程节点
@@ -826,6 +826,8 @@ export type InstanceDataModel = {
 export type InstanceFormInfo = {
   // 表单Id
   id: string;
+  // 表单主Id
+  primaryId:string;
   // 表单编号
   code: string;
   // 表单类型: 表单、表格
@@ -1099,8 +1101,6 @@ export type WorkNodeModel = {
   children: WorkNodeModel | undefined;
   // 节点分支
   branches: Branche[] | undefined;
-  // 上传的文件
-  helpDoc: FileItemShare[];
   // 节点审核数量
   num: number;
   // 节点审核目标类型
@@ -1193,6 +1193,8 @@ export interface WorkDocumentConfig {
 export type FormInfo = {
   // 表单Id
   id: string;
+  // 主Id
+  primaryId: string;
   // 类型
   typeName: string;
   // 允许新增

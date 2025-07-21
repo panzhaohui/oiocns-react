@@ -1,10 +1,22 @@
-import React, { useState } from 'react';
-import { Divider, Modal, ModalProps, Space, Typography, Button, Popover } from 'antd';
+import React, { useEffect, useState } from 'react';
+import {
+  Divider,
+  Modal,
+  ModalProps,
+  Space,
+  Typography,
+  Button,
+  Popover,
+  Drawer,
+} from 'antd';
 import { QuestionCircleFilled } from '@ant-design/icons';
 import { AiOutlineSave } from 'react-icons/ai';
 import TypeIcon from '@/components/Common/GlobalComps/typeIcon';
 import Confirm from '@/executor/open/reconfirm';
 import SelectFilesItem from '@/components/DataStandard/WorkForm/Viewer/customItem/fileItem';
+import OfficeView from '@/components/DataPreview/office/index';
+import { shareOpenLink } from '@/utils/tools';
+import ImageView from '@/components/DataPreview/image/index';
 import { FileItemShare } from '@/ts/base/model';
 interface IFullModalProps extends ModalProps {
   hideMaxed?: boolean;
@@ -21,14 +33,13 @@ interface IFullModalProps extends ModalProps {
   helpDoc?: FileItemShare[];
 }
 const FullScreenModal: React.FC<IFullModalProps> = (props) => {
-  const content = (
-    <div>
-      <SelectFilesItem
-        value={JSON.stringify(props.helpDoc)}
-        height={30}
-        readOnly={true}></SelectFilesItem>
-    </div>
-  );
+  const [fileopen, setFileopen] = useState(false);
+  const showDrawer = () => {
+    setFileopen(true);
+  };
+  const onClose = () => {
+    setFileopen(false);
+  };
   const [open, setOpen] = useState(false);
   const [modalState, setModalState] = useState(!props.fullScreen);
   const loadModalProps = () => {
@@ -63,6 +74,51 @@ const FullScreenModal: React.FC<IFullModalProps> = (props) => {
         ...props.bodyStyle,
       },
     };
+  };
+
+  var readerHelpDoc = () => {
+    if (props.helpDoc) {
+      var helpDoc = props.helpDoc;
+      if (helpDoc.length >= 2) {
+        return (
+          <Popover
+            content={
+              <SelectFilesItem
+                value={JSON.stringify(helpDoc)}
+                height={30}
+                readOnly={true}></SelectFilesItem>
+            }
+            title="帮助文档">
+            <span style={{ cursor: 'pointer' }}>
+              {/* <TypeIcon iconType={'help'} size={20} /> */}
+              <QuestionCircleFilled size={20} />
+            </span>
+          </Popover>
+        );
+      } else if (helpDoc.length == 1) {
+        return (
+          <div>
+            <QuestionCircleFilled onMouseEnter={showDrawer} size={20} />
+            <Drawer title="帮助文档" onClose={onClose} open={fileopen} width={1000} onMouseLeave={onClose}>
+              <span
+                style={{ color: '#4984E4', cursor: 'pointer' }}
+                onClick={() => {
+                  window.open(shareOpenLink(helpDoc[0].shareLink, true));
+                }}>
+                点击下载
+              </span>
+              {helpDoc[0].contentType != 'image/png' && (
+                <OfficeView share={helpDoc[0]}></OfficeView>
+              )}
+              {helpDoc[0].contentType == 'image/png' && (
+                <ImageView share={helpDoc[0]}></ImageView>
+              )}
+            </Drawer>
+          </div>
+        );
+      }
+    }
+    return <></>;
   };
 
   const readerTitle = () => {
@@ -102,17 +158,7 @@ const FullScreenModal: React.FC<IFullModalProps> = (props) => {
               </span>
             </Button>
           )}
-          {(props.helpDoc && props.helpDoc.length != 0 &&
-            <Popover
-              content={content}
-              title="文件预览"
-            >
-              <span style={{ cursor: 'pointer' }}>
-                {/* <TypeIcon iconType={'help'} size={20} /> */}
-                <QuestionCircleFilled size={20} />
-              </span>
-            </Popover>
-          )}
+          {readerHelpDoc()}
           {props.onSave && props.modal && (
             <Typography.Link
               title={'保存'}

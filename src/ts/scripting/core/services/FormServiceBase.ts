@@ -22,7 +22,8 @@ import ExcelFormulaContext from '../../excel/formula';
 
 export default abstract class FormServiceBase
   extends ScriptEnv
-  implements IFormDataHost, IService {
+  implements IFormDataHost, IService
+{
   readonly belong: IBelong;
   readonly target: ITarget;
   readonly model: model.InstanceDataModel;
@@ -193,7 +194,6 @@ export default abstract class FormServiceBase
     }
 
     this._isInit = true;
-    console.warn(this);
     return errors.length > 0;
   }
 
@@ -345,8 +345,8 @@ export default abstract class FormServiceBase
     const beforeSourceJson = JSON.stringify(beforeSource);
     return {
       rules: rule,
-      before: JSON.parse(beforeSourceJson),
-      after: JSON.parse(sourceJson),
+      before: beforeSourceJson && JSON.parse(beforeSourceJson),
+      after: sourceJson && JSON.parse(sourceJson),
       afterTempId: afterTempId,
       beforeTempId: beforeTempId,
       nodeId: nodeId,

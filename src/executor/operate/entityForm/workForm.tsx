@@ -8,6 +8,7 @@ import UploadItem from '../../tools/uploadItem';
 import { DefaultOptionType } from 'antd/lib/select';
 import useAsyncLoad from '@/hooks/useAsyncLoad';
 import { generateCodeByInitials } from '@/utils/tools';
+import SelectFilesItem from '@/components/DataStandard/WorkForm/Viewer/customItem/fileItem';
 
 interface Iprops {
   formType: string;
@@ -240,6 +241,23 @@ const WorkForm = ({ finished, formType, current }: Iprops) => {
       },
     },
     {
+      valueType: 'dependency',
+      name: ['isPrivate'],
+      columns: () => {
+        return [
+          {
+            title: '上传帮助文档',
+            dataIndex: 'helpDoc',
+            valueType: 'text',
+            colProps: { span: 24 },
+            renderFormItem: () => {
+              return <SelectFilesItem height={36} readOnly={readonly}></SelectFilesItem>;
+            },
+          },
+        ];
+      },
+    },
+    {
       title: '备注',
       readonly: readonly,
       dataIndex: 'remark',
@@ -276,7 +294,7 @@ const WorkForm = ({ finished, formType, current }: Iprops) => {
         values.applyAuth = values.applyAuths.at(-1);
         switch (formType) {
           case 'updateWork':
-            await(current as IWork).update({ ...values, node: undefined });
+            await (current as IWork).update({ ...values, node: undefined });
             break;
           case 'newWork':
             await (current as IApplication).createWork(values);

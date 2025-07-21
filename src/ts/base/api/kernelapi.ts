@@ -27,11 +27,11 @@ export default class KernelApi {
   };
   // 获取accessToken
   public get accessToken(): string {
-    return sessionStorage.getItem('accessToken') || '';
+    return localStorage.getItem('accessToken') || '';
   }
   // 设置accessToken
   private set accessToken(val: string) {
-    sessionStorage.setItem('accessToken', val);
+    localStorage.setItem('accessToken', val);
   }
   public recorder: boolean = false;
   public requestLogs: model.RequestRecord[] = [];

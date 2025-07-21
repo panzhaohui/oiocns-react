@@ -172,6 +172,7 @@ const DefaultWayStart: React.FC<IProps> = ({
           take: take,
           userData: [],
           filter: metaForm.parseFilter([]),
+          match: metaForm.parseClassify(),
           requireTotalCount: false,
           isCountQuery: false,
           sort: [{ desc: false, selector: 'id' }],
@@ -244,7 +245,7 @@ const DefaultWayStart: React.FC<IProps> = ({
       } else {
         for (const form of apply.instanceData!.node.detailForms) {
           let collName = form.collName;
-          form.collName = '_system-things';
+          form.collName = collName?.includes('_system-things-changed') ? '_system-things-changed' : '_system-things';
           const metaForm = new Form(form, service.current.belong.directory);
           await loadForm(form, metaForm);
           form.collName = collName;
@@ -582,7 +583,10 @@ const DefaultWayStart: React.FC<IProps> = ({
     };
   }, []);
   return (
-    <div className="workstart-default">
+    <div className="workstart-default"
+    style={{ 
+      height: hasCheck ? 'calc(100% - 50px)' : '100%' 
+    }}>
       <div className="workstart-content">
         <div className="workstart-content-right">
           {loading && (

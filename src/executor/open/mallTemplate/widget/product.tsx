@@ -2,7 +2,7 @@ import EntityIcon from '@/components/Common/GlobalComps/entityIcon';
 import { model, schema } from '@/ts/base';
 import { IMallTemplate } from '@/ts/core/thing/standard/page/mallTemplate';
 import { ShoppingCartOutlined } from '@ant-design/icons';
-import { Carousel, Image, Skeleton, Space, Typography } from 'antd';
+import { Carousel, Image, message, Skeleton, Space, Typography } from 'antd';
 import React, { useEffect, useState } from 'react';
 import cls from './../index.module.less';
 import down from '/public/img/mallTemplate/down.svg';
@@ -15,7 +15,7 @@ interface IProps {
   current: IMallTemplate;
   product: schema.XProduct;
   form: IForm;
-  works?: IWork[]
+  works?: IWork[];
   onAddCar: (product: schema.XProduct, staging: boolean) => void;
   onPurchase: (selectedRows: schema.XProduct[], work: IWork) => void;
 }
@@ -81,7 +81,13 @@ export const Product: React.FC<IProps> = ({
                     form={form}
                     current={current}
                     works={works}
-                    onAddCar={onAddCar.bind(this, product, staging)}
+                    onAddCar={() => {
+                      if (product.locks?.exclusion?.name)
+                        return message.error(
+                          `资产已锁定 （${product.locks.exclusion.name}）`,
+                        );
+                      onAddCar(product, staging);
+                    }}
                     onPurchase={onPurchase}
                     onCancel={() => setCenter(<></>)}
                   />,
@@ -141,7 +147,13 @@ export const Product: React.FC<IProps> = ({
                 )}
                 <div
                   className={cls.purchaseCar}
-                  onClick={onAddCar.bind(this, product, staging)}>
+                  onClick={() => {
+                    if (product.locks?.exclusion?.name)
+                      return message.error(
+                        `资产已锁定 （${product.locks.exclusion.name}）`,
+                      );
+                    onAddCar(product, staging);
+                  }}>
                   <ShoppingCartOutlined
                     style={{
                       fontSize: 20,
@@ -175,7 +187,13 @@ export const Product: React.FC<IProps> = ({
                     form={form}
                     current={current}
                     works={works}
-                    onAddCar={onAddCar.bind(this, product, staging)}
+                    onAddCar={() => {
+                      if (product.locks?.exclusion?.name)
+                        return message.error(
+                          `资产已锁定 （${product.locks.exclusion.name}）`,
+                        );
+                      onAddCar(product, staging);
+                    }}
                     onPurchase={onPurchase}
                     onCancel={() => setCenter(<></>)}
                   />,
@@ -201,6 +219,9 @@ export const Product: React.FC<IProps> = ({
                     {product.brand && `[${product.brand}]`}
                     {product.title || '[未设置名称]'}
                   </div>
+                  {/* {product.locks && product.locks?.exclusion?.name && (
+                    <div>{`锁定 （${product.locks.exclusion.name}）`}</div>
+                  )} */}
                   {product.mode === '空间共享' && (
                     <div>
                       {product.startHours}-{product.endHours}
@@ -246,7 +267,13 @@ export const Product: React.FC<IProps> = ({
                 )}
                 <div className={cls.purchaseCar}>
                   <ShoppingCartOutlined
-                    onClick={onAddCar.bind(this, product, staging)}
+                    onClick={() => {
+                      if (product.locks?.exclusion?.name)
+                        return message.error(
+                          `资产已锁定 （${product.locks.exclusion.name}）`,
+                        );
+                      onAddCar(product, staging);
+                    }}
                     style={{
                       fontSize: 20,
                       color: staging ? 'red' : undefined,

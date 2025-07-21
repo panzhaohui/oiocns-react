@@ -274,8 +274,8 @@ export class WorkApply implements IWorkApply {
     for (const detail of this.detailForms) {
       var formDatas = this.instanceData.data[detail.id];
       if (formDatas.length > 0) {
-        totalLength += formDatas[0].after.length;
-        totalLength += formDatas[0].before.length;
+        formDatas?.[0]?.after?.length && (totalLength += formDatas[0].after.length);
+        formDatas?.[0]?.before?.length && (totalLength += formDatas[0].before.length);
         if (totalLength > 500) {
           formDatas[0].afterTempId = await _stagFormData(formDatas[0].after);
           tempIds.push(formDatas[0].afterTempId);

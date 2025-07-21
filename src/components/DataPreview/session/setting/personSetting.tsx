@@ -27,7 +27,7 @@ const PersonSetting: React.FC<{ target: ITarget; session: ISession }> = ({
           if (DynamicRef.current && DynamicRef.current.verifyCode()) {
             if (await target.delete()) {
               setOpenConfirm(false);
-              sessionStorage.clear();
+              localStorage.clear();
               window.location.href = '/#/auth';
             }
           }
