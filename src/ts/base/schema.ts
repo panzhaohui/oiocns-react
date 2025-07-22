@@ -1079,8 +1079,8 @@ export type XWorkDefine = {
   applyType: string;
   // 是否允许直接办事
   allowInitiate: boolean;
-  // 上传的文件
-  helpDoc: FileItemShare[];
+  //帮助文档
+  helpDoc: string;
   // 是否私有，不允许跨流程查看
   isPrivate: boolean;
   // 是否允许短信催办

@@ -176,6 +176,8 @@ export abstract class Syncing<T extends XSyncing> implements ISyncing<T> {
             allowInitiate: define.allowInitiate,
             belongId: define.belongId,
             helpDoc: define.helpDoc,
+            isDepreciationLock: define.isDepreciationLock,
+            updateTime: define.updateTime,
           });
         }
         break;

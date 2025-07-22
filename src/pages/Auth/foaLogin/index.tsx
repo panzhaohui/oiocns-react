@@ -15,7 +15,7 @@ const FOALoginContent: React.FC = () => {
       .then((res) => {
         if (res.status === 200 && res.data && res.data.success) {
           if (res.data.data && res.data.data.length > 0) {
-            sessionStorage.setItem('accessToken', res.data.data);
+            localStorage.setItem('accessToken', res.data.data);
             orgCtrl.auth.tokenAuth().then(() => {
               window.location.href = '/#/home';
             });

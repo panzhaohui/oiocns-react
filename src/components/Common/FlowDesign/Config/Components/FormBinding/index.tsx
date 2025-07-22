@@ -107,6 +107,7 @@ const FormBinding: React.FC<IProps> = (props) => {
                   ...forms.map((item) => {
                     return {
                       id: item.id,
+                      primaryId: item.primaryId,
                       typeName: props.formType,
                       allowAdd: false,
                       allowEdit: false,

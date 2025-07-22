@@ -20,6 +20,7 @@ import RelationBrowser from './components/RelationBrowser';
 import TargetsActivity from './components/TargetsActivity';
 import TaskViewer from './components/TaskViewer';
 import SpaceBrowser from '@/pages/Home/components/SpaceBrowser';
+import _ from 'lodash';
 
 const defaultActions = [
   { text: '首页', icon: 'homebar/home', count: 0, bodyType: 'home' },
@@ -34,6 +35,7 @@ const defaultActions = [
 ];
 const Home: React.FC = () => {
   const [bodyType, setBodyType] = useState<any>('bench');
+  const [tabIndex, setTabIndex] = useState<number>(1);
   const [toolBar, setToolBar] = useState(orgCtrl.toolbarLayout);
   const [loading, setLoading] = useState(false);
   const [workCount, setWorkCount] = useState<number>(0);
@@ -82,6 +84,10 @@ const Home: React.FC = () => {
     ];
   }, [commonStatus, workCount, orderCount, tops]);
 
+  useEffect(() => {
+    actionUpdate(actions, tabIndex);
+  }, [actions, tabIndex]);
+
   /** 获取办事数量 */
   const getWorkCount = async (): Promise<number> => {
     const target = orgCtrl.home.current;
@@ -97,6 +103,22 @@ const Home: React.FC = () => {
     }
     return 0;
   };
+
+  const actionUpdate = useMemo(
+    () =>
+      _.debounce((actionsList: any[], index: number) => {
+        const action = actionsList?.[index];
+        if (action && action?.bodyType !== 'splitLine') {
+          action.bodyType === 'chat' &&
+            command.emitter('preview', 'chat', orgCtrl.home.current.session);
+          setBodyType(action.bodyType);
+        } else {
+          setBodyType('bench');
+          setTabIndex(1);
+        }
+      }, 800),
+    [],
+  );
 
   useEffect(() => {
     fetchDependencies();
@@ -126,6 +148,7 @@ const Home: React.FC = () => {
       orgCtrl.work.notity.unsubscribe(workId);
       command.unsubscribeByFlag(id);
       command.unsubscribeByFlag(tid);
+      actionUpdate.cancel();
     };
   }, []);
 
@@ -151,6 +174,13 @@ const Home: React.FC = () => {
       <a
         key={item.key ?? item.bodyType}
         onClick={() => {
+          if (item.bodyType === 'splitLine') return;
+          const pos = actions.findIndex(
+            (action) => (action.key || action.bodyType) == (item.key || item.bodyType),
+          );
+          if (pos >= 0) {
+            setTabIndex(pos);
+          }
           setBodyType(item.bodyType);
         }}
         className={`${cls['navbar-item']} ${
@@ -285,8 +315,8 @@ const Home: React.FC = () => {
             })}
           />
           <Tabs
+            activeKey={bodyType}
             className={cls.navbar}
-            defaultActiveKey="bench"
             tabBarGutter={6}
             tabPosition={toolBar === 'top' ? 'left' : 'top'}
             spellCheck={false}

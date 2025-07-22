@@ -3,8 +3,8 @@ import { kernel, model, schema } from '../../base';
 /** 授权方法提供者 */
 export class AuthProvider {
   // 授权成功事件
-  private onAuthed: (user: schema.XTarget) => Promise<void>;
-  constructor(authed: (user: schema.XTarget) => Promise<void>) {
+  private onAuthed: (user?: schema.XTarget) => Promise<void>;
+  constructor(authed: (user?: schema.XTarget) => Promise<void>) {
     this.onAuthed = authed;
     this.tokenAuth();
   }
@@ -14,9 +14,7 @@ export class AuthProvider {
    */
   public async tokenAuth(): Promise<void> {
     kernel.tokenAuth().then(async (success) => {
-      if (success) {
-        await this.onAuthed(kernel.user!);
-      }
+      await this.onAuthed(success ? kernel.user : undefined);
     });
   }
   /**

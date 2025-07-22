@@ -46,6 +46,28 @@ const ThingPrint: React.FC<Iprops> = ({
     const box = document.createElement('div');
     let printStr = '';
     let card = [];
+    attributes.push({
+      id: 'id',
+      name: '唯一标识',
+      primaryId: 'id',
+      code: 'id',
+      rule: '',
+      remark: '唯一标识',
+      authId: '',
+      propId: 'id',
+      formId: '',
+      queryRule: '',
+      belongId: '',
+      property: undefined,
+      options: undefined,
+      status: 0,
+      createUser: '',
+      updateUser: '',
+      version: '',
+      createTime: '',
+      updateTime: '',
+      shareId: '',
+    })
     card = things.map((thing) => {
       return qrcodeConfig.map((i) => {
         let data = '';
@@ -53,6 +75,9 @@ const ThingPrint: React.FC<Iprops> = ({
         var attr = attributes.find((a) =>
           [a.propId, a.id, a.primaryId].includes(i.value),
         );
+        if (i.value == 'id') {
+          i.type = '描述型'
+        }
         if (attr) {
           value =
             thing[attr!.id] ??

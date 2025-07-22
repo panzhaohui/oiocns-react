@@ -290,6 +290,7 @@ const FormView: React.FC<IProps> = ({ form, finished }) => {
                           print={form.metadata.primaryPrints}
                           current={editData.rows}
                           loading={loading}
+                          att={form.attributes}
                         />,
                       );
                     };
@@ -580,6 +581,7 @@ const FormView: React.FC<IProps> = ({ form, finished }) => {
                         print={form.metadata.primaryPrints}
                         current={[obj]}
                         loading={loading}
+                        att={form.attributes}
                       />,
                     );
                   };
@@ -605,13 +607,22 @@ const FormView: React.FC<IProps> = ({ form, finished }) => {
           console.log(row);
           const formattedRow: FormattedRow = {};
           for (const item of selectedFields) {
+            const targetfield = form.fields.find((part) => part.propId == item);
             if (item === 'belongId') {
               const result = await kernel.queryEntityById({
                 id: row[item],
               });
               formattedRow[item] = result.data.name;
-            } else if (item == 'id') {
-              formattedRow[item] = row[item];
+            } else if (targetfield && targetfield.valueType == '用户型') {
+              const query = await kernel.queryEntityById({
+                id: row[item],
+              });
+              console.log(query)
+              if (query.data?.name) {
+                formattedRow[item] = query.data.name;
+              } else {
+                formattedRow[item] = row[item];
+              }
             } else {
               formattedRow[item] = row[item];
             }

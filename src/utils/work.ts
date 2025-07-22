@@ -511,24 +511,37 @@ const DealGatewayFields = (apply: IWorkApply): model.FieldModel[] => {
     apply.typeName == '集群模板' &&
     (apply.metadata.taskId == '0' || apply.metadata.id != '0')
   ) {
-    result.push({
-      id: '1',
-      propId: '1',
-      code: 'groupId',
-      name: '选择发起集群',
-      valueType: '选择型',
-      widget: '单选框',
-      remark: '',
-      lookups: (apply.target.space as ICompany).groups.map((a) => {
-        return {
-          id: a.id,
-          text: a.name,
-          code: a.code,
-          info: a.remark,
-          value: a.id,
-        };
-      }),
-    });
+    var groups = (apply.target.space as ICompany).groups
+      .filter((a) => a.parentIds.includes(apply.target.id))
+      .sort((a, b) => (a.parentIds.length < b.parentIds.length ? 1 : -1));
+    var selectGroups = [apply.target];
+    if (groups.length > 0) {
+      selectGroups = groups.filter(
+        (a) => a.parentIds.length == groups[0].parentIds.length,
+      );
+    }
+    if (selectGroups.length == 1) {
+      apply.metadata.groupId = groups[0].id;
+    } else {
+      result.push({
+        id: '1',
+        propId: '1',
+        code: 'groupId',
+        name: '选择发起集群',
+        valueType: '选择型',
+        widget: '单选框',
+        remark: '',
+        lookups: selectGroups.map((a) => {
+          return {
+            id: a.id,
+            text: a.name,
+            code: a.code,
+            info: a.remark,
+            value: a.id,
+          };
+        }),
+      });
+    }
   }
   apply.gatewayData = [];
   for (const node of nodes) {

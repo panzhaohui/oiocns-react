@@ -11,7 +11,7 @@ import { deepClone, formatDate } from '@/ts/base/common';
 import { versionOperates, workOperates } from '../public/operates';
 import { IPrint, Print } from '../thing/standard/print';
 import _ from 'lodash';
-import { FormInfo } from '@/ts/base/model';
+import { FileItemShare, FormInfo } from '@/ts/base/model';
 import { setDefaultField } from '@/ts/scripting/core/services/FormService';
 import { Version, IVersion } from '../thing/standard/version';
 import { IReport, Report } from '../thing/standard/report';
@@ -22,6 +22,8 @@ import { IPerson } from '../target/person';
 export interface IWork extends IVersion<schema.XWorkDefine, IWork> {
   /** 我的办事 */
   isAuth: boolean;
+  /** 帮助文档 */
+  helpDoc: FileItemShare[];
   /** 主表 */
   primaryForms: (IForm | IReport)[];
   /** 打印模板 */
@@ -90,6 +92,13 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
   }
   flag: string;
   canDesign: boolean = true;
+  get helpDoc(): FileItemShare[] {
+    if (Array.isArray(this.metadata.helpDoc)) {
+      return this.metadata.helpDoc.map((a) => JSON.parse(a));
+    } else {
+      return JSON.parse(this.metadata.helpDoc ?? '[]');
+    }
+  }
   primaryForms: (IForm | IReport)[] = [];
   primaryPrints: IPrint[] = [];
   detailForms: IForm[] = [];
@@ -463,7 +472,7 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
         reception: pdata?.reception,
         assignTask: pdata?.assignTask,
         isNew: this.metadata.typeName !== '集群模板', //TODO 数据核更新后去掉该判断 默认为true
-        helpDoc: [],
+        helpDoc: JSON.parse(this._metadata.helpDoc ?? '[]'),
       };
       if (pdata?.primary) {
         Object.keys(pdata.primary).forEach((k) => {
@@ -477,14 +486,17 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
         if (form.attributes.find((a) => a.options && a.options.isNative) != undefined) {
           data.isNew = false;
         }
-        if (pdata && pdata.data[form.id]) {
-          const after = pdata.data[form.id]?.at(-1);
+        const matchedForm = pdata?.forms?.find(f => f.primaryId === form.metadata?.primaryId);
+        const formId = matchedForm?.id || form.id;
+        if (pdata && pdata.data[formId]) {
+          const after = pdata.data[formId]?.at(-1);
           if (after) {
             data.data[form.id] = [{ ...after, nodeId: this.node!.id }];
           }
         }
         data.forms.push({
           id: form.id,
+          primaryId: form.metadata.primaryId,
           code: form.code,
           typeName: form.typeName,
           dataCollName: form.metadata.collName ?? '_system-things',
@@ -784,10 +796,8 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
   }
 
   async loadWorkNew(id: string, shareId: string): Promise<IWork | undefined> {
-    console.log(this.metadata.typeName);
     switch (this.metadata.typeName) {
       default:
-        console.log(this.metadata.typeName);
         return await this.findWorkNew(id, shareId);
     }
   }
@@ -820,7 +830,6 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
           },
         },
       });
-      console.log(res2);
       if (res2.data.length > 0) {
         return new Work(res2.data[res2.data.length - 1], {
           directory: target.directory,

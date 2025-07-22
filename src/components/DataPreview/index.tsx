@@ -32,7 +32,6 @@ import { is } from '@/ts/base/common/lang/type';
 import { AssignStatusType } from '@/ts/base/enum';
 import AssignLayout from './assign/assignLayout';
 import OrderViewer from './order';
-import SettingInfo from './session/settingInfo';
 import WareHousing from '@/components/Space';
 import { IWareHousing } from '@/ts/core/abstractSpace/standard/warehousing';
 
@@ -161,14 +160,17 @@ const DataPreview: React.FC<{
               session={entity.session}
               height={height}
             />
-          )
+          );
       }
     }
     if ('score' in entity) {
       return renderEntityBody(entity, <Directory key={entity.key} root={entity} />);
     }
     if ('orderNumber' in entity) {
-      return renderEntityBody(entity, <OrderViewer key={entity.key} current={entity as any} />);
+      return renderEntityBody(
+        entity,
+        <OrderViewer key={entity.key} current={entity as any} />,
+      );
     }
     if (is<IAssignTask>(entity, 'period' in entity)) {
       if (entity.taskStatus == AssignStatusType.EMPTY) {

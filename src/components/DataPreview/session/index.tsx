@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { ISession, TargetType } from '@/ts/core';
 import PreviewLayout from '../layout';
 import SessionItem from './content';
+import useAsyncLoad from '@/hooks/useAsyncLoad';
+import { Spin } from 'antd';
 const SessionBody = ({
   session,
   relation,
@@ -15,6 +17,11 @@ const SessionBody = ({
 }) => {
   const [actions, setActions] = useState<{ key: string; label: string }[]>([]);
   const [bodyType, setBodyType] = useState('');
+  const [loaded] = useAsyncLoad(async () => {
+    if (session.target.members.length < 30) {
+      await session.target.loadMembers(false);
+    }
+  }, [session.target]);
   useEffect(() => {
     const newActions = [
       {
@@ -58,12 +65,12 @@ const SessionBody = ({
         setBodyType('chat');
       }
     }
-    newActions.push(
-      {
+    if (session.typeName !== TargetType.Agent) {
+      newActions.push({
         key: 'setting',
         label: '设置',
-      },
-    );
+      });
+    }
     setBodyType((pre) => (pre === '' ? 'activity' : pre));
     if (setting) {
       setBodyType('setting');
@@ -79,9 +86,11 @@ const SessionBody = ({
       selectKey={bodyType}
       onActionChanged={(key) => {
         setBodyType(key as string);
-      } }
-      number={session.target.memberCount} helpDoc={[]}>
-      <SessionItem bodyType={bodyType} session={session} />
+      }}
+      number={session.memberCount}>
+      <Spin spinning={!loaded} tip="加载中...">
+        {loaded && <SessionItem bodyType={bodyType} session={session} /> }
+      </Spin>
     </PreviewLayout>
   );
 };
