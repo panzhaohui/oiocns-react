@@ -66,7 +66,7 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
     }
     const [userDetail, setUserDetail] = useState<{ [key: string]: string }>({});
     const type = attrsObj['valueType'];
-    const valueId = current[index][attrsObj['id']]??current[index][att.find((item=>item.primaryId === attrsObj.xfield['primaryId']))?.id]??current[index][att.find((item=>item.propId === attrsObj.xfield['propId']))?.id]
+    const valueId = current[index][attrsObj['id']]??current[index]['T'+attrsObj['id']]??current[index][att.find((item=>item.primaryId === attrsObj.xfield['primaryId']))?.id]??current[index][att.find((item=>item.propId === attrsObj.xfield['propId']))?.id]
     useEffect(() => {
       if (type === '用户型') {
         (async () => {
@@ -120,7 +120,7 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
       }
     } else if (type === '分类型') {
       let flText = '';
-      attrsObj.lookups.forEach((item: any) => {
+      (attrsObj.lookups??attrsObj.xfield.lookup.dataSource).forEach((item: any) => {
         if (item.value == valueId) {
           flText = item.text;
         }
