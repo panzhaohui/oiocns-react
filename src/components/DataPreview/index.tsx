@@ -51,6 +51,7 @@ type EntityType =
   | IReception
   | IWorkDarft
   | IAssignTask
+  | IWareHousing
   | undefined;
 
 type ArgsType = {

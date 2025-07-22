@@ -22,7 +22,8 @@ import ExcelFormulaContext from '../../excel/formula';
 
 export default abstract class FormServiceBase
   extends ScriptEnv
-  implements IFormDataHost, IService {
+  implements IFormDataHost, IService
+{
   readonly belong: IBelong;
   readonly target: ITarget;
   readonly model: model.InstanceDataModel;

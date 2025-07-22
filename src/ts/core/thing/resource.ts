@@ -35,7 +35,9 @@ import {
   XAttribute,
   XAbstractSpace,
   XWareHousingSpace,
-  XGoodsShelvesSlot, XShelvesSlotRecord,
+  XGoodsShelvesSlot,
+  XShelvesSlotRecord,
+  XGoodsRelation,
 } from '../../base/schema';
 import { BucketOpreates, ChatMessageType, Transfer } from '@/ts/base/model';
 import { kernel, model } from '@/ts/base';
@@ -104,6 +106,7 @@ export class DataResource {
     this.goodsShelvesSlotColl = this.genTargetColl<XGoodsShelvesSlot>(
       'standard-space-shelves-slot',
     );
+    this.goodsRelationColl = this.genTargetColl<XGoodsRelation>('relation-goods');
     this.shelvesSlotRecordColl = this.genTargetColl<XShelvesSlotRecord>(
       'standard-inventory-record',
     );
@@ -190,6 +193,9 @@ export class DataResource {
   wareHousingSpaceColl: XCollection<XWareHousingSpace>;
   /** 货架库位集合 */
   goodsShelvesSlotColl: XCollection<XGoodsShelvesSlot>;
+  /** 物资关联集合 */
+  goodsRelationColl: XCollection<XGoodsRelation>;
+  /** 库存记录集合 */
   shelvesSlotRecordColl: XCollection<XShelvesSlotRecord>;
   /** 资源对应的用户信息 */
   get targetMetadata() {

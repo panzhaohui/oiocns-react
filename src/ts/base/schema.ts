@@ -1893,7 +1893,6 @@ export type XGoodsShelves = {
 
 //库位
 export type XGoodsShelvesSlot = {
-  [key: string]: any;
   wareHousingId: string;
   //归属货架
   goodsShelveId: string;
@@ -1903,7 +1902,19 @@ export type XGoodsShelvesSlot = {
   inventory: string[];
 } & XAbstractSpaceStandard;
 
-// 变更历史
+//物资关联表
+export interface XGoodsRelation extends XEntity {
+  //库位
+  goodsShelvesSlotId: string;
+  //货物
+  goodsId: string;
+  //来源
+  formId: string;
+  //字段
+  fieldCode: string;
+}
+
+// 库位变更历史
 export interface XShelvesSlotRecord extends XEntity {
   // 操作
   operate: string;

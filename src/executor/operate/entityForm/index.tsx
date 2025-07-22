@@ -24,7 +24,7 @@ import AssignTaskModelForm from '@/executor/operate/entityForm/assignTaskModelFo
 import ReportTaskForm from './reportTaskForm';
 import SpaceForm from '@/executor/operate/entityForm/spaceForm';
 import WareHousingForm from '@/executor/operate/entityForm/warehousingSpaceForm';
-import InventoryForm from '@/components/Space/search/InventoryForm';
+import InventoryForm from '@/components/Space/search/search';
 
 interface IProps {
   cmd: string;

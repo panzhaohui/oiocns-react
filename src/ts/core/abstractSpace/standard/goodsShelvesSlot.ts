@@ -20,10 +20,6 @@ export interface IGoodsShelvesSlot extends IStandardSpaceInfo<schema.XGoodsShelv
   AddToInventory(things: XThing[]): Promise<boolean>;
   /** 下架 */
   RemoveFromInventory(thingId: string[]): Promise<boolean>;
-  /** 加载物品 */
-  loadThing(code?: string): Promise<schema.XThing[]>;
-  // /** 库位下的内容 */
-  // goods(): Promise<string[]>;
 }
 
 export class GoodsShelvesSlot
@@ -57,12 +53,6 @@ export class GoodsShelvesSlot
   get cacheFlag(): string {
     return 'shelvesSlots';
   }
-  // goods(): string[] {
-  //   const res = this.loadThing().then((things) => {
-  //     return things.map((i) => i.id);
-  //   });
-  //   return res.;
-  // }
   private judgeCapacity(things: XThing[]) {
     if (
       this._metadata.capacity <
@@ -107,17 +97,6 @@ export class GoodsShelvesSlot
       await this.notify('replace', result);
       return true;
     }
-    // const result = await this.coll.replace({
-    //   ...this.metadata,
-    // });
-    // if (result) {
-    //   await this.notify('remove', this.metadata);
-    //   await this.abstractSpace.resource.goodsShelvesSlotColl.notity({
-    //     data: result,
-    //     operate: 'insert',
-    //   });
-    //   return true;
-    // }
     return false;
   }
   /** 下架 */
@@ -134,32 +113,32 @@ export class GoodsShelvesSlot
     }
     return false;
   }
-  async loadThing(code?: string): Promise<schema.XThing[]> {
-    if (code) {
-      const res = await this.resource.thingColl.loadResult({
-        options: {
-          match: {
-            id: code,
-            isDeleted: false,
-          },
-          project: {
-            archives: 0,
-          },
-        },
-      });
-      return res.data ?? [];
-    }
-    const res = await this.resource.thingColl.loadResult({
-      options: {
-        match: {
-          id: { _in_: this._metadata.inventory },
-          isDeleted: false,
-        },
-        project: {
-          archives: 0,
-        },
-      },
-    });
-    return res.data ?? [];
-  }
+  // async loadThing(code?: string): Promise<schema.XThing[]> {
+  //   if (code) {
+  //     const res = await this.resource.thingColl.loadResult({
+  //       options: {
+  //         match: {
+  //           id: code,
+  //           isDeleted: false,
+  //         },
+  //         project: {
+  //           archives: 0,
+  //         },
+  //       },
+  //     });
+  //     return res.data ?? [];
+  //   }
+  //   const res = await this.resource.thingColl.loadResult({
+  //     options: {
+  //       match: {
+  //         id: { _in_: this._metadata.inventory },
+  //         isDeleted: false,
+  //       },
+  //       project: {
+  //         archives: 0,
+  //       },
+  //     },
+  //   });
+  //   return res.data ?? [];
+  // }
 }

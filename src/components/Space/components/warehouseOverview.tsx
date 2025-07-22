@@ -6,9 +6,7 @@ interface IProps {
   warehouse: IWareHousing;
 }
 // 仓库概览组件
-const WarehouseOverview: React.FC<IProps> = ({
-  warehouse,
-}) => {
+const WarehouseOverview: React.FC<IProps> = ({ warehouse }) => {
   return (
     <>
       <div className={style.panel_section}>
@@ -35,31 +33,31 @@ const WarehouseOverview: React.FC<IProps> = ({
           </div>
           <div className={style.overview_item}>
             <div className={style.label}>库位总容量</div>
-            <div className={style.value}>{warehouse.totalSlotsCapacity}</div>
+            <div className={style.value}>{warehouse.totalSlotsCapacity()}</div>
           </div>
           <div className={style.overview_item}>
             <div className={style.label}>库位使用容量</div>
             <div className={style.value}>
-              {warehouse.usedSlotsCapacity}/{warehouse.totalSlotsCapacity}
+              {warehouse.usedSlotsCapacity()}/{warehouse.totalSlotsCapacity()}
             </div>
           </div>
           <div className={style.overview_item}>
             <div className={style.label}>库位使用率</div>
-            <div className={style.value}>{warehouse.utilization}%</div>
+            <div className={style.value}>{warehouse.utilization()}%</div>
           </div>
           <div className={style.progress_bar}>
             <div
               className={style.progress_fill}
               style={{
-                width: `${warehouse.utilization}%`,
+                width: `${warehouse.utilization()}%`,
                 backgroundColor:
-                  warehouse.utilization > 90
+                  warehouse.utilization() > 90
                     ? '#f44336'
-                    : warehouse.utilization > 70
+                    : warehouse.utilization() > 70
                     ? '#ff9800'
                     : '#4caf50',
               }}>
-              {warehouse.utilization >= 10 ? `${warehouse.utilization}%` : ''}
+              {warehouse.utilization() >= 10 ? `${warehouse.utilization()}%` : ''}
             </div>
           </div>
         </div>
