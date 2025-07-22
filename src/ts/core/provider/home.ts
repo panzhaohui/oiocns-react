@@ -69,7 +69,7 @@ export class HomeProvider {
     }
     command.emitterFlag('topChanged', 1);
     if (!this.isUser) {
-      this.current.deepLoad(true).then(async () => {
+      this.current.deepLoad().then(async () => {
         await this.loadCommons();
         command.emitterFlag('topChanged', 2);
       });
