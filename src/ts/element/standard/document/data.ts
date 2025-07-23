@@ -259,7 +259,8 @@ export class DocumentDataset {
         let taskData: WorkTaskInfo = {
           belongId: instance?.belongId || '',
           applyId: instance?.applyId || '',
-
+          updateTime:record?.updateTime,
+          updateUser:record?.updateUser,
           id: record.taskId,
           title: record.destName || task?.title || '',
           nodeId: task?.nodeId,

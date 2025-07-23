@@ -55,8 +55,8 @@ export const taskFields = [
   {
     id: 'updateTime',
     name: '审批时间',
-    code: 'updateUser',
+    code: 'updateTime',
     valueType: '时间型',
-    remark: '提交时间',
+    remark: '审批时间',
   },
 ] as FieldModel[];
