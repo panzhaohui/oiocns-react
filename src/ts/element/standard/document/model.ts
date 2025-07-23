@@ -164,6 +164,10 @@ export interface WorkTaskInfo {
   createTime?: string;
   /** 最新审批状态 `XWorkTask.records[-1].status`*/
   status?: number;
+  /** 更新时间 `XWorkTask.records[-1].status`*/
+  updateTime?:string;
+  /** 更新人 `XWorkTask.records[-1].status`*/
+  updateUser?:string;
   
   [key: `${string}Name`]: string | undefined;
 }
