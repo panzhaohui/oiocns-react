@@ -71,7 +71,7 @@ export const GenerateColumn = (
 ) => {
   const props: IColumnProps = {
     caption: field.name,
-    fixedPosition: 'left',
+    fixedPosition: field.options?.fixedPosition ?? 'left',
     fixed: field.options?.fixed === true,
     visible: field.options?.visible === true,
     dataField: dataIndex === 'attribute' ? field.id : field.code,
