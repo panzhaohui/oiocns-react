@@ -104,16 +104,21 @@ const PreviewLayout: React.FC<IProps> = (props) => {
                   </div>
                 }
                 title="帮助文档">
-                <QuestionCircleFilled style={{ color: '#000000', fontSize: '26px' }} />
+                <div style={{ display: 'flex', alignItems: 'center' }}>
+                  <img src={`/img/dbHelpDoc.svg`} />
+                </div>
               </Popover>
             )}
           </div>
           <div style={{ marginRight: '20px' }}>
             {helpDoc.length == 1 && (
-              <QuestionCircleFilled
-                onMouseEnter={showDrawer}
-                style={{ color: '#000000', fontSize: '26px' }}
-              />
+              <div style={{ display: 'flex', alignItems: 'center' }} onMouseEnter={showDrawer}>
+                <img src={`/img/dbHelpDoc.svg`} />
+              </div>
+              // <QuestionCircleFilled
+              //   onMouseEnter={showDrawer}
+              //   style={{ color: '#000000', fontSize: '26px' }}
+              // />
             )}
             {helpDoc.length == 1 && (
               <Drawer title="帮助文档" onClose={onClose} open={open} width={1000} onMouseLeave={onClose}>
