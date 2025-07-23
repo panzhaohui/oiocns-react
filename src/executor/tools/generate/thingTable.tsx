@@ -215,7 +215,12 @@ const GenerateThingTable = (props: IProps) => {
                 break;
               } else {
                 let data = result.data;
-                lastId = data.at(-1)!.id;
+                const newLastId = data.at(-1)?.id;
+                if (!newLastId || newLastId === lastId) {
+                  console.warn('lastId未更新，终止导出防止死循环');
+                  break;
+                }
+                lastId = newLastId;
                 totalCount ||= result.totalCount;
                 const percentage = Math.round((skip / totalCount) * 10000) / 100;
                 e.component.beginCustomLoading(`正在导出数据... ${percentage}%`);

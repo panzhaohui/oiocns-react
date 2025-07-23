@@ -118,7 +118,7 @@ const TaskRecord: React.FC<IProps> = ({ apply, typeName }) => {
         fields={loadFields()}
         remoteOperations={true}
         scrolling={{
-          mode: 'infinite',
+          mode: 'standard',
           showScrollbar: 'onHover',
         }}
         onRowDblClick={(e) => {
