@@ -472,7 +472,15 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
         reception: pdata?.reception,
         assignTask: pdata?.assignTask,
         isNew: this.metadata.typeName !== '集群模板', //TODO 数据核更新后去掉该判断 默认为true
-        helpDoc: JSON.parse(this._metadata.helpDoc ?? '[]'),
+        helpDoc: (() => {
+          const raw = this._metadata?.helpDoc;
+          if (!raw || raw.trim() === '') return []; //确保不是空字符串
+          try {
+            return JSON.parse(raw);
+          } catch {
+            return [];
+          }
+        })(),
       };
       if (pdata?.primary) {
         Object.keys(pdata.primary).forEach((k) => {
