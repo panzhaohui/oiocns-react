@@ -2,7 +2,7 @@ import { Emitter } from '@/ts/base/common';
 import { IForm, TargetType } from '@/ts/core';
 import { Form, DropDownBox, TreeView } from 'devextreme-react';
 import { GroupItem, SimpleItem } from 'devextreme-react/form';
-import React, { useEffect, useState, createRef, useCallback } from 'react';
+import React, { useEffect, useState, createRef, useCallback, useRef } from 'react';
 import { getWidget, loadwidgetOptions } from '../../Utils';
 import { schema } from '@/ts/base';
 import TreeSelectItem from '../../Viewer/customItem/treeItem';
@@ -134,6 +134,7 @@ const AttributeConfig: React.FC<IAttributeProps> = ({
   const [queryRule, setQueryRule] = useState<model.Rule>();
   const [treeBoxValue, setTreeBoxValue] = useState<string[]>();
   const treeViewRef = createRef<TreeView<any>>();
+  const formRef = useRef(null);
 
   const [readOnlyConditions, setReadOnlyConditions] = useState(
     current.metadata.attributes[index].options!['readOnlyConditions'],
@@ -148,7 +149,14 @@ const AttributeConfig: React.FC<IAttributeProps> = ({
   const [asyncGeneateConditions, setAsyncGeneateConditions] = useState<model.Encode[]>();
   const [asyncSplitConditions, setAsyncSplitConditions] = useState<model.Encode[]>();
 
-  const notityAttrChanged = () => {
+  const notityAttrChanged = (e: any) => {
+    if (e.dataField === 'options.fixed') {
+      formRef.current?.instance?.itemOption(
+        'viewSettings.fixedPositionItem',
+        'visible',
+        e.value === true,
+      );
+    }
     current.metadata.attributes[index] = attribute;
     notifyEmitter.changCallback('attr', attribute);
     if (
@@ -159,6 +167,14 @@ const AttributeConfig: React.FC<IAttributeProps> = ({
       setAttribute({ ...attribute });
     }
   };
+
+  const fixPositionItems = [
+    { id: 'left', text: '左侧' },
+    { id: 'right', text: '右侧' },
+  ];
+  if (attribute.options && !attribute.options.fixedPosition) {
+    attribute.options.fixedPosition = fixPositionItems[0].id;
+  }
 
   async function loadAttributeResource() {
     if (!attribute.property) {
@@ -653,6 +669,7 @@ const AttributeConfig: React.FC<IAttributeProps> = ({
   return (
     <Form
       key={index}
+      ref={formRef}
       height={'calc(100vh - 175px)'}
       scrollingEnabled
       labelMode="floating"
@@ -1019,7 +1036,7 @@ const AttributeConfig: React.FC<IAttributeProps> = ({
           label={{ text: '标记为受代码规则影响' }}
         />
       </GroupItem>
-      
+
       {attribute.widget === '在线编辑选择框' && (
         <GroupItem caption="在线编辑设置">
           <SimpleItem
@@ -1048,7 +1065,7 @@ const AttributeConfig: React.FC<IAttributeProps> = ({
               dataField="options.onlineFileTemplate"
               label={{ text: '文件模版' }}
               render={() =>
-                <SelectFilesItem 
+                <SelectFilesItem
                   height = '30'
                   width= '100%'
                   name = '文件模版'
@@ -1093,6 +1110,22 @@ const AttributeConfig: React.FC<IAttributeProps> = ({
           dataField="options.fixed"
           editorType="dxCheckBox"
           label={{ text: '固定列' }}
+        />
+        <SimpleItem
+          name="fixedPositionItem"
+          dataField="options.fixedPosition"
+          editorType="dxRadioGroup"
+          label={{ text: '固定列位置' }}
+          editorOptions={{
+            dataSource: fixPositionItems,
+            valueExpr: 'id',
+            displayExpr: 'text',
+            layout: 'horizontal',
+            onValueChanged: (e: ValueChangedEvent) => {
+              attribute.options!['fixedPosition'] = e.value;
+            },
+          }}
+          visible={attribute.options?.fixed ?? false}
         />
         <SimpleItem
           dataField="options.visible"

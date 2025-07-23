@@ -227,6 +227,8 @@ export type XAttributeProps = {
   species?: boolean;
   // 是否固定列
   fixed?: boolean;
+  // 固定列位置
+  fixedPosition?: 'left' | 'right';
   // 是否展示至摘要
   showToRemark?: boolean;
   // 是否开启搜索
