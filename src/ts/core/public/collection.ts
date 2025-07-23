@@ -1,6 +1,5 @@
 import { LoadOptions, LoadResult } from '@/ts/base/model';
-import { kernel, schema } from '../../base';
-
+import { kernel, schema } from '../../base'; 
 /** 集合工具类 */
 export class XCollection<T extends schema.Xbase> {
   private _loaded: boolean;
@@ -30,24 +29,27 @@ export class XCollection<T extends schema.Xbase> {
     return `${this._target.belongId}-${id || this._target.id}-${this._collName}`;
   }
 
-  async all(reload: boolean = false, skip: number = 0): Promise<T[]> {
+  async all(reload: boolean = false): Promise<T[]> {
     if (!this._loaded || reload) {
       this._loaded = true;
-      if (skip === 0) {
-        this._cache = [];
-      }
-      const data = await this.load({
-        skip: skip,
-        take: 500,
-        requireTotalCount: false,
-      });
-      if (data && Array.isArray(data) && data.length > 0) {
-        this._cache.push(...data);
-        if (data.length === 500) {
-          await this.all(true, this._cache.length);
+      var loadData = async (skip: number=0): Promise<T[]> => {
+        var data: T[] = [];
+        const res = await this.load({
+          skip: skip,
+          take: 500,
+          requireTotalCount: false,
+        });
+        if (res && Array.isArray(res) && res.length > 0) {
+          data.push(...res);
+          if (res.length === 500) {
+            skip += 500;
+            data.push(...(await loadData(skip)));
+          }
         }
-      }
-    }
+        return data;
+      };
+      this._cache = await loadData();
+    } 
     return this._cache;
   }
 

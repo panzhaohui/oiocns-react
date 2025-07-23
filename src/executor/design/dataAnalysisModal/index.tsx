@@ -367,10 +367,16 @@ const DataAnalysisModal: React.FC<IProps> = ({ current, chart, finished }: IProp
           setLoading(false);
           setDataSource(result);
 
+          let obj = formData;
+          if (formData.loadOptions) {
+            delete formData.loadOptions;
+          }
+
           setFormData({
-            ...formData,
+            ...obj,
             ...values,
             dataSource: result,
+            loadOptions,
           });
         } else {
           message.error('暂无数据源');
@@ -514,7 +520,7 @@ const DataAnalysisModal: React.FC<IProps> = ({ current, chart, finished }: IProp
                 hasValidAttributesAndData={hasValidAttributesAndData}
               />
             );
-          }, [dataSource])}
+          }, [dataSource, formData])}
         </div>
       </div>
       {templateCenter}

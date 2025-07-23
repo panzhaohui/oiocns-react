@@ -17,6 +17,7 @@ import {
   renderRoseChart,
   renderScatterPlot,
 } from '../../utils/chart';
+import FormView from '@/executor/open/form';
 
 interface IProps {
   current: IForm;
@@ -53,6 +54,9 @@ const Charts: React.FC<IProps> = ({
   const xName = scatterDimensionRaw?.caption;
   const yName = flattenDimensionRaw?.caption;
   const zName = aggregateDimensionRaw?.caption;
+  // 展示表单
+  const [formVisible, setFormVisible] = useState(false);
+  const [options, setOptions] = useState({});
   useEffect(() => {
     const handleResize = _.debounce(() => {
       chartRef.current && chartRef.current.render();
@@ -123,6 +127,11 @@ const Charts: React.FC<IProps> = ({
     });
   };
 
+  const getData = async (obj: Object) => {
+    setOptions(obj);
+    setFormVisible(true);
+  };
+
   useEffect(() => {
     if (!hasValidAttributesAndData()) return;
     if (isEmptyData()) return;
@@ -138,6 +147,13 @@ const Charts: React.FC<IProps> = ({
         .encode('y', zName ?? 'count')
         .encode('color', yName ?? 'name');
     }
+
+    chartRef.current.on('element:click', (ev) => {
+      const { data } = ev;
+      let obj: any = {};
+      obj[scatterDimensionRaw.dataField] = data.data.id;
+      getData(obj);
+    });
 
     switch (chartType) {
       case 'PieChart': // 饼状图
@@ -250,6 +266,16 @@ const Charts: React.FC<IProps> = ({
                 </Space>
               </Radio.Group>
             </div>
+          )}
+          {formVisible && (
+            <FormView
+              form={current}
+              finished={() => {
+                setFormVisible(false);
+              }}
+              options={options}
+              fullScreenFlag={false}
+            />
           )}
           <div
             id={chartId}

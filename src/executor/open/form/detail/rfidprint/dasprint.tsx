@@ -33,8 +33,8 @@ let port;
 export const DasPrint: React.FC<Iprops> = ({form, things, configData, finished }) => {
   // 读取配置
   useEffect(()=>{
-    if(form.metadata.DSRFIDConfig){
-      printForm = form.metadata.DSRFIDConfig
+    if(form.metadata && form.metadata.DSRFIDConfig){
+      printForm = form.metadata.DSRFIDConfig;
       console.log(printForm);
     }
   },[])

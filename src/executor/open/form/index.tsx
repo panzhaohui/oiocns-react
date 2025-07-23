@@ -37,6 +37,8 @@ import { XPrint } from '@/ts/base/schema';
 interface IProps {
   form: IForm;
   finished: () => void;
+  options?: {};
+  fullScreenFlag?: boolean;
 }
 
 let configData = [
@@ -62,7 +64,7 @@ interface FormattedRow {
 }
 let SelectedBrand: string = 'Das';
 /** 表单查看 */
-const FormView: React.FC<IProps> = ({ form, finished }) => {
+const FormView: React.FC<IProps> = ({ form, finished, options = {}, fullScreenFlag = true }) => {
   const [fields, setFields] = useState<model.FieldModel[]>([]);
   useEffect(() => {
     if (form.metadata.primaryPrints) {
@@ -156,7 +158,8 @@ const FormView: React.FC<IProps> = ({ form, finished }) => {
             bodyHeight={'70vh'}
             title=""
             onOk={() => setCenter(<></>)}
-            onCancel={() => setCenter(<></>)}>
+            onCancel={() => setCenter(<></>)}
+            fullScreen={fullScreenFlag}>
             <ThingView form={form} thingData={select} onBack={() => setCenter(<></>)} />
           </FullScreenModal>,
         );
@@ -204,6 +207,11 @@ const FormView: React.FC<IProps> = ({ form, finished }) => {
                   loadOptions.options.match = loadOptions.options.match || {};
                   loadOptions.options.match[selectMenu.item.code] = { _exists_: true };
                 }
+                loadOptions.options = loadOptions.options ? loadOptions.options : {};
+                loadOptions.options.match = loadOptions.options.match
+                  ? loadOptions.options.match
+                  : {};
+                loadOptions.options.match = { ...loadOptions.options.match, ...options };
                 return await form.loadThing(loadOptions);
               },
             })
@@ -727,7 +735,7 @@ const FormView: React.FC<IProps> = ({ form, finished }) => {
       <FullScreenModal
         centered
         open={true}
-        fullScreen
+        fullScreen={fullScreenFlag}
         width={'80vw'}
         title={form.name}
         bodyHeight={'80vh'}

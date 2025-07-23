@@ -12,6 +12,7 @@ import GetAuthKeyModal from './getAuthKey';
 import ThingPrint from './open/form/detail/print';
 import { DasPrint } from '@/executor/open/form/detail/rfidprint/dasprint';
 import { PoskPrint } from '@/executor/open/form/detail/rfidprint/postekprint';
+import FormView from './open/form';
 
 const Executor: React.FC = () => {
   const history = useHistory();
@@ -53,6 +54,11 @@ const Executor: React.FC = () => {
           case 'dataAnalysis':
             setContent(<DesignExecutor cmd={cmd} entity={args[0]} finished={resetCtx} />);
             return;
+          case 'oldFormView': {
+            const [form] = args;
+            setContent(<FormView form={form} finished={() => setContent(<></>)} />);
+            return;
+          }
           case 'lookSubscribe': {
             const file = args[0] as IFile;
             const item = file.directory.target.space.manager.find(file.id);
