@@ -7,7 +7,7 @@ import moment from 'moment';
 import * as i from '../impl';
 import * as t from '../type';
 import { DirContext } from './context';
-
+import { parseChineseTimeToStandard } from '../../index';
 /**
  * 生成一份 Excel 文件
  * @param excel 表格信息
@@ -417,6 +417,24 @@ export async function* collecting(
                 break;
               case '描述型':
                 ansItem[column.dataIndex] = String(value);
+                break;
+              case '附件型':
+                ansItem[column.dataIndex] = value;
+                break;
+              case '时间段型':
+                const valueArray = value.split(',')
+                const timeArray: { startTime: string; endTime: string; isSelected: boolean }[] = []
+                valueArray.forEach((cur:string) => {
+                  const timeParts = cur.split('-');
+                  const startTime = parseChineseTimeToStandard(timeParts[0]);
+                  const endTime = parseChineseTimeToStandard(timeParts[1]);
+                  timeArray.push({
+                    startTime: startTime,
+                    endTime: endTime,
+                    isSelected: false
+                  });
+                })
+                ansItem[column.dataIndex] = timeArray
                 break;
             }
           }
