@@ -89,7 +89,41 @@ const formatDate = (date?: any, fmt?: string) => {
 
   return fmt;
 };
-
+//判断是否是JSON字符串且为数组或者对象
+const isJSONString=(str:string)=> {
+    try {
+        const parsed = JSON.parse(str);
+        return Array.isArray(parsed) || (typeof parsed === 'object' && parsed !== null);
+    } catch (e) {
+        return false;
+    }
+}
+// 添加时间转换函数匹配时间段
+const parseChineseTimeToStandard= (timeStr: string): string => {
+  // 解析中文时间格式：2025年8月1日0时0分
+  const timeRegex = /(\d+)年(\d+)月(\d+)日(\d+)时(\d+)分/;
+  const match = timeStr.match(timeRegex);
+  
+  if (!match) {
+    return timeStr; // 如果格式不匹配，返回原字符串
+  }
+  
+  const [, year, month, day, hour, minute] = match;
+  
+  // 创建Date对象
+  const date = new Date(
+    parseInt(year),
+    parseInt(month) - 1, // 月份从0开始
+    parseInt(day),
+    parseInt(hour),
+    parseInt(minute),
+    0, // 秒
+    0  // 毫秒
+  );
+  
+  // 使用formatDate函数转换为目标格式
+  return formatDate(date, 'yyyy-MM-dd HH:mm:ss')+'.000';
+}
 export function getWeek(date: Date): Map<string, string | number> {
   var one_day = 86400000;
   var day = date.getDay();
@@ -662,5 +696,7 @@ export {
   isLoadOptions,
   convertToMongoMatch,
   convertToMongoSort,
-  convertToMongoSummary
+  convertToMongoSummary,
+  parseChineseTimeToStandard,
+  isJSONString
 };

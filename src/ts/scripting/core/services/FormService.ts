@@ -9,7 +9,8 @@ import { FormChangeEvent } from '../types/rule';
 import { ConditionsType, CardConditionsType } from '@/executor/tools/uploadTemplate';
 import dayjs from 'dayjs';
 import { deepClone } from '@/ts/base/common';
-import { message } from 'antd'
+import { message } from 'antd';
+import { isJSONString } from '@/utils';
 
 export async function setDefaultField(
   thing: schema.XThing,
@@ -275,6 +276,12 @@ export async function setDefaultFields(
               break;
           }
           break;
+      }
+      if (field.valueType === '附件型' && field.name && field.name.includes('图') && 
+      typeof item[field.id] === 'string' && !isJSONString(item[field.id])) {
+        const imgText = [{contentType:"image/jpeg",extension:".jpg",name:item.name??field.name+'.jpg',poster:item[field.id],shareLink:item[field.id],size:10,thumbnail:''}]
+        item[field.id] = JSON.stringify(imgText);
+        onChange(field.id, JSON.stringify(imgText));
       }
     }
 
