@@ -107,6 +107,7 @@ export enum ValueType {
   'Object' = '对象型',
   'Currency' = '货币型',
   'TimeArray' = '时间段型',
+  'Space' = '空间型',
 }
 
 /** 规则触发时机 */

@@ -50,3 +50,4 @@ export type { IPeriod } from './work/financial/period';
 export type { IWorkTask, TaskTypeName } from './work/task';
 export type { IOrder } from './mall/order/order';
 export type { IAgent } from './target/team/agent';
+export type { IAbstractSpace } from './abstractSpace/abstractSpace';

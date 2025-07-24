@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  IAbstractSpace,
   IApplication,
   IDirectory,
   IEntity,
@@ -33,8 +34,10 @@ import MemberBox from '@/components/DataStandard/WorkForm/Viewer/customItem/memb
 import { IVersion } from '@/ts/core/thing/standard/version';
 import { $confirm } from '@/utils/react/antd';
 import { IReception } from '@/ts/core/work/assign/reception';
+import { ISpace } from '@/ts/core/abstractSpace/abstractSpaceInfo';
 /** 执行非页面命令 */
 export const executeCmd = (cmd: string, entity: any) => {
+  console.log(cmd);
   switch (cmd) {
     case 'qrcode':
       return entityQrCode(entity);
@@ -129,7 +132,10 @@ export const executeCmd = (cmd: string, entity: any) => {
 };
 
 /** 刷新目录 */
-const directoryRefresh = (dir: IDirectory | IApplication, reload: boolean) => {
+const directoryRefresh = (
+  dir: IDirectory | IApplication | IAbstractSpace,
+  reload: boolean,
+) => {
   dir.loadContent(reload).then(() => {
     orgCtrl.changCallback();
   });
@@ -413,7 +419,7 @@ const openChat = (entity: IMemeber | ITarget | ISession) => {
 };
 
 /** 恢复实体 */
-const restoreEntity = (entity: IFile) => {
+const restoreEntity = (entity: IFile | ISpace) => {
   entity.restore().then((success: boolean) => {
     if (success) {
       orgCtrl.changCallback();
@@ -422,7 +428,7 @@ const restoreEntity = (entity: IFile) => {
 };
 
 /** 删除实体 */
-const deleteEntity = (entity: IFile, hardDelete: boolean) => {
+const deleteEntity = (entity: IFile | ISpace, hardDelete: boolean) => {
   Modal.confirm({
     okText: '确认',
     cancelText: '取消',

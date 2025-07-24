@@ -1,13 +1,14 @@
 import React, { useState } from 'react';
 import { model, parseAvatar } from '@/ts/base';
 import { message, Upload, UploadProps, Image, Button, Space, Avatar } from 'antd';
-import { IDirectory } from '@/ts/core';
+import { IDirectory, IAbstractSpace } from '@/ts/core';
 import TypeIcon from '@/components/Common/GlobalComps/typeIcon';
+import { IWareHousing } from '@/ts/core/abstractSpace/standard/warehousing';
 
 interface IProps {
   icon?: string;
   typeName: string;
-  directory: IDirectory;
+  directory: IDirectory | IAbstractSpace | IWareHousing;
   readonly?: boolean;
   avatarSize?: number;
   iconSize?: number;
@@ -42,7 +43,7 @@ const UploadItem: React.FC<IProps> = ({
     async customRequest(options) {
       const file = options.file as File;
       if (file) {
-        const result = await directory.createFile(file.name, file);
+        const result = await directory?.createFile(file.name, file);
         if (result) {
           setAvatar(result.shareInfo());
           onChanged(JSON.stringify(result.shareInfo()));

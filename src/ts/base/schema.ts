@@ -1848,3 +1848,83 @@ export interface viewEntity {
     avatar?: FileItemShare;
   };
 }
+export type XAbstractSpaceStandard = {
+  //空间id
+  abstractSpaceId: string;
+  //是否删除
+  isDeleted: boolean;
+  //二维平面长宽
+  length: number;
+  width: number;
+  height?: number;
+  address?: string;
+  //位置
+  position?: [number, number];
+} & XEntity;
+
+//抽象空间
+export type XAbstractSpace = {
+  //权限ids
+  applyAuths: string[];
+} & XAbstractSpaceStandard;
+//仓储空间
+export type XWareHousingSpace = {
+  [key: string]: any;
+  formId: string;
+  //货架信息
+  goodsShelves: XGoodsShelves[];
+} & XAbstractSpaceStandard;
+//货架
+export type XGoodsShelves = {
+  //货架id
+  id: string;
+  //货架名称
+  name: string;
+  //货架编号
+  code: string;
+  //二维平面长宽
+  length: number;
+  width: number;
+  height?: number;
+  //货架行数列数
+  rows: number;
+  cols: number;
+  //货架坐标位置
+  position: [number, number];
+};
+
+//库位
+export type XGoodsShelvesSlot = {
+  wareHousingId: string;
+  //归属货架
+  goodsShelveId: string;
+  //容量
+  capacity: number;
+  //库存
+  inventory: string[];
+} & XAbstractSpaceStandard;
+
+//物资关联表
+export interface XGoodsRelation extends XEntity {
+  //库位
+  goodsShelvesSlotId: string;
+  //货物
+  goodsId: string;
+  //来源
+  formId: string;
+  //字段
+  fieldCode: string;
+}
+
+// 库位变更历史
+export interface XShelvesSlotRecord extends XEntity {
+  // 操作
+  operate: string;
+  wareHousingId: string;
+  //归属货架
+  goodsShelveId: string;
+  //库位
+  goodsShelvesSlotId: string;
+  //物资
+  goodsId: string;
+}

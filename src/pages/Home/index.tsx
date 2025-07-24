@@ -19,6 +19,7 @@ import ChatViewer from './components/ChatViewer';
 import RelationBrowser from './components/RelationBrowser';
 import TargetsActivity from './components/TargetsActivity';
 import TaskViewer from './components/TaskViewer';
+import SpaceBrowser from '@/pages/Home/components/SpaceBrowser';
 import _ from 'lodash';
 
 const defaultActions = [
@@ -30,6 +31,7 @@ const defaultActions = [
   { text: '文档', icon: 'homebar/store', count: 0, bodyType: 'file' },
   { text: '应用', icon: 'homebar/store', count: 0, bodyType: 'data' },
   { text: '关系', icon: 'homebar/relation', count: 0, bodyType: 'relation' },
+  { text: '空间', icon: 'homebar/relation', count: 0, bodyType: 'abstractSpace' },
 ];
 const Home: React.FC = () => {
   const [bodyType, setBodyType] = useState<any>('bench');
@@ -254,6 +256,9 @@ const Home: React.FC = () => {
         return <RelationBrowser space={orgCtrl.home.current} />;
       case 'activity':
         return <TargetsActivity target={orgCtrl.home.current} />;
+      case 'abstractSpace':
+        console.log(orgCtrl.home.current.abstractSpace);
+        return <SpaceBrowser root={orgCtrl.home.current.abstractSpace} />;
       default:
         if (typeof bodyType === 'string') {
           return (

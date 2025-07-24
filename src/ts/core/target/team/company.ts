@@ -305,6 +305,7 @@ export class Company extends Belong implements ICompany {
       this.loadDepartments(reload),
     ]);
     await this.directory.loadDirectoryResource(reload);
+    await this.abstractSpace.loadSpaceResource(reload);
     setTimeout(async () => {
       await Promise.all(
         this.departments.map((department) => department.deepLoad(reload)),

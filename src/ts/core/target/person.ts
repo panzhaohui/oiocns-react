@@ -334,6 +334,7 @@ export class Person extends Belong implements IPerson {
       this._loadCommons(),
       this.loadCompanys(reload),
       this.directory.loadDirectoryResource(reload),
+      this.abstractSpace.loadSpaceResource(reload),
     ]);
     setTimeout(async () => {
       await Promise.all([

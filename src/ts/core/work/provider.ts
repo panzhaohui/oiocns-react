@@ -42,6 +42,8 @@ export interface IWorkProvider {
   ): Promise<IWorkTask[]>;
   /** 加载任务记录 */
   loadTasks(options: any): Promise<model.LoadResult<schema.XWorkTask[]>>;
+  /** 获取任务 */
+  getTask(code: string): Promise<IWorkTask | undefined>;
   /** 加载办事草稿 */
   loadDraft(reload?: boolean, spaceId?: string): Promise<IWorkDarft[]>;
   /** 自动审核变更 */
@@ -217,6 +219,29 @@ export class WorkProvider implements IWorkProvider {
       TaskCollName,
       options,
     );
+  }
+  async getTask(code: string): Promise<IWorkTask | undefined> {
+    const res = await kernel.collectionLoad<schema.XWorkTask[]>(
+      this.userId,
+      this.userId,
+      [],
+      TaskCollName,
+      {
+        options: {
+          match: {
+            isDeleted: false,
+            id: code,
+          },
+          limit: 1,
+        },
+      },
+    );
+    if (res.success && res.data && res.data) {
+      if (Array.isArray(res.data) && res.data.length > 0) {
+        return new WorkTask(res.data[0], this.user);
+      }
+    }
+    return undefined;
   }
   async loadTaskCount(typeName: TaskTypeName): Promise<number> {
     const res = await kernel.collectionLoad(this.userId, this.userId, [], TaskCollName, {

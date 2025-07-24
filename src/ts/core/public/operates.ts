@@ -468,20 +468,54 @@ export const applicationNew = {
   ],
 };
 
-/** 新建仓库 */
-export const newWarehouse = {
+export const wareHousingOperates = {
+  InBound: {
+    sort: 4,
+    cmd: 'addToInventory',
+    label: '入库',
+    iconType: '',
+  },
+  Outbound: {
+    sort: 5,
+    cmd: 'removeFromInventory',
+    label: '出库',
+    iconType: '',
+  },
+  Inventory: {
+    sort: 6,
+    cmd: 'inventory',
+    label: '盘点',
+    iconType: '',
+  },
+};
+
+export const spaceOperates = {
+  Refesh: {
+    sort: 2,
+    cmd: 'reload',
+    label: '刷新空间',
+    iconType: 'refresh',
+  },
+  NewSpace: {
+    sort: 3,
+    cmd: 'newSpace',
+    label: '新建空间',
+    iconType: 'newDir',
+  },
+  NewWareHousingSpace: {
+    sort: 4,
+    cmd: 'newWareHousing',
+    label: '新建仓储空间',
+    iconType: 'newDir',
+  },
+};
+
+export const areaNew = {
   sort: 0,
-  cmd: 'newWarehouses',
-  label: '仓库管理',
-  iconType: 'newWarehouses',
-  menus: [
-    {
-      sort: -1,
-      cmd: 'newWarehouse',
-      label: '新建仓库',
-      iconType: 'newWarehouse',
-    },
-  ],
+  cmd: 'new',
+  label: '新建更多',
+  iconType: 'new',
+  menus: [spaceOperates.NewSpace, spaceOperates.NewWareHousingSpace],
 };
 
 /** 团队的操作 */

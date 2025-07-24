@@ -76,17 +76,31 @@ const ConfigExecutor: React.FC<IProps> = ({ cmd, args, finished }) => {
           if (
             entity.groupTags &&
             entity.groupTags.some((item) =>
-              ['视图', '表单', '报表', '表格'].includes(item),
+              ['视图', '表单', '报表', '表格', '空间', '仓储空间'].includes(item),
             )
           ) {
-            if (entity.typeName === '表格') {
-              return (
-                <EntityForm cmd={cmd + 'Report'} entity={args[0]} finished={finished} />
-              );
-            } else {
-              return (
-                <EntityForm cmd={cmd + 'Form'} entity={args[0]} finished={finished} />
-              );
+            console.log(entity.typeName);
+            switch (entity.typeName) {
+              case '表格':
+                return (
+                  <EntityForm cmd={cmd + 'Report'} entity={args[0]} finished={finished} />
+                );
+              case '空间':
+                return (
+                  <EntityForm cmd={cmd + 'Space'} entity={args[0]} finished={finished} />
+                );
+              case '仓储空间':
+                return (
+                  <EntityForm
+                    cmd={cmd + 'WareHousing'}
+                    entity={args[0]}
+                    finished={finished}
+                  />
+                );
+              default:
+                return (
+                  <EntityForm cmd={cmd + 'Form'} entity={args[0]} finished={finished} />
+                );
             }
           }
           if (Object.keys(entityMap).includes(args[0].typeName)) {

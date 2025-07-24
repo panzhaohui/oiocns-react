@@ -121,7 +121,12 @@ const PreviewLayout: React.FC<IProps> = (props) => {
               // />
             )}
             {helpDoc.length == 1 && (
-              <Drawer title="帮助文档" onClose={onClose} open={open} width={1000} onMouseLeave={onClose}>
+              <Drawer
+                title="帮助文档"
+                onClose={onClose}
+                open={open}
+                width={1000}
+                onMouseLeave={onClose}>
                 <span
                   style={{ color: '#4984E4', cursor: 'pointer' }}
                   onClick={() => {
@@ -147,43 +152,44 @@ const PreviewLayout: React.FC<IProps> = (props) => {
   return (
     <>
       <div style={{ height: props.height || '100%' }} className={css.groupDetail}>
-        <List.Item
-          className={css.header}
-          actions={(actions.length ? actions : props.actions)?.map((action) => {
-            const selected = action.key === props.selectKey;
-            return (
-              <a
-                key={action.key}
-                title={action.label}
-                onClick={() => {
-                  if (props.onActionChanged) {
-                    props.onActionChanged(action.key);
-                  }
-                }}>
-                <OrgIcons
-                  type={`/topbar/${action.key}`}
-                  selected={selected}
-                  size={26}
-                  css={{ backgroundColor: selected ? '#F2F3FF' : '' }}
-                />
-              </a>
-            );
-          })}
-          extra={renderHelpDoc()}
-        >
-          <List.Item.Meta
-            title={
-              <>
-                <span style={{ marginRight: 10 }}>
-                  {props.entity.name} {extraName}
-                </span>
-                {nameNumber > 0 && <span className={css.number}>({nameNumber})</span>}
-              </>
-            }
-            avatar={<EntityIcon entity={props.entity.metadata} size={42} />}
-            description={renderDesc()}
-          />
-        </List.Item>
+        {props.entity.typeName != '仓储空间' && (
+          <List.Item
+            className={css.header}
+            actions={(actions.length ? actions : props.actions)?.map((action) => {
+              const selected = action.key === props.selectKey;
+              return (
+                <a
+                  key={action.key}
+                  title={action.label}
+                  onClick={() => {
+                    if (props.onActionChanged) {
+                      props.onActionChanged(action.key);
+                    }
+                  }}>
+                  <OrgIcons
+                    type={`/topbar/${action.key}`}
+                    selected={selected}
+                    size={26}
+                    css={{ backgroundColor: selected ? '#F2F3FF' : '' }}
+                  />
+                </a>
+              );
+            })}
+            extra={renderHelpDoc()}>
+            <List.Item.Meta
+              title={
+                <>
+                  <span style={{ marginRight: 10 }}>
+                    {props.entity.name} {extraName}
+                  </span>
+                  {nameNumber > 0 && <span className={css.number}>({nameNumber})</span>}
+                </>
+              }
+              avatar={<EntityIcon entity={props.entity.metadata} size={42} />}
+              description={renderDesc()}
+            />
+          </List.Item>
+        )}
         <div
           style={{
             height: '100%',

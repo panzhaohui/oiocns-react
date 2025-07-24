@@ -33,6 +33,11 @@ import {
   XAssignTaskTree, XAssignTaskTreeNode,
   XOrder,
   XAttribute,
+  XAbstractSpace,
+  XWareHousingSpace,
+  XGoodsShelvesSlot,
+  XShelvesSlotRecord,
+  XGoodsRelation,
 } from '../../base/schema';
 import { BucketOpreates, ChatMessageType, Transfer } from '@/ts/base/model';
 import { kernel, model } from '@/ts/base';
@@ -44,6 +49,7 @@ export class DataResource {
   private target: XTarget;
   private relations: string[];
   private _proLoaded: boolean = false;
+  private _preSpaceLoaded: boolean = false;
   constructor(target: XTarget, relations: string[], keys: string[]) {
     this._keys = keys;
     this.target = target;
@@ -93,6 +99,17 @@ export class DataResource {
     this.assignTaskTreePublicColl =
       this.genTargetColl<XAssignTaskTree>('-assign-task-tree');
     this.attributeColl = this.genTargetColl<XAttribute>('standard-form-attribute');
+    this.abstractSpaceColl = this.genTargetColl<XAbstractSpace>('resource-space');
+    this.wareHousingSpaceColl = this.genTargetColl<XWareHousingSpace>(
+      'standard-space-warehousing',
+    );
+    this.goodsShelvesSlotColl = this.genTargetColl<XGoodsShelvesSlot>(
+      'standard-space-shelves-slot',
+    );
+    this.goodsRelationColl = this.genTargetColl<XGoodsRelation>('relation-goods');
+    this.shelvesSlotRecordColl = this.genTargetColl<XShelvesSlotRecord>(
+      'standard-inventory-record',
+    );
   }
   /** 表单集合 */
   formColl: XCollection<XForm>;
@@ -170,6 +187,16 @@ export class DataResource {
   assignTaskTreePublicColl: XCollection<XAssignTaskTree>;
   /** 属性集合 */
   attributeColl: XCollection<XAttribute>;
+  /** 抽象空间集合 */
+  abstractSpaceColl: XCollection<XAbstractSpace>;
+  /** 仓储空间集合 */
+  wareHousingSpaceColl: XCollection<XWareHousingSpace>;
+  /** 货架库位集合 */
+  goodsShelvesSlotColl: XCollection<XGoodsShelvesSlot>;
+  /** 物资关联集合 */
+  goodsRelationColl: XCollection<XGoodsRelation>;
+  /** 库存记录集合 */
+  shelvesSlotRecordColl: XCollection<XShelvesSlotRecord>;
   /** 资源对应的用户信息 */
   get targetMetadata() {
     return this.target;
@@ -181,6 +208,15 @@ export class DataResource {
       await Promise.all([
         this.directoryColl.all(reload),
         this.applicationColl.all(reload),
+      ]);
+    }
+  }
+  async preSpaceLoad(reload: boolean = false): Promise<void> {
+    if (!this._preSpaceLoaded || reload) {
+      this._preSpaceLoaded = true;
+      await Promise.all([
+        this.abstractSpaceColl.all(reload),
+        this.wareHousingSpaceColl.all(reload),
       ]);
     }
   }
