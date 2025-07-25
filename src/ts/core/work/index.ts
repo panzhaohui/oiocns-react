@@ -93,10 +93,18 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
   flag: string;
   canDesign: boolean = true;
   get helpDoc(): FileItemShare[] {
-    if (Array.isArray(this.metadata.helpDoc)) {
-      return this.metadata.helpDoc.map((a) => JSON.parse(a));
-    } else {
-      return JSON.parse(this.metadata.helpDoc ?? '[]');
+    try {
+      if (Array.isArray(this.metadata.helpDoc)) {
+        return this.metadata.helpDoc.map((a) => JSON.parse(a));
+      } else {
+        if (!this.metadata.helpDoc || this.metadata.helpDoc.trim() === '') {
+          return [];
+        }
+        const parsed = JSON.parse(this.metadata.helpDoc);
+        return parsed ? parsed : [];
+      }
+    } catch (error) {
+      return [];
     }
   }
   primaryForms: (IForm | IReport)[] = [];
