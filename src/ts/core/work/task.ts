@@ -35,6 +35,8 @@ export interface IPressedParams {
 }
 
 export interface IWorkTask extends IFile {
+  /** 是否允许发起 */
+  allowInitiate: boolean;
   /** 帮助文档 */
   helpDoc: FileItemShare[];
   /** 审核意见 */
@@ -122,6 +124,7 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
   cacheFlag: string = 'worktask';
   approvalRemark: string = '';
   taskdata: schema.XWorkTask;
+  allowInitiate: boolean = true;
   helpDoc: FileItemShare[] = [];
   instance: schema.XWorkInstance | undefined;
   instanceData: model.InstanceDataModel | undefined;

@@ -775,8 +775,8 @@ export type WorkInstanceModel = {
   applyId: string;
   // 办事组织ID
   shareId: string;
-  // 集群模板 起始集群
-  groupId: string;
+  // 关系
+  relations: string[];
   // 网关节点信息
   gateways: string;
 };

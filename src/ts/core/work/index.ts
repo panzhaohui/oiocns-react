@@ -18,10 +18,14 @@ import { IReport, Report } from '../thing/standard/report';
 import { XForm, XReport } from '@/ts/base/schema';
 import { message } from 'antd';
 import { IPerson } from '../target/person';
+import { IGroup } from '../target/outTeam/group';
+import { GroupLoadType } from '@/ts/base/enum';
 
 export interface IWork extends IVersion<schema.XWorkDefine, IWork> {
   /** 我的办事 */
   isAuth: boolean;
+  /** 是否允许发起 */
+  allowInitiate: boolean;
   /** 帮助文档 */
   helpDoc: FileItemShare[];
   /** 主表 */
@@ -109,6 +113,15 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
   extraParams: schema.XWorkExtraParams = {};
   get locationKey(): string {
     return this.application.key;
+  }
+  get allowInitiate(): boolean {
+    if (
+      this.metadata.typeName == '集群模板' &&
+      (this.target as IGroup).loadType == GroupLoadType.CHILD
+    ) {
+      return false;
+    }
+    return this.isAuth && this._metadata.allowInitiate;
   }
   get name(): string {
     return `${this._metadata.name} ${
@@ -494,7 +507,9 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
         if (form.attributes.find((a) => a.options && a.options.isNative) != undefined) {
           data.isNew = false;
         }
-        const matchedForm = pdata?.forms?.find(f => f.primaryId && f.primaryId === form.metadata?.primaryId);
+        const matchedForm = pdata?.forms?.find(
+          (f) => f.primaryId && f.primaryId === form.metadata?.primaryId,
+        );
         const formId = matchedForm?.id || form.id;
         if (pdata && pdata.data[formId]) {
           const after = pdata.data[formId]?.at(-1);

@@ -16,13 +16,12 @@ interface IProps {
 /** 办事-业务流程--发起 */
 const WorkStartDo: React.FC<IProps> = ({ current, finished, data }) => {
   const [loaded, success] = useAsyncLoad(async () => {
-    if ('isAuth' in current && (!current.isAuth || !current.metadata.allowInitiate)) {
+    if (!current.allowInitiate) {
       if (finished) {
         finished.apply(this, [false]);
       }
-      message.error('不能直接发起，需要通过内部办事串联此办事');
+      message.error('该办事不能直接发起!集群办事需要通过内部办事串联!');
     }
-
     if (!('taskdata' in current)) {
       const receptionCount = await current.directory.resource.receptionColl.count({
         options: {

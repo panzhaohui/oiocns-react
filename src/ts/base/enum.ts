@@ -133,3 +133,12 @@ export enum RelationType {
   // 不区分关系
   ALL = 'all',
 }
+
+export enum GroupLoadType {
+  // 加入
+  JOINED = '加入',
+  // 上级
+  PARENT = '上级',
+  // 子级
+  CHILD = '子级',
+}
