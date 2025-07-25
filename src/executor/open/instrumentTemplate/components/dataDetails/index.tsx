@@ -27,6 +27,12 @@ const InstrumentDataDetails = ({
   onPurchase,
 }: IDataDetails) => {
   const [selectedTimes, setSelectedTimes] = useState<string[]>([]);
+  const [timeArray,setTimeArray] = useState<{
+    thisSelected: boolean;
+    startTime: string;
+    endTime: string;
+    isSelected?: boolean;
+  }[]>([]);
   const getImage = useCallback((type: string, num?: number) => {
     let images: model.FileItemShare[] = [];
     images = JSON.parse((data['T' + type] ?? data[type]) || '[]');
@@ -41,7 +47,9 @@ const InstrumentDataDetails = ({
     return num ? images.splice(0, num) : images;
   }, []);
   useEffect(() => {
-    const thisSelectedTimes = (data.TtimeArray ?? data.timeArray)
+    const newTimeArray = data.TtimeArray ?? data.timeArray ?? data[form?.fields.find((item) => item.valueType == '时间段型')?.id!]??data[form?.fields.find((item) => item.valueType == '时间段型')?.code!]
+    setTimeArray(newTimeArray);
+    const thisSelectedTimes = newTimeArray
       ?.filter((item) => item.thisSelected)
       ?.map((item) => item.startTime);
     setSelectedTimes(thisSelectedTimes);
@@ -116,12 +124,12 @@ const InstrumentDataDetails = ({
             placeholder="请选择预约时间"
             value={selectedTimes}
             onChange={(values) => {
-              (data.TtimeArray ?? data.timeArray)?.forEach((item) => {
+              timeArray?.forEach((item) => {
                 item.thisSelected = values.includes(item.startTime);
               });
               setSelectedTimes(values);
             }}
-            options={(data.TtimeArray ?? data.timeArray)?.map((time) => ({
+            options={timeArray?.map((time) => ({
               label: `${time.startTime.substring(0, 19)} - ${time.endTime.substring(
                 0,
                 19,
@@ -134,11 +142,11 @@ const InstrumentDataDetails = ({
           {selectedTimes &&
             selectedTimes.map((time) => (
               <div style={{ marginTop: '10px' }} key={time}>
-                {(data.TtimeArray ?? data.timeArray)
+                {timeArray
                   ?.find((item) => item.startTime == time)
                   ?.startTime.substring(0, 19)}
                 -
-                {(data.TtimeArray ?? data.timeArray)
+                {timeArray
                   ?.find((item) => item.startTime == time)
                   ?.endTime.substring(0, 19)}
               </div>
@@ -215,12 +223,12 @@ const InstrumentDataDetails = ({
               placeholder="请选择预约时间"
               value={selectedTimes}
               onChange={(values) => {
-                (data.TtimeArray ?? data.timeArray)?.forEach((item) => {
+                timeArray?.forEach((item) => {
                   item.thisSelected = values.includes(item.startTime);
                 });
                 setSelectedTimes(values);
               }}
-              options={(data.TtimeArray ?? data.timeArray)?.map((time) => ({
+              options={timeArray?.map((time) => ({
                 label: `${time.startTime.substring(0, 19)} - ${time.endTime.substring(
                   0,
                   19,

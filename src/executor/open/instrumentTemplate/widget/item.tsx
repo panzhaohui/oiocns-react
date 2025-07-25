@@ -2,17 +2,27 @@ import { model, schema } from '@/ts/base';
 import { Carousel, Image, Skeleton, Tag, InputNumber, Select } from 'antd';
 import React, { useEffect, useState } from 'react';
 import cls from './../index.module.less';
+import { IForm } from '@/ts/core';
 
 interface IProps {
+  form: IForm;
   product: schema.XProduct;
   images: (product: schema.XProduct) => model.FileItemShare[];
 }
 
-export const ItemProduct: React.FC<IProps> = ({ product, images }) => {
+export const ItemProduct: React.FC<IProps> = ({ product, images,form }) => {
   const [selectedTimes, setSelectedTimes] = useState<string[]>([]);
+  const [timeArray,setTimeArray] = useState<{
+    thisSelected: boolean;
+    startTime: string;
+    endTime: string;
+    isSelected?: boolean;
+  }[]>([]);
   useEffect(() => {
+    const newTimeArray = product.TtimeArray ?? product.timeArray ?? product[form?.fields.find((item) => item.valueType == '时间段型')?.id!]??product[form?.fields.find((item) => item.valueType == '时间段型')?.code!]
+    setTimeArray(newTimeArray);
     setSelectedTimes(
-      (product.TtimeArray ?? product.timeArray)
+      newTimeArray
         .filter((item) => item.thisSelected)
         ?.map((item) => item.startTime) || [],
     );
@@ -50,11 +60,11 @@ export const ItemProduct: React.FC<IProps> = ({ product, images }) => {
           value={selectedTimes}
           onChange={(values) => {
             setSelectedTimes(values);
-            (product.TtimeArray ?? product.timeArray)?.forEach((item) => {
+            timeArray?.forEach((item) => {
               item.thisSelected = values.includes(item.startTime);
             });
           }}
-          options={(product.TtimeArray ?? product.timeArray)?.map((time) => ({
+          options={timeArray?.map((time) => ({
             label: `${time.startTime.substring(0, 19)} - ${time.endTime.substring(
               0,
               19,

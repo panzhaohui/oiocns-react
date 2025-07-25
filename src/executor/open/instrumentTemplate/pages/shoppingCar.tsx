@@ -9,7 +9,6 @@ import { CheckBox, List } from 'devextreme-react';
 import _ from 'lodash';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import InfiniteScroll from 'react-infinite-scroll-component';
-import WorkStartDo from '../../work';
 import { ItemProduct } from '../widget/item';
 import cls from './../index.module.less';
 interface IProps {
@@ -153,6 +152,7 @@ export const RightCar: React.FC<IProps> = ({ page, form, works, onPurchase }) =>
               itemRender={(item: schema.XProduct) => {
                 return (
                   <ItemProduct
+                    form={form}
                     product={item}
                     images={(product) => {
                       const getImages = (key: string) => {
