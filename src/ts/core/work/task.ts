@@ -495,6 +495,17 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
         var json = '';
         if (this.instanceData) {
           FillChangedFields(this.instanceData);
+          Object.keys(this.instanceData.data)?.forEach(formId => {
+            const formDataList = this.instanceData!.data[formId];
+            formDataList.forEach(formData => {
+              if (formData.afterTempId && formData.afterTempId.length > 0) {
+                formData.after = [];
+              }
+              if (formData.beforeTempId && formData.beforeTempId.length > 0) {
+                formData.before = [];
+              }
+            });
+          });
           if (this.instanceData.isNew) {
             json = JSON.stringify({ ...this.instanceData, node: undefined, fields: {} });
           } else {

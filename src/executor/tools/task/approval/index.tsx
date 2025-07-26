@@ -659,18 +659,22 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
 
     if (update && fromData?.size) {
       await Promise.all(
-        [...fromData.values()].flatMap((thing) =>
-          thing.after.map((item) =>
-            kernel.collectionReplace(
+        [...fromData.values()].flatMap((thing) => {
+          return thing.after.map((item) => {
+            const changes = Object.keys(item).filter((field) => {
+              return !isNaN(parseInt(field));
+            });
+            item.changes = changes;
+            return kernel.collectionReplace(
               task.belong.id,
               task.belong.belongId,
               task.belong.relations,
               '-work-temp-data',
               item,
-            ),
-          ),
-        ),
-      );
+            );
+          });
+        })
+      ),
       fromData = result;
     }
   }
