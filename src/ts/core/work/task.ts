@@ -115,7 +115,13 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
     _user: DataProvider,
     history: boolean = false,
   ) {
-    super(_metadata as any, _user.user!.directory);
+    var target =
+      _user.user?.targets.find((a) => a.id == _metadata.shareId) ??
+      [_user.user!, ..._user.user!.companys].find(
+        (a) => a.id == _metadata.belongId,
+      ) ??
+      _user.user;
+    super(_metadata as any, target!.directory);
     this.taskdata = _metadata;
     this.user = _user;
     this.history = history;
@@ -495,17 +501,32 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
         var json = '';
         if (this.instanceData) {
           FillChangedFields(this.instanceData);
-          Object.keys(this.instanceData.data)?.forEach(formId => {
-            const formDataList = this.instanceData!.data[formId];
-            formDataList.forEach(formData => {
-              if (formData.afterTempId && formData.afterTempId.length > 0) {
-                formData.after = [];
+          for (var formId of Object.keys(this.instanceData.data)) {
+            var formData = this.instanceData!.data[formId].sort((a, b) =>
+              a.createTime < b.createTime ? 1 : -1,
+            )[0];
+            if (formData.afterTempId && formData.afterTempId.length > 0) {
+              var count = Math.ceil(formData.after.length / 200);
+              var promises: Promise<model.ResultType<unknown>>[] = [];
+              for (var index = 0; index < count; index++) { 
+                //写入数据
+                promises.push(
+                  kernel.collectionReplace(
+                    this.target.id,
+                    this.target.belongId,
+                    this.target.relations,
+                    '-work-temp-data',
+                    formData.after.slice(index * 200, index * 200 + 200),
+                  ),
+                );
               }
-              if (formData.beforeTempId && formData.beforeTempId.length > 0) {
-                formData.before = [];
-              }
-            });
-          });
+              await Promise.all(promises);
+              formData.after = [];
+            }
+            if (formData.beforeTempId && formData.beforeTempId.length > 0) {
+              formData.before = [];
+            }
+          }
           if (this.instanceData.isNew) {
             json = JSON.stringify({ ...this.instanceData, node: undefined, fields: {} });
           } else {
@@ -531,7 +552,10 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
     return await kernel.queryNextNodes({ id: this._metadata.id });
   }
 
-  private async loadTempData(tempId: string): Promise<schema.XThing[]> {
+  private async loadTempData(
+    tempId: string,
+    deletedThingId: boolean = true,
+  ): Promise<schema.XThing[]> {
     var skip = 0;
     var result: schema.XThing[] = [];
     while (true) {
@@ -558,7 +582,7 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
           skip += ret.data.length;
           result.push(
             ...ret.data.map((a) => {
-              if ('thingId' in a) {
+              if ('thingId' in a && deletedThingId) {
                 a.id = a.thingId;
                 delete a.thingId;
                 delete a.tempId;
@@ -825,6 +849,7 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
           if (data[element.id][0].afterTempId) {
             data[element.id][0].after = await this.loadTempData(
               data[element.id][0].afterTempId,
+              false,
             );
           }
         }

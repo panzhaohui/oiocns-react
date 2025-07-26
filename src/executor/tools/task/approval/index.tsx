@@ -607,78 +607,6 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
     );
   };
 
-  // 执行器处理大量数据调用
-  async function handleAfterData(update = false) {
-    let result = new Map();
-    const getData = async (tempId: string) => {
-      let data = [],
-        result,
-        skip = 0,
-        take = 2000;
-      do {
-        result = await kernel
-          .collectionLoad(
-            task.belong.id,
-            task.belong.belongId,
-            task.belong.relations,
-            '-work-temp-data',
-            {
-              options: {
-                match: { tempId, isDeleted: false },
-                sort: {
-                  id: 1,
-                },
-              },
-              requireTotalCount: true,
-              skip,
-              take,
-            },
-          )
-          .then((res) => (res.data as Array<any>).sort((a, b) => a.id - b.id));
-        data.push(...result);
-        skip += take;
-      } while (result.length);
-      return data;
-    };
-
-    await Promise.all(
-      task.instanceData?.node.detailForms?.map(({ id }) => {
-        const lastItem = task.instanceData?.data[id]?.at(-1);
-        const tempId = lastItem?.afterTempId?.trim() as string;
-        let tempFlag = tempId?.length ?? false;
-        if (!update && tempFlag && !lastItem?.after.length) {
-          return getData(tempId).then((res) => (lastItem!.after = res));
-        }
-        if (update && tempFlag) {
-          lastItem!.after = [];
-          result = new Map(fromData);
-          result.delete(id);
-        }
-      }) || [],
-    );
-
-    if (update && fromData?.size) {
-      await Promise.all(
-        [...fromData.values()].flatMap((thing) => {
-          return thing.after.map((item) => {
-            const changes = Object.keys(item).filter((field) => {
-              return !isNaN(parseInt(field));
-            });
-            item.changes = changes;
-            return kernel.collectionReplace(
-              task.belong.id,
-              task.belong.belongId,
-              task.belong.relations,
-              '-work-temp-data',
-              item,
-            );
-          });
-        })
-      ),
-      fromData = result;
-    }
-  }
-
   useEffect(() => {
     if (isPrivate) {
       getMembers();
@@ -840,7 +768,7 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
             style={{ height: '36px' }}
             onClick={lodash.debounce(
               async () => {
-                await handleAfterData(false);
+                await task.loadFormTempData();
                 const executors = await task.loadExecutors();
                 const targetNames = [
                   '字段变更',
@@ -874,8 +802,6 @@ const TaskApproval: React.FC<TaskDetailType> = ({ task, finished, fromData }) =>
                     }
                   }
                 }
-                task.instanceData && FillChangedFields(task.instanceData);
-                await handleAfterData(true);
                 approving();
               },
               1000,
