@@ -16,6 +16,19 @@ interface IDataDetails {
   onAddCar: () => void;
   onPurchase: (selectedRows: schema.XProduct[], work: IWork) => void;
 }
+function removeTPrefix(data) {
+  const tFields = ['TbelongId', 'Tcount', 'Ticons', 'Tprice', 'Tremark', 'Ttitle'];
+
+  for (const key in data) {
+    if (tFields.includes(key) && data[key] != null) {
+      const newKey = key.substring(1); // 去掉第一个字符'T'
+      data[newKey] = data[key]; // 创建新字段
+      delete data[key]; // 删除原字段
+    }
+  }
+
+  return data;
+}
 
 const DataDetails = ({
   current,
@@ -26,6 +39,7 @@ const DataDetails = ({
   onAddCar,
   onPurchase,
 }: IDataDetails) => {
+  data = removeTPrefix(data);
   const getImage = useCallback((type: string, num?: number) => {
     let images: model.FileItemShare[] = [];
     images = JSON.parse(data[type] || '[]');
