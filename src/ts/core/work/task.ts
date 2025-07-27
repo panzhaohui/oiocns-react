@@ -115,13 +115,7 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
     _user: DataProvider,
     history: boolean = false,
   ) {
-    var target =
-      _user.user?.targets.find((a) => a.id == _metadata.shareId) ??
-      [_user.user!, ..._user.user!.companys].find(
-        (a) => a.id == _metadata.belongId,
-      ) ??
-      _user.user;
-    super(_metadata as any, target!.directory);
+    super(_metadata as any, _user.user!.directory);
     this.taskdata = _metadata;
     this.user = _user;
     this.history = history;
@@ -134,6 +128,7 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
   helpDoc: FileItemShare[] = [];
   instance: schema.XWorkInstance | undefined;
   instanceData: model.InstanceDataModel | undefined;
+  _instance: Instance | undefined;
   get isHistory(): boolean {
     return this.history;
   }
@@ -258,12 +253,12 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
     if (data) {
       try {
         this.instance = data;
-        var ins = new Instance(
+        this._instance = new Instance(
           data,
           this.user.targets.find((a) => a.id == data.defineShareId) ?? this.belong,
         );
-        await ins.loadTasks();
-        this.instanceData = await ins.loadData();
+        await this._instance.loadTasks();
+        this.instanceData = await this._instance.loadData();
         this.helpDoc = this.instanceData?.helpDoc;
         return this.instanceData !== undefined;
       } catch (ex) {
@@ -499,39 +494,8 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
           });
         });
         var json = '';
-        if (this.instanceData) {
-          FillChangedFields(this.instanceData);
-          for (var formId of Object.keys(this.instanceData.data)) {
-            var formData = this.instanceData!.data[formId].sort((a, b) =>
-              a.createTime < b.createTime ? 1 : -1,
-            )[0];
-            if (formData.afterTempId && formData.afterTempId.length > 0) {
-              var count = Math.ceil(formData.after.length / 200);
-              var promises: Promise<model.ResultType<unknown>>[] = [];
-              for (var index = 0; index < count; index++) { 
-                //写入数据
-                promises.push(
-                  kernel.collectionReplace(
-                    this.target.id,
-                    this.target.belongId,
-                    this.target.relations,
-                    '-work-temp-data',
-                    formData.after.slice(index * 200, index * 200 + 200),
-                  ),
-                );
-              }
-              await Promise.all(promises);
-              formData.after = [];
-            }
-            if (formData.beforeTempId && formData.beforeTempId.length > 0) {
-              formData.before = [];
-            }
-          }
-          if (this.instanceData.isNew) {
-            json = JSON.stringify({ ...this.instanceData, node: undefined, fields: {} });
-          } else {
-            json = JSON.stringify(this.instanceData);
-          }
+        if (this.instanceData && this._instance) {
+          json = await this._instance.dealInstanceData(this.instanceData);
         }
         const res = await kernel.approvalTask({
           backId,
