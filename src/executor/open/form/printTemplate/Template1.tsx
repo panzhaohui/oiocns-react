@@ -66,7 +66,7 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
     }
     const [userDetail, setUserDetail] = useState<{ [key: string]: string }>({});
     const type = attrsObj['valueType'];
-    const valueId = current[index][attrsObj['id']]??current[index]['T'+attrsObj['id']]??current[index][att.find((item=>item.primaryId === attrsObj.xfield['primaryId']))?.id]??current[index][att.find((item=>item.propId === attrsObj.xfield['propId']))?.id]
+    const valueId = current[index][attrsObj['id']]??current[index]['T'+attrsObj['id']]??current[index][att.find((item=>item.primaryId === attrsObj.xfield['primaryId']))?.id]??current[index][att.find((item=>item.propId === attrsObj.xfield['propId']))?.id]??current[index][att.find((item=>item.propId === attrsObj.xfield['propId']))?.propId]??current[index]['T'+att.find((item=>item.propId === attrsObj.xfield['propId']))?.propId]
     useEffect(() => {
       if (type === '用户型') {
         (async () => {
