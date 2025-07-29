@@ -71,7 +71,7 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
       if (type === '用户型') {
         (async () => {
           const res = orgCtrl.user.findMetadata<schema.XEntity>(
-            current[index][attrsObj['id']],
+            valueId,
           );
           setUserDetail({ ...userDetail, [valueId]: res?.name });
         })();
