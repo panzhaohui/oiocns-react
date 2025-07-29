@@ -39,6 +39,8 @@ export interface IBaseView extends IStandardFileInfo<schema.XView> {
   ): Promise<boolean>;
   /** 删除表单特性 */
   deleteAttribute(data: schema.XAttribute): Promise<boolean>;
+  /** 查询数据归档集 */
+  loadArchives(loadOptions: LoadOptions<XThing>): Promise<LoadResult<XThing[]>>;
   /** 查询表数据 */
   loadThing(loadOptions: LoadOptions<XThing>): Promise<LoadResult<XThing[]>>;
   /** 生成视图 */
@@ -531,6 +533,69 @@ export class BaseView extends StandardFileInfo<schema.XView> implements IBaseVie
         },
       },
     });
+  }
+  parseGroupFilter() {
+    try {
+      let filter: any[] = [];
+      const range = this.metadata.options?.dataRange;
+      if (range) {
+        const { groupId, groupExp } = range;
+        if (groupId && groupExp) {
+          filter = this.combineFilter(filter, JSON.parse(groupExp));
+          return [groupId, filter];
+        }
+      }
+      return filter;
+    } catch (error) {
+      if (error instanceof Error) {
+        console.error(error.message);
+      }
+    }
+    return [];
+  }
+  //获取集群数据
+  async loadGroupThingOptions(loadOptions: LoadOptions): Promise<LoadOptions> {
+    const [groupId, filter] = this.parseGroupFilter();
+    if (!groupId || !filter || filter.length == 0) return loadOptions;
+
+    const groupTarget = this.directory.target.targets.find((g) => g.id === groupId);
+    if (groupTarget && groupTarget.id) {
+      const groupOptions: LoadOptions = {
+        belongId: groupTarget.belongId,
+        filter,
+        options: {
+          match: { isDeleted: false, belongId: this.belongId },
+        },
+        userData: [],
+        skip: 0,
+        take: 100,
+      };
+      const res = await groupTarget.resource.thingColl.loadResult(groupOptions);
+      res.data = Array.isArray(res.data) ? res.data : [];
+      if (res.data.length > 0) {
+        if(loadOptions.options){
+          loadOptions.options.match = {
+            ...loadOptions.options.match,
+            id: {
+              _in_: res.data.map((d) => d.id),
+            },
+          };
+        }
+      }
+    }
+    return loadOptions;
+  }
+  async loadArchives(loadOptions: LoadOptions): Promise<LoadResult<any>> {
+    loadOptions = loadOptions || {};
+    loadOptions.options = loadOptions.options || {};
+    loadOptions.options.match = loadOptions.options.match || {};
+    loadOptions.options.match.isDeleted = false;
+    loadOptions.options.project = {
+      archives: 1,
+    };
+    await this.loadGroupThingOptions(loadOptions);
+    const res = await this.thingColl.loadResult(this.updataSort(loadOptions));
+    return res;
   }
 }
 
