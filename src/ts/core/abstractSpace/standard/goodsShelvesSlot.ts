@@ -70,7 +70,7 @@ export class GoodsShelvesSlot
 
     for (const thing of things) {
       if (inventorySet.has(thing.id)) {
-        logger.warn(`物品 ${thing.code} 已存在库位 ${locationName} 中`);
+        logger.warn(`物品 ${thing.id} 已存在库位 ${locationName} 中`);
         return false;
       }
     }

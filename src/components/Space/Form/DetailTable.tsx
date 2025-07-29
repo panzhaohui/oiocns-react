@@ -15,6 +15,12 @@ interface FormProps {
   node: model.WorkNodeModel;
   index: number;
   wareHousing?: IWareHousing;
+  dataChange?: (
+    data: {
+      id: string;
+      field: Record<string, string>;
+    }[],
+  ) => void;
 }
 
 /**
@@ -92,6 +98,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
           ...newAfter[itemIndex],
           [field]: value,
         };
+        handleDataChange([newAfter[itemIndex]]);
       }
       // 更新ref
       formData.current = {
@@ -169,21 +176,43 @@ const DetailTable: React.FC<FormProps> = (props) => {
     });
     return result;
   };
-
+  /**
+   * 处理库位变更数据
+   * @param changedData 库位变更数据
+   */
   const handleDataChange = (changedData: schema.XThing[]) => {
-    // 首次设置 before 数据
+    const originalAfter = formData.current.after;
     if (formData.current.before.length === 0) {
       formData.current.before = deepClone(formData.current.after);
     }
-    // 只更新变化的数据行
-    const newAfter = [...formData.current.after];
+    const newAfter = [...originalAfter];
+    const changes: {
+      id: string;
+      field: Record<string, string>;
+    }[] = [];
     changedData.forEach((changedItem) => {
       const index = newAfter.findIndex((item) => item.id === changedItem.id);
       if (index !== -1) {
+        const originalItem = originalAfter[index];
+        const field: Record<string, string> = {};
+        Object.keys(changedItem).forEach((key) => {
+          if (originalItem[key] !== changedItem[key]) {
+            field[key] = changedItem[key];
+          }
+        });
+        if (Object.keys(field).length > 0) {
+          changes.push({
+            id: changedItem.id,
+            field,
+          });
+        }
         newAfter[index] = changedItem;
       }
     });
     formData.current.after = newAfter;
+    if (props.dataChange) {
+      props.dataChange(changes);
+    }
     setData({ ...formData.current });
   };
   return (
