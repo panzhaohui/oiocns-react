@@ -29,6 +29,9 @@ import { userFormatFilter } from '@/utils/tools';
 import { ViewFactory } from '@/ts/core/thing/standard/view/viewFactory';
 import { IFormView } from '@/ts/core/thing/standard/view/formView';
 import LoadingView from '@/components/Common/Loading';
+import { configType, DataCollection } from './dataCollection';
+import { $confirm } from '@/utils/react/antd';
+
 interface IProps {
   form: schema.XView;
   directory: IDirectory;
@@ -249,6 +252,33 @@ const DictFormView: React.FC<IProps> = (props) => {
                 html: selectSpecies.length
                   ? `<span style="font-size: 14px;"> 已选分类条件(${selectSpecies.length}) </span> `
                   : '',
+              },
+              {
+                name: 'daButton',
+                location: 'after',
+                widget: 'dxButton',
+                visible: isGroupSpace && !form.collName?.endsWith('-group'),
+                options: {
+                  text: '数据归集',
+                  icon: 'movetofolder',
+                  onClick: async () => {
+                    const _tool = new DataCollection(directory.target, metaForm as any);
+                    const selectedCompany = selectSpecies
+                      .filter((v) => v.typeName == '报表树节点')
+                      .map((v) => v.targetId);
+                    await $confirm({
+                      title: '数据归集',
+                      content: '确定进行数据归集操作吗？',
+                    });
+                    let cfg: configType = {
+                      collName: _tool.groupCollName,
+                      batchSize: 1000,
+                      selectedCompany: selectedCompany,
+                    };
+                    _tool.initConfig(cfg);
+                    _tool.start();
+                  },
+                },
               },
               {
                 name: 'print',
