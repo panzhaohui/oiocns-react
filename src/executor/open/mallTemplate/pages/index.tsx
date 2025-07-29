@@ -629,7 +629,19 @@ const HotProvider: React.FC<ProviderProps> = ({ current, form, renderBody }) => 
     </Spin>
   );
 };
+function removeTPrefix(data) {
+  const tFields = ['TbelongId', 'Tcount', 'Ticons', 'Tprice', 'Tremark', 'Ttitle'];
 
+  for (const key in data) {
+    if (tFields.includes(key) && data[key] != null) {
+      const newKey = key.substring(1); // 去掉第一个字符'T'
+      data[newKey] = data[key]; // 创建新字段
+      delete data[key]; // 删除原字段
+    }
+  }
+
+  return data;
+}
 const Provider: React.FC<ProviderProps> = ({ current, form, renderBody }) => {
   const [loading, setLoading] = useState(false);
   const [products, setProducts] = useState<schema.XProduct[]>([]);
@@ -675,6 +687,10 @@ const Provider: React.FC<ProviderProps> = ({ current, form, renderBody }) => {
         },
       },
     });
+    console.log(result);
+    for (let item of result.data) {
+      item = removeTPrefix(item);
+    }
     const coll = current.directory.resource.genColl('-clicks-count');
     const clicksResult: clicksCount[] = await coll.loadSpace({});
     if (clicksResult) {

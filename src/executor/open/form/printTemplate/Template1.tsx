@@ -105,15 +105,19 @@ const Template1: FC<IProps> = ({ printData, current, loading, styleTemplate, pri
       const parentNodeText = newParentObj.join('、');
       return <span>{parentNodeText}</span>;
     } else if (type === '选择型') {
+      const lookups =
+        attrsObj.lookups != undefined && attrsObj.lookups.length > 0
+          ? attrsObj.lookups
+          : (attrsObj.xfield.lookup.dataSource??[]);
       if (attrsObj.widget === '多选框') {
         const selectedValues = valueId || [];
-        const selectedTexts = attrsObj.lookups
+        const selectedTexts = lookups
           .filter((item: any) => selectedValues.includes(item.value))
           .map((item: any) => item.text);
         return <span>{selectedTexts.join('、')}</span>;
       } else {
         const selectedValue = valueId;
-        const selectedItem = attrsObj.lookups.find(
+        const selectedItem = lookups.find(
           (item: any) => item.value === selectedValue,
         );
         return <span>{selectedItem?.text || ''}</span>;

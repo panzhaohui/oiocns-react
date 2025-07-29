@@ -5,6 +5,7 @@ import _ from 'lodash';
 import { XForm, XReport } from '@/ts/base/schema';
 import { Form, IForm } from '../thing/standard/form';
 import { IReport, Report } from '../thing/standard/report';
+import { FillChangedFields } from '@/utils/work';
 
 export interface IInstance {
   // 任务
@@ -15,6 +16,8 @@ export interface IInstance {
   loadTasks(reload?: boolean): Promise<schema.XWorkTask[]>;
   // 加载数据
   loadData(reload?: boolean): Promise<model.InstanceDataModel>;
+  // 审批前处理数据
+  dealInstanceData(data: model.InstanceDataModel): Promise<string>;
 }
 
 export class Instance implements IInstance {
@@ -69,6 +72,43 @@ export class Instance implements IInstance {
       this._dataLoaded = true;
     }
     return this.data;
+  }
+
+  async dealInstanceData(data: model.InstanceDataModel): Promise<string> {
+    var json = '';
+    FillChangedFields(data);
+    for (var formId of Object.keys(data.data)) {
+      var formData = data.data[formId].sort((a, b) =>
+        a.createTime < b.createTime ? 1 : -1,
+      )[0];
+      if (formData.afterTempId && formData.afterTempId.length > 0) {
+        var count = Math.ceil(formData.after.length / 200);
+        var promises: Promise<model.ResultType<unknown>>[] = [];
+        for (var index = 0; index < count; index++) {
+          //写入数据
+          promises.push(
+            kernel.collectionReplace(
+              this.target.id,
+              this.target.belongId,
+              this.target.relations,
+              '-work-temp-data',
+              formData.after.slice(index * 200, index * 200 + 200),
+            ),
+          );
+        }
+        await Promise.all(promises);
+        formData.after = [];
+      }
+      if (formData.beforeTempId && formData.beforeTempId.length > 0) {
+        formData.before = [];
+      }
+    }
+    if (data.isNew) {
+      json = JSON.stringify({ ...data, node: undefined, fields: {} });
+    } else {
+      json = JSON.stringify(data);
+    }
+    return json;
   }
 
   private async ParseWorkNode(node: model.WorkNodeModel) {

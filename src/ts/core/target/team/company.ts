@@ -311,12 +311,7 @@ export class Company extends Belong implements ICompany {
         this.departments.map((department) => department.deepLoad(reload)),
       );
       await Promise.all(this.cohorts.map((cohort) => cohort.deepLoad(reload)));
-      await Promise.all(
-        this.groups.map((group) => {
-          group.deepLoad(reload);
-          group.loadParent();
-        }),
-      );
+      await Promise.all(this.groups.map((group) => group.deepLoad(reload))); 
       await Promise.all(this.storages.map((storage) => storage.deepLoad(reload)));
       await Promise.all(this.stations.map((station) => station.deepLoad(reload)));
       await this.superAuth?.deepLoad(reload);

@@ -35,6 +35,8 @@ export interface IPressedParams {
 }
 
 export interface IWorkTask extends IFile {
+  /** 是否允许发起 */
+  allowInitiate: boolean;
   /** 帮助文档 */
   helpDoc: FileItemShare[];
   /** 审核意见 */
@@ -122,9 +124,11 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
   cacheFlag: string = 'worktask';
   approvalRemark: string = '';
   taskdata: schema.XWorkTask;
+  allowInitiate: boolean = true;
   helpDoc: FileItemShare[] = [];
   instance: schema.XWorkInstance | undefined;
   instanceData: model.InstanceDataModel | undefined;
+  _instance: Instance | undefined;
   get isHistory(): boolean {
     return this.history;
   }
@@ -249,12 +253,12 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
     if (data) {
       try {
         this.instance = data;
-        var ins = new Instance(
+        this._instance = new Instance(
           data,
           this.user.targets.find((a) => a.id == data.defineShareId) ?? this.belong,
         );
-        await ins.loadTasks();
-        this.instanceData = await ins.loadData();
+        await this._instance.loadTasks();
+        this.instanceData = await this._instance.loadData();
         this.helpDoc = this.instanceData?.helpDoc;
         return this.instanceData !== undefined;
       } catch (ex) {
@@ -490,13 +494,8 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
           });
         });
         var json = '';
-        if (this.instanceData) {
-          FillChangedFields(this.instanceData);
-          if (this.instanceData.isNew) {
-            json = JSON.stringify({ ...this.instanceData, node: undefined, fields: {} });
-          } else {
-            json = JSON.stringify(this.instanceData);
-          }
+        if (this.instanceData && this._instance) {
+          json = await this._instance.dealInstanceData(this.instanceData);
         }
         const res = await kernel.approvalTask({
           backId,
@@ -517,7 +516,10 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
     return await kernel.queryNextNodes({ id: this._metadata.id });
   }
 
-  private async loadTempData(tempId: string): Promise<schema.XThing[]> {
+  private async loadTempData(
+    tempId: string,
+    deletedThingId: boolean = true,
+  ): Promise<schema.XThing[]> {
     var skip = 0;
     var result: schema.XThing[] = [];
     while (true) {
@@ -544,7 +546,7 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
           skip += ret.data.length;
           result.push(
             ...ret.data.map((a) => {
-              if ('thingId' in a) {
+              if ('thingId' in a && deletedThingId) {
                 a.id = a.thingId;
                 delete a.thingId;
                 delete a.tempId;
@@ -811,6 +813,7 @@ export class WorkTask extends FileInfo<schema.XEntity> implements IWorkTask {
           if (data[element.id][0].afterTempId) {
             data[element.id][0].after = await this.loadTempData(
               data[element.id][0].afterTempId,
+              false,
             );
           }
         }

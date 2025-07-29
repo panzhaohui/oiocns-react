@@ -2,7 +2,7 @@ import { kernel, model, schema } from '@/ts/base';
 import { getUuid } from './tools';
 import message from '@/utils/message';
 import { Executor, WorkNodeModel } from '@/ts/base/model';
-import { ICompany, ITarget, IWorkApply, TargetType } from '@/ts/core';
+import { ITarget, IWorkApply, TargetType } from '@/ts/core';
 import { TaskStatus } from '@/ts/core/public/enums';
 import { PageAll } from '@/ts/core/public/consts';
 export const executorNames: Executor['funcName'][] = [
@@ -507,41 +507,10 @@ const DealGatewayFields = (apply: IWorkApply): model.FieldModel[] => {
   }
   var result: model.FieldModel[] = [];
   if (
-    'groups' in apply.target.space &&
     apply.typeName == '集群模板' &&
     (apply.metadata.taskId == '0' || apply.metadata.id != '0')
   ) {
-    var groups = (apply.target.space as ICompany).groups
-      .filter((a) => a.parentIds.includes(apply.target.id))
-      .sort((a, b) => (a.parentIds.length < b.parentIds.length ? 1 : -1));
-    var selectGroups = [apply.target];
-    if (groups.length > 0) {
-      selectGroups = groups.filter(
-        (a) => a.parentIds.length == groups[0].parentIds.length,
-      );
-    }
-    if (selectGroups.length == 1) {
-      apply.metadata.groupId = groups[0].id;
-    } else {
-      result.push({
-        id: '1',
-        propId: '1',
-        code: 'groupId',
-        name: '选择发起集群',
-        valueType: '选择型',
-        widget: '单选框',
-        remark: '',
-        lookups: selectGroups.map((a) => {
-          return {
-            id: a.id,
-            text: a.name,
-            code: a.code,
-            info: a.remark,
-            value: a.id,
-          };
-        }),
-      });
-    }
+    apply.metadata.relations = apply.target.relations;
   }
   apply.gatewayData = [];
   for (const node of nodes) {
