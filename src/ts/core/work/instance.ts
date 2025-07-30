@@ -169,8 +169,8 @@ export class Instance implements IInstance {
         }
         return a;
       }, {}) ?? {};
-    node.detailForms = _.orderBy(node.detailForms, (a) => formMap[a.id].order);
-    node.primaryForms = _.orderBy(node.primaryForms, (a) => formMap[a.id].order);
+    node.detailForms = _.orderBy(node.detailForms, (a) => formMap[a.id]?.order);
+    node.primaryForms = _.orderBy(node.primaryForms, (a) => formMap[a.id]?.order);
     for (const a of node.primaryForms) {
       if (a.typeName === '表单' || a.typeName === '报表') {
         var form = new Form({ ...(a as XForm), id: a.id + '_' }, this.target.directory);

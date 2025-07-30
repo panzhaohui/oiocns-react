@@ -739,8 +739,8 @@ export class Work extends Version<schema.XWorkDefine, IWork> implements IWork {
         }
         return a;
       }, {}) ?? {};
-    node.detailForms = _.orderBy(node.detailForms, (a) => formMap[a.id].order);
-    node.primaryForms = _.orderBy(node.primaryForms, (a) => formMap[a.id].order);
+    node.detailForms = _.orderBy(node.detailForms, (a) => formMap[a.id]?.order);
+    node.primaryForms = _.orderBy(node.primaryForms, (a) => formMap[a.id]?.order);
     node.primaryPrints = await this.directory.resource.printColl.find(
       node.print?.map((s) => s.id),
     );

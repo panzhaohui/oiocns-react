@@ -424,7 +424,7 @@ const DetailTable: React.FC<FormProps> = (props) => {
           }
         }
         values.forEach((val) => {
-          if (newItem[curSpecies.id] === val[curSpecies.id]) {
+          if (newItem[curSpecies.id] === val[curSpecies.id] || (curSpecies.propId && newItem[curSpecies.propId] === val[curSpecies.id])) {
             if (formData.current.after.every((i) => i.id !== val.id)) {
               formData.current.after.unshift({ ...val, ...newItem });
             }
