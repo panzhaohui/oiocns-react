@@ -616,7 +616,7 @@ const Dashboard: React.FC<IProps> = ({
                                   </div>
                                 </div>
                                 <div className={styles.item_box_right}>
-                                  <ChartItem renderChart={renderChart} item={item} current={current} />
+                                  <ChartItem renderChart={renderChart} item={item} />
                                 </div>
                               </div>
                             ) : (
@@ -642,7 +642,7 @@ const Dashboard: React.FC<IProps> = ({
                                   </span>
                                 </div>
                                 <div className={styles.item_content}>
-                                  <ChartItem renderChart={renderChart} item={item} current={current} />
+                                  <ChartItem renderChart={renderChart} item={item} />
                                 </div>
                               </div>
                             )}
@@ -677,60 +677,16 @@ const Dashboard: React.FC<IProps> = ({
   );
 };
 
-const ChartItem = ({ renderChart, item, current }) => {
-  const { scatterDimensionRaw } = item;
-  // 展示表单
-  const [formVisible, setFormVisible] = useState(false);
-  const [options, setOptions] = useState({});
-  const getData = async (obj: Object) => {
-    setOptions(obj);
-    setFormVisible(true);
-  };
-  const [chartForm, setChartForm] = useState<Form>();
-
-  const getCurrent = async () => {
-    const companys = orgCtrl.user.companys;
-
-    let currentCompany = companys.find(c => c.belongId === current?.spaceId);
-
-    if (!currentCompany) {
-      currentCompany = companys.find((c) => c.belongId === current?.spaceId);
-    }
-
-    if (!currentCompany?.targets?.length) return;
-
-    const targetId = current?.target?.id;
-    const target = currentCompany.targets.find(t => t.id === targetId);
-    if (!target) return;
-
-    const metaForm = new Form((current as any)?.metadata, target.directory);
-
-    const chartMetaData = await metaForm.loadReferenceForm(item.formId);
-    const directories = await metaForm.directory.loadAllDirectory();
-
-    const chartDir = directories.find(dir => dir.id === chartMetaData?.directoryId);
-    if (!chartDir) return;
-
-    const finalChartForm = new Form(chartMetaData, chartDir);
-    setChartForm(finalChartForm);
-  };
-
+const ChartItem = ({ renderChart, item }) => {
   useEffect(() => {
     let chartObj: any, timer: any;
     timer = setTimeout(() => {
       const renderChartItem = async () => {
         // 使用 renderChart 创建图表实例
         chartObj = await renderChart(item);
-        chartObj.on('element:click', (ev: any) => {
-          const { data } = ev;
-          let obj: any = {};
-          obj[scatterDimensionRaw.dataField] = data.data.id;
-          getData(obj);
-        });
         // 渲染图表
         chartObj && chartObj.render();
       };
-      getCurrent();
       renderChartItem();
     }, 100);
 
@@ -751,21 +707,7 @@ const ChartItem = ({ renderChart, item, current }) => {
       }
     };
   }, [renderChart, item.key, item.id]);
-  return (
-    <div>
-      {formVisible && (
-        <FormView
-          form={chartForm}
-          finished={() => {
-            setFormVisible(false);
-          }}
-          options={options}
-          fullScreenFlag={false}
-        />
-      )}
-      <div id={item.key ?? item.id} style={{ width: '100%', height: '100%' }}></div>
-    </div>
-  );
+  return <div id={item.key ?? item.id} style={{ width: '100%', height: '100%' }}></div>;
 };
 
 export default React.memo(Dashboard);

@@ -367,13 +367,8 @@ const DataAnalysisModal: React.FC<IProps> = ({ current, chart, finished }: IProp
           setLoading(false);
           setDataSource(result);
 
-          let obj = formData;
-          if (formData.loadOptions) {
-            delete formData.loadOptions;
-          }
-
           setFormData({
-            ...obj,
+            ...formData,
             ...values,
             dataSource: result,
             loadOptions,
@@ -520,7 +515,7 @@ const DataAnalysisModal: React.FC<IProps> = ({ current, chart, finished }: IProp
                 hasValidAttributesAndData={hasValidAttributesAndData}
               />
             );
-          }, [dataSource, formData])}
+          }, [dataSource])}
         </div>
       </div>
       {templateCenter}
