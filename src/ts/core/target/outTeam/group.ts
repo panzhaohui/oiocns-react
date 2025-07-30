@@ -18,6 +18,8 @@ export interface IGroup extends ITarget {
   loadType: GroupLoadType;
   /** 父级组织集群  */
   parent?: IGroup;
+  /** 最顶级父集群 */
+  topParents?: IGroup[];
   /** 父级组织集群  */
   parents?: IGroup[];
   /** 子组织集群 */
@@ -59,6 +61,7 @@ export class Group extends Target implements IGroup {
   }
   space: ICompany;
   parent?: IGroup | undefined;
+  topParents: IGroup[] = [];
   parents: IGroup[] = [];
   children: IGroup[] = [];
   groups: IGroup[] = [];
@@ -142,8 +145,8 @@ export class Group extends Target implements IGroup {
     return this.parents;
   }
   async loadTopParent(reload: boolean = false): Promise<IGroup[]> {
-    if (!reload && this.parents.length) return this.parents;
-    this.parents = [];
+    if (!reload && this.topParents.length) return this.topParents;
+    this.topParents = [];
     const visited = new Set<string>([this.id]);
 
     let frontier: string[] = [this.id];
@@ -191,9 +194,9 @@ export class Group extends Target implements IGroup {
         GroupLoadType.PARENT,
       );
       await parent.deepLoad();
-      this.parents.push(parent);
+      this.topParents.push(parent);
     }
-    return this.parents;
+    return this.topParents;
   }
   async loadChildren(reload?: boolean | undefined): Promise<IGroup[]> {
     if (reload) {

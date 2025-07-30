@@ -511,34 +511,70 @@ export class Company extends Belong implements ICompany {
     return {};
   }
 
+  private _taskKey(task: IAssignTask): string {
+    const any = task as any;
+    return (
+      any.id ??
+      any.taskId ??
+      any.key ??
+      any.metadata?.id ??
+      `${any?.assignId ?? ''}-${any?.belongId ?? ''}-${any?.createdAt ?? ''}`
+    );
+  }
+
   async loadAssignTasks(reload?: boolean): Promise<IAssignTask[]> {
     if (reload || !this._taskLoaded) {
       this._taskLoaded = true;
-      const assignTasks: IAssignTask[] = [];
-      // 暂时过滤掉资产共享云集群任务数据
-      const belongs = this.groups.filter((g) => g.id !== '587865178075443200');
 
-      for (const group of belongs) {
-        debugger;
-        const topParents = await group.loadTopParent(true);
-        const sessionId = topParents.length ? topParents[0].id : group.id;
+      const belongs = this.groups;
 
-        const value = await group.resource.assignTaskPublicColl.loadSpace({
-          clusterId: sessionId,
-          options: {
-            match: {
-              isDeleted: false,
-              belongId: this.id,
-              'assignContent.sessionId': sessionId,
-              taskStatus: { _exists_: true },
-              typeName: '任务',
-            },
-          },
-        });
+      const pairs = await Promise.all(
+        belongs.map(async (group) => {
+          const topParents = await group.loadTopParent(true);
+          const sessionId = topParents.length ? topParents[0].id : group.id;
+          return { group, sessionId };
+        }),
+      );
 
-        assignTasks.push(...this.assignConvert(value, group));
+      const groupsBySession = new Map<string, IGroup[]>();
+      for (const { group, sessionId } of pairs) {
+        if (!groupsBySession.has(sessionId)) {
+          groupsBySession.set(sessionId, [group]);
+        } else {
+          groupsBySession.get(sessionId)!.push(group);
+        }
       }
-      this.assignTask = assignTasks;
+
+      const queryResults = await Promise.all(
+        Array.from(groupsBySession.entries()).map(async ([sessionId, shareGroups]) => {
+          const anyGroup = shareGroups[0];
+          const rows = await anyGroup.resource.assignTaskPublicColl.loadSpace({
+            clusterId: sessionId,
+            options: {
+              match: {
+                isDeleted: false,
+                belongId: this.id,
+                'assignContent.sessionId': sessionId,
+                taskStatus: { _exists_: true },
+                typeName: '任务',
+              },
+            },
+          });
+          return { sessionId, anyGroup, rows };
+        }),
+      );
+      // 去重
+      const dedup = new Map<string, IAssignTask>();
+      for (const { anyGroup, rows } of queryResults) {
+        const converted = this.assignConvert(rows, anyGroup);
+        for (const task of converted) {
+          const k = this._taskKey(task);
+          if (k && !dedup.has(k)) {
+            dedup.set(k, task);
+          }
+        }
+      }
+      this.assignTask = Array.from(dedup.values());
     }
     return this.assignTask;
   }
