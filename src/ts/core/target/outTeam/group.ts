@@ -28,6 +28,8 @@ export interface IGroup extends ITarget {
   loadGroup(reload?: boolean): Promise<IGroup[]>;
   /** 加载父集群 */
   loadParent(reload?: boolean): Promise<IGroup[]>;
+  /** 加载最顶级父集群 */
+  loadTopParent(reload?: boolean): Promise<IGroup[]>;
   /** 加载子集群 */
   loadChildren(reload?: boolean): Promise<IGroup[]>;
   /** 设立子组织集群 */
@@ -136,6 +138,60 @@ export class Group extends Target implements IGroup {
           }
         }
       }
+    }
+    return this.parents;
+  }
+  async loadTopParent(reload: boolean = false): Promise<IGroup[]> {
+    if (!reload && this.parents.length) return this.parents;
+    this.parents = [];
+    const visited = new Set<string>([this.id]);
+
+    let frontier: string[] = [this.id];
+    let topParents: schema.XTarget[] = [];
+
+    // 逐层向上查，直到没有更高层
+    while (frontier.length) {
+      const queries = await Promise.all(
+        frontier.map((fid) =>
+          kernel.queryJoinedTargetById({
+            id: fid,
+            typeNames: [TargetType.Group],
+            relationType: RelationType.MEMBER,
+            page: PageAll,
+          }),
+        ),
+      );
+
+      const nextFrontier: string[] = [];
+      for (const res of queries) {
+        if (res.success) {
+          const nextLevel = (res.data.result || []) as schema.XTarget[];
+          if (nextLevel.length) {
+            // 还有更高层，继续向上
+            nextLevel.forEach(g => {
+              if (!visited.has(g.id)) {
+                visited.add(g.id);
+                nextFrontier.push(g.id);
+              }
+            });
+            topParents = nextLevel;
+          }
+        }
+      }
+      frontier = nextFrontier;
+    }
+
+    for (const g of topParents) {
+      const parent = new Group(
+        this.keys,
+        g,
+        this.relations,
+        this.space,
+        undefined,
+        GroupLoadType.PARENT,
+      );
+      await parent.deepLoad();
+      this.parents.push(parent);
     }
     return this.parents;
   }

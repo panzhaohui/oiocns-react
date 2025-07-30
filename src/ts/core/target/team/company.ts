@@ -311,7 +311,7 @@ export class Company extends Belong implements ICompany {
         this.departments.map((department) => department.deepLoad(reload)),
       );
       await Promise.all(this.cohorts.map((cohort) => cohort.deepLoad(reload)));
-      await Promise.all(this.groups.map((group) => group.deepLoad(reload))); 
+      await Promise.all(this.groups.map((group) => group.deepLoad(reload)));
       await Promise.all(this.storages.map((storage) => storage.deepLoad(reload)));
       await Promise.all(this.stations.map((station) => station.deepLoad(reload)));
       await this.superAuth?.deepLoad(reload);
@@ -515,22 +515,29 @@ export class Company extends Belong implements ICompany {
     if (reload || !this._taskLoaded) {
       this._taskLoaded = true;
       const assignTasks: IAssignTask[] = [];
-      const belongs = this.groups;
-      const taskPromises = belongs.map(async (belong) => {
-        const value = await belong.resource.assignTaskPublicColl.loadSpace({
+      // 暂时过滤掉资产共享云集群任务数据
+      const belongs = this.groups.filter((g) => g.id !== '587865178075443200');
+
+      for (const group of belongs) {
+        debugger;
+        const topParents = await group.loadTopParent(true);
+        const sessionId = topParents.length ? topParents[0].id : group.id;
+
+        const value = await group.resource.assignTaskPublicColl.loadSpace({
+          clusterId: sessionId,
           options: {
             match: {
               isDeleted: false,
               belongId: this.id,
-              'assignContent.sessionId': belong.id,
+              'assignContent.sessionId': sessionId,
               taskStatus: { _exists_: true },
               typeName: '任务',
             },
           },
         });
-        assignTasks.push(...this.assignConvert(value, belong));
-      });
-      await Promise.all(taskPromises);
+
+        assignTasks.push(...this.assignConvert(value, group));
+      }
       this.assignTask = assignTasks;
     }
     return this.assignTask;
