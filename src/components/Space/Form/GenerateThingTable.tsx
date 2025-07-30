@@ -273,7 +273,7 @@ const GenerateThingTable: React.FC<DataGridProps> = (props) => {
             style={{ width: '75%' }}
             options={props.wareHousing?.selectOpt()}></Select>
           <Button type="primary" style={{ width: '25%' }} onClick={clearCellValue}>
-            出库
+            清空
           </Button>
         </div>
       </Modal>

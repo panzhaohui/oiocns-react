@@ -184,13 +184,13 @@ const WareHousing: React.FC<IProps> = ({ root }) => {
           if (isNewPosition || oldIndex >= currentSlots.length) {
             slotsToCreate.push({
               id: 'snowId()',
-              name: `库位 ${row + 1}-${col + 1}`,
-              code: `SLOT-${selectedShelf.code}-${row + 1}-${col + 1}`,
+              name: `库位 ${row + 1}_${col + 1}`,
+              code: `${selectedShelf.code}_${row + 1}_${col + 1}`,
               goodsShelveId: shelfId,
               position: [row, col],
               width: 1.0,
               height: 0.8,
-              capacity: 100,
+              capacity: 3,
               inventory: [],
             } as unknown as XGoodsShelvesSlot);
           }

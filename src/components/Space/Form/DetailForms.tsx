@@ -8,8 +8,14 @@ import DetailTable from '@/components/Space/Form/DetailTable';
 interface IProps {
   service: WorkFormService;
   node: model.WorkNodeModel;
-  splitDetailFormId?: string; // 需要独立展示的表单ID
+  splitDetailFormId?: string;
   wareHousing?: IWareHousing;
+  dataChange?: (
+    data: {
+      id: string;
+      field: Record<string, string>;
+    }[],
+  ) => void;
 }
 /**
  * 详情表单容器组件
@@ -61,6 +67,7 @@ const DetailForms: React.FC<IProps> = (props) => {
               node={props.node}
               service={props.service}
               wareHousing={props.wareHousing}
+              dataChange={props.dataChange}
             />
           ),
         }))

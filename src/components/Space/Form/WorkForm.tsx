@@ -15,6 +15,12 @@ interface IWorkFormProps {
   service: WorkFormService;
   splitDetailFormId?: string;
   wareHousing: IWareHousing;
+  dataChange?: (
+    data: {
+      id: string;
+      field: Record<string, string>;
+    }[],
+  ) => void;
 }
 
 const WorkForm: React.FC<IWorkFormProps> = (props) => {
@@ -41,6 +47,7 @@ const WorkForm: React.FC<IWorkFormProps> = (props) => {
           node={node}
           splitDetailFormId={props.splitDetailFormId}
           wareHousing={props.wareHousing}
+          dataChange={props.dataChange}
         />
       </Space>
     </div>
