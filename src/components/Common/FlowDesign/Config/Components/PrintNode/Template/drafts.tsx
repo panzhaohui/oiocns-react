@@ -52,6 +52,7 @@ const Templates: FC<IProps> = ({
           .map((a) => {
             const name = `${form.name}--${a.name}`;
             const baseField = {
+              valueType:a.valueType??a.property?.valueType,
               ...a,
               xfield: {
                 name: xform.id + '-' + a.id,
@@ -125,7 +126,6 @@ const Templates: FC<IProps> = ({
         };
       }),
     );
-
     setForms(tgs);
     setFields(fields);
   }, [primaryForms, detailForms]);

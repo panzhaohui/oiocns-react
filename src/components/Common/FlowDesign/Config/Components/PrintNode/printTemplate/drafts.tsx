@@ -253,7 +253,7 @@ const Template1: FC<IProps> = ({
       return <span></span>;
     }
     const [userDetail, setUserDetail] = useState<{ [key: string]: string }>({});
-    const type = attrsObj['valueType'];
+    const type = attrsObj['valueType']??attrsObj['property']?.valueType;
     const curData = instanceData?.data || [];
     const attrXfieldId: string = attrsObj['xfield']?.name.split('-')[0];
     let fieldAfter = [];
@@ -299,9 +299,9 @@ const Template1: FC<IProps> = ({
           ]
         : fieldValue;
       const selectedValues = attrsObj.widget == '多选框' ? value || [] : [value];
-      const selectedTexts = attrsObj.lookups
-        .filter((lookup: any) => selectedValues.includes(lookup.value))
-        .map((lookup: any) => lookup.text);
+      const selectedTexts = (attrsObj.lookups??attrsObj.property?.species.speciesItems)
+        .filter((lookup: any) => selectedValues.includes(lookup.value??lookup.id)||selectedValues.includes('S'+lookup.id))
+        .map((lookup: any) => lookup.text??lookup.name);
 
       return <span>{selectedTexts.join('、')}</span>;
     } else if (type === '分类型') {
