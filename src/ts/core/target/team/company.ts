@@ -511,70 +511,55 @@ export class Company extends Belong implements ICompany {
     return {};
   }
 
-  private _taskKey(task: IAssignTask): string {
-    const any = task as any;
-    return (
-      any.id ??
-      any.taskId ??
-      any.key ??
-      any.metadata?.id ??
-      `${any?.assignId ?? ''}-${any?.belongId ?? ''}-${any?.createdAt ?? ''}`
-    );
-  }
 
   async loadAssignTasks(reload?: boolean): Promise<IAssignTask[]> {
     if (reload || !this._taskLoaded) {
       this._taskLoaded = true;
+      const rawTasks: IAssignTask[] = [];
 
-      const belongs = this.groups;
+      // 过滤掉资产共享云集群
+      const baseGroups = this.groups.filter((g) => g.id !== '587865178075443200');
 
-      const pairs = await Promise.all(
-        belongs.map(async (group) => {
-          const topParents = await group.loadTopParent(true);
-          const sessionId = topParents.length ? topParents[0].id : group.id;
-          return { group, sessionId };
-        }),
-      );
+      /* ---------- 2. 把每个 group 的顶级根集群也并进来，并做去重 ---------- */
+      const allGroups: IGroup[] = [];
+      const seenIds = new Set<string>();
 
-      const groupsBySession = new Map<string, IGroup[]>();
-      for (const { group, sessionId } of pairs) {
-        if (!groupsBySession.has(sessionId)) {
-          groupsBySession.set(sessionId, [group]);
-        } else {
-          groupsBySession.get(sessionId)!.push(group);
+      // 先塞基础 groups
+      for (const g of baseGroups) {
+        if (!seenIds.has(g.id)) {
+          allGroups.push(g);
+          seenIds.add(g.id);
         }
       }
 
-      const queryResults = await Promise.all(
-        Array.from(groupsBySession.entries()).map(async ([sessionId, shareGroups]) => {
-          const anyGroup = shareGroups[0];
-          const rows = await anyGroup.resource.assignTaskPublicColl.loadSpace({
-            clusterId: sessionId,
-            options: {
-              match: {
-                isDeleted: false,
-                belongId: this.id,
-                'assignContent.sessionId': sessionId,
-                taskStatus: { _exists_: true },
-                typeName: '任务',
-              },
-            },
-          });
-          return { sessionId, anyGroup, rows };
-        }),
-      );
-      // 去重
-      const dedup = new Map<string, IAssignTask>();
-      for (const { anyGroup, rows } of queryResults) {
-        const converted = this.assignConvert(rows, anyGroup);
-        for (const task of converted) {
-          const k = this._taskKey(task);
-          if (k && !dedup.has(k)) {
-            dedup.set(k, task);
+      // 再查顶级根集群，放进列表；若有重复根集群则自动跳过
+      for (const g of baseGroups) {
+        const topParents = await g.loadTopParent(true);
+        for (const p of topParents) {
+          if (!seenIds.has(p.id)) {
+            allGroups.push(p);
+            seenIds.add(p.id);
           }
         }
       }
-      this.assignTask = Array.from(dedup.values());
+      for (const group of allGroups) {
+        const rows = await group.resource.assignTaskPublicColl.loadSpace({
+          options: {
+            match: {
+              isDeleted: false,
+              belongId: this.id,
+              'assignContent.sessionId': group.id,
+              taskStatus: { _exists_: true },
+              typeName: '任务',
+            },
+          },
+        });
+
+        rawTasks.push(...this.assignConvert(rows, group));
+      }
+
+      this.assignTask = rawTasks;
+      console.log('this.assignTask', this.assignTask)
     }
     return this.assignTask;
   }
