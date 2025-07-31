@@ -43,8 +43,24 @@ const ThingPrint: React.FC<Iprops> = ({
 }) => {
   /** 打印之前 */
   const handleBefore = () => {
+    const style = document.createElement('style');
+    style.innerHTML = `
+      @media print {
+        body, html {
+          height: auto !important;
+          overflow: visible !important;
+        }
+        .print-page {
+          page-break-after: always;
+          height: 100vh;
+        }
+        .print-page:last-child {
+          page-break-after: auto;
+        }
+      }
+    `;
     const box = document.createElement('div');
-    let printStr = '';
+    box.appendChild(style);
     let card = [];
     attributes.push({
       id: 'id',
@@ -67,7 +83,7 @@ const ThingPrint: React.FC<Iprops> = ({
       createTime: '',
       updateTime: '',
       shareId: '',
-    })
+    });
     card = things.map((thing) => {
       return qrcodeConfig.map((i) => {
         let data = '';
@@ -76,7 +92,7 @@ const ThingPrint: React.FC<Iprops> = ({
           [a.propId, a.id, a.primaryId].includes(i.value),
         );
         if (i.value == 'id') {
-          i.type = '描述型'
+          i.type = '描述型';
         }
         if (attr) {
           value =
@@ -94,6 +110,8 @@ const ThingPrint: React.FC<Iprops> = ({
         return { field: i.label, value: data, id: qrcodeValue(thing) };
       });
     });
+    const content = document.createElement('div');
+    content.className = 'print-content';
     card.forEach((templates) => {
       let dataStr = '';
       templates.forEach((item) => {
@@ -103,7 +121,9 @@ const ThingPrint: React.FC<Iprops> = ({
             </p>
           `;
       });
-      printStr += `
+      const page = document.createElement('div');
+      page.className = 'print-page';
+      page.innerHTML = `
           <div
             class="m-modals"
             style="
@@ -159,9 +179,9 @@ const ThingPrint: React.FC<Iprops> = ({
             </div>
         </div>
       `;
+      content.appendChild(page);
     });
-
-    box.innerHTML = printStr;
+    box.appendChild(content);
     vdom = box;
   };
 
