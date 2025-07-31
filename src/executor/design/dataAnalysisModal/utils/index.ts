@@ -575,7 +575,6 @@ export const transformDataForDisplay = async ({
       );
       obj['percent'] = value / overallTotal;
     }
-    obj['id'] = item[hashDimension.dataField];
     return obj;
   };
 
