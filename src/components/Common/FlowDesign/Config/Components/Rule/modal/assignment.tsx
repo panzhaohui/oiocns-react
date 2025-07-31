@@ -133,6 +133,19 @@ const Assignment: React.FC<Iprops> = ({
           };
         }),
       );
+
+      tgs.unshift({
+        id: 'id',
+        key: 'id',
+        trigger: 'id',
+        code: 'id',
+        name: '唯一标识',
+        propId: 'id',
+        valueType: '描述型',
+        formId: a.id,
+        formName: a.name,
+        typeName: '属性',
+      });
     });
     details.forEach((a, index) => {
       const { id, name, attributes } = a;
@@ -163,6 +176,17 @@ const Assignment: React.FC<Iprops> = ({
       }));
 
       detailTgs.unshift(...attributeDetails);
+
+      detailTgs.unshift({
+        ...commonFields,
+        id: 'id',
+        key: 'id',
+        trigger: 'id',
+        code: 'id',
+        name: '唯一标识',
+        propId: 'id',
+        valueType: '描述型',
+      });
     });
     setTargetSource(_.orderBy(tgs, ['formName'], ['asc']));
     setTargetDetailSource(_.orderBy(detailTgs, ['formName'], ['asc']));
