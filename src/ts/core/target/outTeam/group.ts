@@ -59,7 +59,6 @@ export class Group extends Target implements IGroup {
   }
   space: ICompany;
   parent?: IGroup | undefined;
-  topParents: IGroup[] = [];
   parents: IGroup[] = [];
   children: IGroup[] = [];
   groups: IGroup[] = [];
