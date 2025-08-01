@@ -24,6 +24,7 @@ export interface FormChangeEvent {
   floatRowColumn?: string;
   destId: string;
   value: any;
+  nodeType?: string;
 }
 
 export interface DetailChangeEvent extends FormChangeEvent {

@@ -263,6 +263,29 @@ export default abstract class FormServiceBase
     return ctx;
   }
 
+  updateModelData = (key: keyof model.InstanceDataModel, formId: string, values: any) => {
+    try {
+      if (!this.model[key]) {
+        console.warn(`model.${key} 不存在，已跳过更新`);
+        return;
+      }
+      (this.model[key] as any)[formId] = values;
+    } catch (error) {
+      console.log(`更新 model.${key} 时发生错误:`, error);
+    }
+  };
+  getModelData = (key: keyof model.InstanceDataModel) => {
+    try {
+      if (!this.model[key]) {
+        console.warn(`model.${key} 不存在`);
+        return;
+      }
+      return (this.model as any)[key];
+    } catch (error) {
+      console.log('获取 model.' + key + ' 时发生错误:', error);
+    }
+  };
+
   createSheetContext(node: ReportCellRefNode, ctx: Dictionary<any>) {
     // const form = this.formData.primary[node.ref.formId] || {};
 
@@ -303,6 +326,8 @@ export default abstract class FormServiceBase
       speciesCode: proxy.getSpeciesCode.bind(proxy),
       speciesValue: proxy.getSpeciesId.bind(proxy),
       isInSpeciesTree: proxy.isInSpeciesTree.bind(proxy),
+      updateModelData: this.updateModelData,
+      getModelData: this.getModelData,
       belong: this.belong.metadata,
       reception: this.reception,
       assignTask: this.assignTask,

@@ -95,6 +95,7 @@ export default class ExecutableHandler implements IService {
         destId: targetNode.type == 'attr' ? targetNode.ref.attrId : targetNode.ref.cell,
         sheet: targetNode.type == 'report-cell' ? targetNode.sheet.code : undefined,
         value,
+        nodeType: node.type,
       });
     };
 
@@ -183,14 +184,16 @@ export default class ExecutableHandler implements IService {
       sheet: node.ref.sheet,
       floatRowColumn: node.ref.column,
       value: data.map((d) => d[node.ref.column]),
+      nodeType: node.type,
     });
 
     return data;
   }
 
   private async calculateCodeNode(node: CodeRuleNode, changes: FormChangeEvent[] = []) {
-    const tracker = (e: FormChangeEvent) => changes.push(e);
-    const tracker2 = (e: DetailChangeEvent) => changes.push(e);
+    const tracker = (e: FormChangeEvent) => changes.push({ ...e, nodeType: node.type });
+    const tracker2 = (e: DetailChangeEvent) =>
+      changes.push({ ...e, nodeType: node.type });
     const dispose = this.service.formProxy.onScoped('onSetField', tracker);
     const dispose2 = this.service.formProxy.onScoped('onSetDetail', tracker2);
     const ctx = {
