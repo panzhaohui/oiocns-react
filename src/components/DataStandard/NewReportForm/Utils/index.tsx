@@ -4,12 +4,13 @@ import Handsontable from 'handsontable';
 import { textRenderer } from 'handsontable/renderers';
 import { getWidget } from '../../WorkForm/Utils';
 import { XCacheValue, XCells, XSheet, XSheetCells } from '@/ts/base/schema';
-import { IBelong } from '@/ts/core';
+import { IBelong, ITarget } from '@/ts/core';
 import WorkFormService from '@/ts/scripting/core/services/WorkFormService';
 
 import { cellToCoord, coordToCell } from '@/ts/scripting/core/util/report';
 import { cellsDataType } from '../types';
 import { Data } from 'emoji-mart';
+import { Group } from '@/ts/core/target/outTeam/group';
 export {
   coordToCell as excelCellRef,
   getSubData,
@@ -235,9 +236,13 @@ export const getAggregationDate = async (rule: any, belong: IBelong) => {
   }
   let { collName, group, queryOptionsCode, filterCode } = rule;
   if (!collName || !queryOptionsCode || !filterCode) return;
-  const target = group
-    ? belong.targets.find((target) => target.id === group) ?? belong
-    : belong;
+  const belongs: ITarget[] = [];
+  belong.targets.forEach((target) => {
+    if (target instanceof Group) {
+      belongs.push(...target.topTargets);
+    }
+  });
+  const target = group ? belongs.find((target) => target.id === group) ?? belong : belong;
   if (typeof queryOptionsCode === 'string') {
     queryOptionsCode = JSON.parse(queryOptionsCode);
   }
