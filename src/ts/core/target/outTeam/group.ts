@@ -143,60 +143,6 @@ export class Group extends Target implements IGroup {
     }
     return this.parents;
   }
-  async loadTopParent(reload: boolean = false): Promise<IGroup[]> {
-    if (!reload && this.topParents.length) return this.topParents;
-    this.topParents = [];
-    const visited = new Set<string>([this.id]);
-
-    let frontier: string[] = [this.id];
-    let topParents: schema.XTarget[] = [];
-
-    // 逐层向上查，直到没有更高层
-    while (frontier.length) {
-      const queries = await Promise.all(
-        frontier.map((fid) =>
-          kernel.queryJoinedTargetById({
-            id: fid,
-            typeNames: [TargetType.Group],
-            relationType: RelationType.MEMBER,
-            page: PageAll,
-          }),
-        ),
-      );
-
-      const nextFrontier: string[] = [];
-      for (const res of queries) {
-        if (res.success) {
-          const nextLevel = (res.data.result || []) as schema.XTarget[];
-          if (nextLevel.length) {
-            // 还有更高层，继续向上
-            nextLevel.forEach(g => {
-              if (!visited.has(g.id)) {
-                visited.add(g.id);
-                nextFrontier.push(g.id);
-              }
-            });
-            topParents = nextLevel;
-          }
-        }
-      }
-      frontier = nextFrontier;
-    }
-
-    for (const g of topParents) {
-      const parent = new Group(
-        this.keys,
-        g,
-        this.relations,
-        this.space,
-        undefined,
-        GroupLoadType.PARENT,
-      );
-      await parent.deepLoad();
-      this.topParents.push(parent);
-    }
-    return this.topParents;
-  }
   async loadChildren(reload?: boolean | undefined): Promise<IGroup[]> {
     if (reload) {
       const res = await kernel.querySubTargetById({
