@@ -90,7 +90,7 @@ export const MallTemplate: React.FC<IProps> = ({ current }) => {
         let num =
           current.shoppingCar.products.find((i) => i.id === product.id)?.carCount || 0;
         num++;
-        if (num < (product.count || 0)) {
+        if (num <= (product.count || 0)) {
           current.shoppingCar.create({
             ...product,
             carCount: num,
