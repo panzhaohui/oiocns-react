@@ -199,35 +199,83 @@ export async function* collecting(
               case '选择型':
               case '分类型':
                 if (column.lookups) {
-                  const map: Map<String, t.model.FiledLookup> = new Map();
+                  const map: Map<string, t.model.FiledLookup> = new Map();
                   column.lookups.forEach((item) => map.set(item.id, item));
-                  for (const item of column.lookups) {
-                    if (item.text == value) {
-                      ansItem[column.dataIndex] = item.value;
-                      ansItem.labels.push(item.value);
-                      let temp = item;
-                      while (temp.parentId && map.has(temp.parentId)) {
-                        const parent = map.get(temp.parentId)!;
-                        ansItem.labels.push(parent.value);
-                        temp = map.get(temp.parentId)!;
+
+                  if (value.includes('/')) {
+                    const path = value.split('/').map((part) => part.trim());
+                    let currentItems = column.lookups.filter((item) => !item.parentId);
+                    let foundItem: t.model.FiledLookup | undefined = undefined;
+                    let labels: string[] = [];
+                    for (let i = 0; i < path.length; i++) {
+                      const pathPart = path[i];
+                      foundItem = currentItems.find((item) => item.text === pathPart);
+
+                      if (!foundItem) {
+                        yield onError(
+                          handler,
+                          {
+                            name: sheet.name,
+                            row: index + 2,
+                            message: `${column.title} 在路径 "${value}" 中找不到 "${pathPart}"`,
+                          },
+                          row,
+                        );
+                        break;
                       }
-                      break;
+                      labels.push(foundItem.value);
+                      currentItems = column.lookups.filter(
+                        (item) => item.parentId === foundItem!.id,
+                      );
                     }
-                  }
-                  if (!ansItem[column.dataIndex]) {
-                    yield onError(
-                      handler,
-                      {
-                        name: sheet.name,
-                        row: index + 2,
-                        message:
-                          column.title +
-                          `找不到 ${column.valueType == '分类型' ? '分类项' : '字典项'}` +
-                          value,
-                      },
-                      row,
-                    );
-                    continue;
+                    if (foundItem && path.length === labels.length) {
+                      ansItem[column.dataIndex] = foundItem.value;
+                      ansItem.labels = labels.reverse();
+                    } else if (!foundItem) {
+                      continue;
+                    } else {
+                      yield onError(
+                        handler,
+                        {
+                          name: sheet.name,
+                          row: index + 2,
+                          message: `${column.title} 路径 "${value}" 不完整或无效`,
+                        },
+                        row,
+                      );
+                      continue;
+                    }
+                  } else {
+                    for (const item of column.lookups) {
+                      if (item.text == value) {
+                        ansItem[column.dataIndex] = item.value;
+                        ansItem.labels.push(item.value);
+                        let temp = item;
+                        while (temp.parentId && map.has(temp.parentId)) {
+                          const parent = map.get(temp.parentId)!;
+                          ansItem.labels.push(parent.value);
+                          temp = map.get(temp.parentId)!;
+                        }
+                        break;
+                      }
+                    }
+                    if (!ansItem[column.dataIndex]) {
+                      yield onError(
+                        handler,
+                        {
+                          name: sheet.name,
+                          row: index + 2,
+                          message:
+                            column.title +
+                            `找不到 ${
+                              column.valueType == '分类型' ? '分类项' : '字典项'
+                            }` +
+                            value,
+                        },
+                        row,
+                      );
+                      continue;
+                    }
                   }
                 }
                 break;
