@@ -31,6 +31,7 @@ export interface ICompany extends IBelong {
   assignTask: IAssignTask[];
   orderList: schema.XOrder[];
   paddingTask: IAssignTask[];
+  topTargets: ITarget[];
 
   /** 加载组织集群 */
   loadGroups(reload?: boolean): Promise<IGroup[]>;
@@ -88,6 +89,11 @@ export class Company extends Belong implements ICompany {
   private _groupLoaded: boolean = false;
   private _departmentLoaded: boolean = false;
 
+  get topTargets(): ITarget[] {
+    const topTargets: ITarget[] = [];
+    this.groups.forEach((i) => topTargets.push(...i.topTargets));
+    return topTargets;
+  }
   async loadGroups(reload: boolean = false): Promise<IGroup[]> {
     if (!this._groupLoaded || reload) {
       const res = await kernel.queryJoinedTargetById({
@@ -311,7 +317,12 @@ export class Company extends Belong implements ICompany {
         this.departments.map((department) => department.deepLoad(reload)),
       );
       await Promise.all(this.cohorts.map((cohort) => cohort.deepLoad(reload)));
-      await Promise.all(this.groups.map((group) => group.deepLoad(reload))); 
+      await Promise.all(
+        this.groups.map(async (group) => {
+          await group.loadParent(true);
+          await group.deepLoad(reload);
+        }),
+      );
       await Promise.all(this.storages.map((storage) => storage.deepLoad(reload)));
       await Promise.all(this.stations.map((station) => station.deepLoad(reload)));
       await this.superAuth?.deepLoad(reload);
@@ -514,24 +525,26 @@ export class Company extends Belong implements ICompany {
   async loadAssignTasks(reload?: boolean): Promise<IAssignTask[]> {
     if (reload || !this._taskLoaded) {
       this._taskLoaded = true;
-      const assignTasks: IAssignTask[] = [];
-      const belongs = this.groups;
-      const taskPromises = belongs.map(async (belong) => {
-        const value = await belong.resource.assignTaskPublicColl.loadSpace({
+      const rawTasks: IAssignTask[] = [];
+      // 过滤掉资产共享云集群
+      const baseGroups = this.topTargets.filter((g) => g.id !== '587865178075443200');
+      for (const group of baseGroups) {
+        const rows = await group.resource.assignTaskPublicColl.loadSpace({
           options: {
             match: {
               isDeleted: false,
               belongId: this.id,
-              'assignContent.sessionId': belong.id,
+              'assignContent.sessionId': group.id,
               taskStatus: { _exists_: true },
               typeName: '任务',
             },
           },
         });
-        assignTasks.push(...this.assignConvert(value, belong));
-      });
-      await Promise.all(taskPromises);
-      this.assignTask = assignTasks;
+
+        rawTasks.push(...this.assignConvert(rows, group));
+      }
+
+      this.assignTask = [...new Map(rawTasks.map((t) => [t.id, t])).values()];
     }
     return this.assignTask;
   }

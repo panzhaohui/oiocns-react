@@ -18,6 +18,8 @@ export interface IGroup extends ITarget {
   loadType: GroupLoadType;
   /** 父级组织集群  */
   parent?: IGroup;
+  /** 最顶级父集群 */
+  topTargets: ITarget[];
   /** 父级组织集群  */
   parents?: IGroup[];
   /** 子组织集群 */
@@ -57,6 +59,7 @@ export class Group extends Target implements IGroup {
   }
   space: ICompany;
   parent?: IGroup | undefined;
+  topParents: IGroup[] = [];
   parents: IGroup[] = [];
   children: IGroup[] = [];
   groups: IGroup[] = [];
@@ -131,7 +134,8 @@ export class Group extends Target implements IGroup {
               undefined,
               GroupLoadType.PARENT,
             );
-            await parent.deepLoad();
+            await parent.loadParent(reload);
+            await parent.deepLoad(reload);
             this.parents.push(parent);
           }
         }
@@ -230,11 +234,17 @@ export class Group extends Target implements IGroup {
     for (const item of this.children) {
       targets.push(...item.targets);
     }
+    return targets;
+  }
+
+  get topTargets(): ITarget[] {
+    const targets: ITarget[] = [this];
     for (const item of this.parents) {
-      targets.push(...item.targets);
+      targets.push(...item.topTargets);
     }
     return targets;
   }
+
   content(): IFile[] {
     return this.groups;
   }
@@ -245,7 +255,6 @@ export class Group extends Target implements IGroup {
   }
 
   async deepLoad(reload: boolean = false): Promise<void> {
-    await this.loadParent(reload);
     await this.loadIdentitys(reload);
     await this.directory.loadDirectoryResource(reload);
   }
