@@ -5,8 +5,13 @@ import orgCtrl from '@/ts/controller';
 import { schema } from '@/ts/base';
 import QrCode from 'qrcode.react';
 import { formatZhDate } from '@/utils/tools';
-import { formatNumber, mergeData, buildTree, findParentNodeByIdAndLevel } from './utils';
-
+import {
+  formatNumber,
+  mergeData,
+  buildTree,
+  findParentNodeByIdAndLevel,
+  numberToChinese,
+} from './utils';
 interface IProps {
   name: string;
   instanceData: any;
@@ -279,7 +284,13 @@ const Template1: FC<IProps> = ({
     if (type === '数值型') {
       return <span>{fieldValue !== undefined ? formatNumber(fieldValue) : 0}</span>;
     }
+    if (type === '大写数值型') {
+      return <span>{numberToChinese(fieldValue)}整</span>;
+    }
     if (~sameRenderType.indexOf(type)) {
+      if (type === '大写数值型') {
+        return <span>{numberToChinese(fieldValue)}整</span>;
+      }
       return <span>{fieldValue}</span>;
     }
     if (type == '日期型') {
@@ -322,7 +333,6 @@ const Template1: FC<IProps> = ({
       return <span>{userDetail[fieldValue]}</span>;
     }
   };
-
   const SubTab: FC<any> = ({ id, valueType, value, checkKey }) => {
     const [userDetail, setUserDetail] = useState<{ [key: string]: string }>({});
     useEffect(() => {
@@ -352,17 +362,17 @@ const Template1: FC<IProps> = ({
       );
       return <span>{selectedLookups.map((lookup: any) => lookup.text).join('、')}</span>;
     } else if (valueType == '分类型') {
+      const lookups = attrsObj.lookups??attrsObj.property?.species.speciesItems;
       if (!attrsObj.parentCheck) {
         let flText = '';
-        const lookups = attrsObj.lookups;
         lookups.forEach((item: any) => {
-          if (item.value == value) {
-            flText = item.text;
+          if (item.value == value||item.id === value||'S'+item.id === value) {
+            flText = item.text??item.name;
           }
         });
         return <span>{flText}</span>;
       } else {
-        const treeData = buildTree(attrsObj.lookups, undefined, 1);
+        const treeData = buildTree(lookups, undefined, 1);
         const parentNode = findParentNodeByIdAndLevel(
           treeData,
           value,
