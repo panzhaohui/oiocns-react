@@ -283,11 +283,16 @@ const GenerateThingTable = (props: IProps) => {
                     const type =
                       userTypeList2.find((its) => its.code === column.dataField) ??
                       undefined;
-                    const entity = user
-                      ? await orgCtrl.user.findEntityAsync(item[user.code])
-                      : undefined;
 
                     const regex = /^.*[\u4e00-\u9fa5]+.*$/;
+                    const regex1 = /^\d{18}$/;
+
+                    let entity;
+                    if (user && regex1.test(item[user.code])) {
+                      entity =
+                        orgCtrl.user.findMetadata(item[user.code]) ??
+                        (await orgCtrl.user.findEntityAsync(item[user.code]));
+                    }
                     if (
                       type &&
                       column.dataField &&
