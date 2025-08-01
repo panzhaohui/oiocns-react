@@ -72,7 +72,10 @@ const FormItem: React.FC<IFormItemProps> = (props) => {
 
   useEffect(() => {
     const id = props.service?.command.subscribe((type, cmd, args) => {
-      if (args.formId == props.form?.id && args.destId === props.field.id) {
+      if (
+        args.formId == props.form?.id &&
+        (args.destId === props.field.id || args.destId === props.field.info)
+      ) {
         switch (type) {
           case 'change':
             switch (cmd) {

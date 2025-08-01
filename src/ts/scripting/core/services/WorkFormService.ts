@@ -564,6 +564,9 @@ export default class WorkFormService extends mixins(
     if (this.allowEdit && !this.hasReport) {
       try {
         for (const item of await this.calculateAll()) {
+          if (item.nodeType == 'code') {
+            continue;
+          }
           this.command.emitter('change', 'result', item);
         }
       } catch (error) {
