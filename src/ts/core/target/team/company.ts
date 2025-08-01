@@ -544,7 +544,7 @@ export class Company extends Belong implements ICompany {
         rawTasks.push(...this.assignConvert(rows, group));
       }
 
-      this.assignTask = [...new Map(rawTasks.map(t => [t.id, t])).values()];
+      this.assignTask = [...new Map(rawTasks.map((t) => [t.id, t])).values()];
     }
     return this.assignTask;
   }
