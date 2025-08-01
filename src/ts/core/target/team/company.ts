@@ -31,6 +31,7 @@ export interface ICompany extends IBelong {
   assignTask: IAssignTask[];
   orderList: schema.XOrder[];
   paddingTask: IAssignTask[];
+  topTargets: ITarget[];
 
   /** 加载组织集群 */
   loadGroups(reload?: boolean): Promise<IGroup[]>;
@@ -88,6 +89,11 @@ export class Company extends Belong implements ICompany {
   private _groupLoaded: boolean = false;
   private _departmentLoaded: boolean = false;
 
+  get topTargets(): ITarget[] {
+    const topTargets: ITarget[] = [];
+    this.groups.forEach((i) => topTargets.push(...i.topTargets));
+    return topTargets;
+  }
   async loadGroups(reload: boolean = false): Promise<IGroup[]> {
     if (!this._groupLoaded || reload) {
       const res = await kernel.queryJoinedTargetById({
@@ -311,7 +317,12 @@ export class Company extends Belong implements ICompany {
         this.departments.map((department) => department.deepLoad(reload)),
       );
       await Promise.all(this.cohorts.map((cohort) => cohort.deepLoad(reload)));
-      await Promise.all(this.groups.map((group) => group.deepLoad(reload)));
+      await Promise.all(
+        this.groups.map(async (group) => {
+          await group.loadParent(true);
+          await group.deepLoad(reload);
+        }),
+      );
       await Promise.all(this.storages.map((storage) => storage.deepLoad(reload)));
       await Promise.all(this.stations.map((station) => station.deepLoad(reload)));
       await this.superAuth?.deepLoad(reload);
@@ -511,38 +522,13 @@ export class Company extends Belong implements ICompany {
     return {};
   }
 
-
   async loadAssignTasks(reload?: boolean): Promise<IAssignTask[]> {
     if (reload || !this._taskLoaded) {
       this._taskLoaded = true;
       const rawTasks: IAssignTask[] = [];
-
       // 过滤掉资产共享云集群
-      const baseGroups = this.groups.filter((g) => g.id !== '587865178075443200');
-
-      /* ---------- 2. 把每个 group 的顶级根集群也并进来，并做去重 ---------- */
-      const allGroups: IGroup[] = [];
-      const seenIds = new Set<string>();
-
-      // 先塞基础 groups
-      for (const g of baseGroups) {
-        if (!seenIds.has(g.id)) {
-          allGroups.push(g);
-          seenIds.add(g.id);
-        }
-      }
-
-      // 再查顶级根集群，放进列表；若有重复根集群则自动跳过
-      for (const g of baseGroups) {
-        const topParents = await g.loadTopParent(true);
-        for (const p of topParents) {
-          if (!seenIds.has(p.id)) {
-            allGroups.push(p);
-            seenIds.add(p.id);
-          }
-        }
-      }
-      for (const group of allGroups) {
+      const baseGroups = this.topTargets.filter((g) => g.id !== '587865178075443200');
+      for (const group of baseGroups) {
         const rows = await group.resource.assignTaskPublicColl.loadSpace({
           options: {
             match: {
@@ -558,8 +544,7 @@ export class Company extends Belong implements ICompany {
         rawTasks.push(...this.assignConvert(rows, group));
       }
 
-      this.assignTask = rawTasks;
-      console.log('this.assignTask', this.assignTask)
+      this.assignTask = [...new Map(rawTasks.map(t => [t.id, t])).values()];
     }
     return this.assignTask;
   }
